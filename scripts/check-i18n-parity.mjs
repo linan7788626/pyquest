@@ -101,12 +101,12 @@ if (CHAPTER_LABELS_EN) {
 // ---- 3. _hint 英文表 ----
 if (HINTS_EN) {
   const keys = Object.keys(HINTS_EN);
-  if (keys.length !== 18) fail(`HINTS_EN 应为 18 条，实际 ${keys.length}`);
+  if (keys.length !== 21) fail(`HINTS_EN 应为 21 条，实际 ${keys.length}`);
   for (const k of keys) {
     if (!labels.includes(k)) fail(`HINTS_EN 键 "${k}" 不是有效章节标签`);
     else if (CJK.test(HINTS_EN[k])) fail(`HINTS_EN["${k}"] 含中文`);
   }
-  if (keys.length === 18) ok('HINTS_EN 18 条齐备');
+  if (keys.length === 21) ok('HINTS_EN 21 条齐备');
 } else fail('缺少 HINTS_EN 导出');
 
 // ---- 4. chapters-en ----

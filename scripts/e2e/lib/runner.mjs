@@ -392,7 +392,7 @@ export async function runChapterE2E(spec) {
       const gEnd = await state();
       check(gEnd.progress[CH.id].done, L.done);
       if (step.allDoneIds) {
-        check(step.allDoneIds.every((id) => gEnd.progress[id].done === true), '八章进度全部标记完成');
+        check(step.allDoneIds.every((id) => gEnd.progress[id].done === true), `全部 ${CHAPTERS.length} 章进度均已标记完成`);
       }
       check(await page.locator('#victory').evaluate((el) => !el.classList.contains('hidden')), '胜利画面出现');
       let title = await page.locator('#victory-title').textContent();
@@ -455,7 +455,7 @@ export async function runChapterE2E(spec) {
       check(await page.locator('#map-backdrop.show').count() === 1, 'Tab 呼出世界地图');
       if (step.shotOpen) await shot(step.shotOpen);
       const nodeCount = await page.locator('#map-path .map-node').count();
-      check(nodeCount === 8, `地图显示 8 个章节节点（实际 ${nodeCount}）`);
+      check(nodeCount === CHAPTERS.length, `地图显示 ${CHAPTERS.length} 个章节节点（实际 ${nodeCount}）`);
       check(await page.locator(`.map-node[data-id="${step.lockedNodeId}"].locked`).count() === 1,
         `${badgeName(step.lockedNodeId)}未解锁显示为锁定 🔒`);
       for (const id of step.doneNodeIds) {

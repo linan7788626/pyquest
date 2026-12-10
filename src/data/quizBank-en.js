@@ -31,6 +31,9 @@ export const CHAPTER_LABELS_EN = {
   '第六章 · 数值方法': 'Chapter 6 · Numerical Methods',
   '第七章 · 线性代数与信号': 'Chapter 7 · Linear Algebra & Signals',
   '第八章 · 暗物质': 'Chapter 8 · Dark Matter',
+  '第九章 · 天文统计': 'Chapter 9 · Astronomy Statistics',
+  '第十章 · 灵思验证': 'Chapter 10 · Vibe Coding & Verification',
+  '第十一章 · 毕业试炼': 'Chapter 11 · Graduation Trial',
 };
 
 /** 答题失误提示（QuizOverlay._hint 的英文表，键沿用 zh 标签） */
@@ -53,6 +56,9 @@ export const HINTS_EN = {
   '第六章 · 数值方法': 'quad integrates, solve_ivp solves ODEs, curve_fit fits',
   '第七章 · 线性代数与信号': 'eig for eigenvalues, fft to the frequency domain, convolution slides and multiplies',
   '第八章 · 暗物质': 'NFW profile: ρ(r) ∝ 1/[r(1+r/rs)²]',
+  '第九章 · 天文统计': 'Poisson σ=√N, independent variances add, posterior ∝ prior × likelihood',
+  '第十章 · 灵思验证': 'Small steps, test-first anchors, edge-case checks, and regression runs',
+  '第十一章 · 毕业试炼': 'Question → Literature → Data → Analysis → Verification → Report',
 };
 
 export const QUESTIONS_EN = {
@@ -1462,5 +1468,541 @@ export const QUESTIONS_EN = {
     prompt: 'NFW enclosed mass is M(<x·Rₛ) = 4πρ₀Rₛ³·f(x) with dimensionless f(x) = ln(1+x) + 1/(1+x) − 1. Thus M(<2Rₛ)/M(<Rₛ) is universal (independent of ρ₀ and Rₛ)! What is its value?',
     explain: 'f(1) = ln 2 − 0.5 ≈ 0.1931 and f(2) = ln 3 − 2/3 ≈ 0.4319, giving ratio ≈ 2.2364. The prefactor 4πρ₀Rₛ³ cancels completely, showing all NFW halos share the same self-similar enclosed-mass curve in x = r/Rₛ.',
     options: ['2.0', '4.0', '2.2364', '8.0'],
+  },
+
+  // ============ Part II · W9 · Astronomy Statistics ============
+  st1: {
+    prompt: 'Astronomical luminosities and fluxes often follow a right-skewed distribution with a long upper tail. What is the typical ordering of mode, median, and mean?',
+    explain: 'A few extremely bright sources pull the mean toward the right tail, while the median tracks the 50th percentile and the mode stays at the peak: mode < median < mean. Report the median for skewed samples.',
+    options: ['mode < median < mean', 'mean < median < mode', 'All three must be identical', 'median < mode < mean'],
+  },
+  st2: {
+    prompt: 'CCD photon counting follows a Poisson distribution: for an expected count of N photons, what are the intrinsic fluctuation (standard deviation σ) and signal-to-noise ratio (SNR)?',
+    explain: 'For a Poisson distribution, variance equals the mean (Var = N), so σ = √N and ideal counting SNR = N / √N = √N — doubling the SNR requires 4× as many photons.',
+    options: ['σ = N, SNR = 1', 'σ = √N, SNR = √N', 'σ = N², SNR = 1/N', 'σ = log(N), SNR = N'],
+  },
+  st3: {
+    prompt: 'In the empirical rule for a Gaussian (normal) distribution, roughly what probabilities lie within ±1σ, ±2σ, and ±3σ of the mean?',
+    explain: 'The 68-95-99.7 rule is the intuitive ruler for Gaussian error bars: ±1σ covers ~68.3%, ±2σ covers ~95.4%, and ±3σ covers ~99.7%.',
+    options: ['50% / 80% / 95%', '68% / 95% / 99.7%', '60% / 90% / 99%', '34% / 68% / 95%'],
+  },
+  st4: {
+    prompt: 'Two independent measurements a (error σₐ) and b (error σ_b) are added or subtracted: c = a ± b. How does the uncertainty σ_c combine?',
+    explain: 'Independent random errors add in quadrature (variances add): σ_c = √(σₐ² + σ_b²). Crucially, subtracting a − b still adds variances — subtraction never cancels random noise!',
+    options: ['σ_c = σₐ + σ_b (errors add linearly)', 'σ_c = |σₐ − σ_b| (errors cancel on subtraction)', 'σ_c² = σₐ² + σ_b² (variances add in quadrature)', 'σ_c = √(σₐ · σ_b)'],
+  },
+  st5: {
+    prompt: 'The Central Limit Theorem (CLT) states that the sample mean of N independent draws from any finite-variance distribution approaches what distribution as N grows large?',
+    explain: 'Regardless of the parent distribution shape (as long as its variance is finite), the distribution of the sample mean converges to a Gaussian with width σ/√N — the foundation of stacking repeated astronomical observations.',
+    options: ['The exact shape of the parent distribution', 'A uniform distribution', 'A Gaussian distribution (with width σ/√N)', 'An exponential distribution'],
+  },
+  st6: {
+    prompt: 'A classic distinction in the Statistics Sanctuary: for fixed observed data D, how does the likelihood function L(θ) = P(D|θ) differ from a probability distribution over θ?',
+    explain: 'Probability holds parameters fixed and varies possible data; likelihood holds observed data fixed and measures how well different parameter values θ explain it. Integrating L(θ) over θ need not equal 1 until multiplied by a prior and normalized into a posterior.',
+    options: [
+      'Likelihood is a function of parameters θ (data fixed), need not integrate to 1 over θ, and is not itself a probability distribution of θ',
+      'Likelihood is identical to the posterior P(θ|D) without needing a prior',
+      'Likelihood is a function of data that always sums to 0',
+      'Likelihood applies only to discrete integer parameters',
+    ],
+  },
+  st7: {
+    prompt: 'Fitting a model with k free parameters to N independent Gaussian-error data points, how are χ² and degrees of freedom (dof) defined?',
+    explain: 'χ² sums the squared error-normalized residuals, and each fitted free parameter consumes 1 degree of freedom: dof = N − k. For a good model with accurate error bars, χ²/dof ≈ 1.',
+    options: [
+      'χ² = Σ((obs − model) / σ)², dof = N − k',
+      'χ² = Σ(obs − model), dof = N + k',
+      'χ² = Σ((obs − model) / σ), dof = k',
+      'χ² = Σ(σ / (obs − model))², dof = N',
+    ],
+  },
+  st8: {
+    prompt: 'Bayes\' theorem combines prior knowledge with new observations. Dropping the normalizing evidence constant, the posterior distribution of θ is proportional to what?',
+    explain: 'P(θ|D) ∝ P(θ) × P(D|θ): posterior is proportional to prior times likelihood. Taking logs yields log_posterior = log_prior + log_likelihood — exactly emcee\'s log_probability.',
+    options: ['prior + likelihood', 'prior × likelihood', 'likelihood ÷ prior', 'prior − likelihood'],
+  },
+  st9: {
+    prompt: 'When choosing between an informative prior and a weakly/uninformative prior in Bayesian modeling, what is the right principle?',
+    explain: 'Informative priors encode independent measurements or physical constraints (such as positive mass or CMB cosmology); without reliable external constraints, use wide/weakly informative priors so the data dominate — and check prior sensitivity when data are sparse.',
+    options: [
+      'Use an informative prior when backed by reliable independent data or physics; otherwise use a wide/uninformative prior so the data drive the posterior',
+      'Always make the prior as narrow as possible to shrink error bars',
+      'Never incorporate results from previous surveys as a prior',
+      'Prior choice has zero effect on the posterior even with very small datasets',
+    ],
+  },
+  st10: {
+    prompt: 'In hypothesis testing, what is the strict definition of a p-value? (Watch out for the classic trap!)',
+    explain: 'A p-value is P(data as extreme or more | H₀), NOT P(H₀ | data)! Confusing the two is the transposed-conditional fallacy — computing the probability of a hypothesis requires Bayes\' theorem and a prior.',
+    options: [
+      'The probability that the null hypothesis H₀ is true',
+      'Assuming H₀ is true, the probability of observing data at least as extreme as the actual observation: P(data ≥ obs | H₀)',
+      'The probability that the alternative hypothesis H₁ is true',
+      'The probability that repeating the experiment will fail',
+    ],
+  },
+  st11: {
+    prompt: 'What is the standard frequentist interpretation of a 95% Confidence Interval?',
+    explain: 'Frequentists treat the true value as fixed and the interval endpoints as random across repeated experiments, so 95% refers to the procedure\'s long-run coverage rate. (A Bayesian 95% Credible Interval directly places 95% posterior probability inside the interval.)',
+    options: [
+      'The true parameter has a 95% probability of lying inside this single fixed interval (treating the true value as random)',
+      'If the same experiment is repeated independently many times, about 95% of constructed intervals will cover the fixed true value',
+      '95% of the raw data points fall inside the interval',
+      'The model fit has R² = 0.95',
+    ],
+  },
+  st12: {
+    prompt: 'A telescope collects N = 1000 photon counts from a faint galaxy. What is its 1σ Poisson fluctuation?',
+    explain: 'Poisson standard deviation σ = √N = √1000 ≈ 31.6, a relative uncertainty of ~3.2%.',
+    options: ['10.0', '31.6', '100.0', '50.0'],
+  },
+  st13: {
+    prompt: 'Two independent flux measurements a and b have uncertainties σₐ = 3.0 and σ_b = 4.0. What is the uncertainty σ_c of their sum c = a + b?',
+    explain: 'Independent errors add in quadrature: σ_c = √(3² + 4²) = √25 = 5.0 (a 3-4-5 right triangle!), smaller than linear addition 7.0.',
+    options: ['7.0', '3.5', '5.0', '1.0'],
+  },
+  st14: {
+    prompt: 'A single measurement has random error σ = 10.0. Averaging N = 25 independent measurements, what is the standard error of the mean?',
+    explain: 'Standard error of the mean SEM = σ / √N = 10 / √25 = 2.0. Cutting noise by 5× takes 25× as many measurements.',
+    options: ['2.0', '0.4', '5.0', '10.0'],
+  },
+  st15: {
+    prompt: 'A two-sided 95% standard normal interval corresponds to the 0.975 quantile (leaving 2.5% in each tail). What is scipy.stats.norm.ppf(0.975)?',
+    explain: 'ppf is the inverse CDF (percent-point function): two-sided 95% corresponds to ±1.96σ (one-sided 95% is 1.64σ; two-sided 99% is 2.58σ).',
+    options: ['1.64', '2.58', '1.96', '1.0'],
+  },
+  st16: {
+    prompt: 'Fitting 53 spectral data points with 3 free parameters (dof = 50) yields total χ² = 52.0. What is the reduced chi-squared χ²/dof and what does it indicate?',
+    explain: 'χ²/dof = 52 / 50 = 1.04 ≈ 1, indicating residuals match the stated error bars (≫ 1 suggests underfitting or underestimated errors; ≪ 1 suggests overestimated errors or overfitting).',
+    options: [
+      '1.04 — close to 1, indicating a reasonable model and error estimates',
+      '0.96 — severe overfitting',
+      '2.0 — very poor fit',
+      '52.0 — 50 more parameters must be added',
+    ],
+  },
+  st17: {
+    prompt: 'Chapter 8 reported MCMC errors with np.percentile(chain, [16, 50, 84]). Why specifically do the 16th and 84th percentiles correspond to ±1σ?',
+    explain: 'norm.cdf(1) − norm.cdf(−1) ≈ 0.6827 leaves ~15.87% (~16%) in each tail, so the 16th and 84th percentiles enclose the central 68% posterior probability — matching Gaussian ±1σ while naturally handling asymmetric posteriors.',
+    options: [
+      'Gaussian ±1σ encloses ~68.27%, leaving ~15.87% in each tail, so 16% to 84% captures the central 68% posterior probability',
+      'Because 16 + 84 = 100, and any two numbers summing to 100 represent 1σ',
+      'Because 16 and 84 represent ±2σ',
+      'It is just a hardcoded emcee quirk with no statistical meaning',
+    ],
+  },
+  st18: {
+    prompt: 'With a uniform prior, tossing a coin gives 3 heads and 2 tails, so the binomial likelihood is L(p) ∝ p³(1−p)². Finding the posterior mode (MAP) on a [0, 1] grid, what does this spell print?',
+    explain: 'Under a uniform prior the posterior is proportional to p³(1−p)², which peaks at p = 3 / (3 + 2) = 0.6 (the observed fraction of heads).',
+    options: ['0.5', '0.6', '0.4', '0.75'],
+  },
+  st19: {
+    prompt: 'The Bayesian Priest unfurls MCMC trace plots: why must you check chain mixing ("fuzzy caterpillar") and compare multiple chains rather than blindly summarizing all 5000 steps?',
+    explain: 'Markov chain draws are autocorrelated and start from arbitrary initial positions: poor mixing or unconverged chains slash the effective sample size N_eff ≈ N/τ and bias posterior credible intervals.',
+    options: [
+      'Markov steps are correlated and may not have left burn-in: poor mixing makes effective sample size N_eff far smaller than total steps and biases the posterior',
+      'Only for aesthetics — unmixed chains still give exact posteriors',
+      'Trace checks exist to delete all accepted proposals',
+      'With more than 2 walkers, every chain converges on step 1',
+    ],
+  },
+  st20: {
+    prompt: 'Occam\'s scale for model comparison: Model A (k=2 params) has χ²=40 while Model B (k=5 params) has χ²=37. Using AIC = χ² + 2k (lower is better), which wins?',
+    explain: 'Adding free parameters always reduces χ² (even by fitting noise). AIC = χ² + 2k penalizes each extra parameter by 2: Model A scores 44 < Model B\'s 47, so simpler Model A wins.',
+    options: [
+      '44 47 — Model A wins (3 extra parameters only reduced χ² by 3, not worth the complexity penalty)',
+      '44 47 — Model B wins (higher AIC is better)',
+      '42 42 — both models tie',
+      '40 37 — always pick the lower raw χ² regardless of parameters',
+    ],
+  },
+  st21: {
+    prompt: 'The Priest\'s final question: a two-sided 5σ fluctuation has a single-trial false-positive rate of only ~5.7×10⁻⁷, yet surveys and particle physics still demand 5σ to claim a discovery. Why?',
+    explain: '2 × norm.sf(5) ≈ 5.7e-07 (one-sided ~2.9e-07). Searching across millions of sky pixels or frequency bins triggers the look-elsewhere / multiple-testing effect: 3σ noise spikes appear everywhere by chance, so global discovery requires 5σ.',
+    options: [
+      'Multiple testing (the look-elsewhere effect): searching millions of pixels or frequency bins makes 3σ random spikes common, so a strict threshold is needed to control global false positives',
+      'Because a 3σ fluctuation has a 50% false-positive rate',
+      'Because floating-point precision only resolves 5σ',
+      'Because 5σ automatically eliminates all systematic errors',
+    ],
+  },
+
+  // ============ Part II · W10 · Vibe Coding & Verification ============
+  vc1: {
+    prompt: 'When practicing Vibe Coding in scientific research, what is the most reliable four-step workflow?',
+    explain: 'Disciplined vibe coding is structured engineering: clarify the scientific specification, decompose prompts into small verifiable tasks, iterate step by step with tests, and run full integration verification.',
+    options: [
+      'Ask AI in one sentence to generate the whole project → immediately plot figures for the paper',
+      'Specify requirements → decompose prompts → iterate in small steps → integrate and verify',
+      'Write random code first → ask AI to guess what the task was',
+      'Silence all exceptions → only check whether the script exits',
+    ],
+  },
+  vc2: {
+    prompt: 'When prompting AI to write a galaxy profile fitting function, which prompt is most likely to yield correct, usable code on the first pass?',
+    explain: 'High-signal prompts specify four essentials: library/method, input/output shapes and units, edge-case filtering rules, and return contract — leaving little room for guesswork.',
+    options: [
+      '"Help me fit my data"',
+      '"Write the most advanced Python astronomy fitting program"',
+      '"Use scipy.optimize.curve_fit to fit an NFW profile to 1D arrays r (kpc) and rho (M_sun/kpc³), filter out rho <= 0, and return (popt, perr)"',
+      '"Write a function as fast as possible with no comments"',
+    ],
+  },
+  vc3: {
+    prompt: 'What fundamental safety boundary follows from how Large Language Models generate code?',
+    explain: 'LLMs predict plausible token sequences statistically — code can be syntactically spotless and run without crashing while silently dropping a normalization factor or mixing units. Independent verification is mandatory.',
+    options: [
+      'Models generate statistically plausible tokens: "looks right and runs" never guarantees mathematical or physical correctness',
+      'If the code has no syntax errors, its numerical result is guaranteed exact',
+      'LLMs contain a built-in symbolic physics verifier so formula constants are never wrong',
+      'AI-generated code never needs human review or testing',
+    ],
+  },
+  vc4: {
+    prompt: 'AI generates `scipy.integrate.fast_simpson_3d(f, bounds, magic=True)`, which crashes with AttributeError. What failure mode is this?',
+    explain: 'Inventing plausible-sounding library functions or keyword arguments is classic API hallucination. Verify unfamiliar APIs against official docs, `help()`, or a minimal runnable check.',
+    options: [
+      'API hallucination — the model invented a non-existent function or argument; verify against official docs or run a quick check',
+      'The CPU architecture does not support that function',
+      'A Python indentation error',
+      'Insufficient disk space',
+    ],
+  },
+  vc5: {
+    prompt: 'Why is verification strictly non-negotiable for AI-assisted scientific code?',
+    explain: 'AI is neither a co-author nor accountable for retractions. Backing every numerical step with reproducible checks is the researcher\'s core responsibility.',
+    options: [
+      'The AI assumes legal responsibility if a paper must be retracted',
+      'Silent numerical bugs can corrupt findings and enter published papers — the human researcher is always accountable',
+      'It is only a grading formality unnecessary in real research',
+      'Because Python lacks unit-testing tools',
+    ],
+  },
+  vc6: {
+    prompt: 'Comparing small-step iteration (changing one function and running tests immediately) against generating a 500-line script in one shot, what is the main advantage of small steps?',
+    explain: 'When 500 lines break at once, I/O, unit conversion, and math bugs mask one another; small steps isolate any red test to the few lines just changed and end up faster overall.',
+    options: [
+      'Tiny bug-localization cost: if a test turns red, the fault is isolated to the handful of lines just written instead of buried under layered errors',
+      'Small steps eliminate the need to write any tests',
+      'One-shot 500-line generation always saves debugging time',
+      'Small steps make Python skip type checking',
+    ],
+  },
+  vc7: {
+    prompt: 'How does the "Test-First" mindset work in human-AI collaborative coding?',
+    explain: 'Establish an independent ruler first (analytical limits, hand-computed anchors, known invariants), then ask AI to implement until tests pass — never copy AI\'s own output as the expected answer.',
+    options: [
+      'Write concrete input → expected output assertions first (from analytical limits or hand-checked anchors), then have AI implement until the tests pass',
+      'Wait a year after publishing before adding tests',
+      'Have AI write the implementation first, then copy its output into the expected test values',
+      'Only check syntax without checking numerical values',
+    ],
+  },
+  vc8: {
+    prompt: 'When supplying context to an AI coding assistant, what information prevents the most numerical and interface bugs?',
+    explain: 'Giving exact array shapes, physical units, package versions, and downstream contracts eliminates the vast majority of shape mismatches, unit errors, and deprecated API calls up front.',
+    options: [
+      'Exact array shapes/dtypes, physical units, installed library versions, and existing function signatures',
+      'Desktop wallpaper color and monitor resolution',
+      'Pasting an entire 500 MB raw binary FITS file into chat',
+      'Hiding all existing code so the AI can improvise freely',
+    ],
+  },
+  vc9: {
+    prompt: 'In scientific coding, which category of AI-generated code demands the strictest line-by-line independent checking?',
+    explain: 'Broken plot labels are spotted immediately by eye; a missing √(2π), wrong sign, or degree/radian mix-up runs silently and corrupts scientific numbers.',
+    options: [
+      'Physical normalization constants, signs, unit conversions, and statistical likelihood formulas',
+      'Matplotlib legend font sizes and colors',
+      'CLI help text wording',
+      'Progress-bar decorative characters',
+    ],
+  },
+  vc10: {
+    prompt: 'In disciplined human-AI Vibe Coding, how should responsibilities be divided?',
+    explain: 'AI excels at rapidly drafting candidates and boilerplate; the human owns scientific framing, assumption review, test design, and final verification.',
+    options: [
+      'AI rapidly drafts candidate implementations and boilerplate; the human owns problem framing, physical checks, verification design, and final sign-off',
+      'AI chooses the research topic and verifies everything while the human only hits Enter',
+      'Refuse AI completely and hand-type every boilerplate line',
+      'Let AI write tests and never inspect what they assert',
+    ],
+  },
+  vc11: {
+    prompt: 'Bug hunt! An AI-written Gaussian PDF omitted the normalization factor 1/(σ√(2π)). After fixing it, what is the peak density at x = μ = 0 with σ = 2?',
+    explain: 'Without normalization, exp(0) = 1.0 (integrating to σ√(2π) instead of 1); with normalization, peak = 1 / (2√(2π)) ≈ 0.1995. Integrating any PDF with quad to verify it equals 1 is a great sanity check.',
+    options: ['1.0', '0.1995', '0.3989', '0.5'],
+  },
+  vc12: {
+    prompt: 'Classic degrees vs radians bug! Wanting sin(30°), AI wrote np.sin(30) (giving −0.988). After fixing with np.radians, what does this spell print?',
+    explain: 'NumPy trigonometric functions expect radians! np.radians(30) converts 30° to π/6, where sin(π/6) = 0.5. Mixing degrees and radians is a top silent killer in sky-coordinate math.',
+    options: ['-0.988', '0.866', '0.5', '1.0'],
+  },
+  vc13: {
+    prompt: 'Histogram bin-edge off-by-one! To split [0, 10] into 10 equal bins, AI wrote np.linspace(0, 10, 10) (giving only 9 bins). Fixed to 11 edges, how many bins does np.histogram return?',
+    explain: 'K bins require K + 1 edges! 10 edges form 9 intervals; 11 edges form 10 bins — a classic AI off-by-one boundary slip.',
+    options: ['11', '9', '10', '2'],
+  },
+  vc14: {
+    prompt: 'Designing a unit test for mag2flux(m) = 10**(−0.4*(m − 25)): which anchor test case most clearly catches a wrong zero-point (25)?',
+    explain: 'The zero-point anchor m = 25 → 10⁰ = 1.0 (paired with m = 20 → 100.0) can be verified mentally in seconds and immediately pins down both the zero-point and the −0.4 slope.',
+    options: [
+      'm = 25 (must return exactly 1.0 at the zero-point)',
+      'm = 13.72 (an arbitrary decimal hard to check by hand)',
+      'Only assert the return type is float',
+      'Only check that the module imports without error',
+    ],
+  },
+  vc15: {
+    prompt: 'Edge-case check! When mean SNR np.mean(flux / err) hits a bad pixel with err = 0.0, what does np.isinf print?',
+    explain: 'Dividing a float array by 0 produces inf (or nan for 0/0) instead of skipping the entry, poisoning the entire mean! Always mask err > 0 or validate edge inputs.',
+    options: [
+      'False — NumPy automatically skips divide-by-zero elements',
+      'True — a single divide-by-zero yields inf and contaminates the whole mean',
+      'Crash — Python always aborts the process immediately',
+      'False — dividing by zero evaluates to 0.0',
+    ],
+  },
+  vc16: {
+    prompt: 'AI mixed Python\'s math module with NumPy: passing an ndarray into math.sin raises which exception (fix: use np.sin)?',
+    explain: 'math.sin accepts scalars only and raises TypeError on multi-element arrays; always use np.sin for NumPy arrays.',
+    options: ['ValueError', 'TypeError', 'IndexError', 'KeyError'],
+  },
+  vc17: {
+    prompt: 'Right after AI adds a new feature to an existing module, you re-run all previously passing tests. What is the purpose of this regression check?',
+    explain: 'AI edits frequently alter shared helpers or boundary behavior unintentionally. Re-running the full existing suite catches regressions before they compound.',
+    options: [
+      'Confirm that the new edits did not silently break previously working behavior',
+      'Benchmark CPU cooling performance',
+      'Run a least-squares linear regression',
+      'Automatically delete all old tests',
+    ],
+  },
+  vc18: {
+    prompt: 'The Hallucination Golem scrambled the 5-step scientific Vibe Coding workflow! Which order is right?',
+    explain: 'Correct sequence: ① specify requirements → ② decompose prompts → ③ write test cases first → ④ generate & test incrementally → ⑤ run full regression.',
+    options: [
+      '④ → ① → ⑤ → ② → ③',
+      '① → ② → ③ → ④ → ⑤',
+      '① → ④ → ② → ③ → ⑤',
+      '③ → ⑤ → ① → ④ → ②',
+    ],
+  },
+  vc19: {
+    prompt: 'Compare Prompt A ("write a function for galaxy radius") vs Prompt B ("take a 2D image and pixel scale in arcsec/px, mask negative pixels, return half-light radius R50 with units and unit tests"). What is Prompt B\'s key advantage?',
+    explain: 'Translating vague intent into an explicit contract (types, units, edge handling, acceptance tests) aligns generation and verification and shrinks guessing.',
+    options: [
+      'It specifies the input contract, units, edge-case handling, and verifiable acceptance criteria, dramatically reducing AI guesswork',
+      'Longer prompts force the model to run slower',
+      'It forbids using NumPy',
+      'It lets the model return a guessed constant',
+    ],
+  },
+  vc20: {
+    prompt: 'The Golem\'s final trap! v1 passes every test; AI adds a feature for v2 and an old test turns RED. What is the right engineering response?',
+    explain: 'Deleting or ignoring a red test unplugs the smoke alarm! Diagnose the failure first: fix or revert the regression, and update an old expectation only if a human confirms the contract intentionally changed.',
+    options: [
+      'Delete the failing old test so the suite turns green again',
+      'Ignore the red test and ask AI to stack features v3 and v4 on top',
+      'Stop and diagnose the regression: fix or revert the break, updating a test only if the specification genuinely changed',
+      'Flip == to != in the failing assertion',
+    ],
+  },
+
+  // ============ Part II · W11 · Graduation Trial ============
+  pj1: {
+    prompt: 'Step 1 of a capstone project (Topic Selection): which research question is concrete, computable, and testable?',
+    explain: 'A strong research question names a specific target sample, measurable physical quantity, dataset/method, and testable criterion — broad slogans like "study galaxies" cannot be executed.',
+    options: [
+      '"Study galaxies in the universe"',
+      '"Measure the ellipticity distribution of z = 0.5 galaxies in CSST mock images and quantify PSF-induced bias"',
+      '"Learn some machine learning"',
+      '"Look at bright stars in the sky"',
+    ],
+  },
+  pj2: {
+    prompt: 'When starting a new astronomy project (such as strong lensing modeling), what is the most efficient way to begin a literature survey?',
+    explain: 'Review articles and citation graphs quickly build a mental map of the standard physical models and pitfalls before you commit to writing code.',
+    options: [
+      'Start with key review papers and the citation network of seminal studies to map the physics and standard methods before coding',
+      'Skip all papers and code from scratch purely by intuition',
+      'Read every arXiv paper from the year in alphabetical order',
+      'Choose physical models solely by GitHub star count',
+    ],
+  },
+  pj3: {
+    prompt: 'The course projects rely on three main data types: physical simulations, observed survey catalogs, and labeled image/spectrum datasets. How do they map to the three project tracks?',
+    explain: 'Match data to workflow: Project-1/3 focus on simulation & observational effects, Project-2/4 on model fitting & uncertainties, and Project-5/6/7 on supervised ML.',
+    options: [
+      'Simulations → physical simulation & observational effects; catalogs/profiles → model fitting & parameter estimation; labeled images/spectra → supervised ML',
+      'All three tracks should use only 5 hand-typed random numbers',
+      'Machine learning requires neither features nor labels',
+      'Observed catalogs cannot be used for model fitting',
+    ],
+  },
+  pj4: {
+    prompt: 'What is the complete core workflow chain for Data-Fitting projects (aligned with Project-2 lensing modeling and Project-4 NFW fitting)?',
+    explain: 'A fitted number without error bars or residual diagnostics has little scientific value: modeling, fitting, parameter extraction, uncertainty reporting, and residual checks all belong together.',
+    options: [
+      'Build physical model → fit/sample → extract best parameters → report uncertainties and inspect residuals',
+      'Plot a single scatter chart and stop',
+      'Compute best-fit numbers and discard the covariance matrix and error bars',
+      'Write the conclusions first and pick a model afterward',
+    ],
+  },
+  pj5: {
+    prompt: 'In Physical Simulation projects (such as Project-1 Double Einstein Rings for CSST), why must you add "observational effects" on top of the ideal theoretical image?',
+    explain: 'Forward-modeling PSF blur, pixel sampling, sky background, and photon/readout noise bridges theory to reality so measurement pipelines are tested under realistic survey conditions.',
+    options: [
+      'Real telescopes (like CSST) introduce PSF blur, pixelization, sky background, and photon/readout noise — without them you cannot compare fairly with real observations',
+      'Noise is added purely for a retro aesthetic',
+      'Ideal theoretical images cannot be saved as FITS files',
+      'Observational effects automatically sharpen blurred images',
+    ],
+  },
+  pj6: {
+    prompt: 'In the ML project chain (Data → Features → Train → Evaluate → Generalization, aligned with Project-5/6/7), what does "generalization" measure?',
+    explain: 'High training accuracy may just reflect memorization; true scientific utility depends on accurate predictions on unseen independent data.',
+    options: [
+      'How fast the model memorizes the training set',
+      'The model\'s real predictive performance on unseen independent data (including new surveys or noise regimes)',
+      'How many operating systems the script supports',
+      'The frame rate of the training script',
+    ],
+  },
+  pj7: {
+    prompt: 'When splitting data into train, validation, and test sets, which split should be used to tune hyperparameters and pick models?',
+    explain: 'Tuning repeatedly against the test set leaks test information into model choice and inflates reported accuracy. Tune on validation; keep test sealed for one final unbiased evaluation.',
+    options: [
+      'Tune repeatedly on the test set until its score peaks',
+      'Train on train, tune hyperparameters and select models on validation, and reserve test for a single final unbiased check',
+      'Merge all three splits for both training and evaluation',
+      'Train only on test and evaluate on train',
+    ],
+  },
+  pj8: {
+    prompt: 'Training a deep network for galaxy morphology classification (Project-5), training accuracy climbs to 99.8% while validation accuracy drops steadily after epoch 15. What is happening?',
+    explain: 'Diverging train vs validation curves are the hallmark of overfitting — mitigate with early stopping, data augmentation, regularization, or simpler capacity.',
+    options: [
+      'Overfitting: the model is memorizing training noise and losing generalization',
+      'Underfitting: the model has too little capacity',
+      'Hardware floating-point overflow',
+      'A normal sign of having too much data',
+    ],
+  },
+  pj9: {
+    prompt: 'In a scientific project report (Introduction – Methods – Results – Discussion/Conclusions), which statement best describes the boundary between Results and Discussion?',
+    explain: 'Separating objective measurements ("what we measured") from physical interpretation and caveats ("what it means and where systematics lie") is essential scientific writing discipline.',
+    options: [
+      'Results objectively present measured numbers, figures, and uncertainties; Discussion interprets physical meaning, limitations, and systematics — keep them distinct',
+      'Paste raw code screenshots only, with no text explaining methods or errors',
+      'State untested claims in Conclusions that were never performed in Methods',
+      'Print the entire raw data table inside the Introduction',
+    ],
+  },
+  pj10: {
+    prompt: 'Project-8 is a Self-Designed Project. What is the most practical guideline for choosing your topic?',
+    explain: 'A great self-designed project sits at the intersection of genuine research interest, accessible data, and a well-scoped computable validation loop that finishes cleanly within the semester.',
+    options: [
+      'Pick a computable question tied to your research interest with accessible data that can be modeled and verified within the semester',
+      'Pick a problem with no public data that requires building a new space telescope',
+      'Run an existing tutorial verbatim without any analysis or verification',
+      'Pick a broad slogan and search for data the night before submission',
+    ],
+  },
+  pj11: {
+    prompt: '[Fitting Track] After curve_fit returns covariance matrix pcov, final parameter reporting requires 1σ uncertainties. What does this spell print?',
+    explain: 'The diagonal entries [0.01, 0.09] are variances; taking square roots gives 1σ errors [0.1, 0.3] (off-diagonal 0.002 is covariance). Always report param = best ± 1σ.',
+    options: ['[0.01, 0.09]', '[0.1, 0.3]', '[0.002, 0.002]', '[0.1, 0.09]'],
+  },
+  pj12: {
+    prompt: '[Fitting Track] Two fits have similar χ²/dof, yet plotting residuals reveals a systematic U-shaped trend (positive → negative → positive) rather than random scatter around 0. What does this expose?',
+    explain: 'Scalar χ² discards sign and order; structured residual trends expose a missing model term or unmodeled systematic effect (e.g., fitting a straight line to curved data).',
+    options: [
+      'Model misspecification or an unmodeled systematic effect — residual plots catch structural bias that scalar χ² hides',
+      'A perfect model, since ordered residuals mean clean data',
+      'Simply multiply error bars by 2 to remove the model bias',
+      'Just stretch the x-axis limits',
+    ],
+  },
+  pj13: {
+    prompt: '[Simulation Track · Project-1] Convolving an ideal point source with a normalized Gaussian PSF via fftconvolve to mimic CSST optics — is total flux conserved? What does this spell print?',
+    explain: 'When Σ PSF = 1, convolution redistributes light spatially without creating or destroying photons, so total flux stays 1.0 — a must-have conservation check for any simulation pipeline.',
+    options: [
+      '1.0 — a normalized PSF smears light spatially while strictly conserving total flux',
+      '0.5 — the PSF absorbs half the photons',
+      '9.0 — total flux is amplified 9×',
+      '0.0 — convolution erases the point source',
+    ],
+  },
+  pj14: {
+    prompt: '[Simulation Track · Project-3] When cutting out individual galaxy stamps from a wide survey image to measure parameters, how should you choose the cutout size?',
+    explain: 'Too small truncates outer galaxy wings and biases sky estimation; too large drags nearby stars/galaxies into the aperture. Size adaptively from the target radius and mask neighbors.',
+    options: [
+      'Large enough to capture outer galaxy flux and clean sky background, yet compact enough to avoid crowding from neighboring sources',
+      'As tiny as possible — just 1 central pixel',
+      'Feed the entire 10000×10000 survey mosaic into a single-galaxy routine',
+      'Pick a random size because it has zero effect on photometry or sky subtraction',
+    ],
+  },
+  pj15: {
+    prompt: '[ML Track · Project-7] Splitting 20 spectra with train_test_split(X, y, test_size=0.2, random_state=42) twice — how big is the test set, and are the two splits identical?',
+    explain: '20 × 0.2 = 4 test samples; fixing random_state=42 locks the seed so different models are compared reproducibly on the exact same split.',
+    options: [
+      '4 True — 4 test items and both splits are completely reproducible',
+      '4 False — every run shuffles differently',
+      '16 True — test_size=0.2 keeps 16 test items',
+      '2 True',
+    ],
+  },
+  pj16: {
+    prompt: '[ML Track · Project-7] A spectral dataset is 96% ordinary stars and only 4% rare quasars. A dummy model that predicts "star" for everything achieves 96% accuracy! How should you evaluate it?',
+    explain: 'The dummy classifier has 0% recall on the rare quasars! Under severe class imbalance, inspect the confusion matrix and per-class Precision/Recall/F1, and consider class weighting or resampling.',
+    options: [
+      '96% accuracy proves the model is publication-ready',
+      'Accuracy is misleading under class imbalance: inspect the confusion matrix and per-class Precision/Recall/F1',
+      'Delete the 4% quasars from the test set',
+      'Lowering the learning rate makes overall accuracy reflect rare-class recall',
+    ],
+  },
+  pj17: {
+    prompt: '[Universal Verification] After coding a complex strong-lensing ray-tracing simulator, what is the classic first physical sanity check?',
+    explain: 'Testing against a known analytical limit (zero mass → unlensed source; point mass → exact Einstein ring radius) catches sign, coordinate, and normalization errors immediately.',
+    options: [
+      'Set lens mass to 0 (zero-deflection limit) and verify the output image reproduces the exact unlensed source',
+      'Switch the colormap from viridis to plasma to check aesthetics',
+      'Randomly scale grid resolution by 10× to see if RAM overflows',
+      'Skip limit checks and run straight on real survey data',
+    ],
+  },
+  pj18: {
+    prompt: '[Fitting Capstone · Project-4] Project-4 fits the NFW halo profile with emcee along two parallel tracks: shell density ρ(r) and cumulative mass M(<r). What is the scientific value of dual-track fitting?',
+    explain: 'Independent-method cross-validation is the gold standard for catching systematics: agreeing posteriors build confidence, while discrepancies expose binning, weighting, or prior bias.',
+    options: [
+      'Cross-validating systematics: comparing both posteriors exposes sparse outer-binning bias and tests whether conclusions are robust',
+      'Merely doubling the page count of the report',
+      'Because the two tracks must yield completely different physical constants',
+      'Because emcee requires two unrelated models at once to run',
+    ],
+  },
+  pj19: {
+    prompt: '[Simulation Capstone · Project-2] After running lens modeling, "model image − observed image" shows large structured residuals. What is the right troubleshooting order?',
+    explain: 'Structured residuals point first to physical or instrumental model omissions (ellipticity/shear, PSF width, noise map) before optimizer tuning — running more MCMC steps cannot fix a missing physical component.',
+    options: [
+      'Abandon the project and switch datasets immediately',
+      'Check physical model parameterization (e.g., ellipticity/external shear) → verify PSF and noise model → then tune optimizer/sampler initialization',
+      'Divide all image pixels by 100 so residuals look smaller',
+      'Simply increase MCMC steps to 1 million without checking physics',
+    ],
+  },
+  pj20: {
+    prompt: '[ML Capstone · Project-5/6] A galaxy morphology classifier hits 95% on local validation, yet plunges to 62% on a new survey. What is the likeliest root cause and real fix?',
+    explain: 'True ML success is out-of-domain generalization: same-survey splits hide PSF, noise, and selection shifts (or duplicate-source leakage). Evaluate on independent surveys and align observational effects or use domain adaptation.',
+    options: [
+      'Domain shift (different PSF, SNR, bands) or split leakage; evaluate on truly independent cross-survey tests and align observational effects / domain adaptation during training',
+      'Every galaxy in the new survey must be mislabeled, so keep the model unchanged',
+      'Duplicate the validation set twice and retrain',
+      'Raise the classification threshold from 0.5 to 0.99 to restore 95%',
+    ],
   },
 };

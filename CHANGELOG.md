@@ -1,5 +1,17 @@
 # 项目变更记录
 
+## 第二部三章落地（Ch. 9–11）与 Village 无缝平铺草地/土路贴图（2026-12-10）
+
+- **第二部三章完整上线（共 11 章 · 64 学时两部结构）**（`src/data/chapters.js`、`src/data/chapters-en.js`、`src/textures/nliGroundProfiles.js`、`src/ui/WorldMap.js`、`src/ui/QuizOverlay.js`、`index.html`、`src/core/i18n.js`）：
+  - **第九章 · 统计圣所**（`C9F`/`C9L`，BOSS 贝叶斯祭司）：覆盖偏态/泊松/高斯/误差传播/中心极限定理/似然/χ²/贝叶斯先验与后验/p 值/置信区间/MCMC 收敛诊断/AIC 模型比较/5σ 多重检验（`w9shard`×11 / `w9lair`×7 / `w9boss`×3，tier 26–28）。
+  - **第十章 · 灵思之塔**（`C10F`/`C10L`，BOSS 幻言魔像）：覆盖 Vibe Coding 四步流程、prompt 具体性、LLM 幻觉识别、小步迭代、测试用例先行、边缘情况与回归验证（`w10shard`×10 / `w10lair`×7 / `w10boss`×3，tier 29–31）。
+  - **第十一章 · 毕业试炼**（`C11F`/`C11L`，BOSS 三途守门人，新终章）：覆盖八个课程 Project 汇成的拟合类/模拟类/机器学习类与自选课题标准科研链（`w11shard`×10 / `w11lair`×7 / `w11boss`×3，tier 32–34）。
+  - 第八章衔接至第九章，旧 8 章 `v2` 存档向后兼容（`tests/save.test.mjs` 已加回归）；世界地图重排 11 节点 S 形路径（上排天际脊线呈现第二部 9–11 章）。
+  - 全题库扩充至 **276 题 / 34 池 / 106 符文槽**，英文 sidecar 276/276 全覆盖（`scripts/check-i18n-parity.mjs`），Python 实跑校验扩充至 **78 题**（`scripts/verify-quiz.mjs`），补齐 `e2e-ch9.mjs` / `e2e-ch10.mjs` / `e2e-ch11.mjs` 并纳入 `scripts/test-game.mjs`。
+- **Village 平整无缝草地/土路贴图**（`scripts/build-flat-village-ground.py`、`public/nli-preview/run/ground/terrain_grass.png`、`terrain_path.png`、`public/nli-preview/manifest.json`）：
+  - 修复原 `terrain_grass.png` 与 `terrain_path.png` 因裁自岛屿悬崖源图导致草地与道路中间横贯棕色岩崖带的画面杂乱问题。
+  - 从 `public/nli-preview/grass.png` 与 `path.png` 的无镜像纯平面象限出发，经固定种子环面余弦羽化合成 1024×1024 无缝平铺贴图（左右/上下边缘平均差 < 0.9/255），无岩崖带、无万花筒对称缝，与村庄树冠/城堡/岸崖色调协调；`dist` 体积同步降至 ~13.5 MB。
+
 ## 玩法加固（#14/#15）、地形接缝柔化与 W4-W8 题库二期扩充（2026-12-10）
 
 - **Issue #14 转场取消与请求标识**（`src/ui/wipe.js`、`src/scenes/WorldScene.js`、`src/ui/WorldMap.js`、`src/entities/Player.js`）：

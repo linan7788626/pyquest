@@ -16,9 +16,9 @@ export const CHAPTERS_EN = {
     bossName: 'Data Slime King',
     npcName: 'Elder Sela',
     extraGreets: (G) => {
-      if (G.progress[8] && G.progress[8].done) {
+      if (G.progress[11] && G.progress[11].done) {
         return [
-          'From variables to dark matter halos… you have finished the whole eight-week journey!',
+          'From variables to the Graduation Trial… you have finished the entire eleven-chapter journey!',
           'Every rune stone on this continent remembers your name, hero.',
         ];
       }
@@ -73,7 +73,7 @@ export const CHAPTERS_EN = {
     bossName: 'Python the Great Serpent',
     npcName: 'Function Tablet',
     extraGreets: (G) => {
-      if (G.progress[8] && G.progress[8].done) {
+      if (G.progress[11] && G.progress[11].done) {
         return ['Every rune on the tablet is lit — you have completed the entire journey.'];
       }
       if (G.progress[3] && G.progress[3].done) {
@@ -118,7 +118,7 @@ export const CHAPTERS_EN = {
     bossName: 'Chaos Curve Overlord',
     npcName: 'Science Tablet',
     extraGreets: (G) => {
-      if (G.progress[8] && G.progress[8].done) {
+      if (G.progress[11] && G.progress[11].done) {
         return ['The wind on the highlands still blows — and you have packed the whole course into your bag.'];
       }
       return null;
@@ -265,11 +265,89 @@ export const CHAPTERS_EN = {
       ],
       collecting: ({ cp }) => [`Collected ${cp.shards} / ${cp.shardsNeeded} dark matter shards. NFW profile: ρ(r) ∝ 1 / [r(1+r/rs)²].`],
       ready: ['Dark matter shards collected! The gate of the core is opening… the Phantom Dragon awaits.'],
-      done: ['The NFW Phantom Dragon has been sealed. The eight-week journey is complete.'],
+      done: ['The NFW Phantom Dragon has been sealed! Part I is complete — the eastern portal now leads to Part II, the "Statistics Sanctuary".'],
     },
     victory: {
-      title: '🌌 ALL CHAPTERS CLEAR!',
-      text: 'You defeated the NFW Phantom Dragon and measured the density profile of a dark matter halo!<br />From variables to cosmology — eight weeks complete,<br />you are now a true Python astronomy hero!',
+      title: '🌌 Chapter 8 Complete!',
+      text: 'You defeated the NFW Phantom Dragon and measured the density profile of a dark matter halo!<br />Part I is complete — the gates of Part II (Statistics · Inspiration · Trial) now open before you!',
+      next: '▶ Enter Chapter 9 · Statistics Sanctuary',
+    },
+  },
+
+  9: {
+    title: 'Chapter 9 · Statistics Sanctuary',
+    subtitle: 'Part II · Week 9 · Astronomy Statistics',
+    shardLabel: 'stats shards',
+    fieldName: 'Sanctuary Courtyard',
+    lairName: 'Posterior Temple',
+    bossName: 'Bayesian Priest',
+    npcName: 'Statistics Tablet',
+    npcLines: {
+      new: ({ cp }) => [
+        'Welcome to Part II — the Statistics Sanctuary, where uncertainty and probability govern astronomical data.',
+        'Journey from Poisson photon noise σ=√N, error propagation and the Central Limit Theorem to likelihood, χ² fits, Bayesian posteriors and MCMC diagnostics.',
+        'Chapter 8 showed you how to run emcee; this chapter reveals why each statistical step works.',
+        `Collect ${cp.shardsNeeded} stats shards, open the Posterior Temple, and face the Bayesian Priest.`,
+      ],
+      collecting: ({ cp }) => [`Collected ${cp.shards} / ${cp.shardsNeeded} stats shards. Remember: posterior ∝ prior × likelihood.`],
+      ready: ['Stats shards collected! The seal on the Posterior Temple is opening…'],
+      done: ['The Bayesian Priest salutes you! The eastern portal leads to Chapter 10, the "Tower of Inspiration".'],
+    },
+    victory: {
+      title: '📊 Chapter 9 Complete!',
+      text: 'You passed the Bayesian Priest\'s trial<br />and mastered astronomical distributions, error propagation, likelihood and MCMC diagnostics!',
+      next: '▶ Enter Chapter 10 · Tower of Inspiration',
+    },
+  },
+
+  10: {
+    title: 'Chapter 10 · Tower of Inspiration',
+    subtitle: 'Part II · Week 10 · Vibe Coding & Verification',
+    shardLabel: 'prompt shards',
+    fieldName: 'Inspiration Terrace',
+    lairName: 'Hallucination Maze',
+    bossName: 'Hallucination Golem',
+    npcName: 'Verification Tablet',
+    npcLines: {
+      new: ({ cp }) => [
+        'This is the Tower of Inspiration — the proving ground for human-AI scientific coding.',
+        'Vibe Coding is not a single-sentence wish: specify requirements → decompose prompts → iterate in small steps → verify end to end.',
+        'AI produces plausible-looking hallucinations: small iterations, test-first anchors, edge-case checks and regression runs guard scientific correctness.',
+        `Collect ${cp.shardsNeeded} prompt shards, enter the Hallucination Maze, and shatter the Hallucination Golem.`,
+      ],
+      collecting: ({ cp }) => [`Collected ${cp.shards} / ${cp.shardsNeeded} prompt shards. AI generates candidates; humans own judgment and verification.`],
+      ready: ['Prompt shards collected! The gate of the Hallucination Maze stands open…'],
+      done: ['The Hallucination Golem has crumbled! The eastern portal leads to the final Chapter 11, the "Graduation Trial".'],
+    },
+    victory: {
+      title: '💡 Chapter 10 Complete!',
+      text: 'You saw through every trap of the Hallucination Golem<br />and forged disciplined habits of small steps, test-first anchors and regression checks!',
+      next: '▶ Enter Chapter 11 · Graduation Trial',
+    },
+  },
+
+  11: {
+    title: 'Chapter 11 · Graduation Trial',
+    subtitle: 'Part II · Week 11 · Project-Driven Study',
+    shardLabel: 'trial shards',
+    fieldName: 'Tri-Path Observatory',
+    lairName: 'Graduation Sanctum',
+    bossName: 'Tri-Path Gatekeeper',
+    npcName: 'Trial Tablet',
+    npcLines: {
+      new: ({ cp }) => [
+        'Welcome to the Tri-Path Observatory — the final graduation trial of P4A@UCAS.',
+        'Eight course projects converge into three research workflows: Data Fitting, Physical Simulation and Machine Learning — plus your own self-designed topic.',
+        'Every path follows the same scientific chain: Question → Literature → Data → Analysis → Verification → Report.',
+        `Collect ${cp.shardsNeeded} trial shards, enter the Graduation Sanctum, and face the Tri-Path Gatekeeper!`,
+      ],
+      collecting: ({ cp }) => [`Collected ${cp.shards} / ${cp.shardsNeeded} trial shards. Remember: verification and uncertainty reporting are the bedrock of research.`],
+      ready: ['Trial shards collected! The seal on the Graduation Sanctum is breaking… the Tri-Path Gatekeeper awaits.'],
+      done: ['The Tri-Path Gatekeeper crowns you! From basic syntax to independent research projects, all eleven chapters are complete.'],
+    },
+    victory: {
+      title: '🎓 ALL CHAPTERS CLEAR!',
+      text: 'You passed the Tri-Path Gatekeeper\'s Graduation Trial!<br />From Python variables to statistical modeling, vibe coding and independent astronomy projects —<br />all eleven chapters complete, you are a true Python astronomy hero!',
       next: 'Return to the Village · Free Exploration',
     },
   },

@@ -26,7 +26,10 @@ test('unknown save version v:3 is rejected without touching state',()=>{
 });
 test('out-of-range current chapter is treated as a corrupt save',()=>{
  clearSave();G.current=4;
- data.set(key,JSON.stringify({v:2,current:9}));assert.equal(loadGame(),false);assert.equal(G.current,4);
+ data.set(key,JSON.stringify({v:2,current:12}));assert.equal(loadGame(),false);assert.equal(G.current,4);
  data.set(key,JSON.stringify({v:2,current:0}));assert.equal(loadGame(),false);assert.equal(G.current,4);
- data.set(key,JSON.stringify({v:2,current:8}));assert.equal(loadGame(),true);assert.equal(G.current,8);resetState();
+ data.set(key,JSON.stringify({v:2,current:11}));assert.equal(loadGame(),true);assert.equal(G.current,11);
+ // Legacy 8-chapter save v2 loads cleanly and initializes chapters 9-11
+ data.set(key,JSON.stringify({v:2,current:8,progress:{8:{shards:3,gateOpen:true,bossShielded:false,bossDefeated:true,done:true}}}));
+ assert.equal(loadGame(),true);assert.equal(G.current,8);assert.equal(G.progress[8].done,true);assert.equal(G.progress[9].done,false);assert.equal(G.progress[11].shardsNeeded,3);resetState();
 });

@@ -12,8 +12,9 @@ import { assetUrl } from '../assets/urls.js';
 const MAP_W = 1000;
 const MAP_H = 600;
 const NODE_POS = {
-  1: [12, 80], 2: [23, 53], 3: [38, 77], 4: [49, 47],
-  5: [62, 81], 6: [75, 53], 7: [78, 30], 8: [90, 6],
+  1: [10, 82], 2: [20, 56], 3: [33, 82], 4: [44, 54],
+  5: [57, 82], 6: [69, 56], 7: [83, 80], 8: [90, 48],
+  9: [74, 22], 10: [48, 22], 11: [20, 22],
 };
 const ILLUSTRATIONS = [
   ['castle_medium', 204, 448, 96, 96],
@@ -68,8 +69,8 @@ export class WorldMap {
   _subText() {
     const doneCount = CHAPTERS.filter((c) => phaseOf(c.id) === PHASE.DONE).length;
     return t(
-      `P4A 八周旅程<span class="dot-sep"></span>已通关 <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span><kbd>Tab</kbd> 关闭`,
-      `P4A Eight-Week Journey<span class="dot-sep"></span>Cleared <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span><kbd>Tab</kbd> to close`
+      `P4A 两部旅程<span class="dot-sep"></span>已通关 <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span><kbd>Tab</kbd> 关闭`,
+      `P4A Two-Part Journey<span class="dot-sep"></span>Cleared <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span><kbd>Tab</kbd> to close`
     );
   }
 

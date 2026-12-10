@@ -28,9 +28,9 @@ export const CHAPTERS = [
     pools: { shard: 'w1field', heal: 'w1lair', lair: 'w1lair', boss: 'w1boss' },
     // 引导台词：按章内阶段查表（core/phase.js）；跨章问候走 extraGreets
     extraGreets: (G) => {
-      if (G.progress[8] && G.progress[8].done) {
+      if (G.progress[11] && G.progress[11].done) {
         return [
-          '从变量到暗物质晕……八周的旅程你已全部走完！',
+          '从变量到毕业试炼……十一章两部旅程你已全部走完！',
           '这片大陆的每一块符文石都记得你的名字，勇者。',
         ];
       }
@@ -94,7 +94,7 @@ export const CHAPTERS = [
     // 引导台词：按章内阶段查表（core/phase.js）；门开后无专属词条，
     // 回退沿用收集进度台词（与原 if-梯子行为一致）
     extraGreets: (G) => {
-      if (G.progress[8] && G.progress[8].done) {
+      if (G.progress[11] && G.progress[11].done) {
         return ['石碑上的符文已全部亮起——你完成了整段旅程。'];
       }
       if (G.progress[3] && G.progress[3].done) {
@@ -151,7 +151,7 @@ export const CHAPTERS = [
       lairHealRunes: 3, lairAmbient: 0x1a1430,
     },
     extraGreets: (G) => {
-      if (G.progress[8] && G.progress[8].done) {
+      if (G.progress[11] && G.progress[11].done) {
         return ['高原的风依旧——而你已把整门课程装进了行囊。'];
       }
       return null;
@@ -330,7 +330,7 @@ export const CHAPTERS = [
   },
 
   // ------------------------------------------------------------
-  // 第八章 · Week 8：宇宙学 N-body 与暗物质晕 NFW 轮廓（终章）
+  // 第八章 · Week 8：宇宙学 N-body 与暗物质晕 NFW 轮廓（第一部终章）
   // ------------------------------------------------------------
   {
     id: 8, week: 8,
@@ -344,7 +344,6 @@ export const CHAPTERS = [
     boss: 'snake', bossName: 'NFW 幻龙',
     npcKind: 'tablet', npcName: '深空石碑',
     pools: { shard: 'w8shard', heal: 'w8lair', lair: 'w8lair', boss: 'w8boss' },
-    final: true,
     theme: {
       palette: 'dungeon', seed: 20280801, w: 32, h: 24,
       healRunes: 2, slimeVariant: 'crimson', slimes: 4,
@@ -355,15 +354,130 @@ export const CHAPTERS = [
         '欢迎来到宇宙的尽头——暗物质晕的深处。',
         '引力把万亿粒子聚成晕；NFW 轮廓刻画着它们的密度分布。',
         '在半径 r 处把密度积分到 200 倍临界密度，就得到晕的质量；用 curve_fit 拟合模拟数据，便能看到暗物质的真容。',
-        `收集 ${cp.shardsNeeded} 枚暗物质碎片，进入核心，直面最终的 NFW 幻龙！`,
+        `收集 ${cp.shardsNeeded} 枚暗物质碎片，进入核心，直面 NFW 幻龙！`,
       ],
       collecting: ({ cp }) => [`已收集 ${cp.shards} / ${cp.shardsNeeded} 枚暗物质碎片。NFW 轮廓：ρ(r) ∝ 1 / [r(1+r/rs)²]。`],
       ready: ['暗物质碎片集齐！核心之门正在开启……幻龙在等你。'],
-      done: ['NFW 幻龙已被封印。八周的旅程，圆满了。'],
+      done: ['NFW 幻龙已被封印！第一部八周旅程圆满，东侧传送门已开启第二部「统计圣所」。'],
     },
     victory: {
-      title: '🌌 全 部 通 关 ！',
-      text: '你击败了 NFW 幻龙，测出了暗物质晕的密度轮廓！<br />从变量到宇宙学——八周课程圆满，<br />你已是真正的 Python 天文勇者！',
+      title: '🌌 第八章 完成！',
+      text: '你击败了 NFW 幻龙，测出了暗物质晕的密度轮廓！<br />第一部八周课程圆满，第二部「统计 · 灵思 · 试炼」的大门已为你开启！',
+      next: '▶ 进入第九章 · 统计圣所',
+    },
+  },
+
+  // ------------------------------------------------------------
+  // 第九章 · Part II Week 9：天文学中的统计学基础（统计圣所）
+  // ------------------------------------------------------------
+  {
+    id: 9, week: 9,
+    title: '第九章 · 统计圣所',
+    subtitle: 'Part II · Week 9 · 天文统计基础',
+    shardLabel: '统计碎片',
+    shardsNeeded: 3,
+    fieldKey: 'C9F', lairKey: 'C9L',
+    fieldName: '统计圣所外庭', lairName: '后验神殿',
+    buildField, buildLair,
+    boss: 'slime', bossName: '贝叶斯祭司',
+    npcKind: 'tablet', npcName: '统计石碑',
+    pools: { shard: 'w9shard', heal: 'w9lair', lair: 'w9lair', boss: 'w9boss' },
+    theme: {
+      palette: 'grass', seed: 20290901, w: 32, h: 24,
+      healRunes: 2, slimeVariant: 'crimson', slimes: 4,
+      lairHealRunes: 3, lairAmbient: 0x16142a,
+    },
+    npcLines: {
+      new: ({ cp }) => [
+        '欢迎踏入第二部——统计圣所。这里掌管观测数据背后的不确定度与概率语言。',
+        '从泊松光子计数噪声 σ=√N、误差传播、中心极限定理，一路走到似然、χ² 拟合、贝叶斯后验与 MCMC 诊断。',
+        '第八章教你「怎么用 emcee」，本章揭开「为什么这样做」的原理。',
+        `收集 ${cp.shardsNeeded} 枚统计碎片，推开后验神殿之门，直面贝叶斯祭司。`,
+      ],
+      collecting: ({ cp }) => [`已收集 ${cp.shards} / ${cp.shardsNeeded} 枚统计碎片。记住：后验 ∝ 先验 × 似然。`],
+      ready: ['统计碎片集齐！后验神殿的封印正在解开……'],
+      done: ['贝叶斯祭司已向你致意！东侧传送门通往第十章「灵思之塔」。'],
+    },
+    victory: {
+      title: '📊 第九章 完成！',
+      text: '你通过了贝叶斯祭司的试炼，<br />掌握了天文统计分布、误差传播、似然与 MCMC 诊断的核心原理！',
+      next: '▶ 进入第十章 · 灵思之塔',
+    },
+  },
+
+  // ------------------------------------------------------------
+  // 第十章 · Part II Week 10：Vibe Coding 与正确性验证（灵思之塔）
+  // ------------------------------------------------------------
+  {
+    id: 10, week: 10,
+    title: '第十章 · 灵思之塔',
+    subtitle: 'Part II · Week 10 · Vibe Coding 与验证',
+    shardLabel: '灵思碎片',
+    shardsNeeded: 3,
+    fieldKey: 'C10F', lairKey: 'C10L',
+    fieldName: '灵思之塔外廊', lairName: '幻言迷宫',
+    buildField, buildLair,
+    boss: 'snake', bossName: '幻言魔像',
+    npcKind: 'tablet', npcName: '验证石碑',
+    pools: { shard: 'w10shard', heal: 'w10lair', lair: 'w10lair', boss: 'w10boss' },
+    theme: {
+      palette: 'dungeon', seed: 20301001, w: 30, h: 24,
+      healRunes: 2, slimeVariant: 'crimson', slimes: 4,
+      ambient: 0x1b1a2e, lairHealRunes: 3, lairAmbient: 0x121226,
+    },
+    npcLines: {
+      new: ({ cp }) => [
+        '这里是灵思之塔——人与 AI 协作写科研代码的试炼场。',
+        'Vibe Coding 不是「一句话许愿」：需求描述 → prompt 分解 → 迭代生成 → 集成验证，步步有据。',
+        'AI 会写出「看起来很像对」的幻觉代码：小步迭代、测试用例先行、边缘情况检查、回归测试，才是守住科研正确性的护城河。',
+        `收集 ${cp.shardsNeeded} 枚灵思碎片，踏入幻言迷宫，击碎幻言魔像的伪装。`,
+      ],
+      collecting: ({ cp }) => [`已收集 ${cp.shards} / ${cp.shardsNeeded} 枚灵思碎片。AI 产出候选代码，人负责判断与验证。`],
+      ready: ['灵思碎片集齐！幻言迷宫的大门已经敞开……'],
+      done: ['幻言魔像已瓦解！东侧传送门通往最终的第十一章「毕业试炼」。'],
+    },
+    victory: {
+      title: '💡 第十章 完成！',
+      text: '你识破了幻言魔像的所有陷阱，<br />锻造出小步迭代、测试先行与回归验证的科研工程习惯！',
+      next: '▶ 进入第十一章 · 毕业试炼',
+    },
+  },
+
+  // ------------------------------------------------------------
+  // 第十一章 · Part II Week 11：Project-Driven Study（毕业试炼 · 终章）
+  // ------------------------------------------------------------
+  {
+    id: 11, week: 11,
+    title: '第十一章 · 毕业试炼',
+    subtitle: 'Part II · Week 11 · Project-Driven Study',
+    shardLabel: '试炼碎片',
+    shardsNeeded: 3,
+    fieldKey: 'C11F', lairKey: 'C11L',
+    fieldName: '三途星台', lairName: '毕业圣殿',
+    buildField, buildLair,
+    boss: 'slime', bossName: '三途守门人',
+    npcKind: 'tablet', npcName: '试炼石碑',
+    pools: { shard: 'w11shard', heal: 'w11lair', lair: 'w11lair', boss: 'w11boss' },
+    final: true,
+    theme: {
+      palette: 'grass', seed: 20311102, w: 32, h: 24,
+      healRunes: 2, slimeVariant: 'crimson', slimes: 5,
+      lairHealRunes: 3, lairAmbient: 0x0f1024,
+    },
+    npcLines: {
+      new: ({ cp }) => [
+        '欢迎登上三途星台——P4A@UCAS 课程的最终毕业试炼。',
+        '八个课程 Project 汇成三条科研之路：数据拟合类、物理模拟类、机器学习类，再加上你的自选课题。',
+        '每条路都贯通同一条研究链：选题 → 文献 → 数据 → 分析 → 验证 → 报告。',
+        `收集 ${cp.shardsNeeded} 枚试炼碎片，进入毕业圣殿，迎接三途守门人的终极考核！`,
+      ],
+      collecting: ({ cp }) => [`已收集 ${cp.shards} / ${cp.shardsNeeded} 枚试炼碎片。记住：验证与不确定度报告是科研结果的底线。`],
+      ready: ['试炼碎片集齐！毕业圣殿的封印已解开……三途守门人在等你。'],
+      done: ['三途守门人已为你加冕！从基础语法到独立科研项目，十一章两部旅程全部圆满。'],
+    },
+    victory: {
+      title: '🎓 全 部 通 关 ！',
+      text: '你通过了三途守门人的毕业试炼！<br />从 Python 变量到统计建模、Vibe Coding 与独立科研项目——<br />十一章圆满，你已是真正的 Python 天文勇者！',
       next: '返回村庄 · 自由探索',
     },
   },
