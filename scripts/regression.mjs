@@ -36,7 +36,7 @@ assert(cliff.overlay&&cliff.overlay.key==='nli02-cliff-v4:Village'&&cliff.overla
  const speeds=await page.evaluate(()=>{const s=window.__PYQUEST__.active();s.scene.pause();const keys=Object.fromEntries(['left','a','right','d','up','w','down','s'].map(k=>[k,{isDown:false}]));keys.right.isDown=true;s.player.update(keys);const a=s.player.body.velocity.length();keys.up.isDown=true;s.player.update(keys);const b=s.player.body.velocity.length();s.scene.resume();return[a,b];});assert(Math.abs(speeds[0]-speeds[1])<.01);checks.push('diagonal speed normalized');
  for (const [id,q] of Object.entries(QUESTIONS)) {
  const rendered=await page.evaluate(html=>{const el=document.createElement('pre');el.innerHTML=html;return el.textContent;},highlight(q.code));assert.equal(rendered,q.code.replace(/_{3,}/g,'____'),id);
- }checks.push('190 code texts preserved');
+ }checks.push(`${Object.keys(QUESTIONS).length} code texts preserved`);
  // All questions must permit a physical click on collect in every viewport.
  for(const viewport of [{width:1000,height:700},{width:1366,height:768},{width:1920,height:1080},{width:390,height:844},{width:844,height:390}]) {
  await page.setViewportSize(viewport);

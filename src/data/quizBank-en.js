@@ -1308,4 +1308,159 @@ export const QUESTIONS_EN = {
     explain: 'discard=1000 burns the unconverged "burn-in", leaving 4000 steps; thin=15 samples by the autocorrelation time to decorrelate → ⌊4000/15⌋=266 steps; flattened ×32 walkers = 8512 samples. (With thin=2, it would be 2000×32 = 64000.)',
     options: ['8512', '64000', '128000', '4000'],
   },
+
+  // ============ W4-W8 Expansion (Phase 2: +5 per chapter) ============
+  // ---- W4 · Astro Packages ----
+  ap23: {
+    prompt: 'HEALPix divides the whole sky into 12 × NSIDE² equal-area pixels (NSIDE is always a power of 2). When NSIDE = 64, how many pixels are on the full-sky map?',
+    explain: 'Each of the 12 base diamonds is subdivided into NSIDE × NSIDE cells, giving N_pix = 12 × NSIDE². For NSIDE = 64, 12 × 4096 = 49152 (the exact value returned by healpy.nside2npix(64)).',
+    options: ['4096', '49152', '12288', '768'],
+  },
+  ap24: {
+    prompt: 'When reading a FITS scroll, using a context manager guarantees the file handle closes automatically upon leaving the block. Which keyword fills the blank?',
+    explain: 'with fits.open(...) as hdul: is the standard context-manager pattern: leaving the indented block automatically calls hdul.close(), even if an exception occurs inside.',
+  },
+  ap25: {
+    prompt: 'The temple guard builds a mini lens catalog with BinTableHDU.from_columns, then filters quad-image lenses (NIMG == 4) to find their mean lens redshift. What does this spell print?',
+    explain: 'd["NIMG"] == 4 selects the last two rows (redshifts 1.0 and 1.5), whose mean is (1.0 + 1.5) / 2 = 1.25. Building tables with from_columns, indexing columns by name, and boolean masking are core FITS catalog skills.',
+    options: ['1.0', '0.5', '1.25', '1.5'],
+  },
+  ap26: {
+    prompt: 'In the emcee line-fitting exercise, the Gaussian log-likelihood (omitting constants) is written as −0.5 × Σ[(y − y_model) / yerr]². What does this spell print?',
+    explain: 'Point 1 has zero residual; point 2 has (4 − 5) / 0.5 = −2, squared to 4, then multiplied by −0.5 to yield −2.0. A larger log-likelihood (closer to 0) means a better match to the data.',
+    options: ['-2.0', '-0.5', '2.0', '-4.0'],
+  },
+  ap27: {
+    prompt: 'The Unit Warlock unfolds a 3-D MCMC chain of shape (200 steps, 16 walkers, 2 params). After discarding the first 50 steps, keeping every 5th step, and flattening to 2-D, what is the final shape?',
+    explain: 'Slicing [50::5] takes 30 steps from 50 to 199 with stride 5; flattening across 16 walkers gives 30 × 16 = 480 samples of 2 parameters each → (480, 2). That is exactly what get_chain(discard=50, thin=5, flat=True) does under the hood.',
+    options: ['(30, 2)', '(640, 2)', '(160, 2)', '(480, 2)'],
+  },
+
+  // ---- W5 · Speed-Up ----
+  sp21: {
+    prompt: 'Vectorized composite Simpson using NumPy slicing (no Python loops): integrate y = x² over [0, 4] with dx = 1. What does this spell print?',
+    explain: 'y = [0, 1, 4, 9, 16]: endpoints 0 + 16 = 16, odd nodes 4×(1 + 9) = 40, interior even nodes 2×4 = 8; sum = 64, times dx/3 = 64/3 ≈ 21.3333 — the exact value of ∫₀⁴ x² dx (Simpson is exact for polynomials up to degree 3).',
+    options: ['16.0', '21.3333', '24.0', '30.0'],
+  },
+  sp22: {
+    prompt: 'When benchmarking a numba @jit(nopython=True) function, why should you make one "warm-up" call before timing it?',
+    explain: 'JIT (Just-In-Time) compiles the Python function into machine code on the first call, which can take hundreds of milliseconds; subsequent calls run the cached machine code directly. Exclude the first call to measure true runtime speedup.',
+    options: [
+      'The first call includes JIT compilation overhead; once compiled, machine code is cached so later calls reflect pure runtime',
+      'The first call returns an approximation and only the second call is accurate',
+      'Skipping warm-up clears the input array',
+      'The second call automatically moves execution to a GPU',
+    ],
+  },
+  sp23: {
+    prompt: 'Before calling mpi4py Scatterv with uneven chunk sizes counts, you must also supply each chunk\'s starting offset displ. What does this spell print?',
+    explain: 'Rank 0 starts at 0 (length 26), rank 1 starts at 26 (length 25), rank 2 at 51, rank 3 at 76 — the cumulative sum shifted by a leading 0 yields the exact starting displacements.',
+    options: ['[0, 26, 51, 76]', '[26, 51, 76, 101]', '[0, 25, 50, 75]', '[1, 26, 51, 76]'],
+  },
+  sp24: {
+    prompt: 'In mpi4py, every rank computes its own partial integral partial_s, and rank 0 only needs their global sum. Which collective operation fits best?',
+    explain: 'Reduce combines per-rank values in-flight using the requested operator (such as MPI.SUM or MPI.MAX) and delivers the single combined total to root=0, avoiding unnecessary data gathering.',
+    options: [
+      'comm.Bcast — broadcast rank 0 data to everyone',
+      'comm.Barrier — synchronize without sending data',
+      'comm.Reduce(..., op=MPI.SUM, root=0) — sum across ranks directly into rank 0',
+      'comm.Scatterv — split and scatter an array from rank 0',
+    ],
+  },
+  sp25: {
+    prompt: 'The Sluggish Troll invokes Amdahl\'s Law: 80% of an astronomy pipeline is perfectly parallelizable while 20% must stay serial. On 4 cores, what is the theoretical maximum speedup?',
+    explain: 'Speedup S = 1 / [(1 − p) + p / N] = 1 / (0.2 + 0.8 / 4) = 1 / 0.4 = 2.5. Even with infinitely many cores, a 20% serial bottleneck caps speedup at 5× — so shrinking serial hotspots matters just as much.',
+    options: ['4.0', '3.2', '2.5', '1.8'],
+  },
+
+  // ---- W6 · Numerical Methods ----
+  nm21: {
+    prompt: 'Given samples of y = x² at x = 0, 1, 2, 3, compare default linear interpolation and kind="cubic" spline interpolation at x = 1.5. What does this spell print?',
+    explain: 'Linear interpolation connects (1, 1) and (2, 4) with a straight segment, giving (1 + 4) / 2 = 2.5 at the midpoint; cubic spline reproduces quadratics exactly, giving 1.5² = 2.25.',
+    options: ['2.25 2.5', '2.5 2.25', '2.25 2.25', '2.5 2.5'],
+  },
+  nm22: {
+    prompt: 'curve_fit returns the covariance matrix pcov whose diagonal entries are parameter variances. Given pcov = diag(0.04, 0.25), what are the 1σ uncertainties of the two parameters?',
+    explain: 'The diagonal of pcov holds variances σ², so taking the square root via np.sqrt(np.diag(pcov)) gives the 1σ standard errors: √0.04 = 0.2 and √0.25 = 0.5.',
+    options: ['[0.04, 0.25]', '[0.0016, 0.0625]', '[0.2, 0.5]', '[0.4, 0.5]'],
+  },
+  nm23: {
+    prompt: 'scipy.integrate.quad handles not only finite intervals, but also semi-infinite bounds using np.inf! Computing ∫₀^∞ e⁻ˣ dx, what does this spell print?',
+    explain: 'quad internally applies a change of variables to map infinite bounds onto a finite domain: ∫₀^∞ e⁻ˣ dx = [−e⁻ˣ]₀^∞ = 1.0. Simply pass np.inf when integrating galaxy profiles or potentials to infinity.',
+    options: ['1.0', '0.0', '2.7183', 'Error: upper bound cannot be infinity'],
+  },
+  nm24: {
+    prompt: 'Solving exponential decay dy/dt = −y with y(0) = 1 via solve_ivp, we read the endpoint sol.y[0, -1] at t = 1. What does this spell print?',
+    explain: 'The analytical solution is y(t) = e⁻ᵗ, so y(1) = e⁻¹ ≈ 0.3679. Note that solve_ivp returns sol.y with shape (n_vars, n_steps), so the final value of variable 0 is sol.y[0, -1].',
+    options: ['0.5', '1.0', '2.7183', '0.3679'],
+  },
+  nm25: {
+    prompt: 'The Minotaur\'s oscillator trial: rewrite y″ = −y as the first-order system u = [y, v] and integrate from [1, 0] for half a period to t = π with solve_ivp. What are the final position y(π) and whether velocity returns to zero?',
+    explain: 'With y(0) = 1 and y′(0) = 0, the exact solution is y(t) = cos t and v(t) = −sin t. At t = π, position reaches cos π = −1.0 and velocity −sin π = 0 (|v| < 1e-6 is True).',
+    options: ['1.0 True', '-1.0 True', '0.0 False', '-1.0 False'],
+  },
+
+  // ---- W7 · Linear Algebra & Signals ----
+  sg21: {
+    prompt: 'Two perfectly synchronized measurements x = [0, 2, 4] and y = x are passed to np.cov(x, y) (default ddof=1). What sample covariance matrix does this spell print?',
+    explain: 'The mean is 2, deviations are [−2, 0, 2], sum of squares is 8, and dividing by N − 1 = 2 gives sample variance 4.0; because x is identical to itself, the off-diagonal covariances are also 4.0.',
+    options: [
+      '[[2.0, 2.0], [2.0, 2.0]]',
+      '[[4.0, 0.0], [0.0, 4.0]]',
+      '[[4.0, 4.0], [4.0, 4.0]]',
+      '[[1.0, 1.0], [1.0, 1.0]]',
+    ],
+  },
+  sg22: {
+    prompt: 'Compute the eigenvalues of the real symmetric matrix A = [[2, 1], [1, 2]] with scipy.linalg.eigvalsh. What does this spell print?',
+    explain: 'The characteristic equation (2 − λ)² − 1 = 0 gives λ = 1 and λ = 3 (quick check: trace 2 + 2 = 1 + 3 = 4, determinant 4 − 1 = 1 × 3 = 3). eigvalsh exploits symmetry and returns real eigenvalues in ascending order.',
+    options: ['[1.0, 3.0]', '[2.0, 2.0]', '[-1.0, 3.0]', '[0.0, 4.0]'],
+  },
+  sg23: {
+    prompt: 'A 2 Hz stellar oscillation is contaminated by 50 Hz instrumental noise. Zeroing out all frequency bins with |freq| > 10 Hz and applying ifft — does it recover the clean signal?',
+    explain: 'This is frequency-domain low-pass filtering: fftfreq supplies the signed frequency axis, |freq| > 10 zeroes both ±50 Hz noise spikes while leaving 2 Hz intact, and ifft returns the clean time-domain signal (allclose is True).',
+    options: [
+      'False — the 2 Hz signal is wiped out too',
+      'True — high-frequency noise is stripped and the 2 Hz signal is recovered',
+      'Error — boolean mask assignment is forbidden on FFT spectra',
+      'False — ifft cannot reconstruct a real-valued signal',
+    ],
+  },
+  sg24: {
+    prompt: '1-D smoothing filter: convolve [1, 2, 3, 4, 5] with the moving-average kernel [0.5, 0.5] using np.convolve(..., mode="valid"). What does this spell print?',
+    explain: 'mode="valid" keeps only positions where the kernel fully overlaps the array: pairwise averages (1+2)/2 = 1.5, (2+3)/2 = 2.5, (3+4)/2 = 3.5, (4+5)/2 = 4.5, reducing length from 5 to 5 − 2 + 1 = 4.',
+    options: ['[1.5, 2.5, 3.5, 4.5]', '[0.5, 1.5, 2.5, 3.5, 4.5, 2.5]', '[3.0, 5.0, 7.0, 9.0]', '[1.0, 2.0, 3.0, 4.0]'],
+  },
+  sg25: {
+    prompt: 'The Fourier Phantom\'s convolution-theorem trial: time-domain convolution equals element-wise multiplication in the frequency domain! For zero-padded a=[1,2,0,0] and b=[1,1,0,0], what does ifft(fft(a)*fft(b)) print?',
+    explain: 'Convolution theorem: F(a ⊛ b) = F(a) · F(b). Convolving [1, 2] with [1, 1] gives [1, 1+2, 2] = [1, 3, 2], padded to length 4 → [1.0, 3.0, 2.0, 0.0]. For large images, FFT PSF convolution drops complexity from O(N²) to O(N log N).',
+    options: ['[1.0, 2.0, 0.0, 0.0]', '[1.0, 3.0, 2.0, 0.0]', '[2.0, 3.0, 1.0, 0.0]', '[1.0, 1.0, 2.0, 2.0]'],
+  },
+
+  // ---- W8 · Dark Matter ----
+  dm22: {
+    prompt: 'The dragon\'s inner cusp: very close to the center (r ≪ Rₛ), the NFW profile rises roughly as r⁻¹. With Rₛ = 0.3, shrinking the radius 10× from 0.003 to 0.0003 increases density by about what factor?',
+    explain: 'When x = r/Rₛ ≪ 1, (1 + x)² ≈ 1 so ρ(r) ≈ ρ₀/x ∝ r⁻¹: cutting the radius by 10× boosts density by ~10× (exact ratio 10.18, slightly above 10 due to (1.01/1.001)²). Inner r⁻¹, outer r⁻³ — the NFW double power law.',
+    options: ['100.0 (r⁻² growth)', '1000.0 (r⁻³ growth)', '10.18 (approx. r⁻¹, ~10× higher)', '1.0 (constant central core)'],
+  },
+  dm23: {
+    prompt: 'Because dark matter halo radii span orders of magnitude, radial binning uses np.logspace rather than linspace. Which three bin edges does np.logspace(-2, 0, 3) generate?',
+    explain: 'np.logspace(start, stop, num) defaults to base 10, spacing exponents evenly over [-2, -1, 0] → [10⁻², 10⁻¹, 10⁰] = [0.01, 0.1, 1.0], producing equal-width bins on a log-log plot.',
+    options: ['[-2.0, -1.0, 0.0]', '[0.01, 0.5, 1.0]', '[0.01, 0.1, 1.0]', '[0.1, 1.0, 10.0]'],
+  },
+  dm24: {
+    prompt: 'Measuring shell density from simulated particles: 100 particles of mass 1.0 fall inside the spherical shell [r1, r2] = [1.0, 2.0]. Dividing total mass by shell volume (4/3)π(r2³ − r1³) gives what density?',
+    explain: 'Shell volume V = (4/3)π(8 − 1) = 28π/3 ≈ 29.3215, so ρ = 100 / 29.3215 ≈ 3.4105. Always subtract the inner sphere volume r1³ rather than dividing by the full outer sphere r2³.',
+    options: ['3.4105', '23.8732', '2.9842', '14.2857'],
+  },
+  dm25: {
+    prompt: 'After sampling spherical coordinates (r, θ, ψ) for a dark matter particle, convert them to 3-D Cartesian coordinates (x, y, z). For r = 2, θ = π/3, ψ = π/2, what does this spell print?',
+    explain: 'z = r cos(π/3) = 2 × 0.5 = 1.0; spherical-to-Cartesian conversion preserves radius so x² + y² + z² == r² (allclose is True). Together with dm16 (radius) and dm17 (angles), this completes 3-D NFW halo particle generation.',
+    options: ['1.7321 True', '1.0 True', '1.0 False', '2.0 True'],
+  },
+  dm26: {
+    prompt: 'NFW enclosed mass is M(<x·Rₛ) = 4πρ₀Rₛ³·f(x) with dimensionless f(x) = ln(1+x) + 1/(1+x) − 1. Thus M(<2Rₛ)/M(<Rₛ) is universal (independent of ρ₀ and Rₛ)! What is its value?',
+    explain: 'f(1) = ln 2 − 0.5 ≈ 0.1931 and f(2) = ln 3 − 2/3 ≈ 0.4319, giving ratio ≈ 2.2364. The prefactor 4πρ₀Rₛ³ cancels completely, showing all NFW halos share the same self-similar enclosed-mass curve in x = r/Rₛ.',
+    options: ['2.0', '4.0', '2.2364', '8.0'],
+  },
 };

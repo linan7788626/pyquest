@@ -1,5 +1,22 @@
 # 项目变更记录
 
+## 玩法加固（#14/#15）、地形接缝柔化与 W4-W8 题库二期扩充（2026-12-10）
+
+- **Issue #14 转场取消与请求标识**（`src/ui/wipe.js`、`src/scenes/WorldScene.js`、`src/ui/WorldMap.js`、`src/entities/Player.js`）：
+  - 为每次 `wipeTransition` 分配递增请求 ID 与阶段标记（`idle`/`closing`/`opening`），新增 `cancelTransition(expectedId)` 与 `currentTransitionId()` / `transitionPhase()`；过期请求或错误 ID 不再生效。
+  - `mid` 抛错不再直接执行 `onFinish` 揭幕暴露半初始化场景，改为执行 `onError` 后走统一取消清理（释放锁、复位遮罩、触发 `onCancel`）。
+  - 场景引入代次 `_sceneGen` 与 `shutdown` 清理，同场景重启/重入时旧回调不会改写新场景状态，且关闭阶段被中断的转场会被安全取消。
+  - 回归覆盖：`tests/transition.test.mjs` 新增异常统一取消、错误 ID 忽略与重入隔离测试。
+- **Issue #15 蛇形 BOSS 初始折叠轨迹墙体检查与参数具名**（`src/core/trail.js`、`src/entities/BossSnake.js`）：
+  - 抽离纯函数 `buildInitialSnakeTrail` / `isTrailPointSafe` 及具名常量（`SNAKE_SEG_COUNT`、`SNAKE_SEG_GAP`、`SNAKE_TRAIL_HEAD_OFFSET_Y`、`SNAKE_TRAIL_STEP`、`SNAKE_TRAIL_LENGTH`、`SNAKE_WALL_MARGIN`）。
+  - 改为在上层 BOSS 室水平优先、遇墙自动竖向折返的碰撞感知折叠，修复旧向下折叠直接穿透内墙、压过 BOSS 符文石与门洞的问题；覆盖全部 4 个蛇章巢穴（Cave/C4L/C6L/C8L）与窄室折返的单元测试见 `tests/trail.test.mjs`。
+- **地形柔化与接缝消除**（`src/textures/ground.js`、`src/textures/nliCliffs.js`）：
+  - Village 原生分支 `FLOWER` 格不再填充干裂黏土贴图 `terrain_flower.png`，保持基础草地清爽；同时为 `PATH` 邻接草地增加柔化路肩过渡（18px α0.34），消除直切硬边。
+  - 崖面 S-band 改用乒乓镜像周期（`[0..n-1, (n-1)m..0m]`，`sBandSegmentSpec`），所有相邻格与回卷边界逐像素衔接，消除每 `n` 格换行时的竖向硬缝；新增 `tests/cliffs.test.mjs` 契约校验。
+- **W4-W8 题库二期扩充（190 → 215 题，每章 20 → 25 题）**（`src/data/quizBank.js`、`src/data/quizBank-en.js`、`scripts/verify-quiz.mjs`）：
+  - 严格对齐 2026 春课程讲义（ADR-0001），W4-W8 每章新增 5 题（`+2 shard / +2 lair / +1 boss`，全 5 章升级至 12/9/4 三池配比），答案索引均匀分布（不再全部落于选项 0）。
+  - 同步补齐全部 25 题英文 sidecar（`scripts/check-i18n-parity.mjs` 215/215 通过），并将其中 22 道确定输出题接入 `scripts/verify-quiz.mjs`（60/60 Python 实跑通过）。
+
 ## 地形接缝修正与旧注释清理（2026-11-24）
 
 - 崖面 S-band 段窗改为非重叠（`SEG_STEP` 64→128）并按 `x % n` 顺序平移，取代旧的

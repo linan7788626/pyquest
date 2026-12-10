@@ -53,6 +53,29 @@ const CASES = {
   dm7: '8512',                            // chain shape discard/thin/flat
   dm8: '1.25',                            // NFW 特征半径处 ρ(Rₛ)=ρ₀/4
   dm9: '0.0012',                          // 外翼 r⁻³：半径×10→密度×1/1000
+  // ---- W4-W8 第二阶段扩充题（22 道可执行确定输出题）----
+  ap23: '49152',                          // HEALPix 12*NSIDE²
+  ap25: '1.25',                           // BinTableHDU 四像红移均值
+  ap26: '-2.0',                           // emcee 高斯对数似然
+  ap27: '(480, 2)',                       // chain[50::5].reshape(-1, 2).shape
+  sp21: '21.3333',                        // NumPy 切片复合 Simpson ∫₀⁴ x² dx
+  sp23: '[0, 26, 51, 76]',                // Scatterv displ 偏移数组
+  sp25: '2.5',                            // 阿姆达尔定律加速比
+  nm21: '2.5 2.25',                       // interp1d 线性 vs 三次样条
+  nm22: '[0.2, 0.5]',                     // sqrt(diag(pcov)) 1σ 误差
+  nm23: '1.0',                            // quad 无穷区间 ∫₀^∞ e⁻ˣ dx
+  nm24: '0.3679',                         // solve_ivp 指数衰减 e⁻¹
+  nm25: '-1.0 True',                      // solve_ivp 二阶振子半周期
+  sg21: '[[4.0, 4.0], [4.0, 4.0]]',       // np.cov 同步测量样本协方差
+  sg22: '[1.0, 3.0]',                     // scipy.linalg.eigvalsh 对称阵特征值
+  sg23: 'True',                           // FFT 频域低通滤波还原信号
+  sg24: '[1.5, 2.5, 3.5, 4.5]',           // np.convolve 滑动平均 mode='valid'
+  sg25: '[1.0, 3.0, 2.0, 0.0]',           // 卷积定理 ifft(fft(a)*fft(b))
+  dm22: '10.18',                          // NFW 内核尖峰 r⁻¹
+  dm23: '[0.01, 0.1, 1.0]',               // np.logspace 对数分箱
+  dm24: '3.4105',                         // 球壳体积反推粒子密度
+  dm25: '1.0 True',                       // 球坐标转直角坐标保长度
+  dm26: '2.2364',                         // NFW 自相似累积质量比 M(<2Rs)/M(<Rs)
 };
 
 let errors = 0;
