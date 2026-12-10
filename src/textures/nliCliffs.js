@@ -75,12 +75,22 @@ const N_SHADOW_H = 26;  // 合成阴影带高（原型 grad 26px；见下方 SYN
 
 // S-band source windows: cliff_s_band.png is 550×510 and is NOT horizontally
 // tileable (a sliced illustration with distinct boulders). Cut it into
-// non-overlapping 128px windows (1:1 horizontal crop) and pan them sequentially
-// (seg[x % n]) so adjacent cells advance one full window with no overlap — the
-// old 64px step (50% overlap) ghosted each rock feature into two adjacent cells,
-// and the old (x*3+y*5)%n shuffle broke horizontal continuity.
+// non-overlapping 128px windows (1:1 horizontal crop), then append their
+// horizontally mirrored reverse [0..n-1, (n-1)m..0m] so every adjacent pair
+// — including the wrap boundary — meets along pixel-identical edge columns
+// with zero hard seam and zero overlap ghosting.
 const SEG_W = 128;
 const SEG_STEP = 128;
+
+/**
+ * Ping-pong mirror mapping for non-tileable horizontal S-band segments.
+ * Period is 2*n: [0, 1, ..., n-1, (n-1) mirrored, ..., 0 mirrored].
+ */
+export function sBandSegmentSpec(x, n) {
+  const period = n * 2;
+  const k = ((x % period) + period) % period;
+  return k < n ? { index: k, mirror: false } : { index: period - 1 - k, mirror: true };
+}
 
 function canvasOf(w, h) {
   const canvas = document.createElement('canvas');
@@ -112,16 +122,19 @@ function prepStrips(ewSrc) {
 
 function prepSBandSegments(sSrc) {
   const n = Math.floor((sSrc.width - SEG_W) / SEG_STEP) + 1;
-  const segs = [];
-  for (let i = 0; i < n; i++) {
+  const mk = (i, mirror) => {
     const c = canvasOf(TILE, CLIFF.FH);
     const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(sSrc, i * SEG_STEP, 0, SEG_W, sSrc.height, 0, 0, TILE, CLIFF.FH);
-    segs.push(c);
-  }
-  return { segs, n };
+    if (mirror) ctx.scale(-1, 1);
+    ctx.drawImage(sSrc, i * SEG_STEP, 0, SEG_W, sSrc.height, mirror ? -TILE : 0, 0, TILE, CLIFF.FH);
+    return c;
+  };
+  const segs = [];
+  for (let i = 0; i < n; i++) segs.push(mk(i, false));
+  for (let i = n - 1; i >= 0; i--) segs.push(mk(i, true));
+  return { segs, n: segs.length };
 }
 
 function prepNLip(nSrc) {
@@ -187,10 +200,9 @@ export function renderCliffOverlay(scene, def) {
   }
   for (const { x, y, edges } of cells) {
     if (edges & 8) { // S：底对齐陆格下缘 —— LIP 压陆格底、REACH 伸入南水格
-      // Sequential x pan (seg[x % n]): adjacent cells advance one full 128px
-      // source window with no overlap, so the cliff face scrolls continuously;
-      // it wraps every n cells (non-tileable source → one hard seam at the wrap).
-      const seg = sBand.segs[x % sBand.n];
+      // Ping-pong mirrored x pan (segs = [0..n-1, (n-1)m..0m]): every adjacent
+      // tile edge matches pixel-for-pixel, eliminating the hard wrap seam.
+      const seg = sBand.segs[((x % sBand.n) + sBand.n) % sBand.n];
       ctx.drawImage(seg, x * TILE, (y + 1) * TILE - CLIFF.LIP);
     }
   }

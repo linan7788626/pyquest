@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLIFF, CLIFF_RECIPE, computeCliffCells, isWaterTile } from '../src/textures/nliCliffs.js';
+import { CLIFF, CLIFF_RECIPE, computeCliffCells, isWaterTile, sBandSegmentSpec } from '../src/textures/nliCliffs.js';
 import { T } from '../src/data/maps.js';
 
 const W = 5, H = 5;
@@ -93,4 +93,18 @@ test('computeCliffCells is deterministic and row-major ordered', () => {
   const b = computeCliffCells(def);
   assert.deepEqual(a, b);
   assert.deepEqual(a, [...a].sort((p, q) => (p.y - q.y) || (p.x - q.x)));
+});
+
+test('sBandSegmentSpec ping-pongs with mirrored reverse so wrap boundaries share edge columns', () => {
+  const n = 4;
+  const seq = Array.from({ length: 10 }, (_, x) => sBandSegmentSpec(x, n));
+  assert.deepEqual(seq.slice(0, 8), [
+    { index: 0, mirror: false }, { index: 1, mirror: false },
+    { index: 2, mirror: false }, { index: 3, mirror: false },
+    { index: 3, mirror: true }, { index: 2, mirror: true },
+    { index: 1, mirror: true }, { index: 0, mirror: true },
+  ]);
+  // Period wraps seamlessly back to 0 unmirrored (left edge of 0m === left edge of 0)
+  assert.deepEqual(seq[8], { index: 0, mirror: false });
+  assert.deepEqual(seq[9], { index: 1, mirror: false });
 });

@@ -46,13 +46,15 @@ function paint(ctx, pattern, base, alpha) {
 
 // 原生分支（profile.native，Phase 1 仅 Village）：整片铺原生调色材质（alpha 1.0），
 // 不画底色、不画旧合成细节（路肩/水缘掩码/波线）。崖面由后续 cliff overlay 呈现。
-// path/water/FLOWER 区域复用 clipRegion 裁剪铺对应材质；网格 PATH 本就是通往门口的铺路，
+// path/water 区域复用 clipRegion 裁剪铺对应材质；网格 PATH 本就是通往门口的铺路，
 // 用 path 材质近似原生石铺路（无原生对应物，manifest 已如实声明该近似）。
 function drawNativeOutdoor(ctx, def, nativePatterns, profile) {
   ctx.fillStyle = nativePatterns[profile.material];
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  // FLOWER cells stay as base grass: terrain_flower.png is cracked dry clay, and its
+  // scattered salmon squares read as clutter, so the native branch no longer fills them.
   for (const [predicate, key] of [
-    [(v) => v === T.PATH, 'path'], [isWater, 'water'], [(v) => v === T.FLOWER, 'flower'],
+    [(v) => v === T.PATH, 'path'], [isWater, 'water'],
   ]) {
     ctx.save();
     clipRegion(ctx, def, predicate);
@@ -60,12 +62,18 @@ function drawNativeOutdoor(ctx, def, nativePatterns, profile) {
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.restore();
   }
-  // Soft shore: fade water toward land so the hard clip edge does not read as a
-  // seam. Subtle dark teal, per water cell whose neighbour is land.
+  // Soft shore + soft path shoulder: fade water toward land and feather path
+  // edges onto adjacent grass so neither hard clip reads as a boxy seam.
+  const scratch = canvasOf(TILE, TILE);
   def.grid.forEach((row, y) => row.forEach((v, x) => {
-    if (!isWater(v)) return;
-    const edges = adjacentMask(def, x, y, (w) => !isWater(w));
-    if (edges) ctx.drawImage(edgeMask(edges, 16, 0.30, '#1f4d57'), x * TILE, y * TILE);
+    const dx = x * TILE, dy = y * TILE;
+    if (isWater(v)) {
+      const edges = adjacentMask(def, x, y, (w) => !isWater(w));
+      if (edges) ctx.drawImage(edgeMask(edges, 16, 0.30, '#1f4d57'), dx, dy);
+    } else if (v !== T.PATH && !def.colliding.includes(v)) {
+      const shoulders = adjacentMask(def, x, y, (w) => w === T.PATH);
+      if (shoulders) maskedPattern(ctx, scratch, nativePatterns.path, edgeMask(shoulders, 18, 0.34), dx, dy);
+    }
   }));
 }
 
