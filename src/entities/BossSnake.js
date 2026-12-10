@@ -8,11 +8,14 @@
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { sfx } from '../audio/sfx.js';
-import { pointAlongTrail, recordTrail } from '../core/trail.js';
+import {
+  pointAlongTrail, recordTrail, buildInitialSnakeTrail,
+  SNAKE_SEG_COUNT, SNAKE_SEG_GAP, SNAKE_TRAIL_HEAD_OFFSET_Y,
+} from '../core/trail.js';
 import { Slime } from './Slime.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 
-const SEG_GAP = 184;      // 体节沿轨迹的世界距离
+const SEG_GAP = SNAKE_SEG_GAP; // 体节沿轨迹的世界距离
 const HEAD_SCALE = 2.5; // 基础 ×2 后保持 1.25 比例
 const SEG_SCALE = 1.24;
 
@@ -37,22 +40,17 @@ export class BossSnake extends Slime {
 
     // 体节（无物理体的跟随精灵）
     this.segs = [];
-    for (let i = 0; i < 6; i++) {
-      const s = scene.add.sprite(x, y - (i + 1) * 160, 'pawn_black_idle')
+    for (let i = 0; i < SNAKE_SEG_COUNT; i++) {
+      const s = scene.add.sprite(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y, 'pawn_black_idle')
         .setScale(SEG_SCALE).setOrigin(0.5, 134 / 192);
       s.play('ts_pawn_black_idle');
       this.segs.push(s);
     }
-    this.trail = [];
-    const limit = scene.def.h * 128 - 192;
-    // Fold a full-length starting trail into the arena rather than stacking it.
-    let tx = x, ty = y - 32, direction = 1;
-    for (let d = 0; d <= SEG_GAP * 7; d += 8) {
-      this.trail.push({x: tx, y: ty});
-      ty += 8 * direction;
-      if (ty >= limit) { ty = limit; direction = -1; tx = Math.max(192, tx - SEG_GAP); }
-    }
-    this.segs.forEach((seg,i) => { const t=pointAlongTrail(this.trail,(i+1)*SEG_GAP); seg.setPosition(t.x,t.y); });
+    this.trail = buildInitialSnakeTrail(scene.def, x, y);
+    this.segs.forEach((seg, i) => {
+      const t = pointAlongTrail(this.trail, (i + 1) * SEG_GAP);
+      seg.setPosition(t.x, t.y);
+    });
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x7f9dff);
     this.shadow.setDisplaySize(180, 90);

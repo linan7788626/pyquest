@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { G, updateHud } from '../core/state.js';
 import { sfx } from '../audio/sfx.js';
-import { wipeTransition, transitionRunning } from '../ui/wipe.js';
+import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 
 const SCALE = 2;      // 角色图标放大一倍（192×192 帧 → 384×384 显示）
 const FOOT_Y = 136; // 角色脚底在帧内的 y 坐标
@@ -145,10 +145,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const scene = this.scene;
     // 塞尔达式圆形转场：回到本章野外重生
     const ch = scene.ch;
-    wipeTransition(() => {
+    if (wipeTransition(() => {
       G.hearts = G.maxHearts;
       updateHud();
       scene.scene.start(ch.fieldKey, { spawn: ch.id === 1 ? 'start' : 'fromPrev' });
-    });
+    })) {
+      scene._wipeId = currentTransitionId();
+    }
   }
 }

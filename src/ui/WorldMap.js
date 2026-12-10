@@ -5,7 +5,7 @@ import { phaseOf, PHASE } from '../core/phase.js';
 import { CHAPTERS } from '../data/chapters.js';
 import { L, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
-import { wipeTransition, transitionRunning } from './wipe.js';
+import { wipeTransition, transitionRunning, currentTransitionId } from './wipe.js';
 import { ICON } from './icons.js';
 import { assetUrl } from '../assets/urls.js';
 
@@ -213,7 +213,16 @@ export class WorldMap {
     s.player.setVelocity(0, 0);
 
     sfx.openGate();
-    wipeTransition(() => s.scene.start(ch.fieldKey, { spawn: ch.id === 1 ? 'start' : 'fromPrev' }), { onFinish: () => { s.transitioning = false; } });
+    const gen = s._sceneGen;
+    const clearFlag = () => { if (s._sceneGen === gen) s.transitioning = false; };
+    if (wipeTransition(() => s.scene.start(ch.fieldKey, { spawn: ch.id === 1 ? 'start' : 'fromPrev' }), {
+      onFinish: clearFlag,
+      onCancel: clearFlag,
+    })) {
+      s._wipeId = currentTransitionId();
+    } else {
+      s.transitioning = false;
+    }
   }
 
   destroy() {

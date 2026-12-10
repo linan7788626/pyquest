@@ -16,7 +16,7 @@ import { WorldMap } from '../ui/WorldMap.js';
 import { pickQuestion } from '../data/quizData.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
-import { wipeTransition, transitionRunning } from '../ui/wipe.js';
+import { wipeTransition, transitionRunning, transitionPhase, currentTransitionId, cancelTransition } from '../ui/wipe.js';
 import { T } from '../data/maps.js';
 import { makeGroundTexture } from '../textures/ground.js';
 import { renderCliffOverlay } from '../textures/nliCliffs.js';
@@ -68,7 +68,9 @@ export class WorldScene extends Phaser.Scene {
   constructor(key) { super(key); }
 
   create() {
-    // 场景重启（死亡重生/传送回来）会复用实例，必须重置瞬态标记
+    // 场景重启（死亡重生/传送回来）会复用实例，必须重置瞬态标记与代次
+    this._sceneGen = (this._sceneGen || 0) + 1;
+    this._wipeId = 0;
     this.transitioning = false;
     this.settling = false;
 
@@ -154,8 +156,10 @@ export class WorldScene extends Phaser.Scene {
     this.dialogue = new DialogueBox(this);
     this.quiz = new QuizOverlay(this);
     this.worldmap = new WorldMap(this);
-    // 场景关闭时移除 DOM 监听，防止场景重启后监听器泄漏
+    // 场景关闭时移除 DOM 监听，防止场景重启后监听器泄漏；若本场景发起的转场仍在关闭阶段则取消
     this.events.once('shutdown', () => {
+      if (this._wipeId && transitionPhase() === 'closing') cancelTransition(this._wipeId);
+      this._wipeId = 0;
       this.hud && this.hud.destroy();
       this.dialogue && this.dialogue.destroy();
       this.quiz && this.quiz.destroy();
@@ -501,8 +505,17 @@ export class WorldScene extends Phaser.Scene {
     this.player.setVelocity(0, 0);
     // 传送期间免疫伤害，避免死亡与传送竞态
     // Damage is gated by the shared transition lock.
-    // 塞尔达式圆形揭示转场
-    wipeTransition(() => this.scene.start(p.to, { spawn: p.spawn }), { onFinish: () => { this.transitioning = false; } });
+    // 塞尔达式圆形揭示转场（按场景代次隔离旧回调，异常时走统一取消清理）
+    const gen = this._sceneGen;
+    const clearFlag = () => { if (this._sceneGen === gen) this.transitioning = false; };
+    if (wipeTransition(() => this.scene.start(p.to, { spawn: p.spawn }), {
+      onFinish: clearFlag,
+      onCancel: clearFlag,
+    })) {
+      this._wipeId = currentTransitionId();
+    } else {
+      this.transitioning = false;
+    }
   }
 
   // ---------- 通用工具 ----------
