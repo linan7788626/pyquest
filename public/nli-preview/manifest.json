@@ -272,22 +272,22 @@
         "transform": "raw native crop; no resample, no recolor"
       },
       "terrain_grass.png": {
-        "sha256": "f097b2dae1f4f13f669100e839fb43dfa35b0d087719b976b43dbf653186f670",
+        "sha256": "2c7cb0d12ed2910ecc870c2e9a4dc8dabe01cfe3d15db1da984ac9e346d1fa24",
         "size": [
           1024,
           1024
         ],
-        "source": "Terrain_R1_C1.png domain [200, 200, 1050, 1050]",
-        "transform": "from spike, display-layer transform: LANCZOS resize 512 + 2x2 mirror mosaic + grade(color=0.66, brightness=0.97, blend=(125, 146, 88), blend_a=0.16)"
+        "source": "public/nli-preview/grass.png flat quadrant [0, 0, 248, 248]",
+        "transform": "flat seamless 1024x1024 toroidal patch synthesis (seed=20261210) + grade(color=0.68, brightness=0.88, blend=(125,146,88), blend_a=0.22); removes cliff-band artifact from Terrain_R1_C1"
       },
       "terrain_path.png": {
-        "sha256": "f6705458c892f4b1ebf0fa32980422206cd6756b8273e99f5445d1d5c4ee6208",
+        "sha256": "4b1c9ac003f38ccf309dc3006241dfce8b74987ffcc186647061e954e29c078c",
         "size": [
           1024,
           1024
         ],
-        "source": "Terrain_R1_C2.png domain [200, 200, 1050, 1050]",
-        "transform": "from spike, display-layer transform: LANCZOS resize 512 + 2x2 mirror mosaic + grade(color=0.82, brightness=0.97, blend=(186, 163, 116), blend_a=0.1)"
+        "source": "public/nli-preview/path.png flat quadrant [0, 0, 240, 240]",
+        "transform": "flat seamless 1024x1024 toroidal patch synthesis (seed=20261211) + grade(color=0.78, brightness=0.95, blend=(194,166,118), blend_a=0.14); removes cliff-band artifact from Terrain_R1_C2"
       },
       "terrain_water.png": {
         "sha256": "a23f12ff684bae986b29fff41c9f395dcd2c92138b912253612f47221e3e8829",
