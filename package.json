@@ -13,7 +13,8 @@
     "check:release": "npm test && node scripts/verify-quiz.mjs && npm run build && node scripts/check-build.mjs && npm run test:e2e"
   },
   "dependencies": {
-    "phaser": "^3.90.0"
+    "phaser": "^3.90.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "playwright": "^1.63.0",

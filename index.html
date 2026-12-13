@@ -139,7 +139,7 @@
       padding: 2px; gap: 2px;
       pointer-events: none;               /* 胶囊框架穿透，只有按钮可点 */
     }
-    .lp-opt {
+    .lp-opt, .mp-opt {
       font-family: inherit; font-size: var(--fs-caption); letter-spacing: 1px;
       line-height: 1.5; color: #d8d2ea; cursor: pointer;
       border: none; border-radius: 7px;
@@ -147,12 +147,12 @@
       pointer-events: auto;               /* 恢复交互，其余 HUD 仍穿透 */
       transition: background .12s, color .12s;
     }
-    .lp-opt:hover { color: #fff; }
-    .lp-opt[aria-pressed="true"] {
+    .lp-opt:hover, .mp-opt:hover { color: #fff; }
+    .lp-opt[aria-pressed="true"], .mp-opt[aria-pressed="true"] {
       background: rgba(255, 210, 87, .85); /* 浅金底 = 选中标记 */
       color: #3a2c10; font-weight: 700;
     }
-    .lp-opt:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .lp-opt:focus-visible, .mp-opt:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
     /* 语言切换反馈条：独立 aria-live，短暂浮现约 1.6s，
        顶部居中避开底部提示条/对话框，不可交互 */
@@ -167,7 +167,7 @@
     }
     #lang-toast.show { opacity: 1; }
     @media (prefers-reduced-motion: reduce) {
-      .lp-opt, #lang-toast { transition: none; }
+      .lp-opt, .mp-opt, #lang-toast { transition: none; }
     }
 
     /* 提示条 */
@@ -873,7 +873,47 @@
       position: absolute; top: 18px; right: 18px;
       background: rgba(24, 16, 38, .45);
     }
-    #title .lp-opt { font-size: var(--fs-body); padding: 4px 14px; }
+    #title .mode-pill {
+      display: inline-flex; align-items: center;
+      border: 2px solid #6b4f2e; border-radius: 10px;
+      padding: 2px; gap: 2px; pointer-events: none;
+      position: absolute; top: 18px; left: 18px; right: auto;
+      background: rgba(24, 16, 38, .45);
+    }
+    #title .lp-opt, #title .mp-opt { font-size: var(--fs-body); padding: 4px 14px; }
+    /* Switch 织梦岛风微缩景深柔焦边缘（按 F 切换；中央 72% 绝对锐利，不遮挡玩法与 UI） */
+    #tilt-shift-layer {
+      position: absolute; inset: 0; pointer-events: none; z-index: 2;
+      transition: opacity 220ms ease;
+    }
+    #tilt-shift-layer.off { opacity: 0; }
+    #tilt-shift-layer .ts-band {
+      position: absolute; left: 0; right: 0; height: 15%;
+      backdrop-filter: blur(3.2px); -webkit-backdrop-filter: blur(3.2px);
+    }
+    #tilt-shift-layer .ts-top {
+      top: 0;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.95), rgba(0,0,0,0));
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.95), rgba(0,0,0,0));
+    }
+    #tilt-shift-layer .ts-bot {
+      bottom: 0;
+      mask-image: linear-gradient(to top, rgba(0,0,0,.9), rgba(0,0,0,0));
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.9), rgba(0,0,0,0));
+    }
+    .float-3d {
+      position: absolute; transform: translate(-50%, -50%);
+      font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif;
+      font-size: 22px; font-weight: 700; white-space: nowrap;
+      text-shadow: 0 2px 0 #3f2b22, 0 0 8px rgba(0,0,0,.55);
+      pointer-events: none; z-index: 40;
+      animation: float3dUp 1.1s ease-out forwards;
+    }
+    @keyframes float3dUp {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.95); }
+      20% { opacity: 1; transform: translate(-50%, -85%) scale(1.06); }
+      100% { opacity: 0; transform: translate(-50%, -175%) scale(1); }
+    }
     #title .keys {
       margin-top: 10px; font-size: var(--fs-body); color: #b9c0e8; line-height: 2;
       background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15);
@@ -1071,12 +1111,16 @@
 
         <div id="title" class="full-modal">
           <div class="stars"></div>
+          <div class="mode-pill" role="group" aria-label="画面模式 / Renderer">
+            <button class="mp-opt" type="button" data-mode-opt="3d" aria-pressed="true">3D 织梦岛</button>
+            <button class="mp-opt" type="button" data-mode-opt="2d" aria-pressed="false">2D 软绘</button>
+          </div>
           <div class="lang-pill" role="group" aria-label="语言 / Language">
             <button class="lp-opt" type="button" data-lang-opt="zh" aria-pressed="true">中文</button>
             <button class="lp-opt" type="button" data-lang-opt="en" aria-pressed="false">EN</button>
           </div>
           <h1>PyQuest</h1>
-          <div class="subtitle" data-i18n="subtitle">NLI 素材预览 · 静态姿态</div>
+          <div class="subtitle" data-i18n="subtitle">3D 织梦岛微缩模型风 · 全十一章</div>
           <div class="keys" data-i18n="keys">
             <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>E</kbd> 交互 / 对话 &nbsp;·&nbsp; <kbd>Tab</kbd> 世界地图<br />
             第一部（1–8章）：基础 → 函数 → NumPy → 天文包 → 加速 → 数值方法 → 信号 → 暗物质 · 第二部（9–11章）：统计 → 灵思验证 → 毕业试炼！

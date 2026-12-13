@@ -34,7 +34,7 @@ const STATIC_EN = {
   'lg-done': 'Cleared',
   'lg-open': 'Open',
   'lg-lock': 'Locked',
-  subtitle: 'NLI Asset Preview · Static Poses',
+  subtitle: '3D Toy Diorama · Link\'s Awakening Style',
   keys: `<kbd>Arrows</kbd> / <kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>Space</kbd> attack &nbsp;·&nbsp; <kbd>E</kbd> interact / talk &nbsp;·&nbsp; <kbd>Tab</kbd> world map<br />
         Part I (Ch. 1–8): basics → functions → NumPy → astro packages → speed-up → numerical methods → signals → dark matter · Part II (Ch. 9–11): statistics → vibe coding → graduation trial!`,
   'btn-restart': 'Abandon & Restart',

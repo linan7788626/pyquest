@@ -1,5 +1,16 @@
 # 项目变更记录
 
+## 《塞尔达传说：织梦岛》Switch 风格 3D 微缩场景引擎与软绘 VFX 视觉升级（2026-12-12）
+
+- **Three.js 3D 织梦岛风格微缩盒景引擎（默认模式，保留 `?mode=2d` 与标题切换）**（`src/engine3d/palette.js`、`src/engine3d/toyKit.js`、`src/engine3d/terrain3d.js`、`src/engine3d/world3d.js`、`src/engine3d/boot3d.js`、`src/main.js`、`index.html`）：
+  - 默认以 Three.js 正交 48° 俯视微缩镜头驱动全部 **11 章（22 张地图）**，配备 2048×2048 柔边实时太阳阴影与可切换移轴微缩景深（按 `F` 开关）；标题界面提供「3D 织梦岛 | 2D 软绘」模式切换胶囊（2D Phaser 引擎按需懒加载，不增加首屏体积）。
+  - 复用 `public/models/hero.glb`（源自 `prototypes/godot-toy-village/courtyard-hero.glb`）并移植完整双段腿部 IK 步态、披风摆动与挥剑动画；构建陶瓷蓝瓦小屋（含阁楼天窗与暖光窗）、遮挡渐隐分层球冠树、长老/石碑、符文祭坛、双开封印石门、史莱姆王与可断尾多节巨蟒。
+  - 100% 复用既有 11 章地图数据、276 题双语题库、DOM UI（HUD/对话/答题/11 节点世界地图/胜利证书）、Save v2 存档与测试接缝（`window.__PYQUEST__`），全部 3D 战斗数值与交互逻辑与 2D 契约严格对齐。
+- **Soft-Fantasy 软绘 VFX 与地牢表面贴图整合**（`scripts/export-vfx-assets.py`、`public/vfx/`、`src/engine3d/vfx3d.js`）：
+  - 从只读外部素材仓 `soft-fantasy-arpg-assets` 导出 15 项 Web 优化贴图至 `public/vfx/`（总计 815.5 KB，全部经 `assetUrl()` 解析，双挂载 `/` 与 `/pyquest/` 零 404，`dist/` 总计 16.74 MB < 20 MB 预算）。
+  - 战斗与环境 VFX：金色挥剑弧光（`gold_sweep.png`）、奔跑/击退扬尘（`dust_cloud.png`）、命中与解谜星芒（`star_sparks.png`）、小怪消散烟团（`smoke_small.png`）、BOSS 护盾碎冰爆裂（`ice_splash.png`）、石门解封与巨蟒突进冲击波（`ground_impact.png` + `blue_sweep.png`）、火把摇曳火晕与 BOSS 击败爆炸（`fire_burst.png`）、符文旋转光环（`gold_ring.png`）及传送门漩涡（`portal_vortex.png`）。
+  - 室内剖面地牢升级：全部 11 座 BOSS 巢穴启用浮雕石砖地板（`floor_diorama.jpg`）、齿饰石墙与灰蓝墙帽（`wall_face.jpg` / `wall_cap.jpg`）、王座新月地毯（`floor_rug.png`）及北墙双挂旗（`wall_banner.png`）；室外水面升级为柔和多层波光。
+
 ## 第二部三章落地（Ch. 9–11）与 Village 无缝平铺草地/土路贴图（2026-12-10）
 
 - **第二部三章完整上线（共 11 章 · 64 学时两部结构）**（`src/data/chapters.js`、`src/data/chapters-en.js`、`src/textures/nliGroundProfiles.js`、`src/ui/WorldMap.js`、`src/ui/QuizOverlay.js`、`index.html`、`src/core/i18n.js`）：

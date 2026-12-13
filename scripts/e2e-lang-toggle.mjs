@@ -62,7 +62,7 @@ check(await page.locator('#title .lp-opt[aria-pressed="true"]').getAttribute('da
 await page.click('#title .lang-pill [data-lang-opt="en"]');
 check(await page.evaluate(() => document.documentElement.getAttribute('lang')) === 'en',
   '标题页切 EN 后 <html lang> = en');
-check((await page.locator('#title .subtitle').textContent()).includes('NLI Asset Preview'),
+check(!CJK.test(await page.locator('#title .subtitle').textContent()) && /Diorama|NLI/i.test(await page.locator('#title .subtitle').textContent()),
   '标题页副标题切换为英文');
 await page.click('#title .lang-pill [data-lang-opt="zh"]');
 check(CJK.test(await page.locator('#title .subtitle').textContent()),
@@ -109,17 +109,17 @@ check(s2.runeRolls.v2 === qid2, `v2 已抽题（qid=${qid2}），取消后抽题
 
 // ---- 切换 EN（HUD 胶囊真实点击，无答题面板遮挡）----
 await page.click('#hud-top .lang-pill [data-lang-opt="en"]');
+check(await page.locator('#lang-toast.show').count() === 1, '切换反馈条短暂显示');
 await page.evaluate(() => document.activeElement && document.activeElement.blur()); // 胶囊聚焦时拦截游戏键，移焦恢复控制
 await page.waitForTimeout(300);
 check(await page.evaluate(() => document.documentElement.getAttribute('lang')) === 'en',
   'HUD 切 EN 后 <html lang> = en');
 check(!CJK.test(await page.locator('#objective').textContent()),
   `目标行已切英文（${JSON.stringify(await page.locator('#objective').textContent())}）`);
-check((await page.locator('#title .subtitle').textContent()).includes('NLI Asset Preview'),
+check(!CJK.test(await page.locator('#title .subtitle').textContent()) && /Diorama|NLI/i.test(await page.locator('#title .subtitle').textContent()),
   '静态 DOM（标题副标题）已切英文');
 check(await page.evaluate(() => localStorage.getItem('pyquest:lang')) === 'en',
   "语言偏好写入独立 key 'pyquest:lang'");
-check(await page.locator('#lang-toast.show').count() === 1, '切换反馈条短暂显示');
 const s3 = await snapState();
 check(s3.scene === s2.scene && s3.scene === 'Village', '场景未重启（仍在 Village 场景）');
 check(JSON.stringify([s3.answered, s3.qAnswered, s3.runeRolls, s3.progress])
