@@ -1,81 +1,56 @@
 // ============================================================
 // PyQuest · Python 冒险记 —— 游戏入口
-// P4A@UCAS 两部十一章关卡（data/chapters.js 注册表驱动）
-// 默认以 Three.js 3D 织梦岛微缩模型风运行；支持 ?mode=2d 切换原 2D 软绘模式
+// P4A@UCAS 八周课程 = 八章关卡（data/chapters.js 注册表驱动）
 // ============================================================
+import Phaser from 'phaser';
+import BootScene from './scenes/BootScene.js';
+import { makeFieldScene, makeLairScene } from './scenes/ChapterScene.js';
 import { CHAPTERS } from './data/chapters.js';
 import { initAutosave } from './core/save.js';
-import { buildSeam } from './core/seam.js';
-import { boot3D } from './engine3d/boot3d.js';
 
 const GAME_W = 1920;
 const GAME_H = 1280;
 
+// 每章注册 野外(field) + 巢穴(lair) 两个场景
+const scenes = [BootScene];
 const sceneKeys = [];
 for (const ch of CHAPTERS) {
+  scenes.push(makeFieldScene(ch));
+  scenes.push(makeLairScene(ch));
   sceneKeys.push(ch.fieldKey, ch.lairKey);
 }
+
+const config = {
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: GAME_W,
+  height: GAME_H,
+  // NLI 风格卡：平滑软绘，使用线性采样；场景镜头/缩放与玩法保持原值。
+  pixelArt: false,
+  antialias: true,
+  roundPixels: false,
+  backgroundColor: '#2c2438',
+  physics: {
+    default: 'arcade',
+    arcade: { gravity: { x: 0, y: 0 }, debug: false },
+  },
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  scene: scenes,
+};
+
+// eslint-disable-next-line no-new
+const game = new Phaser.Game(config);
 
 // ---------- 自动存档（HUD 更新 / 关页时写入 localStorage） ----------
 initAutosave();
 
-// ---------- 渲染模式选择：默认 3D 织梦岛微缩模型风，?mode=2d 切换原 2D 软绘 ----------
-const params = new URLSearchParams(window.location.search);
-const mode = params.get('mode') === '2d' ? '2d' : '3d';
-document.documentElement.dataset.renderMode = mode;
-
-// 绑定标题页 3D / 2D 切换胶囊
-document.querySelectorAll('[data-mode-opt]').forEach((btn) => {
-  const opt = btn.dataset.modeOpt;
-  btn.setAttribute('aria-pressed', String(opt === mode));
-  btn.addEventListener('click', () => {
-    if (opt === mode) return;
-    const url = new URL(window.location.href);
-    if (opt === '2d') url.searchParams.set('mode', '2d');
-    else url.searchParams.delete('mode');
-    window.location.href = url.toString();
-  });
-});
-
-let game;
-if (mode === '2d') {
-  const [{ default: Phaser }, { default: BootScene }, { makeFieldScene, makeLairScene }] = await Promise.all([
-    import('phaser'),
-    import('./scenes/BootScene.js'),
-    import('./scenes/ChapterScene.js'),
-  ]);
-  const scenes = [BootScene];
-  for (const ch of CHAPTERS) {
-    scenes.push(makeFieldScene(ch));
-    scenes.push(makeLairScene(ch));
-  }
-  game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: 'game',
-    width: GAME_W,
-    height: GAME_H,
-    pixelArt: false,
-    antialias: true,
-    roundPixels: false,
-    backgroundColor: '#2c2438',
-    physics: {
-      default: 'arcade',
-      arcade: { gravity: { x: 0, y: 0 }, debug: false },
-    },
-    scale: {
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
-    },
-    scene: scenes,
-  });
-} else {
-  game = boot3D(document.getElementById('game'));
-}
-
 // ---------- 测试接缝（window.__PYQUEST__）：只读查询 + 语义化作弊指令 ----------
 // 面向 E2E 脚本的稳定入口（见 src/core/seam.js）；正常游戏路径不经过它
+import { buildSeam } from './core/seam.js';
 window.__PYQUEST__ = buildSeam(game, sceneKeys);
-window.__PYQUEST__.mode = mode;
 
 // ---------- 舞台自适应（保持 3:2，让 DOM UI 与画布重合） ----------
 // #12 移动端断裂修复：DOM UI 的字号 / 间距是绝对像素，stage 被压到手机上的
@@ -120,11 +95,10 @@ function fitStage() {
   // fitStage 尚未执行），之后步进轮询只按「尺寸变化」触发、不保证补读——
   // 桌面端画布会卡在 960×640 居中、与 stage 错位。这里显式重读父容器并刷新，
   // 保证 canvas 与 stage（从而与 #ui-scale）严格重合、同系数同原点。
-  if (game?.scale) {
+  if (game.scale) {
     game.scale.getParentBounds();
     if (game.scale.canvas) game.scale.refresh();
   }
-  if (game?.engine) game.engine.resize();
 }
 window.addEventListener('resize', fitStage);
 window.addEventListener('orientationchange', fitStage);
