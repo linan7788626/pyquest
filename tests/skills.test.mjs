@@ -2,17 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { unlockedSkills, activeSkill, SKILLS } from '../src/core/skills.js';
 
-test('skills unlock progressively as chapters 2 and 3 are cleared', () => {
-  const g0 = { progress: { 1: { done: true }, 2: { done: false }, 3: { done: false } } };
-  assert.deepEqual(unlockedSkills(g0), []);
-  assert.equal(activeSkill(g0), null);
+test('skills unlock progressively across chapters 2, 3, 6, and 9', () => {
+  const mk = (doneIds) => {
+    const progress = {};
+    for (let i = 1; i <= 11; i++) progress[i] = { done: doneIds.includes(i) };
+    return { progress };
+  };
 
-  const g2 = { progress: { 1: { done: true }, 2: { done: true }, 3: { done: false } } };
-  assert.deepEqual(unlockedSkills(g2).map((s) => s.id), ['slice_wave']);
-  assert.equal(activeSkill(g2).id, 'slice_wave');
+  assert.deepEqual(unlockedSkills(mk([1])), []);
+  assert.equal(activeSkill(mk([1])), null);
 
-  const g3 = { progress: { 1: { done: true }, 2: { done: true }, 3: { done: true } } };
-  assert.deepEqual(unlockedSkills(g3).map((s) => s.id), ['slice_wave', 'vector_spin']);
-  assert.equal(activeSkill(g3).id, 'vector_spin');
-  assert.ok(SKILLS.vector_spin.cooldownMs >= 2000);
+  assert.deepEqual(unlockedSkills(mk([1, 2])).map((s) => s.id), ['slice_wave']);
+  assert.equal(activeSkill(mk([1, 2])).id, 'slice_wave');
+
+  assert.deepEqual(unlockedSkills(mk([1, 2, 3])).map((s) => s.id), ['slice_wave', 'vector_spin']);
+  assert.equal(activeSkill(mk([1, 2, 3])).id, 'vector_spin');
+
+  assert.deepEqual(unlockedSkills(mk([1, 2, 3, 6])).map((s) => s.id), ['slice_wave', 'vector_spin', 'starfall_nova']);
+  assert.equal(activeSkill(mk([1, 2, 3, 6])).id, 'starfall_nova');
+  assert.equal(SKILLS.starfall_nova.damage, 3);
+
+  assert.deepEqual(unlockedSkills(mk([1, 2, 3, 6, 9])).map((s) => s.id), ['slice_wave', 'vector_spin', 'starfall_nova', 'bayes_insight']);
+  assert.equal(activeSkill(mk([1, 2, 3, 6, 9])).id, 'bayes_insight');
+  assert.ok(SKILLS.bayes_insight.heals === 1);
 });

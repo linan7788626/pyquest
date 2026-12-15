@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {G,resetState} from '../src/core/state.js';
-import {saveGame,loadGame,clearSave,beginNewGame,initAutosave} from '../src/core/save.js';
+import {saveGame,loadGame,clearSave,beginNewGame,initAutosave,exportSaveJson,importSaveJson} from '../src/core/save.js';
 globalThis.document=new EventTarget();globalThis.window=new EventTarget();
 const data=new Map();globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
 const key='pyquest:save:v2';
@@ -32,4 +32,14 @@ test('out-of-range current chapter is treated as a corrupt save',()=>{
  // Legacy 8-chapter save v2 loads cleanly and initializes chapters 9-11
  data.set(key,JSON.stringify({v:2,current:8,progress:{8:{shards:3,gateOpen:true,bossShielded:false,bossDefeated:true,done:true}}}));
  assert.equal(loadGame(),true);assert.equal(G.current,8);assert.equal(G.progress[8].done,true);assert.equal(G.progress[9].done,false);assert.equal(G.progress[11].shardsNeeded,3);resetState();
+});
+test('exportSaveJson and importSaveJson round-trip cleanly and reject corrupt backups',()=>{
+ clearSave();beginNewGame();G.current=6;G.progress[5].done=true;G.chapterStats[5].bestRank='S';G.mistakes.v1=2;
+ const backup=exportSaveJson();
+ resetState();assert.equal(G.current,1);
+ assert.equal(importSaveJson('{corrupt'),false);assert.equal(G.current,1);
+ assert.equal(importSaveJson(JSON.stringify({v:3,current:2})),false);assert.equal(G.current,1);
+ assert.equal(importSaveJson(backup),true);
+ assert.equal(G.current,6);assert.equal(G.progress[5].done,true);assert.equal(G.chapterStats[5].bestRank,'S');assert.equal(G.mistakes.v1,2);
+ clearSave();resetState();
 });

@@ -88,8 +88,14 @@
       display: flex; align-items: flex-start; justify-content: space-between;
       pointer-events: none;
     }
-    .hearts { display: flex; gap: 4px; }
-    .hearts svg { width: 26px; height: 26px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
+    .hearts {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(42, 32, 24, .72);
+      border: 2px solid #6b4f2e; border-radius: 12px;
+      padding: 5px 10px;
+      pointer-events: none;
+    }
+    .hearts svg { width: 25px; height: 25px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
     .hud-stack {
       display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
       pointer-events: none;
@@ -176,8 +182,35 @@
       transition: opacity .15s;
     }
     #lang-toast.show { opacity: 1; }
+
+    /* Zelda-style Area Entry Banner */
+    #area-banner {
+      position: absolute; top: 64px; left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 7px 26px 8px;
+      background: linear-gradient(90deg, rgba(24, 18, 36, 0) 0%, rgba(28, 20, 40, .86) 16%, rgba(28, 20, 40, .86) 84%, rgba(24, 18, 36, 0) 100%);
+      border-top: 1.5px solid rgba(255, 210, 87, .55);
+      border-bottom: 1.5px solid rgba(255, 210, 87, .55);
+      opacity: 0; pointer-events: none; z-index: 8;
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    #area-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #area-banner.lair {
+      border-top-color: rgba(213, 145, 255, .7);
+      border-bottom-color: rgba(213, 145, 255, .7);
+    }
+    #area-banner-name {
+      font-size: 20px; letter-spacing: 3px; color: #ffe7a3;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, .75);
+    }
+    #area-banner.lair #area-banner-name { color: #ebc7ff; }
+    #area-banner-sub {
+      font-family: var(--font-kai); font-size: 12px; letter-spacing: 1px;
+      color: #d9cfe8; opacity: .9;
+    }
     @media (prefers-reduced-motion: reduce) {
-      .lp-opt, #lang-toast { transition: none; }
+      .lp-opt, #lang-toast, #area-banner { transition: none; }
     }
 
     /* 提示条 */
@@ -1107,12 +1140,12 @@
     #confirm-backdrop { z-index: 50; }
     #pause-backdrop.show, #confirm-backdrop.show { display: flex; }
     #pause-modal, #confirm-modal {
-      width: min(480px, 92%);
+      width: min(490px, 92%); max-height: 90%; overflow-y: auto;
       background: var(--panel);
       border: 3px solid var(--panel-border);
       border-radius: var(--r-lg);
       box-shadow: 0 10px 0 rgba(0, 0, 0, .32);
-      padding: 18px 22px;
+      padding: 15px 20px;
       animation: pop .16s ease-out;
     }
     #confirm-modal { width: min(410px, 90%); text-align: center; }
@@ -1209,6 +1242,41 @@
     #quiz-code-output.ok { background: #e9f8e4; color: #246627; border-left: 3px solid #3d8f3d; }
     #quiz-code-output.bad { background: #fdecec; color: #a32020; border-left: 3px solid #d64545; }
     #quiz-code-output.warn { background: #fff5dd; color: #7a4e10; border-left: 3px solid #d49428; }
+    #quiz-code-hint {
+      display: none; margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+      background: #f5e6c8; border-left: 3px solid #c58a30;
+      font-family: var(--font-kai); font-size: 13px; color: #543b1e; line-height: 1.5;
+    }
+    #quiz-code-hint.show { display: block; }
+    .pause-save-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    #pause-save-status {
+      margin-top: 6px; text-align: center; font-family: var(--font-kai); font-size: 12.5px; min-height: 16px;
+    }
+    #pause-save-status.ok { color: #2e7d32; font-weight: 700; }
+    #pause-save-status.bad { color: #c62828; font-weight: 700; }
+    .sb-rep-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    .sb-kpi {
+      background: #fffdf7; border: 2px solid #e2cfa9; border-radius: 10px;
+      padding: 8px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px;
+    }
+    .sb-kpi b { font-family: "JetBrains Mono", Consolas, monospace; font-size: 18px; color: #6b4519; }
+    .sb-kpi span { font-family: var(--font-kai); font-size: 12px; color: #8c6d45; }
+    .sb-rep-bar {
+      height: 10px; background: #e8d8b7; border-radius: 999px; overflow: hidden; margin-bottom: 10px;
+    }
+    .sb-rep-fill { height: 100%; background: linear-gradient(90deg, #52b852 0%, #f2b741 100%); border-radius: 999px; }
+    .sb-rep-list { display: flex; flex-direction: column; gap: 5px; }
+    .sb-rep-row {
+      display: grid; grid-template-columns: 38px 1fr 54px 62px 34px; align-items: center; gap: 6px;
+      background: #fffdf7; border: 1.5px solid #e4d2ae; border-radius: 8px;
+      padding: 5px 10px; font-family: var(--font-kai); font-size: 13px; color: var(--ink);
+    }
+    .sb-rep-row.done { background: #f4faef; border-color: #b7d9a7; }
+    .sb-rep-wk { font-family: "JetBrains Mono", Consolas, monospace; font-weight: 700; color: #7a5425; }
+    .sb-rep-q { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; color: #7d6749; text-align: right; }
+    .sb-rep-done { color: #2e7d32; font-weight: 700; text-align: center; }
+    .sb-rep-prog { color: #8c6d45; text-align: center; font-size: 12px; }
+    .sb-rep-dash { color: #b59d7a; text-align: center; }
 
     /* ---- Spellbook Modal (B key) ---- */
     #spellbook-backdrop {
@@ -1307,6 +1375,10 @@
         </div>
         <div id="hint" class="hidden"></div>
         <div id="lang-toast" aria-live="polite"></div>
+        <div id="area-banner" aria-live="polite">
+          <div id="area-banner-name"></div>
+          <div id="area-banner-sub"></div>
+        </div>
 
         <div id="dialogue">
           <div id="dlg-name"></div>
@@ -1330,8 +1402,10 @@
               <textarea id="quiz-code-editor" spellcheck="false" autocomplete="off"></textarea>
               <div class="code-lab-bar">
                 <button class="btn primary" id="quiz-run-code" type="button">▶ 运行并验证</button>
+                <button class="btn" id="quiz-hint-code" type="button">💡 思路提示</button>
                 <button class="btn" id="quiz-reset-code" type="button">↺ 重置模板</button>
               </div>
+              <div id="quiz-code-hint"></div>
               <pre id="quiz-code-output"></pre>
             </div>
             <div id="quiz-feedback"></div>
@@ -1407,6 +1481,15 @@
               <div class="pause-sec-head" data-i18n="pause-controls-heading">键盘操作</div>
               <div id="pause-controls-list"></div>
             </div>
+            <div class="pause-section">
+              <div class="pause-sec-head" data-i18n="pause-save-heading">便携存档备份（换电脑不丢进度）</div>
+              <div class="pause-save-row">
+                <button class="btn" id="pause-export-save" type="button" data-i18n="pause-export-save">💾 导出存档</button>
+                <button class="btn" id="pause-import-save" type="button" data-i18n="pause-import-save">📂 导入存档</button>
+                <input id="pause-import-file" type="file" accept=".json,application/json" style="display:none" />
+              </div>
+              <div id="pause-save-status" aria-live="polite"></div>
+            </div>
             <div class="pause-actions">
               <button class="btn primary" id="pause-resume" type="button" data-i18n="pause-resume">继续冒险</button>
               <button class="btn" id="pause-book" type="button" data-i18n="pause-book">Python 魔典</button>
@@ -1423,6 +1506,7 @@
             <div class="sb-tabs" role="tablist">
               <button class="sb-tab active" id="sb-tab-codex" type="button">已掌握咒语 (0)</button>
               <button class="sb-tab" id="sb-tab-mistakes" type="button">错题复习 (0)</button>
+              <button class="sb-tab" id="sb-tab-report" type="button">📊 学习报告</button>
             </div>
             <div id="sb-filters"></div>
             <div id="sb-body"></div>

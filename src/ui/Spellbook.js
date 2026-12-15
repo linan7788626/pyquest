@@ -12,9 +12,10 @@ import { highlight } from '../core/quiz.js';
 import {
   buildCodexEntries,
   buildMistakeEntries,
+  buildChapterReport,
   formatProgressSummary,
 } from '../core/mastery.js';
-import { getLang, localizeQuestion, t } from '../core/i18n.js';
+import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
 import { saveGame } from '../core/save.js';
 import { transitionRunning } from './wipe.js';
@@ -33,6 +34,7 @@ export class Spellbook {
     this.titleEl = document.getElementById('sb-title');
     this.tabCodexBtn = document.getElementById('sb-tab-codex');
     this.tabMistakesBtn = document.getElementById('sb-tab-mistakes');
+    this.tabReportBtn = document.getElementById('sb-tab-report');
     this.filtersEl = document.getElementById('sb-filters');
     this.bodyEl = document.getElementById('sb-body');
     this.copyBtn = document.getElementById('sb-copy');
@@ -54,6 +56,7 @@ export class Spellbook {
     };
     this._onTabCodex = () => { this.tab = 'codex'; this.render(); };
     this._onTabMistakes = () => { this.tab = 'mistakes'; this.render(); };
+    this._onTabReport = () => { this.tab = 'report'; this.render(); };
     this._onClose = () => this.close();
     this._onBackdrop = (e) => { if (e.target === this.backdrop) this.close(); };
     this._onCopy = () => this._copySummary();
@@ -63,6 +66,7 @@ export class Spellbook {
     document.addEventListener('pyquest:lang', this._onLang);
     this.tabCodexBtn?.addEventListener('click', this._onTabCodex);
     this.tabMistakesBtn?.addEventListener('click', this._onTabMistakes);
+    this.tabReportBtn?.addEventListener('click', this._onTabReport);
     this.closeBtn?.addEventListener('click', this._onClose);
     this.copyBtn?.addEventListener('click', this._onCopy);
     this.backdrop?.addEventListener('click', this._onBackdrop);
@@ -73,7 +77,7 @@ export class Spellbook {
     const s = this.scene;
     if (s.quiz?.isOpen || s.dialogue?.isOpen || s.worldmap?.isOpen || s.pauseMenu?.isOpen) return;
     if (isConfirmOpen() || s.transitioning || transitionRunning() || s.settling || s.player?.dying) return;
-    if (tab === 'codex' || tab === 'mistakes') this.tab = tab;
+    if (tab === 'codex' || tab === 'mistakes' || tab === 'report') this.tab = tab;
     else if (!this.isOpen) {
       // Auto-open to Mistakes tab if there are pending mistakes and user hasn't picked a tab yet
       const hasMistakes = Object.values(G.mistakes || {}).some((n) => n > 0);
@@ -146,6 +150,10 @@ export class Spellbook {
       this.tabMistakesBtn.textContent = t(`错题复习 (${mistakes.length})`, `Mistake Practice (${mistakes.length})`);
       this.tabMistakesBtn.classList.toggle('active', this.tab === 'mistakes');
     }
+    if (this.tabReportBtn) {
+      this.tabReportBtn.textContent = t('📊 学习报告', '📊 Study Report');
+      this.tabReportBtn.classList.toggle('active', this.tab === 'report');
+    }
     if (this.copyBtn) this.copyBtn.textContent = t('📋 复制进度摘要', '📋 Copy Progress');
     if (this.closeBtn) this.closeBtn.textContent = t('关闭 (B / Esc)', 'Close (B / Esc)');
 
@@ -173,6 +181,35 @@ export class Spellbook {
             <div class="sb-explain"><b>${t('解析：', 'Note: ')}</b>${esc(q.explain || '')}</div>
           </div>`;
       }).join('');
+    } else if (this.tab === 'report') {
+      if (this.filtersEl) this.filtersEl.innerHTML = '';
+      const rep = buildChapterReport(G, CHAPTERS, QUESTIONS);
+      const pct = Math.round((rep.doneCount / Math.max(1, rep.totalChapters)) * 100);
+      const rowsHtml = rep.rows.map((r) => {
+        const ch = L(CHAPTERS.find((c) => c.id === r.id));
+        const rankBadge = r.bestRank
+          ? `<span class="mn-rank mn-rank--${r.bestRank}">${r.bestRank}</span>`
+          : `<span class="sb-rep-dash">—</span>`;
+        const status = r.done
+          ? `<span class="sb-rep-done">✓ ${t('通关', 'Clear')}</span>`
+          : `<span class="sb-rep-prog">${r.shards}/${r.shardsNeeded}</span>`;
+        return `
+          <div class="sb-rep-row${r.done ? ' done' : ''}">
+            <span class="sb-rep-wk">W${r.week}</span>
+            <span class="sb-rep-title">${esc(ch.title)}</span>
+            <span class="sb-rep-q">${r.solvedInChapter}/${r.totalInChapter}</span>
+            ${status}
+            ${rankBadge}
+          </div>`;
+      }).join('');
+      this.bodyEl.innerHTML = `
+        <div class="sb-rep-kpis">
+          <div class="sb-kpi"><b>${rep.doneCount} / ${rep.totalChapters}</b><span>${t('通关章节', 'Chapters Cleared')}</span></div>
+          <div class="sb-kpi"><b>${rep.solvedUnique} / ${rep.totalQuestions}</b><span>${t('题库掌握', 'Bank Mastered')}</span></div>
+          <div class="sb-kpi"><b>${rep.accuracyPct}%</b><span>${t('首次答对率', 'First-Try Accuracy')}</span></div>
+        </div>
+        <div class="sb-rep-bar"><div class="sb-rep-fill" style="width:${pct}%"></div></div>
+        <div class="sb-rep-list">${rowsHtml}</div>`;
     } else {
       if (this.filtersEl) this.filtersEl.innerHTML = '';
       if (!mistakes.length) {
@@ -222,6 +259,7 @@ export class Spellbook {
     document.removeEventListener('pyquest:lang', this._onLang);
     this.tabCodexBtn?.removeEventListener('click', this._onTabCodex);
     this.tabMistakesBtn?.removeEventListener('click', this._onTabMistakes);
+    this.tabReportBtn?.removeEventListener('click', this._onTabReport);
     this.closeBtn?.removeEventListener('click', this._onClose);
     this.copyBtn?.removeEventListener('click', this._onCopy);
     this.backdrop?.removeEventListener('click', this._onBackdrop);

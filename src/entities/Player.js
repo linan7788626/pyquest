@@ -4,7 +4,7 @@
 // Frame 192×192 (feet pinned at y=136 -> origin 0.5, 136/192)
 // ============================================================
 import Phaser from 'phaser';
-import { G, updateHud } from '../core/state.js';
+import { G, updateHud, healHearts } from '../core/state.js';
 import { sfx } from '../audio/sfx.js';
 import { t } from '../core/i18n.js';
 import { HERO_DIR_MAP } from '../assets/animSheets.js';
@@ -166,6 +166,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     castSkill(scene, this, sk.id, {
       fxDepth: fixedFxDepth,
       groundImpact: spawnGroundImpact,
+      healPlayer: (n) => {
+        if (G.hearts < G.maxHearts) {
+          healHearts(n);
+          sfx.heal();
+        }
+      },
     });
     if (typeof document !== 'undefined') {
       document.dispatchEvent(new CustomEvent('pyquest:skill-cd', { detail: { cooldownMs: sk.cooldownMs } }));

@@ -26,12 +26,14 @@ export class BossTitan extends Slime {
     const hasGolem = !!scene.textures?.exists('sf_boss_golem');
     if (hasGolem) {
       this.setTexture('sf_boss_golem');
-      this.setScale(2.15);
+      this.baseScale = 1.88;
+      this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(108, 48).setOffset(74, 174);
     } else {
       this.setTexture('warrior_purple_idle');
-      this.setScale(1.3);
+      this.baseScale = 1.25;
+      this.setScale(this.baseScale);
       this.setOrigin(0.5, 136 / 192);
       this.body.setSize(150, 65).setOffset(165, 330);
     }
@@ -52,8 +54,8 @@ export class BossTitan extends Slime {
     else this.setTint(this.accentTint);
     this.shadow.setDisplaySize(260, 128);
 
-    this.crest = scene.add.image(x, y - 320, 'shard')
-      .setDisplaySize(90, 90).setTint(this.accentTint).setDepth(this.y + 1);
+    this.crest = scene.add.image(x, y - 270, 'shard')
+      .setDisplaySize(78, 78).setTint(this.accentTint).setDepth(this.y + 1);
     scene.events?.once('shutdown', () => {
       if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
     });
@@ -70,7 +72,7 @@ export class BossTitan extends Slime {
       scene.floatText(this.x, this.y - 160, t(`${bname}引力井启动！`, `${bname} Gravity Well!`), '#b8a8ff');
     }
 
-    const radius = 330;
+    const radius = this.enraged ? 375 : 330;
     if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
     const g = scene.add.graphics().setDepth(this.y - 1);
     g.lineStyle(8, this.hasGravity ? 0xa38cff : 0xff6e52, 0.82);
@@ -98,7 +100,7 @@ export class BossTitan extends Slime {
     if (now < this.knockUntil) {
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
-      if (this.crest) this.crest.setPosition(this.x, this.y - 320 + Math.sin(now / 420) * 14).setDepth(this.y + 1);
+      if (this.crest) this.crest.setPosition(this.x, this.y - 270 + Math.sin(now / 420) * 12).setDepth(this.y + 1);
       return;
     }
 
@@ -117,9 +119,9 @@ export class BossTitan extends Slime {
     } else if (now < this.teleUntil) {
       this.setVelocity(0, 0);
       const sh = 1 + Math.sin(now / 28) * 0.05;
-      this.setScale(2.15 * sh, 2.15 * (2 - sh));
+      this.setScale(this.baseScale * sh, this.baseScale * (2 - sh));
     } else if (p && !p.dying) {
-      this.setScale(2.15, 2.15);
+      this.setScale(this.baseScale, this.baseScale);
       const speed = this.hp <= 5 ? this.chaseSpeed * 1.35 : this.chaseSpeed;
       this.scene.physics.moveTo(this, p.x, p.y, speed);
       const dist = Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y);
@@ -129,7 +131,7 @@ export class BossTitan extends Slime {
     this.setFlipX(this.body.velocity.x < 0);
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
-    if (this.crest) this.crest.setPosition(this.x, this.y - 320 + Math.sin(now / 420) * 14).setDepth(this.y + 1);
+    if (this.crest) this.crest.setPosition(this.x, this.y - 270 + Math.sin(now / 420) * 12).setDepth(this.y + 1);
   }
 
   hurt(dmg, fromX, fromY) {

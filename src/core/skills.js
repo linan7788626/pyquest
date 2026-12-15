@@ -1,8 +1,10 @@
 // ============================================================
 // Chapter-Unlocked Python Combat Skills (Q key)
 // Pure module (no import-time Phaser/DOM dependency for Node tests).
-// - Clear Ch. 2 (Functions) -> `def` Slice Wave (ranged golden crescent)
-// - Clear Ch. 3 (NumPy)     -> `ndarray` Vector Spin (360° AoE slash)
+// - Clear Ch. 2 (Functions)         -> `def` Slice Wave (ranged crescent, 1 dmg)
+// - Clear Ch. 3 (NumPy)             -> `ndarray` Vector Spin (360° AoE, 2 dmg)
+// - Clear Ch. 6 (Numerical Methods) -> `scipy` Starfall Nova (380px AoE, 3 dmg + brief guard)
+// - Clear Ch. 9 (Astro Statistics)  -> `Bayes` Insight Nova (420px AoE, 3 dmg + 1 heart heal)
 // ============================================================
 
 export const SKILLS = Object.freeze({
@@ -22,9 +24,27 @@ export const SKILLS = Object.freeze({
     cooldownMs: 2800,
     damage: 2,
   },
+  starfall_nova: {
+    id: 'starfall_nova',
+    unlockChapter: 6,
+    nameZh: 'scipy 星陨冲击',
+    nameEn: 'scipy Starfall Nova',
+    cooldownMs: 3600,
+    damage: 3,
+    guardMs: 650,
+  },
+  bayes_insight: {
+    id: 'bayes_insight',
+    unlockChapter: 9,
+    nameZh: 'Bayes 洞察圣光',
+    nameEn: 'Bayes Insight',
+    cooldownMs: 5200,
+    damage: 3,
+    heals: 1,
+  },
 });
 
-const ORDER = [SKILLS.slice_wave, SKILLS.vector_spin];
+const ORDER = [SKILLS.slice_wave, SKILLS.vector_spin, SKILLS.starfall_nova, SKILLS.bayes_insight];
 
 export function unlockedSkills(state) {
   const prog = state?.progress || {};
@@ -36,33 +56,57 @@ export function activeSkill(state) {
   return list.length ? list[list.length - 1] : null;
 }
 
+function spawnNovaRing(scene, player, fx, { radius, tint, size, damage }) {
+  const tex = scene.textures?.exists('sf_vfx_spin_ring') ? 'sf_vfx_spin_ring'
+    : scene.textures?.exists('vfx_gold_ring') ? 'vfx_gold_ring' : null;
+  if (tex) {
+    const ring = scene.add.image(player.x, player.y - 24, tex)
+      .setDisplaySize(size, size)
+      .setTint(tint)
+      .setDepth(fx.fxDepth(scene, 1850))
+      .setAlpha(0.95);
+    scene.tweens.add({
+      targets: ring,
+      angle: 360,
+      scaleX: ring.scaleX * 1.5,
+      scaleY: ring.scaleY * 1.5,
+      alpha: 0,
+      duration: 420,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+  }
+  fx.groundImpact(scene, player.x, player.y, { tint, size: Math.round(size * 0.9) });
+  scene.applyAttackBox(player.x - radius, player.y - radius, radius * 2, radius * 2, damage);
+}
+
 /**
  * Execute an unlocked Python skill inside a live Phaser WorldScene.
  */
 export function castSkill(scene, player, skillId, fx) {
   if (!scene || !player) return false;
+  if (skillId === 'bayes_insight') {
+    spawnNovaRing(scene, player, fx, {
+      radius: 420, tint: 0xa8f5ff, size: 540, damage: SKILLS.bayes_insight.damage,
+    });
+    if (fx.healPlayer) fx.healPlayer(SKILLS.bayes_insight.heals);
+    scene.cameras?.main?.flash(140, 170, 240, 255);
+    return true;
+  }
+
+  if (skillId === 'starfall_nova') {
+    spawnNovaRing(scene, player, fx, {
+      radius: 380, tint: 0xd0a8ff, size: 500, damage: SKILLS.starfall_nova.damage,
+    });
+    player.invulUntil = Math.max(player.invulUntil || 0, (scene.time?.now || 0) + SKILLS.starfall_nova.guardMs);
+    scene.cameras?.main?.shake(140, 0.004);
+    return true;
+  }
+
   if (skillId === 'vector_spin') {
-    const tex = scene.textures?.exists('sf_vfx_spin_ring') ? 'sf_vfx_spin_ring'
-      : scene.textures?.exists('vfx_gold_ring') ? 'vfx_gold_ring' : null;
-    if (tex) {
-      const ring = scene.add.image(player.x, player.y - 24, tex)
-        .setDisplaySize(460, 460)
-        .setDepth(fx.fxDepth(scene, 1850))
-        .setAlpha(0.95);
-      scene.tweens.add({
-        targets: ring,
-        angle: 360,
-        scaleX: ring.scaleX * 1.45,
-        scaleY: ring.scaleY * 1.45,
-        alpha: 0,
-        duration: 380,
-        ease: 'Cubic.easeOut',
-        onComplete: () => ring.destroy(),
-      });
-    }
-    fx.groundImpact(scene, player.x, player.y, { tint: 0xffe066, size: 380 });
-    const radius = 320;
-    scene.applyAttackBox(player.x - radius, player.y - radius, radius * 2, radius * 2, SKILLS.vector_spin.damage);
+    spawnNovaRing(scene, player, fx, {
+      radius: 320, tint: 0xffe066, size: 460, damage: SKILLS.vector_spin.damage,
+    });
     return true;
   }
 

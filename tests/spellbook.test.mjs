@@ -9,6 +9,7 @@ import {
   finalizeChapterRank,
   buildCodexEntries,
   buildMistakeEntries,
+  buildChapterReport,
   formatProgressSummary,
   questionChapterId,
 } from '../src/core/mastery.js';
@@ -144,4 +145,12 @@ test('formatProgressSummary produces readable bilingual classroom report', () =>
   assert.match(zh, /Ch\.1: S/);
   assert.match(en, /1 \/ 11/);
   assert.match(en, /Ch\.1: S/);
+
+  const rep = buildChapterReport(G, CHAPTERS, QUESTIONS);
+  assert.equal(rep.doneCount, 1);
+  assert.equal(rep.totalChapters, 11);
+  assert.equal(rep.solvedUnique, 1);
+  assert.equal(rep.rows.length, 11);
+  assert.equal(rep.rows[0].bestRank, 'S');
+  assert.equal(rep.rows[0].solvedInChapter, 1);
 });

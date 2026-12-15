@@ -168,18 +168,42 @@ function drawOutdoor(ctx, def, patterns, profile, images, nativePatterns) {
   }));
 }
 
+// Rich per-biome atmospheric mood tints for carved 2.5D diorama interiors
+// (keeps warm temple limestone in Ch. 1 Dungeon while making Forge, Cave,
+// Signal Sanctum, Dark Matter Core, and Graduation Sanctum unmistakable)
+const INDOOR_BIOME_TINT = Object.freeze({
+  Dungeon: { floor: '#e2c9a2', floorAlpha: 0.24, wall: '#5e5870', wallAlpha: 0.26, faceAlpha: 0.14 },
+  Cave:    { floor: '#6ca385', floorAlpha: 0.42, wall: '#315749', wallAlpha: 0.42, faceAlpha: 0.28 },
+  SciLair: { floor: '#8e74b8', floorAlpha: 0.40, wall: '#4a356e', wallAlpha: 0.40, faceAlpha: 0.26 },
+  C4L:     { floor: '#5f9bc9', floorAlpha: 0.44, wall: '#2a5178', wallAlpha: 0.44, faceAlpha: 0.30 },
+  C5F:     { floor: '#bf6d43', floorAlpha: 0.46, wall: '#6e2e1d', wallAlpha: 0.48, faceAlpha: 0.34 },
+  C5L:     { floor: '#b05d38', floorAlpha: 0.50, wall: '#5c2418', wallAlpha: 0.50, faceAlpha: 0.36 },
+  C6F:     { floor: '#6ba382', floorAlpha: 0.40, wall: '#2f5741', wallAlpha: 0.40, faceAlpha: 0.28 },
+  C6L:     { floor: '#589477', floorAlpha: 0.46, wall: '#244a3a', wallAlpha: 0.46, faceAlpha: 0.32 },
+  C7L:     { floor: '#8669c4', floorAlpha: 0.48, wall: '#3e2c73', wallAlpha: 0.48, faceAlpha: 0.34 },
+  C8F:     { floor: '#4f62b5', floorAlpha: 0.50, wall: '#222d66', wallAlpha: 0.52, faceAlpha: 0.38 },
+  C8L:     { floor: '#4453a8', floorAlpha: 0.54, wall: '#1b2357', wallAlpha: 0.56, faceAlpha: 0.42 },
+  C9L:     { floor: '#5d76b8', floorAlpha: 0.46, wall: '#2d3f73', wallAlpha: 0.46, faceAlpha: 0.32 },
+  C10F:    { floor: '#7464b8', floorAlpha: 0.46, wall: '#382d6b', wallAlpha: 0.48, faceAlpha: 0.34 },
+  C10L:    { floor: '#6554ad', floorAlpha: 0.50, wall: '#2c225c', wallAlpha: 0.52, faceAlpha: 0.36 },
+  C11L:    { floor: '#c9b073', floorAlpha: 0.34, wall: '#4c4673', wallAlpha: 0.36, faceAlpha: 0.22 },
+});
+
 function drawIndoor(ctx, def, patterns, profile, diorama) {
   if (diorama?.floor && diorama?.wallFace && diorama?.wallCap) {
+    const mood = INDOOR_BIOME_TINT[def.key] || {
+      floor: profile.base, floorAlpha: 0.36, wall: profile.wall, wallAlpha: 0.36, faceAlpha: 0.24,
+    };
     // Sculpted 6×6 carved diorama limestone floor (1 carved tile == 128px map tile)
     const floorTile = canvasOf(TILE * 6, TILE * 6);
     floorTile.getContext('2d').drawImage(diorama.floor, 0, 0, TILE * 6, TILE * 6);
     ctx.fillStyle = ctx.createPattern(floorTile, 'repeat');
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    // Gentle chapter mood tint so each boss lair retains its signature palette
+    // Rich chapter biome mood wash so each boss lair/forge/core has distinct atmosphere
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = 0.24;
-    ctx.fillStyle = profile.base;
+    ctx.globalAlpha = mood.floorAlpha;
+    ctx.fillStyle = mood.floor;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.restore();
 
@@ -189,7 +213,14 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     const capPat = ctx.createPattern(capTile, 'repeat');
 
     const faceTile = canvasOf(TILE * 2, Math.round(TILE * 0.62));
-    faceTile.getContext('2d').drawImage(diorama.wallFace, 0, 0, faceTile.width, faceTile.height);
+    const fCtx = faceTile.getContext('2d');
+    fCtx.drawImage(diorama.wallFace, 0, 0, faceTile.width, faceTile.height);
+    fCtx.save();
+    fCtx.globalCompositeOperation = 'multiply';
+    fCtx.globalAlpha = mood.faceAlpha;
+    fCtx.fillStyle = mood.floor;
+    fCtx.fillRect(0, 0, faceTile.width, faceTile.height);
+    fCtx.restore();
 
     def.grid.forEach((row, y) => row.forEach((v, x) => {
       const dx = x * TILE, dy = y * TILE;
@@ -210,8 +241,8 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
       ctx.fillStyle = capPat;
       ctx.fillRect(dx, dy, TILE, TILE);
       ctx.globalCompositeOperation = 'multiply';
-      ctx.globalAlpha = 0.22;
-      ctx.fillStyle = profile.wall;
+      ctx.globalAlpha = mood.wallAlpha;
+      ctx.fillStyle = mood.wall;
       ctx.fillRect(dx, dy, TILE, TILE);
       ctx.restore();
 

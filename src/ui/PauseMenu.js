@@ -7,7 +7,7 @@ import { sfx } from '../audio/sfx.js';
 import { t } from '../core/i18n.js';
 import { transitionRunning } from './wipe.js';
 import { isConfirmOpen, showConfirm } from './confirmModal.js';
-import { saveGame } from '../core/save.js';
+import { saveGame, exportSaveJson, importSaveJson } from '../core/save.js';
 
 export class PauseMenu {
   constructor(scene) {
@@ -23,6 +23,10 @@ export class PauseMenu {
     this.bgmSlider = document.getElementById('vol-bgm');
     this.sfxSlider = document.getElementById('vol-sfx');
     this.controlsEl = document.getElementById('pause-controls-list');
+    this.exportBtn = document.getElementById('pause-export-save');
+    this.importBtn = document.getElementById('pause-import-save');
+    this.importInput = document.getElementById('pause-import-file');
+    this.saveStatusEl = document.getElementById('pause-save-status');
 
     this._onKey = (e) => {
       if (e.key !== 'Escape') return;
@@ -73,6 +77,50 @@ export class PauseMenu {
     this._onMaster = (e) => { sfx.setVolume('master', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onBgm = (e) => { sfx.setVolume('bgm', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onSfx = (e) => { sfx.setVolume('sfx', Number(e.target.value) / 100); this.syncAudioUI(); };
+    this._onExportSave = async () => {
+      saveGame();
+      const json = exportSaveJson();
+      try {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pyquest-save-v2.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch { /* fallback to clipboard below */ }
+      try { await navigator.clipboard.writeText(json); } catch { /* noop */ }
+      if (this.saveStatusEl) {
+        this.saveStatusEl.className = 'ok';
+        this.saveStatusEl.textContent = t('✓ 已下载 pyquest-save-v2.json（并已复制备份）', '✓ Downloaded pyquest-save-v2.json (and copied backup)');
+      }
+    };
+    this._onImportClick = () => { this.importInput?.click(); };
+    this._onImportFile = async (e) => {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+      e.target.value = '';
+      try {
+        const text = await file.text();
+        if (importSaveJson(text)) {
+          if (this.saveStatusEl) {
+            this.saveStatusEl.className = 'ok';
+            this.saveStatusEl.textContent = t('✓ 存档已导入，正在载入进度…', '✓ Save imported! Reloading progress…');
+          }
+          setTimeout(() => location.reload(), 450);
+        } else if (this.saveStatusEl) {
+          this.saveStatusEl.className = 'bad';
+          this.saveStatusEl.textContent = t('✗ 存档文件格式无效，未改动当前进度', '✗ Invalid save file — current progress untouched');
+        }
+      } catch {
+        if (this.saveStatusEl) {
+          this.saveStatusEl.className = 'bad';
+          this.saveStatusEl.textContent = t('✗ 读取文件失败', '✗ Failed to read file');
+        }
+      }
+    };
     this._onBackdrop = (e) => { if (e.target === this.backdrop) this.close(); };
     this._onLang = () => this.renderLabels();
     this._onAudio = () => this.syncAudioUI();
@@ -88,6 +136,9 @@ export class PauseMenu {
     this.masterSlider?.addEventListener('input', this._onMaster);
     this.bgmSlider?.addEventListener('input', this._onBgm);
     this.sfxSlider?.addEventListener('input', this._onSfx);
+    this.exportBtn?.addEventListener('click', this._onExportSave);
+    this.importBtn?.addEventListener('click', this._onImportClick);
+    this.importInput?.addEventListener('change', this._onImportFile);
     this.backdrop?.addEventListener('click', this._onBackdrop);
 
     this.renderLabels();
@@ -161,6 +212,9 @@ export class PauseMenu {
     this.masterSlider?.removeEventListener('input', this._onMaster);
     this.bgmSlider?.removeEventListener('input', this._onBgm);
     this.sfxSlider?.removeEventListener('input', this._onSfx);
+    this.exportBtn?.removeEventListener('click', this._onExportSave);
+    this.importBtn?.removeEventListener('click', this._onImportClick);
+    this.importInput?.removeEventListener('change', this._onImportFile);
     this.backdrop?.removeEventListener('click', this._onBackdrop);
     if (this.backdrop) this.backdrop.classList.remove('show');
     this.isOpen = false;

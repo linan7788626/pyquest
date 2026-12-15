@@ -2,6 +2,13 @@
 
 ## 完整课程向 2D 动作 RPG 成熟化升级（Milestone 1–4，2026-12-15）
 
+- **Milestone 5 · 生物群落氛围调色、Zelda 区域横幅、战斗深化与跨机存档迁移**（`src/textures/ground.js`、`src/ui/AreaBanner.js`、`src/entities/Slime.js`、`src/core/skills.js`、`src/data/bossCodingChallenges.js`、`src/core/save.js`、`src/ui/Spellbook.js`、`src/ui/PauseMenu.js`）：
+  - **15 座室内地牢/熔炉/圣殿专属生物群落氛围洗色**：为 Ch. 1–11 室内剖面地砖与南向立面施加差异化氛围着调（暖砂岩地牢、苔绿洞窟、熔岩黑曜石熔炉、深空靛蓝暗物质核心、星辉紫罗兰频域回廊与鎏金毕业圣殿）。
+  - **Zelda 风格区域进入横幅与 HUD 清晰度**：切图自动滑出 2.2 秒双语区域横幅（`AreaBanner`）；左上角爱心栏增加深色皮革胶囊底衬；调整巨像 BOSS 缩放比例避免顶部裁切。
+  - **战斗可读性与全学期成长**：受损小怪显示紧凑头顶血条；五大 BOSS 在半血触发 **二阶段狂暴（Phase 2 Enrage）** 震屏冲击与加速；`Q` 战技拓展至 4 阶（Ch. 2 `def 剑气波` → Ch. 3 `ndarray 向量旋斩` → Ch. 6 `scipy 星陨冲击` + 护盾无敌帧 → Ch. 9 `Bayes 洞察圣光` + 回血）。
+  - **11 章全覆盖 BOSS 实操编程与思路提示**：补齐 Ch. 4 像元比例尺、Ch. 5 阿姆达尔定律、Ch. 11 均值与标准差，全部 11 章提供双语 `💡 思路提示` 并通过本地 `python3` 实跑校验。
+  - **跨机便携存档与魔典「学习报告」仪表盘**：暂停菜单新增 `💾 导出存档` / `📂 导入存档`（严格 `v2` 校验，换电脑零丢进度）；魔典新增第 3 页签「📊 学习报告」，一屏纵览 11 周通关进度、题库掌握率、首次答对率与每章评级。
+
 - **Milestone 1 · 课堂基线清理与 HUD 完备化**（`src/ui/confirmModal.js`、`BossBar.js`、`RuneCompass.js`、`PauseMenu.js`、`tests/hud-ui.test.mjs`）：
   - 彻底清除遗留的「NLI 素材预览 · 静态姿态」原型标语与静态页面标题，修正全部硬编码中文战斗浮字（含奇数章误报「循环之王」的 bug）与过时「八周」文案，替换为统一的羊皮纸模态确认窗（替代原生 `window.confirm`）。
   - 新增 HUD 顶部快捷工具栏（`🔊`/`📖`/`🗺`/`⚙`）、`Esc` 暂停与音频/键位说明菜单、巢穴底部悬浮 **BOSS 血条与破盾徽章**，以及离屏目标边缘指南针 `RuneCompass`。

@@ -18,6 +18,7 @@ import { QuizOverlay } from '../ui/QuizOverlay.js';
 import { WorldMap } from '../ui/WorldMap.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { Spellbook } from '../ui/Spellbook.js';
+import { AreaBanner } from '../ui/AreaBanner.js';
 import { RuneCompass } from '../ui/RuneCompass.js';
 import { BossBar } from '../ui/BossBar.js';
 import { isConfirmOpen } from '../ui/confirmModal.js';
@@ -180,6 +181,7 @@ export class WorldScene extends Phaser.Scene {
     this.worldmap = new WorldMap(this);
     this.pauseMenu = new PauseMenu(this);
     this.spellbook = new Spellbook(this);
+    this.areaBanner = new AreaBanner(this);
     this.compass = new RuneCompass(this);
     this.bossBar = new BossBar(this);
     this.hud.bindActions({
@@ -202,6 +204,7 @@ export class WorldScene extends Phaser.Scene {
       this.worldmap && this.worldmap.destroy();
       this.pauseMenu && this.pauseMenu.destroy();
       this.spellbook && this.spellbook.destroy();
+      this.areaBanner && this.areaBanner.destroy();
       this.compass && this.compass.destroy();
       this.bossBar && this.bossBar.destroy();
       this._clearProjectiles();

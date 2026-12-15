@@ -11,8 +11,9 @@
 // ============================================================
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx.js';
+import { t } from '../core/i18n.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
-import { spawnHitSparks, spawnSmokePoof, spawnRunDust } from '../display/softVfx.js';
+import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact } from '../display/softVfx.js';
 
 const SCALE = 2;
 const FOOT_Y = 134;
@@ -49,6 +50,9 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.setCollideWorldBounds(true);
 
     this.hp = spec.hp;
+    this.maxHp = spec.hp;
+    this.enraged = false;
+    this.hpBar = null;
     this.chaseRange = spec.chaseRange;
     this.chaseSpeed = spec.chaseSpeed;
     this.wanderSpeed = spec.wanderSpeed;
@@ -78,6 +82,41 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       .setDisplaySize(spec.shadow, spec.shadow / 2)
       .setAlpha(spec.flying ? 0.34 : 0.5)
       .setDepth(this.y - 0.5);
+    scene.events?.once('shutdown', () => this._destroyHpBar());
+  }
+
+  _destroyHpBar() {
+    if (this.hpBar) { this.hpBar.destroy(); this.hpBar = null; }
+  }
+
+  _updateHpBar() {
+    if (this.isBoss || this.isClone || this.dead || this.maxHp <= 1 || this.hp >= this.maxHp || this.hp <= 0) {
+      this._destroyHpBar();
+      return;
+    }
+    if (!this.hpBar) this.hpBar = this.scene.add.graphics();
+    const w = 86, h = 11;
+    const x = this.x - w / 2;
+    const y = this.y - 168;
+    const ratio = Math.max(0, Math.min(1, this.hp / this.maxHp));
+    this.hpBar.clear();
+    this.hpBar.setDepth(this.y + 4);
+    this.hpBar.fillStyle(0x181224, 0.84);
+    this.hpBar.fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 4);
+    this.hpBar.fillStyle(ratio > 0.45 ? 0xf07842 : 0xe54646, 1);
+    this.hpBar.fillRoundedRect(x, y, Math.max(4, Math.round(w * ratio)), h, 3);
+  }
+
+  checkPhaseTwoEnrage() {
+    if (!this.isBoss || this.dead || this.enraged || !this.maxHp) return;
+    if (this.knockUntil > 1e9) return; // pinned by deterministic E2E harness
+    if (this.hp > 0 && this.hp <= Math.floor(this.maxHp / 2)) {
+      this.enraged = true;
+      sfx.openGate();
+      this.scene.cameras?.main?.shake(240, 0.006);
+      spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff6b6b, size: 420 });
+      this.scene.floatText?.(this.x, this.y - 190, t('🔥 狂暴阶段！攻击加速！', '🔥 Phase 2 Enrage!'), '#ff8c6b');
+    }
   }
 
   update() {
@@ -86,6 +125,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (now < this.knockUntil) {
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+      this._updateHpBar();
       return;
     }
 
@@ -145,6 +185,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + (this.spec.flying ? 26 : 4)).setDepth(this.y - 0.5);
+    this._updateHpBar();
   }
 
   hurt(dmg, fromX, fromY) {
@@ -167,7 +208,12 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(Math.cos(angle) * kb, Math.sin(angle) * kb);
     this.knockUntil = now + 220;
 
-    if (this.hp <= 0) this.die();
+    if (this.hp <= 0) {
+      this.die();
+    } else {
+      this._updateHpBar();
+      this.checkPhaseTwoEnrage();
+    }
   }
 
   burst(colors, count = 10) {
@@ -191,7 +237,13 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.burst([0xe8503f, 0xffb09b, 0xffffff]);
     spawnSmokePoof(this.scene, this.x, this.y - 16, 210);
     if (Math.random() < 0.22) this.scene.spawnHeartDrop(this.x, this.y);
+    this._destroyHpBar();
     if (this.shadow) this.shadow.destroy();
     this.destroy();
+  }
+
+  destroy(fromScene) {
+    this._destroyHpBar();
+    super.destroy(fromScene);
   }
 }

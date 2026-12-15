@@ -22,27 +22,86 @@ export function hasSave() {
   try { return !!localStorage.getItem(KEY) || !!localStorage.getItem(OLD_KEY); } catch { return false; }
 }
 
+function buildSavePayload() {
+  return {
+    v: 2,
+    savedAt: Date.now(),
+    startTime: G.startTime,
+    hearts: G.hearts,
+    maxHearts: G.maxHearts,
+    current: G.current,
+    answered: [...G.answered],
+    qAnswered: [...G.qAnswered],
+    runeRolls: { ...G.runeRolls },
+    mistakes: { ...G.mistakes },
+    firstTrySolved: [...G.firstTrySolved],
+    chapterStats: JSON.parse(JSON.stringify(G.chapterStats)),
+    progress: JSON.parse(JSON.stringify(G.progress)),
+  };
+}
+
 export function saveGame() {
   if (!writable) return false;
   try {
-    const data = {
-      v: 2,
-      savedAt: Date.now(),
-      startTime: G.startTime,
-      hearts: G.hearts,
-      maxHearts: G.maxHearts,
-      current: G.current,
-      answered: [...G.answered],
-      qAnswered: [...G.qAnswered],
-      runeRolls: { ...G.runeRolls },
-      mistakes: { ...G.mistakes },
-      firstTrySolved: [...G.firstTrySolved],
-      chapterStats: JSON.parse(JSON.stringify(G.chapterStats)),
-      progress: JSON.parse(JSON.stringify(G.progress)),
-    };
-    localStorage.setItem(KEY, JSON.stringify(data));
+    localStorage.setItem(KEY, JSON.stringify(buildSavePayload()));
     return true;
   } catch { notifyFailure(); return false; }
+}
+
+/** 导出当前进度为便携 JSON 备份（便于跨机房/宿舍电脑迁移） */
+export function exportSaveJson() {
+  return JSON.stringify(buildSavePayload(), null, 2);
+}
+
+function validateSaveData(d) {
+  if (!d || ![1, 2].includes(d.v)) return false;
+  if (d.answered != null && !Array.isArray(d.answered)) return false;
+  if (d.qAnswered != null && !Array.isArray(d.qAnswered)) return false;
+  if ([...(d.answered || []), ...(d.qAnswered || [])].some(id => typeof id !== 'string')) return false;
+  if (d.runeRolls != null && (typeof d.runeRolls !== 'object' || Array.isArray(d.runeRolls))) return false;
+  if (Object.values(d.runeRolls || {}).some(id => typeof id !== 'string')) return false;
+  if (d.mistakes != null && (typeof d.mistakes !== 'object' || Array.isArray(d.mistakes))) return false;
+  if (Object.values(d.mistakes || {}).some(n => !Number.isInteger(n) || n < 0)) return false;
+  if (d.firstTrySolved != null && (!Array.isArray(d.firstTrySolved) || d.firstTrySolved.some(id => typeof id !== 'string'))) return false;
+  if (d.chapterStats != null && (typeof d.chapterStats !== 'object' || Array.isArray(d.chapterStats))) return false;
+  for (const st of Object.values(d.chapterStats || {})) {
+    if (!st || typeof st !== 'object' || Array.isArray(st)) return false;
+    for (const k of ['attempts', 'firstTry', 'damageTaken']) {
+      if (st[k] != null && (!Number.isInteger(st[k]) || st[k] < 0)) return false;
+    }
+    if (st.bestRank != null && !['S', 'A', 'B'].includes(st.bestRank)) return false;
+  }
+  for (const key of ['hearts','maxHearts','current','startTime','shards','ch2Shards']) {
+    if (d[key] != null && (!Number.isFinite(d[key]) || d[key] < 0)) return false;
+  }
+  if (d.maxHearts != null && (d.maxHearts < 1 || d.maxHearts > 100)) return false;
+  if (d.hearts != null && d.hearts > (d.maxHearts ?? 6)) return false;
+  if (d.current != null && !Number.isInteger(d.current)) return false;
+  if (d.current != null && (d.current < 1 || d.current > CHAPTERS.length)) return false;
+  if (d.progress != null && (typeof d.progress !== 'object' || Array.isArray(d.progress))) return false;
+  for (const saved of Object.values(d.progress || {})) {
+    if (!saved || typeof saved !== 'object' || (saved.shards != null && (!Number.isInteger(saved.shards) || saved.shards < 0))) return false;
+    for (const flag of ['gateOpen','bossShielded','bossDefeated','done']) if (saved[flag] != null && typeof saved[flag] !== 'boolean') return false;
+  }
+  return true;
+}
+
+/** 校验并导入便携 JSON 存档备份；非法数据绝不破坏当前进度或现有本地存档 */
+export function importSaveJson(rawJson) {
+  try {
+    const d = JSON.parse(String(rawJson || ''));
+    if (!validateSaveData(d) || d.v !== 2) return false;
+    const prevRaw = localStorage.getItem(KEY);
+    localStorage.setItem(KEY, JSON.stringify(d));
+    if (!loadGame()) {
+      if (prevRaw != null) localStorage.setItem(KEY, prevRaw);
+      else localStorage.removeItem(KEY);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** 把 v1 存档迁移成 v2 结构（旧键删除） */
@@ -77,36 +136,7 @@ export function loadGame() {
     const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY);
     if (!raw) return false;
     const d = JSON.parse(raw);
-    if (!d || ![1, 2].includes(d.v)) return false;
-    if (d.answered != null && !Array.isArray(d.answered)) return false;
-    if (d.qAnswered != null && !Array.isArray(d.qAnswered)) return false;
-    if ([...(d.answered || []), ...(d.qAnswered || [])].some(id => typeof id !== 'string')) return false;
-    if (d.runeRolls != null && (typeof d.runeRolls !== 'object' || Array.isArray(d.runeRolls))) return false;
-    if (Object.values(d.runeRolls || {}).some(id => typeof id !== 'string')) return false;
-    if (d.mistakes != null && (typeof d.mistakes !== 'object' || Array.isArray(d.mistakes))) return false;
-    if (Object.values(d.mistakes || {}).some(n => !Number.isInteger(n) || n < 0)) return false;
-    if (d.firstTrySolved != null && (!Array.isArray(d.firstTrySolved) || d.firstTrySolved.some(id => typeof id !== 'string'))) return false;
-    if (d.chapterStats != null && (typeof d.chapterStats !== 'object' || Array.isArray(d.chapterStats))) return false;
-    for (const st of Object.values(d.chapterStats || {})) {
-      if (!st || typeof st !== 'object' || Array.isArray(st)) return false;
-      for (const k of ['attempts', 'firstTry', 'damageTaken']) {
-        if (st[k] != null && (!Number.isInteger(st[k]) || st[k] < 0)) return false;
-      }
-      if (st.bestRank != null && !['S', 'A', 'B'].includes(st.bestRank)) return false;
-    }
-    for (const key of ['hearts','maxHearts','current','startTime','shards','ch2Shards']) {
-      if (d[key] != null && (!Number.isFinite(d[key]) || d[key] < 0)) return false;
-    }
-    if (d.maxHearts != null && (d.maxHearts < 1 || d.maxHearts > 100)) return false;
-    if (d.hearts != null && d.hearts > (d.maxHearts ?? 6)) return false;
-    if (d.current != null && !Number.isInteger(d.current)) return false;
-    // current 必须落在 1..CHAPTERS.length，越界视同损坏存档（不 clamp、不留半应用状态）
-    if (d.current != null && (d.current < 1 || d.current > CHAPTERS.length)) return false;
-    if (d.progress != null && (typeof d.progress !== 'object' || Array.isArray(d.progress))) return false;
-    for (const saved of Object.values(d.progress || {})) {
-      if (!saved || typeof saved !== 'object' || (saved.shards != null && (!Number.isInteger(saved.shards) || saved.shards < 0))) return false;
-      for (const flag of ['gateOpen','bossShielded','bossDefeated','done']) if (saved[flag] != null && typeof saved[flag] !== 'boolean') return false;
-    }
+    if (!validateSaveData(d)) return false;
     if (d.v === 1) { migrateV1(d); return true; }
     if (d.v !== 2) return false;
 

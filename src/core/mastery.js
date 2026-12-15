@@ -160,3 +160,52 @@ export function formatProgressSummary(G, chapters = CHAPTERS, lang = 'zh') {
     `冒险用时：${mm}:${ss}`,
   ].join('\n');
 }
+
+/** Build structured 11-chapter study report for Spellbook dashboard */
+export function buildChapterReport(G, chapters = CHAPTERS, QUESTIONS = {}) {
+  const totalQuestions = Object.keys(QUESTIONS).length;
+  const solvedUnique = G.qAnswered ? G.qAnswered.size : 0;
+  let totalAttempts = 0;
+  let totalFirst = 0;
+  for (const st of Object.values(G.chapterStats || {})) {
+    totalAttempts += st.attempts || 0;
+    totalFirst += st.firstTry || 0;
+  }
+  const accuracyPct = totalAttempts > 0 ? Math.round((totalFirst / totalAttempts) * 100) : 100;
+  const mistakeCount = Object.values(G.mistakes || {}).filter((n) => n > 0).length;
+
+  const byChapterTotal = {};
+  const byChapterSolved = {};
+  for (const qid of Object.keys(QUESTIONS)) {
+    const cid = questionChapterId(qid);
+    byChapterTotal[cid] = (byChapterTotal[cid] || 0) + 1;
+    if (G.qAnswered?.has(qid)) byChapterSolved[cid] = (byChapterSolved[cid] || 0) + 1;
+  }
+
+  const rows = chapters.map((ch) => {
+    const p = G.progress?.[ch.id] || {};
+    const st = G.chapterStats?.[ch.id] || {};
+    return {
+      id: ch.id,
+      week: ch.week,
+      title: ch.title,
+      done: !!p.done,
+      shards: p.shards || 0,
+      shardsNeeded: p.shardsNeeded || ch.shardsNeeded,
+      bestRank: st.bestRank || null,
+      solvedInChapter: byChapterSolved[ch.id] || 0,
+      totalInChapter: byChapterTotal[ch.id] || 0,
+    };
+  });
+
+  const doneCount = rows.filter((r) => r.done).length;
+  return {
+    doneCount,
+    totalChapters: chapters.length,
+    solvedUnique,
+    totalQuestions,
+    accuracyPct,
+    mistakeCount,
+    rows,
+  };
+}

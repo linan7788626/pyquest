@@ -115,7 +115,7 @@ export class BossMirror extends Slime {
     } else if (p && !p.dying) {
       this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
       if (now > this.nextCloneAt) {
-        this.nextCloneAt = now + 6200;
+        this.nextCloneAt = now + (this.enraged ? 4400 : 6200);
         this._spawnHallucinations();
       }
     }

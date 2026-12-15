@@ -60,7 +60,9 @@ export class QuizOverlay {
     this.codeLabEl = document.getElementById('quiz-code-lab');
     this.codeEditorEl = document.getElementById('quiz-code-editor');
     this.codeRunBtn = document.getElementById('quiz-run-code');
+    this.codeHintBtn = document.getElementById('quiz-hint-code');
     this.codeResetBtn = document.getElementById('quiz-reset-code');
+    this.codeHintEl = document.getElementById('quiz-code-hint');
     this.codeOutEl = document.getElementById('quiz-code-output');
     this.feedbackEl = document.getElementById('quiz-feedback');
     this.confirmBtn = document.getElementById('quiz-confirm');
@@ -71,9 +73,17 @@ export class QuizOverlay {
     this._modeQuizHandler = () => this._setMode('quiz');
     this._modeCodeHandler = () => this._setMode('code');
     this._runCodeHandler = () => this._runCodeChallenge();
+    this._hintCodeHandler = () => {
+      if (!this.codeHintEl || !this.bossChallenge) return;
+      const showing = this.codeHintEl.classList.toggle('show');
+      if (showing) {
+        this.codeHintEl.textContent = `💡 ${isEn() ? this.bossChallenge.hintEn : this.bossChallenge.hintZh}`;
+      }
+    };
     this._resetCodeHandler = () => {
       if (this.codeEditorEl && this.bossChallenge) this.codeEditorEl.value = this.bossChallenge.starter;
       if (this.codeOutEl) { this.codeOutEl.textContent = ''; this.codeOutEl.className = ''; }
+    if (this.codeHintEl) { this.codeHintEl.textContent = ''; this.codeHintEl.classList.remove('show'); }
     };
     this._editorKeyHandler = (e) => {
       e.stopPropagation();
@@ -93,6 +103,7 @@ export class QuizOverlay {
     this.modeQuizBtn?.addEventListener('click', this._modeQuizHandler);
     this.modeCodeBtn?.addEventListener('click', this._modeCodeHandler);
     this.codeRunBtn?.addEventListener('click', this._runCodeHandler);
+    this.codeHintBtn?.addEventListener('click', this._hintCodeHandler);
     this.codeResetBtn?.addEventListener('click', this._resetCodeHandler);
     this.codeEditorEl?.addEventListener('keydown', this._editorKeyHandler);
 
@@ -148,6 +159,7 @@ export class QuizOverlay {
       this.codeEditorEl.value = this.bossChallenge.starter;
     }
     if (this.codeOutEl) { this.codeOutEl.textContent = ''; this.codeOutEl.className = ''; }
+    if (this.codeHintEl) { this.codeHintEl.textContent = ''; this.codeHintEl.classList.remove('show'); }
     this.promptEl.textContent = this.q.prompt;
     this.codeEl.innerHTML = highlight(this.q.code);
     this.feedbackEl.textContent = '';
@@ -174,7 +186,11 @@ export class QuizOverlay {
     this.optionsEl.style.display = isCode ? 'none' : '';
     if (this.codeLabEl) this.codeLabEl.style.display = isCode ? 'block' : 'none';
     if (this.codeRunBtn) this.codeRunBtn.textContent = t('▶ 运行并验证', '▶ Run & Verify');
+    if (this.codeHintBtn) this.codeHintBtn.textContent = t('💡 思路提示', '💡 Hint');
     if (this.codeResetBtn) this.codeResetBtn.textContent = t('↺ 重置模板', '↺ Reset');
+    if (this.codeHintEl?.classList.contains('show') && this.bossChallenge) {
+      this.codeHintEl.textContent = `💡 ${isEn() ? this.bossChallenge.hintEn : this.bossChallenge.hintZh}`;
+    }
     if (isCode && this.bossChallenge) {
       this.promptEl.textContent = isEn() ? this.bossChallenge.promptEn : this.bossChallenge.promptZh;
       this.confirmBtn.disabled = this.phase !== 'correct';
@@ -502,6 +518,7 @@ export class QuizOverlay {
     this.modeQuizBtn?.removeEventListener('click', this._modeQuizHandler);
     this.modeCodeBtn?.removeEventListener('click', this._modeCodeHandler);
     this.codeRunBtn?.removeEventListener('click', this._runCodeHandler);
+    this.codeHintBtn?.removeEventListener('click', this._hintCodeHandler);
     this.codeResetBtn?.removeEventListener('click', this._resetCodeHandler);
     this.codeEditorEl?.removeEventListener('keydown', this._editorKeyHandler);
     clearTimeout(this.recastTimer);

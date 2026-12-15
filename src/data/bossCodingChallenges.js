@@ -1,6 +1,6 @@
 // ============================================================
-// Selective Boss Coding Challenges (Milestone 4 — Optional Pyodide Mode)
-// Compact 2–5 line Python functions aligned with P4A@UCAS syllabus chapters.
+// Full 11-Chapter Boss Coding Challenges (Optional Pyodide Mode)
+// Compact 2–5 line Python functions aligned with every week of P4A@UCAS.
 // All challenges use Python standard library only (`math`) so Pyodide runs
 // rapidly with zero heavy wheel downloads.
 // ============================================================
@@ -12,6 +12,8 @@ export const BOSS_CODING_CHALLENGES = {
     titleEn: 'Ch. 1 Live Code · Bright Star Filter',
     promptZh: '编写函数 bright_count(mags, limit=6.0)，返回列表中星等严格小于 limit 的亮星颗数。',
     promptEn: 'Write bright_count(mags, limit=6.0) returning how many magnitudes in mags are strictly less than limit.',
+    hintZh: '遍历 mags，用计数器或生成器表达式 sum(1 for m in mags if m < limit) 统计满足 m < limit 的个数。',
+    hintEn: 'Loop over mags or use sum(1 for m in mags if m < limit) to count values strictly below limit.',
     starter: `def bright_count(mags, limit=6.0):\n    # 返回星等 < limit 的数量\n    pass\n`,
     solution: `def bright_count(mags, limit=6.0):\n    return sum(1 for m in mags if m < limit)\n`,
     tests: [
@@ -26,6 +28,8 @@ export const BOSS_CODING_CHALLENGES = {
     titleEn: 'Ch. 2 Live Code · RA HMS to Degrees',
     promptZh: '编写函数 ra_to_deg(h, m, s)，将赤经（时、分、秒）换算成度数：15 × (h + m/60 + s/3600)。',
     promptEn: 'Write ra_to_deg(h, m, s) converting Right Ascension (hours, min, sec) to degrees: 15 * (h + m/60 + s/3600).',
+    hintZh: '先把 (h, m, s) 合并为总小时数 h + m / 60 + s / 3600，再乘以 15（24 小时 = 360°）。',
+    hintEn: 'Convert to total hours (h + m/60 + s/3600) first, then multiply by 15 degrees/hour.',
     starter: `def ra_to_deg(h, m, s):\n    # 返回浮点角度值\n    pass\n`,
     solution: `def ra_to_deg(h, m, s):\n    return 15.0 * (h + m / 60.0 + s / 3600.0)\n`,
     tests: [
@@ -40,6 +44,8 @@ export const BOSS_CODING_CHALLENGES = {
     titleEn: 'Ch. 3 Live Code · Element-Wise SNR',
     promptZh: '编写函数 snr_list(signals, noises)，返回每个通道的信噪比列表 [s / n, ...]。',
     promptEn: 'Write snr_list(signals, noises) returning a list of per-channel signal-to-noise ratios [s / n, ...].',
+    hintZh: '用 zip(signals, noises) 配对每个通道的信号与噪声，再通过列表推导式返回 [s / n for s, n in ...]。',
+    hintEn: 'Pair corresponding elements with zip(signals, noises) in a list comprehension: [s / n for s, n in zip(...)].',
     starter: `def snr_list(signals, noises):\n    # 逐元素计算 signal / noise\n    pass\n`,
     solution: `def snr_list(signals, noises):\n    return [s / n for s, n in zip(signals, noises)]\n`,
     tests: [
@@ -48,12 +54,45 @@ export const BOSS_CODING_CHALLENGES = {
       'assert snr_list([], []) == []',
     ].join('\n'),
   },
+  4: {
+    chapterId: 4,
+    titleZh: '第四章实操 · 望远镜像元比例尺',
+    titleEn: 'Ch. 4 Live Code · Telescope Plate Scale',
+    promptZh: '编写函数 plate_scale(focal_mm, pixel_um)，按天文公式 206.265 × pixel_um / focal_mm 计算像元比例尺（角秒/像素）。',
+    promptEn: 'Write plate_scale(focal_mm, pixel_um) computing angular scale in arcsec/pixel via 206.265 * pixel_um / focal_mm.',
+    hintZh: '1 弧度 ≈ 206265 角秒，微米与毫米相差 10⁻³，因此直接返回 206.265 * pixel_um / focal_mm。',
+    hintEn: '1 rad ≈ 206,265 arcsec and 1 µm / 1 mm = 1e-3, so return 206.265 * pixel_um / focal_mm.',
+    starter: `def plate_scale(focal_mm, pixel_um):\n    # 返回角秒/像素\n    pass\n`,
+    solution: `def plate_scale(focal_mm, pixel_um):\n    return 206.265 * pixel_um / focal_mm\n`,
+    tests: [
+      'assert abs(plate_scale(2062.65, 10.0) - 1.0) < 1e-6, "Expected 1.0 arcsec/px"',
+      'assert abs(plate_scale(1000.0, 5.0) - 1.031325) < 1e-6, "Expected 1.031325 arcsec/px"',
+    ].join('\n'),
+  },
+  5: {
+    chapterId: 5,
+    titleZh: '第五章实操 · 阿姆达尔加速比',
+    titleEn: "Ch. 5 Live Code · Amdahl's Speedup",
+    promptZh: '编写函数 amdahl_speedup(p, n)，计算可并行比例为 p（0≤p≤1）、使用 n 个核心时的理论加速比 1 / ((1 - p) + p / n)。',
+    promptEn: 'Write amdahl_speedup(p, n) returning theoretical speedup 1 / ((1 - p) + p / n) for parallel fraction p and n cores.',
+    hintZh: '串行部分耗时 (1 - p)，并行部分耗时 p / n，总加速比为其倒数。',
+    hintEn: 'Serial fraction takes (1 - p), parallel fraction takes p / n; speedup is 1.0 / ((1.0 - p) + p / n).',
+    starter: `def amdahl_speedup(p, n):\n    # 返回理论加速比\n    pass\n`,
+    solution: `def amdahl_speedup(p, n):\n    return 1.0 / ((1.0 - p) + p / n)\n`,
+    tests: [
+      'assert abs(amdahl_speedup(0.8, 4) - 2.5) < 1e-6, "p=0.8, n=4 should yield 2.5x speedup"',
+      'assert abs(amdahl_speedup(0.0, 16) - 1.0) < 1e-6, "Purely serial code has 1.0x speedup"',
+      'assert abs(amdahl_speedup(1.0, 8) - 8.0) < 1e-6, "100% parallel code scales linearly"',
+    ].join('\n'),
+  },
   6: {
     chapterId: 6,
     titleZh: '第六章实操 · 梯形数值积分',
     titleEn: 'Ch. 6 Live Code · Trapezoidal Integral',
     promptZh: '编写函数 trapz_area(xs, ys)，用梯形法则计算离散点 (xs, ys) 曲线下的积分面积。',
     promptEn: 'Write trapz_area(xs, ys) computing the integral under discrete points (xs, ys) via the trapezoidal rule.',
+    hintZh: '对每个相邻区间 i → i+1，梯形面积是 0.5 * (ys[i] + ys[i+1]) * (xs[i+1] - xs[i])，把全部区间求和。',
+    hintEn: 'Sum 0.5 * (ys[i] + ys[i+1]) * (xs[i+1] - xs[i]) for i in range(len(xs) - 1).',
     starter: `def trapz_area(xs, ys):\n    # 累加 0.5 * (ys[i] + ys[i+1]) * (xs[i+1] - xs[i])\n    pass\n`,
     solution: `def trapz_area(xs, ys):\n    return sum(0.5 * (ys[i] + ys[i + 1]) * (xs[i + 1] - xs[i]) for i in range(len(xs) - 1))\n`,
     tests: [
@@ -67,6 +106,8 @@ export const BOSS_CODING_CHALLENGES = {
     titleEn: 'Ch. 7 Live Code · Moving Average Filter',
     promptZh: '编写函数 moving_avg(xs, k)，返回窗口大小为 k 的有效滑动平均列表（长度 len(xs) - k + 1）。',
     promptEn: 'Write moving_avg(xs, k) returning the valid moving average list of window size k (length len(xs) - k + 1).',
+    hintZh: '起点索引 i 从 0 到 len(xs) - k，每段切片 xs[i : i + k] 的均值是 sum(xs[i:i+k]) / k。',
+    hintEn: 'For each i in range(len(xs) - k + 1), average the slice xs[i : i + k] by dividing its sum by k.',
     starter: `def moving_avg(xs, k):\n    # 计算每个连续 k 点的均值\n    pass\n`,
     solution: `def moving_avg(xs, k):\n    return [sum(xs[i:i + k]) / k for i in range(len(xs) - k + 1)]\n`,
     tests: [
@@ -81,6 +122,8 @@ export const BOSS_CODING_CHALLENGES = {
     titleEn: 'Ch. 8 Live Code · NFW Halo Density',
     promptZh: '编写函数 nfw_rho(r, rho0, rs)，返回 NFW 轮廓密度 ρ(r) = rho0 / ((r/rs) * (1 + r/rs)**2)。',
     promptEn: 'Write nfw_rho(r, rho0, rs) returning the NFW density rho0 / ((r/rs) * (1 + r/rs)**2).',
+    hintZh: '令无量纲半径 x = r / rs，则密度等于 rho0 / (x * (1 + x) ** 2)。',
+    hintEn: 'Define dimensionless radius x = r / rs, then return rho0 / (x * (1.0 + x) ** 2).',
     starter: `def nfw_rho(r, rho0, rs):\n    # x = r / rs\n    pass\n`,
     solution: `def nfw_rho(r, rho0, rs):\n    x = r / rs\n    return rho0 / (x * (1.0 + x) ** 2)\n`,
     tests: [
@@ -94,6 +137,8 @@ export const BOSS_CODING_CHALLENGES = {
     titleEn: 'Ch. 9 Live Code · Reduced Chi-Squared',
     promptZh: '编写函数 reduced_chi2(obs, model, sigma, dof)，计算 sum(((o - m) / s)**2) / dof。',
     promptEn: 'Write reduced_chi2(obs, model, sigma, dof) computing sum(((o - m) / s)**2) / dof.',
+    hintZh: '用 zip(obs, model, sigma) 同时遍历观测值、模型值与误差，累加 ((o - m) / s) ** 2 后除以 dof。',
+    hintEn: 'Iterate over zip(obs, model, sigma), sum ((o - m) / s) ** 2, and divide by dof.',
     starter: `def reduced_chi2(obs, model, sigma, dof):\n    # 返回约化卡方值\n    pass\n`,
     solution: `def reduced_chi2(obs, model, sigma, dof):\n    return sum(((o - m) / s) ** 2 for o, m, s in zip(obs, model, sigma)) / dof\n`,
     tests: [
@@ -107,6 +152,8 @@ export const BOSS_CODING_CHALLENGES = {
     titleEn: 'Ch. 10 Live Code · Edge-Case Verification',
     promptZh: '编写 mag_to_flux(m, zp=25.0) 返回 10**(-0.4*(m-zp))；若 m 为 NaN 或无穷大，必须主动 raise ValueError。',
     promptEn: 'Write mag_to_flux(m, zp=25.0) returning 10**(-0.4*(m-zp)), raising ValueError if m is NaN or infinite.',
+    hintZh: '在计算前写 if not math.isfinite(m): raise ValueError("...")，再返回 10.0 ** (-0.4 * (m - zp))。',
+    hintEn: 'Guard first with if not math.isfinite(m): raise ValueError(...), then return 10.0 ** (-0.4 * (m - zp)).',
     starter: `import math\n\ndef mag_to_flux(m, zp=25.0):\n    # 先校验 math.isfinite(m)，再换算流量\n    pass\n`,
     solution: `import math\n\ndef mag_to_flux(m, zp=25.0):\n    if not math.isfinite(m):\n        raise ValueError("magnitude must be finite")\n    return 10.0 ** (-0.4 * (m - zp))\n`,
     tests: [
@@ -115,6 +162,22 @@ export const BOSS_CODING_CHALLENGES = {
       'assert abs(mag_to_flux(20.0) - 100.0) < 1e-6, "5 mag brighter -> 100x flux"',
       'try:\n    mag_to_flux(float("nan"))\n    assert False, "NaN must raise ValueError"\nexcept ValueError:\n    pass',
       'try:\n    mag_to_flux(float("inf"))\n    assert False, "inf must raise ValueError"\nexcept ValueError:\n    pass',
+    ].join('\n'),
+  },
+  11: {
+    chapterId: 11,
+    titleZh: '第十一章实操 · 均值与不确定度报告',
+    titleEn: 'Ch. 11 Live Code · Mean & Uncertainty Report',
+    promptZh: '编写函数 mean_and_std(xs)，返回非空观测列表的 (均值, 总体标准差) 二元组；若列表为空须 raise ValueError。',
+    promptEn: 'Write mean_and_std(xs) returning (mean, population_std) for a non-empty list, or raising ValueError if empty.',
+    hintZh: '先判空 if not xs: raise ValueError(...)；mu = sum(xs)/len(xs)，var = sum((x-mu)**2 for x in xs)/len(xs)，返回 (mu, math.sqrt(var))。',
+    hintEn: 'Check if not xs: raise ValueError(...); compute mu = sum(xs)/len(xs) and std = math.sqrt(sum((x-mu)**2 for x in xs)/len(xs)).',
+    starter: `import math\n\ndef mean_and_std(xs):\n    # 返回 (mean, std)，空列表抛出 ValueError\n    pass\n`,
+    solution: `import math\n\ndef mean_and_std(xs):\n    if not xs:\n        raise ValueError("empty sample")\n    mu = sum(xs) / len(xs)\n    var = sum((x - mu) ** 2 for x in xs) / len(xs)\n    return (mu, math.sqrt(var))\n`,
+    tests: [
+      'm, s = mean_and_std([2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0])',
+      'assert abs(m - 5.0) < 1e-6 and abs(s - 2.0) < 1e-6, f"Expected (5.0, 2.0), got {(m, s)}"',
+      'try:\n    mean_and_std([])\n    assert False, "Empty list must raise ValueError"\nexcept ValueError:\n    pass',
     ].join('\n'),
   },
 };

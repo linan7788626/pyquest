@@ -66,7 +66,8 @@ export class BossSlime extends Slime {
     const shielded = G.progress[this.scene.ch.id].bossShielded;
 
     if (p && !p.dying && dist < this.chaseRange) {
-      this.scene.physics.moveTo(this, p.x, p.y, shielded ? 140 : this.chaseSpeed);
+      const speed = shielded ? 140 : (this.enraged ? this.chaseSpeed * 1.3 : this.chaseSpeed);
+      this.scene.physics.moveTo(this, p.x, p.y, speed);
     } else if (now > this.wanderUntil) {
       this.wanderUntil = now + Phaser.Math.Between(800, 1600);
       const a = Math.random() * Math.PI * 2;

@@ -7,18 +7,19 @@ import {
 } from '../src/data/bossCodingChallenges.js';
 import { buildVerificationScript } from '../src/core/pyodideRunner.js';
 
-test('boss coding challenges cover key chapters with bilingual metadata and starter code', () => {
-  const expectedChapters = [1, 2, 3, 6, 7, 8, 9, 10];
+test('boss coding challenges cover all 11 chapters with bilingual prompts, hints, and starter code', () => {
+  const expectedChapters = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   for (const chId of expectedChapters) {
     const ch = getBossChallenge(chId);
     assert.ok(ch, `missing coding challenge for chapter ${chId}`);
     assert.ok(ch.titleZh && ch.titleEn, `missing bilingual title for ch ${chId}`);
     assert.ok(ch.promptZh && ch.promptEn, `missing bilingual prompt for ch ${chId}`);
+    assert.ok(ch.hintZh && ch.hintEn, `missing bilingual hint for ch ${chId}`);
     assert.ok(ch.starter.includes('def '), `starter should define a function for ch ${chId}`);
     assert.ok(ch.tests.includes('assert '), `tests should contain assertions for ch ${chId}`);
     assert.ok(ch.solution.includes('def '), `reference solution missing for ch ${chId}`);
   }
-  assert.equal(Object.keys(BOSS_CODING_CHALLENGES).length, expectedChapters.length);
+  assert.equal(Object.keys(BOSS_CODING_CHALLENGES).length, 11);
   assert.equal(getBossChallenge(99), null);
 });
 
