@@ -2,7 +2,7 @@
 // 答题面板：选择题 / 代码填空，暂停游戏世界，纯 DOM 交互
 // ============================================================
 import { highlight } from '../data/quizData.js';
-import { G, damageHearts, chapterShards, updateHud } from '../core/state.js';
+import { G, damageHearts, healHearts, chapterShards, updateHud } from '../core/state.js';
 import { recordQuizMiss, recordQuizSolve } from '../core/mastery.js';
 import { saveGame } from '../core/save.js';
 import { getBossChallenge } from '../data/bossCodingChallenges.js';
@@ -127,6 +127,7 @@ export class QuizOverlay {
     this.mode = 'quiz';
     this.practice = !!practice;
     this.hadMiss = false;
+    this.lastStreakBonus = 0;
     this.chapterId = chapterId || G.current;
     this.bossChallenge = bossRune && !this.practice ? getBossChallenge(this.chapterId) : null;
     clearTimeout(this.recastTimer);
@@ -292,8 +293,12 @@ export class QuizOverlay {
   /** 反馈条文案（语言切换时按当前阶段重建） */
   _renderFeedback() {
     if (this.phase === 'correct') {
+      const bonusNote = this.lastStreakBonus
+        ? `<div class="fb-streak">🔥 ${t(`${this.lastStreakBonus} 连击奖励！回复 +1 ❤`, `${this.lastStreakBonus}× Streak Bonus! +1 ❤`)}</div>`
+        : '';
       this.feedbackEl.innerHTML =
         `<div class="fb-line">${t('✨ 咒语生效了！', '✨ The spell works!')}</div>` +
+        bonusNote +
         (this.q.explain
           ? `<div class="fb-hint"><span class="fb-hint-label">${t('解析', 'Why')}</span>${esc(this.q.explain)}</div>`
           : '');
@@ -318,7 +323,12 @@ export class QuizOverlay {
     if (correct) {
       this.phase = 'correct';
       btn.classList.add('right');
-      recordQuizSolve(G, this.qRaw.id, this.chapterId, { hadMiss: this.hadMiss, practice: this.practice });
+      const res = recordQuizSolve(G, this.qRaw.id, this.chapterId, { hadMiss: this.hadMiss, practice: this.practice });
+      this.lastStreakBonus = 0;
+      if (res?.bonusHeal && G.hearts < G.maxHearts) {
+        healHearts(1);
+        this.lastStreakBonus = res.streak;
+      }
       updateHud();
       this.feedbackEl.className = 'ok';
       // 反馈分层（#8）：首行结果，次行「解析」内嵌条（教学内容，绿系）

@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pickCompassTarget, computeEdgePointer } from '../src/ui/RuneCompass.js';
 import { bossBarState } from '../src/ui/BossBar.js';
+import { computeMinimapMarkers } from '../src/ui/Minimap.js';
+import { parseClassroomWeek, applyClassroomWeekUnlock } from '../src/core/classroom.js';
+import { G, resetState } from '../src/core/state.js';
 
 test('pickCompassTarget selects nearest unsolved shard rune, then gate, then lair portal', () => {
   const scene = {
@@ -81,4 +84,39 @@ test('bossBarState formats HP ratio and shield state cleanly', () => {
 
   const dead = bossBarState({ hp: 0, maxHp: 10, dead: true }, { bossName: '数据史莱姆王' }, { bossShielded: false, done: true });
   assert.equal(dead.visible, false);
+});
+
+test('computeMinimapMarkers normalizes runes, unlocked portals, boss, and player coordinates', () => {
+  const markers = computeMinimapMarkers({
+    mapW: 30, mapH: 20,
+    player: { x: 1920, y: 1280 },
+    boss: { x: 1920, y: 512, dead: false },
+    interactables: [
+      { kind: 'rune', alive: true, x: 640, y: 640 },
+      { kind: 'rune', alive: false, x: 1280, y: 640 },
+      { kind: 'rune', alive: true, bossRune: true, x: 1920, y: 1024 },
+    ],
+    portals: [{ rect: { x: 0, y: 0, w: 256, h: 256 } }],
+  });
+  assert.ok(markers.some((m) => m.kind === 'player' && Math.abs(m.nx - 0.5) < 0.01));
+  assert.ok(markers.some((m) => m.kind === 'boss'));
+  assert.equal(markers.filter((m) => m.kind === 'shardRune').length, 1);
+  assert.equal(markers.filter((m) => m.kind === 'bossRune').length, 1);
+  assert.equal(markers.filter((m) => m.kind === 'portal').length, 1);
+});
+
+test('parseClassroomWeek and applyClassroomWeekUnlock handle instructor ?week=N cleanly', () => {
+  assert.equal(parseClassroomWeek(''), null);
+  assert.equal(parseClassroomWeek('?week=0'), null);
+  assert.equal(parseClassroomWeek('?week=12'), null);
+  assert.equal(parseClassroomWeek('?week=abc'), null);
+  assert.equal(parseClassroomWeek('?week=7'), 7);
+  assert.equal(parseClassroomWeek('?ch=11'), 11);
+
+  resetState();
+  applyClassroomWeekUnlock(G, 5);
+  assert.equal(G.current, 5);
+  assert.equal(G.progress[4].done, true);
+  assert.equal(G.progress[5].done, false);
+  resetState();
 });

@@ -13,6 +13,7 @@ import {
   buildCodexEntries,
   buildMistakeEntries,
   buildChapterReport,
+  computeAchievements,
   formatProgressSummary,
 } from '../core/mastery.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
@@ -184,7 +185,14 @@ export class Spellbook {
     } else if (this.tab === 'report') {
       if (this.filtersEl) this.filtersEl.innerHTML = '';
       const rep = buildChapterReport(G, CHAPTERS, QUESTIONS);
+      const medals = computeAchievements(G);
       const pct = Math.round((rep.doneCount / Math.max(1, rep.totalChapters)) * 100);
+      const medalsHtml = medals.map((m) => (
+        `<div class="sb-medal${m.unlocked ? ' unlocked' : ''}" title="${esc(t(m.descZh, m.descEn))}">
+          <span class="sb-medal-ic">${m.icon}</span>
+          <span class="sb-medal-lbl">${esc(t(m.nameZh, m.nameEn))}</span>
+        </div>`
+      )).join('');
       const rowsHtml = rep.rows.map((r) => {
         const ch = L(CHAPTERS.find((c) => c.id === r.id));
         const rankBadge = r.bestRank
@@ -209,6 +217,7 @@ export class Spellbook {
           <div class="sb-kpi"><b>${rep.accuracyPct}%</b><span>${t('首次答对率', 'First-Try Accuracy')}</span></div>
         </div>
         <div class="sb-rep-bar"><div class="sb-rep-fill" style="width:${pct}%"></div></div>
+        <div class="sb-medals">${medalsHtml}</div>
         <div class="sb-rep-list">${rowsHtml}</div>`;
     } else {
       if (this.filtersEl) this.filtersEl.innerHTML = '';

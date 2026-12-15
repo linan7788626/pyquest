@@ -143,6 +143,82 @@
     }
     #skill-badge.show { display: inline-flex; }
     #skill-badge.cooling { opacity: .48; filter: grayscale(.7); }
+    #streak-badge {
+      display: none; align-items: center; gap: 4px;
+      font-family: var(--font-kai); font-size: var(--fs-caption); font-weight: 700;
+      color: #fff3c4; background: linear-gradient(90deg, rgba(186, 72, 24, .88), rgba(224, 134, 34, .88));
+      border: 2px solid #ffd257; border-radius: 9px;
+      padding: 2px 9px; pointer-events: none;
+      box-shadow: 0 2px 8px rgba(255, 160, 40, .35);
+    }
+    #streak-badge.show { display: inline-flex; }
+    .hud-badges { display: flex; gap: 6px; align-items: center; justify-content: flex-end; pointer-events: none; }
+    .fb-streak {
+      margin-top: 4px; font-weight: 700; font-size: 13.5px; color: #b85d00;
+    }
+
+    /* Corner Zelda-style Minimap (N toggle) */
+    #minimap-wrap {
+      position: absolute; right: 14px; bottom: 14px; z-index: 8;
+      display: none; flex-direction: column; align-items: flex-end; gap: 3px;
+      pointer-events: none;
+    }
+    #minimap-wrap.show { display: flex; }
+    #minimap {
+      width: 144px; height: 104px; display: block;
+      border: 2px solid #8c6740; border-radius: 10px;
+      background: rgba(20, 14, 30, .82);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .42);
+    }
+    .minimap-tag {
+      font-family: var(--font-kai); font-size: 11px; color: #e8d9b8;
+      background: rgba(24, 16, 38, .72); padding: 1px 6px; border-radius: 6px;
+    }
+
+    /* Spellbook Achievement Medals */
+    .sb-medals {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
+    }
+    .sb-medal {
+      display: flex; align-items: center; gap: 6px;
+      background: #f3e6cc; border: 1.5px solid #d9c39b; border-radius: 9px;
+      padding: 5px 8px; opacity: .52; filter: grayscale(.85);
+      font-family: var(--font-kai); font-size: 12px; color: #6e583b;
+    }
+    .sb-medal.unlocked {
+      background: linear-gradient(180deg, #fff8de 0%, #fce8a8 100%);
+      border-color: #d9a030; opacity: 1; filter: none; color: #5b3800; font-weight: 700;
+      box-shadow: 0 2px 0 rgba(160, 108, 24, .2);
+    }
+    .sb-medal-ic { font-size: 16px; line-height: 1; }
+
+    /* Title Classroom Week Jump Drawer */
+    .title-classroom {
+      margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    #btn-classroom-toggle {
+      background: transparent; border: none; color: #cfc6e8;
+      font-family: var(--font-kai); font-size: 13px; cursor: pointer;
+      text-decoration: underline; text-underline-offset: 3px; opacity: .88;
+    }
+    #btn-classroom-toggle:hover { color: var(--gold); opacity: 1; }
+    #classroom-drawer {
+      display: none; flex-wrap: wrap; justify-content: center; gap: 6px;
+      max-width: 560px; padding: 8px 12px;
+      background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 12px;
+    }
+    #classroom-drawer.show { display: flex; }
+    .cw-pill {
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 12.5px; font-weight: 700;
+      padding: 4px 10px; border-radius: 8px; cursor: pointer;
+      border: 1.5px solid rgba(255, 210, 87, .45);
+      background: rgba(34, 24, 52, .8); color: #f6e7c6;
+      transition: transform .08s, background .12s;
+    }
+    .cw-pill:hover, .cw-pill.highlight {
+      background: var(--gold); color: #3a2608; border-color: #fff2b8; transform: translateY(-1px);
+    }
 
     /* ---- 语言切换胶囊（i18n）：中文 | EN 双选小胶囊 ----
        HUD 内位于碎片胶囊左侧同行；HUD 区域整体穿透点击，
@@ -1358,8 +1434,15 @@
               <span id="shard-count"></span>
             </div>
             <div id="objective"></div>
-            <div id="skill-badge" aria-live="polite"></div>
+            <div class="hud-badges">
+              <div id="streak-badge" aria-live="polite"></div>
+              <div id="skill-badge" aria-live="polite"></div>
+            </div>
           </div>
+        </div>
+        <div id="minimap-wrap" aria-hidden="true">
+          <canvas id="minimap" width="144" height="104"></canvas>
+          <span class="minimap-tag">N</span>
         </div>
         <div id="boss-bar" aria-live="polite">
           <div class="boss-bar-head">
@@ -1446,6 +1529,10 @@
           </div>
           <button class="btn primary" id="btn-start">开始冒险</button>
           <button class="btn ghost" id="btn-new" style="display:none">新的冒险</button>
+          <div class="title-classroom">
+            <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
+            <div id="classroom-drawer" role="group" aria-label="Classroom Week Jump"></div>
+          </div>
         </div>
 
         <!-- 胜利画面 · 章节封印页（#13）：羊皮纸证书 + 盖章仪式（金印由 modal.js 注入） -->

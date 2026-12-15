@@ -2,6 +2,12 @@
 
 ## 完整课程向 2D 动作 RPG 成熟化升级（Milestone 1–4，2026-12-15）
 
+- **Milestone 6 · 塞尔达式交互探索、连击奖励、实时小地图与课堂按周直达**（`src/scenes/WorldScene.js`、`src/ui/Minimap.js`、`src/core/classroom.js`、`src/core/mastery.js`、`src/ui/Spellbook.js`、`src/ui/modal.js`）：
+  - **可挥剑破坏草丛与木桶 + 弹幕反弹（Parry）**：野外灌木与地牢木桶挥剑可劈碎并按受伤状态提高红心掉落率；挥剑命中敌方弹幕可触发「⚡ 反弹！」金色回击（对敌人造成 2 点伤害 + 顿帧震屏）。
+  - **首次答对连击奖励与 6 枚成就徽章**：连续首次答对触发 HUD 金焰连击徽章（`🔥 ×N`），每满 3 连击自动回复 `+1 ❤`；魔典「📊 学习报告」新增 6 枚课程里程碑勋章（初出茅庐 / 一发入魂 / 符文收藏家 / 完美 S 评级 / 暗物质观测者 / P4A 毕业勇者）。
+  - **塞尔达式右下角实时小地图（`N` 键开关）**：渲染地形轮廓与实时符文/传送门/BOSS/玩家标点（`src/ui/Minimap.js`）。
+  - **教师/课堂按周直达**：标题页新增折叠式 `🎓 课堂按周直达 (Week 1–11)` 选周器，并支持 URL 参数 `?week=N` 便捷演示当周课程关卡。
+
 - **Milestone 5 · 生物群落氛围调色、Zelda 区域横幅、战斗深化与跨机存档迁移**（`src/textures/ground.js`、`src/ui/AreaBanner.js`、`src/entities/Slime.js`、`src/core/skills.js`、`src/data/bossCodingChallenges.js`、`src/core/save.js`、`src/ui/Spellbook.js`、`src/ui/PauseMenu.js`）：
   - **15 座室内地牢/熔炉/圣殿专属生物群落氛围洗色**：为 Ch. 1–11 室内剖面地砖与南向立面施加差异化氛围着调（暖砂岩地牢、苔绿洞窟、熔岩黑曜石熔炉、深空靛蓝暗物质核心、星辉紫罗兰频域回廊与鎏金毕业圣殿）。
   - **Zelda 风格区域进入横幅与 HUD 清晰度**：切图自动滑出 2.2 秒双语区域横幅（`AreaBanner`）；左上角爱心栏增加深色皮革胶囊底衬；调整巨像 BOSS 缩放比例避免顶部裁切。

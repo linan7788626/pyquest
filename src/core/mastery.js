@@ -63,14 +63,15 @@ export function recordQuizMiss(G, qid, chId = null) {
   if (!qid) return;
   if (!G.mistakes) G.mistakes = {};
   G.mistakes[qid] = (G.mistakes[qid] || 0) + 1;
+  G.streak = 0;
   if (chId != null) ensureChapterStats(G, chId);
 }
 
 export function recordQuizSolve(G, qid, chId = null, { hadMiss = false, practice = false } = {}) {
-  if (!qid) return;
+  if (!qid) return { streak: G.streak || 0, bonusHeal: false };
   if (practice) {
     if (G.mistakes && G.mistakes[qid]) delete G.mistakes[qid];
-    return;
+    return { streak: G.streak || 0, bonusHeal: false };
   }
   const cid = chId || questionChapterId(qid);
   const st = ensureChapterStats(G, cid);
@@ -78,7 +79,11 @@ export function recordQuizSolve(G, qid, chId = null, { hadMiss = false, practice
   if (!hadMiss) {
     st.firstTry += 1;
     if (G.firstTrySolved) G.firstTrySolved.add(qid);
+    G.streak = (G.streak || 0) + 1;
+    return { streak: G.streak, bonusHeal: G.streak > 0 && G.streak % 3 === 0 };
   }
+  G.streak = 0;
+  return { streak: 0, bonusHeal: false };
 }
 
 export function finalizeChapterRank(G, chId) {
@@ -208,4 +213,50 @@ export function buildChapterReport(G, chapters = CHAPTERS, QUESTIONS = {}) {
     mistakeCount,
     rows,
   };
+}
+
+/** Derived milestone medals for Spellbook Study Report (zero extra save keys) */
+export function computeAchievements(G) {
+  const prog = G.progress || {};
+  const stats = Object.values(G.chapterStats || {});
+  const solved = G.qAnswered ? G.qAnswered.size : 0;
+  const firstTry = G.firstTrySolved ? G.firstTrySolved.size : 0;
+  return [
+    {
+      id: 'first_chapter', icon: '🗡️',
+      nameZh: '初出茅庐', nameEn: 'First Trial',
+      descZh: '击败第一章 BOSS', descEn: 'Clear Chapter 1',
+      unlocked: !!prog[1]?.done,
+    },
+    {
+      id: 'combo_scholar', icon: '🔥',
+      nameZh: '一发入魂', nameEn: 'Sharp Mind',
+      descZh: '累计 5 题首次即答对', descEn: '5 first-try solves',
+      unlocked: firstTry >= 5,
+    },
+    {
+      id: 'spell_collector', icon: '📚',
+      nameZh: '符文收藏家', nameEn: 'Spell Collector',
+      descZh: '掌握 20 道不同题目', descEn: 'Master 20 unique puzzles',
+      unlocked: solved >= 20,
+    },
+    {
+      id: 's_rank', icon: '🌟',
+      nameZh: '完美 S 评级', nameEn: 'S-Rank Virtuoso',
+      descZh: '任意章节获得 S 级评价', descEn: 'Earn an S rank in any chapter',
+      unlocked: stats.some((s) => s.bestRank === 'S'),
+    },
+    {
+      id: 'part1_clear', icon: '🌌',
+      nameZh: '暗物质观测者', nameEn: 'Part I Champion',
+      descZh: '通关第八章 · 深空晕环', descEn: 'Clear Chapter 8 (Part I)',
+      unlocked: !!prog[8]?.done,
+    },
+    {
+      id: 'ucas_grad', icon: '🎓',
+      nameZh: 'P4A 毕业勇者', nameEn: 'UCAS Astronomer',
+      descZh: '通关全部十一章课程', descEn: 'Clear all 11 chapters',
+      unlocked: !!prog[11]?.done,
+    },
+  ];
 }

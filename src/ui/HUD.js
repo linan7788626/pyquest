@@ -41,6 +41,7 @@ export class HUD {
     this.mapBtn = document.getElementById('btn-hud-map');
     this.pauseBtn = document.getElementById('btn-hud-pause');
     this.skillBadgeEl = document.getElementById('skill-badge');
+    this.streakBadgeEl = document.getElementById('streak-badge');
     this._skillCdT = 0;
     this._lastShards = null; // 场景重启后首次 render 不误播碎片 gain 弹跳
     this._lastHearts = null; // 同上：首次 render 不误播扣心红闪
@@ -107,6 +108,15 @@ export class HUD {
   }
 
   renderSkill() {
+    if (this.streakBadgeEl) {
+      const s = G.streak || 0;
+      if (s >= 2) {
+        this.streakBadgeEl.textContent = t(`🔥 ${s} 连击`, `🔥 ${s}× Streak`);
+        this.streakBadgeEl.classList.add('show');
+      } else {
+        this.streakBadgeEl.classList.remove('show');
+      }
+    }
     if (!this.skillBadgeEl) return;
     const sk = activeSkill(G);
     if (!sk) { this.skillBadgeEl.classList.remove('show'); return; }

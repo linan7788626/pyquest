@@ -7,6 +7,7 @@ import { G } from '../core/state.js';
 import { CHAPTERS } from '../data/chapters.js';
 import { hasSave, clearSave, saveChapter } from '../core/save.js';
 import { formatProgressSummary } from '../core/mastery.js';
+import { parseClassroomWeek } from '../core/classroom.js';
 import { getLang, L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { showConfirm } from './confirmModal.js';
@@ -15,14 +16,22 @@ import { showConfirm } from './confirmModal.js';
 // 在此剥掉，胜利封印页（#13）标题为纯文字 + 独立大金印
 const STRIP_EMOJI = /^[\s\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+\s*/u;
 
-export function initTitle({ onNew, onContinue }) {
+export function initTitle({ onNew, onContinue, onJumpWeek } = {}) {
   const el = document.getElementById('title');
   const btnStart = document.getElementById('btn-start');
   const btnNew = document.getElementById('btn-new');
+  const btnClassToggle = document.getElementById('btn-classroom-toggle');
+  const classDrawer = document.getElementById('classroom-drawer');
+  const urlWeek = typeof window !== 'undefined' ? parseClassroomWeek(window.location?.search) : null;
   // 标题按钮文案随语言即时刷新（保存与否的逻辑不变）
   const saved = hasSave();
   const contCh = saved ? saveChapter() : 0;
   const refreshTitle = () => {
+    if (btnClassToggle) {
+      btnClassToggle.textContent = urlWeek
+        ? t(`🎓 课堂直达 · 第 ${urlWeek} 周（切换周次）`, `🎓 Classroom Jump · Week ${urlWeek} (Pick Week)`)
+        : t('🎓 课堂按周直达 (Week 1–11)', '🎓 Classroom Week Jump (W1–W11)');
+    }
     if (!saved) { btnStart.textContent = t('开始冒险', 'Start Adventure'); return; }
     btnStart.textContent = contCh >= 2
       ? t(`继续冒险 · 第${contCh}章`, `Continue · Chapter ${contCh}`)
@@ -30,6 +39,34 @@ export function initTitle({ onNew, onContinue }) {
   };
   refreshTitle();
   document.addEventListener('pyquest:lang', refreshTitle);
+
+  if (btnClassToggle && classDrawer && onJumpWeek) {
+    classDrawer.innerHTML = CHAPTERS.map((c) => (
+      `<button type="button" class="cw-pill${urlWeek === c.id ? ' highlight' : ''}" data-week="${c.id}" title="${L(c).title}">W${c.week}</button>`
+    )).join('');
+    if (urlWeek) classDrawer.classList.add('show');
+    btnClassToggle.addEventListener('click', () => classDrawer.classList.toggle('show'));
+    classDrawer.querySelectorAll('.cw-pill').forEach((pill) => {
+      pill.addEventListener('click', async () => {
+        const w = Number(pill.dataset.week);
+        if (hasSave()) {
+          const ok = await showConfirm({
+            title: t(`课堂直达 · 第 ${w} 周`, `Classroom Jump · Week ${w}`),
+            message: t(
+              `将以第 ${w} 周课堂模式开始（自动解锁前 ${w - 1} 章），覆盖当前本地存档。确定吗？`,
+              `Start in Week ${w} classroom mode (auto-unlocking Weeks 1–${w - 1}) and replace current local save?`,
+            ),
+            confirmLabel: t(`进入第 ${w} 周`, `Enter Week ${w}`),
+            cancelLabel: t('取消', 'Cancel'),
+            danger: true,
+          });
+          if (!ok) return;
+        }
+        el.classList.add('hidden');
+        onJumpWeek(w);
+      });
+    });
+  }
 
   if (saved) {
     // 有存档：主按钮变「继续冒险」，副按钮「新的冒险」

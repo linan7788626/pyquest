@@ -19,6 +19,7 @@ import { WorldMap } from '../ui/WorldMap.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { Spellbook } from '../ui/Spellbook.js';
 import { AreaBanner } from '../ui/AreaBanner.js';
+import { Minimap } from '../ui/Minimap.js';
 import { RuneCompass } from '../ui/RuneCompass.js';
 import { BossBar } from '../ui/BossBar.js';
 import { isConfirmOpen } from '../ui/confirmModal.js';
@@ -34,7 +35,7 @@ import { t, L, localizeDoorLabel, localizeLockLines, localizeLockHint } from '..
 import { initNliDisplay, fixedFxDepth, addVillageCastle, createDoorlinkImage, registerDoorOcclusion, framePoint, torchFlamePoint } from '../display/nliDisplay.js';
 import {
   decorateDioramaDungeon, attachRuneAura, attachPortalVortex, attachTorchHalo,
-  spawnGroundImpact, spawnHitSparks,
+  spawnGroundImpact, spawnHitSparks, spawnSmokePoof,
 } from '../display/softVfx.js';
 
 // ---------- 交互判定半径（玩法冻结：数值即原字面量，勿改） ----------
@@ -123,6 +124,7 @@ export class WorldScene extends Phaser.Scene {
 
     // ---------- 道具 ----------
     this.interactables = [];
+    this.breakables = [];
     this.npc = null;
     this.gate = null;
     def.props.forEach((p) => this.spawnProp(p));
@@ -182,6 +184,7 @@ export class WorldScene extends Phaser.Scene {
     this.pauseMenu = new PauseMenu(this);
     this.spellbook = new Spellbook(this);
     this.areaBanner = new AreaBanner(this);
+    this.minimap = new Minimap(this);
     this.compass = new RuneCompass(this);
     this.bossBar = new BossBar(this);
     this.hud.bindActions({
@@ -205,6 +208,7 @@ export class WorldScene extends Phaser.Scene {
       this.pauseMenu && this.pauseMenu.destroy();
       this.spellbook && this.spellbook.destroy();
       this.areaBanner && this.areaBanner.destroy();
+      this.minimap && this.minimap.destroy();
       this.compass && this.compass.destroy();
       this.bossBar && this.bossBar.destroy();
       this._clearProjectiles();
@@ -401,9 +405,10 @@ export class WorldScene extends Phaser.Scene {
         break;
       }
       case 'bush': {
-        // Bush (×2: 128×128, static first frame)
+        // Bush (×2: 128×128, static first frame — slashable Zelda-style!)
         const tex = `bush${Phaser.Math.Between(1, 4)}`;
-        this.add.image(p.x, p.y + 64, tex, 0).setOrigin(0.5, 0.92).setDisplaySize(128, 128).setDepth(p.y - 0.5);
+        const bush = this.add.image(p.x, p.y + 64, tex, 0).setOrigin(0.5, 0.92).setDisplaySize(128, 128).setDepth(p.y - 0.5);
+        this.breakables.push({ kind: 'bush', sprite: bush, x: p.x, y: p.y + 24, broken: false });
         break;
       }
       case 'crystal': {
@@ -468,6 +473,7 @@ export class WorldScene extends Phaser.Scene {
         b.setDepth(p.y);
         this.solids.add(b);
         b.body.setSize(68, 42).setOffset(18, 52);
+        this.breakables.push({ kind: 'barrel', sprite: b, x: p.x, y: p.y, broken: false });
         break;
       }
       case 'pillar': {
@@ -715,7 +721,20 @@ export class WorldScene extends Phaser.Scene {
         continue;
       }
 
-      if (p && !p.dying && Phaser.Math.Distance.Between(wx, wy, p.x, p.y - 36) < pr.radius + 44) {
+      if (pr.reflected) {
+        // Reflected golden orb damages enemies & unshielded bosses!
+        let hitTarget = null;
+        this.slimeGroup?.children?.iterate((s) => {
+          if (hitTarget || !s || !s.active || s.dead) return;
+          if (Phaser.Math.Distance.Between(wx, wy, s.x, s.y - 40) < pr.radius + 76) hitTarget = s;
+        });
+        if (hitTarget) {
+          hitTarget.hurt(2, wx, wy);
+          spawnHitSparks(this, wx, wy, { tint: 0xffe066, size: 190, duration: 320 });
+          pr.sprite.destroy();
+          this.enemyProjectiles.splice(i, 1);
+        }
+      } else if (p && !p.dying && Phaser.Math.Distance.Between(wx, wy, p.x, p.y - 36) < pr.radius + 44) {
         p.takeDamage(1, wx, wy);
         pr.sprite.destroy();
         this.enemyProjectiles.splice(i, 1);
@@ -750,9 +769,35 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** 挥剑命中判定：攻击矩形与所有史莱姆包围盒相交即造成伤害 */
+  /** 破坏草丛/木桶（经典塞尔达手感：挥剑割草/破桶并有概率掉落红心） */
+  _shatterBreakable(b) {
+    b.broken = true;
+    sfx.hitEnemy();
+    spawnSmokePoof(this, b.x, b.y - 12, b.kind === 'barrel' ? 185 : 150);
+    const colors = b.kind === 'barrel' ? [0xc88a4b, 0x8f562b, 0xffe08a] : [0x67b854, 0x99dc70, 0xffe08a];
+    for (let i = 0; i < 7; i++) {
+      const p = this.add.image(b.x, b.y - 16, 'particle')
+        .setTint(colors[i % colors.length]).setScale(3.2).setDepth(fixedFxDepth(this, 1800));
+      const a = Math.random() * Math.PI * 2;
+      const sp = 90 + Math.random() * 140;
+      this.tweens.add({
+        targets: p, x: b.x + Math.cos(a) * sp, y: b.y + Math.sin(a) * sp - 24,
+        alpha: 0, duration: 420, onComplete: () => p.destroy(),
+      });
+    }
+    if (b.sprite?.body) b.sprite.body.enable = false;
+    if (b.kind === 'barrel' && this.solids && b.sprite) this.solids.remove(b.sprite, true, true);
+    else if (b.sprite?.active) b.sprite.destroy();
+
+    const injured = G.hearts < G.maxHearts;
+    const dropChance = injured ? (b.kind === 'barrel' ? 0.45 : 0.30) : (b.kind === 'barrel' ? 0.14 : 0.06);
+    if (Math.random() < dropChance) this.spawnHeartDrop(b.x, b.y);
+  }
+
+  /** 挥剑命中判定：攻击矩形检测敌人、可破坏草丛/木桶，以及反弹敌方弹幕 */
   applyAttack(rect, dmg = 1, hitSet = null) {
     let landed = false;
+    let parried = false;
     this.slimeGroup.children.iterate((s) => {
       if (!s || !s.active || s.dead) return;
       if (hitSet && hitSet.has(s)) return;
@@ -763,9 +808,32 @@ export class WorldScene extends Phaser.Scene {
         if (s.dead || s.hp < before) landed = true;
       }
     });
-    if (landed) {
+    // Classic Zelda sword parry: deflect enemy projectiles right back at them!
+    for (const pr of (this.enemyProjectiles || [])) {
+      if (pr.reflected || !pr.sprite?.active) continue;
+      if (Phaser.Geom.Rectangle.Contains(rect, pr.sprite.x, pr.sprite.y)) {
+        pr.reflected = true;
+        pr.vx = -pr.vx * 1.45;
+        pr.vy = -pr.vy * 1.45;
+        pr.waveAmp = 0;
+        pr.expiresAt = this.time.now + 2200;
+        pr.sprite.setTint(0xffe066).setScale(pr.sprite.scaleX * 1.25);
+        sfx.shieldBreak();
+        spawnHitSparks(this, pr.sprite.x, pr.sprite.y, { tint: 0xffe066, size: 220, duration: 340 });
+        this.floatText(pr.sprite.x, pr.sprite.y - 70, t('⚡ 反弹！', '⚡ PARRY!'), '#ffe066');
+        parried = true;
+      }
+    }
+    // Slashable bushes & barrels
+    for (const b of (this.breakables || [])) {
+      if (b.broken || !b.sprite?.active) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(rect, b.sprite.getBounds())) {
+        this._shatterBreakable(b);
+      }
+    }
+    if (landed || parried) {
       this.hitstop(45);
-      this.cameras.main.shake(70, 0.0024);
+      this.cameras.main.shake(70, parried ? 0.004 : 0.0024);
     }
   }
 
@@ -781,6 +849,7 @@ export class WorldScene extends Phaser.Scene {
     this._updateProjectiles(delta);
     this.updateInteractHint();
     this.compass && this.compass.update();
+    this.minimap && this.minimap.update();
   }
 
   updateInteractHint() {

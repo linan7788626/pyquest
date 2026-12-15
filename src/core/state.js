@@ -34,6 +34,7 @@ export const G = {
   mistakes: {},             // 题目 id → 错题次数（Spellbook 错题复习）
   firstTrySolved: new Set(),// 首次即答对的题目 id
   chapterStats: buildAllChapterStats(), // 每章学习统计与最佳评级 (S/A/B)
+  streak: 0,                // 连续首次答对连击数（每满 3 连击奖励 +1 ❤）
   current: 1,               // 玩家当前所在章节 id
   progress: buildAllProgress(),
   startTime: Date.now(),
@@ -48,6 +49,7 @@ export function resetState() {
   G.mistakes = {};
   G.firstTrySolved = new Set();
   G.chapterStats = buildAllChapterStats();
+  G.streak = 0;
   G.current = 1;
   G.progress = buildAllProgress();
   G.startTime = Date.now();

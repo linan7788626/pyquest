@@ -154,6 +154,7 @@ export class PauseMenu {
       ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)')],
       ['E', t('解读符文 / 对话 / 开门', 'Interact / Talk / Open')],
       ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review')],
+      ['N', t('显示 / 隐藏小地图', 'Toggle Corner Minimap')],
       ['Tab', t('打开 / 关闭世界地图', 'Toggle World Map')],
       ['M', t('快速静音开关', 'Quick Mute')],
       ['Esc', t('暂停菜单 / 控制说明', 'Pause & Controls')],

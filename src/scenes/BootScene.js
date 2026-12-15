@@ -10,9 +10,10 @@ import { loadAnimSheets, createAnimSheetAnims } from '../assets/animSheets.js';
 import { initTitle } from '../ui/modal.js';
 import { showNotice } from '../ui/confirmModal.js';
 import { t } from '../core/i18n.js';
-import { furthestChapter } from '../core/state.js';
+import { G, furthestChapter } from '../core/state.js';
 import { getChapter } from '../data/chapters.js';
-import { loadGame, beginNewGame } from '../core/save.js';
+import { loadGame, beginNewGame, saveGame } from '../core/save.js';
+import { applyClassroomWeekUnlock } from '../core/classroom.js';
 import { bgm } from '../audio/bgm.js';
 
 export default class BootScene extends Phaser.Scene {
@@ -66,6 +67,13 @@ export default class BootScene extends Phaser.Scene {
         const ch = getChapter(furthestChapter());
         const spawn = ch.id === 1 ? 'start' : 'fromPrev';
         this.scene.start(ch.fieldKey, { spawn });
+      },
+      onJumpWeek: (week) => {
+        beginNewGame();
+        const target = applyClassroomWeekUnlock(G, week);
+        saveGame();
+        const ch = getChapter(target);
+        this.scene.start(ch.fieldKey, { spawn: target === 1 ? 'start' : 'fromPrev' });
       },
     });
   }

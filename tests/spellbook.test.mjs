@@ -10,6 +10,7 @@ import {
   buildCodexEntries,
   buildMistakeEntries,
   buildChapterReport,
+  computeAchievements,
   formatProgressSummary,
   questionChapterId,
 } from '../src/core/mastery.js';
@@ -153,4 +154,20 @@ test('formatProgressSummary produces readable bilingual classroom report', () =>
   assert.equal(rep.rows.length, 11);
   assert.equal(rep.rows[0].bestRank, 'S');
   assert.equal(rep.rows[0].solvedInChapter, 1);
+
+  const medals = computeAchievements(G);
+  assert.equal(medals.length, 6);
+  assert.equal(medals.find((m) => m.id === 'first_chapter').unlocked, true);
+  assert.equal(medals.find((m) => m.id === 's_rank').unlocked, true);
+  assert.equal(medals.find((m) => m.id === 'ucas_grad').unlocked, false);
+
+  // Streak awards bonus heal every 3 consecutive first-try solves
+  resetState();
+  assert.equal(recordQuizSolve(G, 'v1', 1, { hadMiss: false }).bonusHeal, false);
+  assert.equal(recordQuizSolve(G, 'v2', 1, { hadMiss: false }).bonusHeal, false);
+  const third = recordQuizSolve(G, 'v3', 1, { hadMiss: false });
+  assert.equal(third.streak, 3);
+  assert.equal(third.bonusHeal, true);
+  recordQuizMiss(G, 'v4', 1);
+  assert.equal(G.streak, 0);
 });
