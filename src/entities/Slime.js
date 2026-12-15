@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
+import { spawnHitSparks, spawnSmokePoof, spawnRunDust } from '../display/softVfx.js';
 
 const SCALE = 2;     // 角色图标放大一倍
 const FOOT_Y = 134; // Pawn 脚底略高
@@ -80,8 +81,10 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     sfx.hitEnemy();
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.dead || this.clearTint());
-    // 受击火花
+    // 受击火花与扬尘
     this.burst([0xffffff, 0xffd257], 6);
+    spawnHitSparks(this.scene, this.x, this.y - 40, { tint: this.isBoss ? 0xffe488 : 0xffffff, size: this.isBoss ? 220 : 175 });
+    spawnRunDust(this.scene, this.x, this.y + 6, this.y - 0.4, 130);
 
     const angle = Phaser.Math.Angle.Between(fromX, fromY, this.x, this.y);
     this.setVelocity(Math.cos(angle) * 1400, Math.sin(angle) * 1400);
@@ -109,6 +112,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.dead = true;
     sfx.enemyDie();
     this.burst([0xe8503f, 0xffb09b, 0xffffff]);
+    spawnSmokePoof(this.scene, this.x, this.y - 16, 210);
     if (Math.random() < 0.22) this.scene.spawnHeartDrop(this.x, this.y);
     if (this.shadow) this.shadow.destroy();
     this.destroy();

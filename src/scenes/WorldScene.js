@@ -23,6 +23,10 @@ import { renderCliffOverlay } from '../textures/nliCliffs.js';
 import { NLI_GROUND_PROFILES } from '../textures/nliGroundProfiles.js';
 import { t, L, localizeDoorLabel, localizeLockLines, localizeLockHint } from '../core/i18n.js';
 import { initNliDisplay, fixedFxDepth, addVillageCastle, createDoorlinkImage, registerDoorOcclusion, framePoint, torchFlamePoint } from '../display/nliDisplay.js';
+import {
+  decorateDioramaDungeon, attachRuneAura, attachPortalVortex, attachTorchHalo,
+  spawnGroundImpact, spawnHitSparks,
+} from '../display/softVfx.js';
 
 // ---------- 交互判定半径（玩法冻结：数值即原字面量，勿改） ----------
 /** 符文石可交互/提示半径（px，世界坐标距离） */
@@ -83,6 +87,7 @@ export class WorldScene extends Phaser.Scene {
     // ---------- Ground (NLI terrain canvas) + collision bodies ----------
     const groundKey = makeGroundTexture(this, def);
     this.add.image(0, 0, groundKey).setOrigin(0, 0).setDepth(-10);
+    decorateDioramaDungeon(this, def);
 
     this.physics.world.setBounds(0, 0, def.w * 128, def.h * 128);
     this.solids = this.physics.add.staticGroup();
@@ -311,10 +316,10 @@ export class WorldScene extends Phaser.Scene {
           it.alive = false;
           s.setTint(0x8a8496); // 已破解：整体变灰
         } else {
-          // 青色光晕呼吸（可交互标识）+ 轻微起伏（±1.5%，几乎察觉不到）
-          const aura = this.add.image(p.x, p.y - 130, 'particle')
-            .setTint(0x3ddad7).setAlpha(0.2).setScale(44).setDepth(p.y - 0.5);
-          this.tweens.add({ targets: aura, alpha: 0.32, scale: 52, duration: 1400, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          // 软绘魔法光环与浮空星芒（答对后随符文破解清除）
+          it.auraHandles = attachRuneAura(this, p.x, p.y, {
+            bossRune: !!p.bossRune, healRune: !!p.healRune, depth: p.y,
+          });
           this.tweens.add({
             targets: s, scaleX: s.scaleX * 1.015, scaleY: s.scaleY * 0.985,
             duration: 1600, yoyo: true, repeat: -1, ease: 'sine.inout',
@@ -342,6 +347,7 @@ export class WorldScene extends Phaser.Scene {
         this.torches.push({ x: p.x, y: p.y, flameX: flame.x, flameY: flame.y });
         const fire = this.add.sprite(p.x, p.y - 60, 'fire').setDisplaySize(144, 144).setDepth(p.y - 5);
         fire.play('ts_fire');
+        attachTorchHalo(this, flame.x, flame.y, p.y - 5.5);
         const glow = this.add.image(flame.x, flame.y, 'particle')
           .setScale(40).setAlpha(0.16).setTint(0xffb84d).setDepth(p.y - 7);
         this.tweens.add({ targets: glow, alpha: 0.26, scale: 48, duration: 520, yoyo: true, repeat: -1 });
@@ -375,9 +381,7 @@ export class WorldScene extends Phaser.Scene {
         const d = this.add.image(p.x, p.y + 48, 'portal_door').setOrigin(0.5, 1).setDisplaySize(300, 300);
         d.setDepth(p.y - 1);
         registerDoorOcclusion(this, d);
-        const aura = this.add.image(p.x, p.y - 72, 'particle')
-          .setTint(0x3ddad7).setAlpha(0.16).setScale(36).setDepth(p.y - 2);
-        this.tweens.add({ targets: aura, alpha: 0.28, scale: 42, duration: 900, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        attachPortalVortex(this, p.x, p.y, p.y - 1);
         break;
       }
       case 'doorlink': {
@@ -392,9 +396,7 @@ export class WorldScene extends Phaser.Scene {
           this.tileBodies.push(body);
           it.body = body;
         } else {
-          const aura = this.add.image(p.x, p.y - 72, 'particle')
-            .setTint(0x3ddad7).setAlpha(0.16).setScale(36).setDepth(p.y - 2);
-          this.tweens.add({ targets: aura, alpha: 0.3, scale: 42, duration: 900, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          attachPortalVortex(this, p.x, p.y, p.y - 1);
         }
         this.interactables.push(it);
         break;
@@ -437,6 +439,7 @@ export class WorldScene extends Phaser.Scene {
         markRuneSolved(it.qid, q.id); // 槽位破解 + 题目记为已用
         it.alive = false;
         it.sprite.setTint(0x8a8496); // 符文塔变灰表示已领悟
+        if (it.auraHandles) { it.auraHandles.forEach((o) => o.destroy()); it.auraHandles = null; }
         sfx.pickup();
         if (it.bossRune) {
           this.breakBossShield();
@@ -456,7 +459,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   spawnShardFx(x, y, tint = 0xffd257) {
-    for (let i = 0; i < 14; i++) {
+    spawnGroundImpact(this, x, y + 60, { tint, size: 260 });
+    spawnHitSparks(this, x, y - 20, { tint, size: 240, duration: 520 });
+    for (let i = 0; i < 10; i++) {
       const p = this.add.image(x, y, 'particle').setTint(tint).setDepth(fixedFxDepth(this, 1900)).setScale(10);
       this.tweens.add({
         targets: p,
@@ -477,6 +482,8 @@ export class WorldScene extends Phaser.Scene {
       if (this.gate.sprite.body) this.gate.sprite.body.enable = false;
       updateHud();
       this.cameras.main.shake(240, 0.004);
+      spawnGroundImpact(this, this.gate.x, this.gate.y + 40, { tint: 0xffe066, size: 360 });
+      spawnHitSparks(this, this.gate.x, this.gate.y - 20, { tint: 0xffe066, size: 260, duration: 540 });
       this.floatText(this.gate.x, this.gate.y + 180, t('轰隆—— 石门打开了！', 'Rumble — the stone gate opens!'), '#ffd257');
     } else {
       const P2 = L(this.ch);
@@ -545,6 +552,7 @@ export class WorldScene extends Phaser.Scene {
       }
       healHearts(1);
       sfx.heal();
+      spawnHitSparks(this, h.x, h.y - 24, { tint: 0xff8ab0, size: 190, duration: 420 });
       h.destroy();
     });
   }

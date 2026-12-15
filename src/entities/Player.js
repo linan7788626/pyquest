@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 import { G, updateHud } from '../core/state.js';
 import { sfx } from '../audio/sfx.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
+import { spawnSwordSlash, spawnRunDust, spawnHitSparks } from '../display/softVfx.js';
 
 const SCALE = 2;      // 角色图标放大一倍（192×192 帧 → 384×384 显示）
 const FOOT_Y = 136; // 角色脚底在帧内的 y 坐标
@@ -66,13 +67,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
 
-    // Run dust (dust animation)
+    // Run dust (painterly soft-fantasy puff)
     if (moving && now > this.nextDust) {
-      this.nextDust = now + 240;
-      const d = this.scene.add.sprite(this.x + Phaser.Math.Between(-20, 20), this.y + 8, 'dust')
-        .setDisplaySize(200, 200).setAlpha(0.8).setDepth(this.y - 0.4);
-      d.play('ts_dust');
-      d.once('animationcomplete', () => d.destroy());
+      this.nextDust = now + 220;
+      spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 136);
     }
   }
 
@@ -87,15 +85,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const offsets = { down: [0, 104], up: [0, -112], left: [-116, 0], right: [116, 0] };
     const [ox, oy] = offsets[this.facing];
 
-    // 挥剑弧光
-    const slash = scene.add.sprite(this.x + ox, this.y + oy - 40, 'slash_0')
-      .setDisplaySize(210, 210)
-      .setDepth(this.depth + 10);
-    if (this.facing === 'left') slash.setFlipX(true);
-    if (this.facing === 'up') slash.setRotation(-Math.PI / 2);
-    if (this.facing === 'down') slash.setRotation(Math.PI / 2);
-    slash.play('slash');
-    slash.once('animationcomplete', () => slash.destroy());
+    // Painterly golden sword slash arc (fallback to sprite anim if texture absent)
+    if (scene.textures?.exists('vfx_gold_sweep')) {
+      spawnSwordSlash(scene, this.x + ox, this.y + oy - 36, this.facing, this.depth);
+    } else {
+      const slash = scene.add.sprite(this.x + ox, this.y + oy - 40, 'slash_0')
+        .setDisplaySize(210, 210)
+        .setDepth(this.depth + 10);
+      if (this.facing === 'left') slash.setFlipX(true);
+      if (this.facing === 'up') slash.setRotation(-Math.PI / 2);
+      if (this.facing === 'down') slash.setRotation(Math.PI / 2);
+      slash.play('slash');
+      slash.once('animationcomplete', () => slash.destroy());
+    }
+    spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, 118);
 
     // 攻击判定：矩形相交检测（确定性，避免物理刚体同步问题）
     const wide = this.facing === 'left' || this.facing === 'right';
@@ -113,6 +116,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     G.hearts -= amount;
     updateHud();
     sfx.hurt();
+    spawnHitSparks(scene, this.x, this.y - 40, { tint: 0xff8a8a, size: 170, duration: 340 });
+    spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, 148);
     scene.cameras.main.shake(120, 0.004);
     // 受击镜头微缩放（冲击感）
     scene.cameras.main.zoomTo(0.78, 70, 'Sine.easeOut');

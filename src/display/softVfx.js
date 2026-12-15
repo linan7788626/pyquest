@@ -1,0 +1,388 @@
+// ============================================================
+// Soft-Fantasy Painterly VFX & Diorama Dungeon Decor (Phaser 3)
+// Layered smoothly on top of Phaser 3 entities & scenes using
+// exported assets from public/vfx/ (graceful no-op if unloaded).
+// ============================================================
+import Phaser from 'phaser';
+import { T } from '../data/maps.js';
+import { fixedFxDepth } from './nliDisplay.js';
+
+const has = (scene, key) => !!scene?.textures?.exists(key);
+
+/** Painterly golden sword slash arc in front of the player */
+export function spawnSwordSlash(scene, x, y, facing, depth) {
+  if (!has(scene, 'vfx_gold_sweep')) return;
+  const img = scene.add.image(x, y, 'vfx_gold_sweep')
+    .setDisplaySize(290, 290)
+    .setDepth(depth + 12)
+    .setAlpha(0.96);
+
+  let baseRot = 0;
+  if (facing === 'left') { img.setFlipX(true); baseRot = 0.28; }
+  else if (facing === 'right') { baseRot = -0.28; }
+  else if (facing === 'up') { baseRot = -Math.PI / 2 - 0.25; }
+  else { baseRot = Math.PI / 2 - 0.25; }
+
+  const dir = facing === 'left' ? -1 : 1;
+  img.setRotation(baseRot);
+  img.setScale(img.scaleX * 0.72, img.scaleY * 0.72);
+
+  scene.tweens.add({
+    targets: img,
+    rotation: baseRot + dir * 0.78,
+    scaleX: img.scaleX * 1.52,
+    scaleY: img.scaleY * 1.52,
+    alpha: { from: 0.98, to: 0 },
+    duration: 280,
+    ease: 'Cubic.easeOut',
+    onComplete: () => img.destroy(),
+  });
+}
+
+/** Soft painted dust cloud behind boots or enemy knockback */
+export function spawnRunDust(scene, x, y, depth, size = 132) {
+  if (!has(scene, 'vfx_dust_cloud')) return;
+  const img = scene.add.image(
+    x + Phaser.Math.Between(-18, 18),
+    y + Phaser.Math.Between(-6, 10),
+    'vfx_dust_cloud',
+  )
+    .setDisplaySize(size * 0.65, size * 0.65)
+    .setDepth(depth)
+    .setAlpha(0.76)
+    .setAngle(Phaser.Math.Between(-14, 14));
+
+  scene.tweens.add({
+    targets: img,
+    y: img.y - 26,
+    scaleX: img.scaleX * 1.55,
+    scaleY: img.scaleY * 1.55,
+    alpha: 0,
+    duration: 420,
+    ease: 'Quad.easeOut',
+    onComplete: () => img.destroy(),
+  });
+}
+
+/** Crisp painterly hit / pickup / rune-solve star sparks */
+export function spawnHitSparks(scene, x, y, { tint = 0xffffff, size = 180, duration = 380 } = {}) {
+  if (!has(scene, 'vfx_star_sparks')) return;
+  const img = scene.add.image(x, y, 'vfx_star_sparks')
+    .setDisplaySize(size * 0.6, size * 0.6)
+    .setDepth(fixedFxDepth(scene, 1850))
+    .setAlpha(1)
+    .setAngle(Phaser.Math.Between(-30, 30));
+  if (tint !== 0xffffff) img.setTint(tint);
+
+  scene.tweens.add({
+    targets: img,
+    y: y - 34,
+    angle: img.angle + 45,
+    scaleX: img.scaleX * 1.75,
+    scaleY: img.scaleY * 1.75,
+    alpha: 0,
+    duration,
+    ease: 'Cubic.easeOut',
+    onComplete: () => img.destroy(),
+  });
+}
+
+/** Soft painterly defeat smoke puff when regular slimes pop */
+export function spawnSmokePoof(scene, x, y, size = 210) {
+  if (has(scene, 'vfx_smoke_small')) {
+    const img = scene.add.image(x, y - 18, 'vfx_smoke_small')
+      .setDisplaySize(size * 0.65, size * 0.65)
+      .setDepth(fixedFxDepth(scene, 1820))
+      .setAlpha(0.92);
+    scene.tweens.add({
+      targets: img,
+      y: y - 76,
+      scaleX: img.scaleX * 1.65,
+      scaleY: img.scaleY * 1.65,
+      alpha: 0,
+      duration: 520,
+      ease: 'Quad.easeOut',
+      onComplete: () => img.destroy(),
+    });
+  }
+  spawnHitSparks(scene, x, y - 24, { tint: 0xffe49e, size: 170, duration: 420 });
+}
+
+/** Expanding painted magic ring + vertical shockwave burst (gate unlock / rune solved / boss lunge) */
+export function spawnGroundImpact(scene, x, y, { tint = 0xffe07a, size = 280 } = {}) {
+  if (has(scene, 'vfx_gold_ring')) {
+    const ring = scene.add.image(x, y + 18, 'vfx_gold_ring')
+      .setDisplaySize(size * 0.55, size * 0.34)
+      .setDepth(fixedFxDepth(scene, 1810))
+      .setAlpha(0.95);
+    if (tint !== 0xffffff) ring.setTint(tint);
+    scene.tweens.add({
+      targets: ring,
+      scaleX: ring.scaleX * 2.1,
+      scaleY: ring.scaleY * 2.1,
+      angle: 65,
+      alpha: 0,
+      duration: 540,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+  }
+  if (has(scene, 'vfx_ground_impact')) {
+    const spike = scene.add.image(x, y - 22, 'vfx_ground_impact')
+      .setDisplaySize(size * 0.65, size * 0.65)
+      .setDepth(fixedFxDepth(scene, 1830))
+      .setAlpha(0.96);
+    if (tint !== 0xffffff) spike.setTint(tint);
+    scene.tweens.add({
+      targets: spike,
+      y: y - 54,
+      scaleX: spike.scaleX * 1.55,
+      scaleY: spike.scaleY * 1.55,
+      alpha: 0,
+      duration: 460,
+      ease: 'Quad.easeOut',
+      onComplete: () => spike.destroy(),
+    });
+  }
+}
+
+/** Crystalline ice shatter + cyan ring + sparks when Boss rune shield breaks */
+export function spawnShieldShatter(scene, x, y) {
+  if (has(scene, 'vfx_ice_splash')) {
+    const splash = scene.add.image(x, y - 48, 'vfx_ice_splash')
+      .setDisplaySize(270, 270)
+      .setDepth(fixedFxDepth(scene, 1860))
+      .setAlpha(0.98);
+    scene.tweens.add({
+      targets: splash,
+      y: y - 92,
+      scaleX: splash.scaleX * 1.95,
+      scaleY: splash.scaleY * 1.95,
+      alpha: 0,
+      duration: 680,
+      ease: 'Cubic.easeOut',
+      onComplete: () => splash.destroy(),
+    });
+  }
+  spawnGroundImpact(scene, x, y, { tint: 0x74d4ff, size: 360 });
+  spawnHitSparks(scene, x, y - 68, { tint: 0xaeeeff, size: 280, duration: 560 });
+}
+
+/** Fiery boss defeat / BossSnake segment shatter explosion */
+export function spawnBossExplosion(scene, x, y, scale = 1.0) {
+  if (has(scene, 'vfx_fire_burst')) {
+    const fire = scene.add.image(x, y - 36, 'vfx_fire_burst')
+      .setDisplaySize(240 * scale, 240 * scale)
+      .setDepth(fixedFxDepth(scene, 1870))
+      .setAlpha(0.98);
+    scene.tweens.add({
+      targets: fire,
+      y: y - 86,
+      scaleX: fire.scaleX * 1.8,
+      scaleY: fire.scaleY * 1.8,
+      alpha: 0,
+      duration: 620,
+      ease: 'Cubic.easeOut',
+      onComplete: () => fire.destroy(),
+    });
+  }
+  spawnGroundImpact(scene, x, y, { tint: 0xffbe55, size: 300 * scale });
+  spawnHitSparks(scene, x, y - 50, { tint: 0xffe484, size: 220 * scale, duration: 500 });
+}
+
+/** Glowing azure energy sweep for BossSnake telegraph / dash */
+export function spawnBlueSweep(scene, x, y, angleRad = 0) {
+  if (has(scene, 'vfx_blue_sweep')) {
+    const sweep = scene.add.image(x, y - 16, 'vfx_blue_sweep')
+      .setDisplaySize(260, 260)
+      .setDepth(fixedFxDepth(scene, 1840))
+      .setRotation(angleRad)
+      .setAlpha(0.95);
+    scene.tweens.add({
+      targets: sweep,
+      rotation: angleRad + 1.15,
+      scaleX: sweep.scaleX * 1.65,
+      scaleY: sweep.scaleY * 1.65,
+      alpha: 0,
+      duration: 420,
+      ease: 'Cubic.easeOut',
+      onComplete: () => sweep.destroy(),
+    });
+  }
+  spawnGroundImpact(scene, x, y, { tint: 0x74d4ff, size: 240 });
+}
+
+/** Persistent spinning magic aura for unsolved rune stones; returns array to destroy on solve */
+export function attachRuneAura(scene, x, y, { bossRune = false, healRune = false, depth = 0 } = {}) {
+  const handles = [];
+  const tint = bossRune ? 0xff7aa8 : healRune ? 0x5effb8 : 0xffe066;
+
+  if (has(scene, 'vfx_gold_ring')) {
+    const ring = scene.add.image(x, y + 6, 'vfx_gold_ring')
+      .setDisplaySize(188, 118)
+      .setTint(tint)
+      .setAlpha(0.84)
+      .setDepth(depth - 0.8);
+    scene.tweens.add({
+      targets: ring,
+      scaleX: ring.scaleX * 1.12,
+      scaleY: ring.scaleY * 1.12,
+      alpha: 0.56,
+      duration: 1350,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inout',
+    });
+    handles.push(ring);
+  }
+  if (has(scene, 'vfx_star_sparks')) {
+    const spark = scene.add.image(x, y - 134, 'vfx_star_sparks')
+      .setDisplaySize(128, 128)
+      .setTint(tint)
+      .setAlpha(0.68)
+      .setDepth(depth + 0.4);
+    scene.tweens.add({
+      targets: spark,
+      y: y - 150,
+      angle: 28,
+      alpha: 0.34,
+      duration: 1450,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inout',
+    });
+    handles.push(spark);
+  }
+  return handles;
+}
+
+/** Persistent swirling azure magic portal vortex + ground halo on unlocked portals */
+export function attachPortalVortex(scene, x, y, depth) {
+  const handles = [];
+  if (has(scene, 'vfx_portal_vortex')) {
+    const vortex = scene.add.image(x, y - 82, 'vfx_portal_vortex')
+      .setDisplaySize(166, 166)
+      .setAlpha(0.84)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(depth + 0.3);
+    scene.tweens.add({
+      targets: vortex,
+      angle: 360,
+      duration: 4200,
+      repeat: -1,
+    });
+    scene.tweens.add({
+      targets: vortex,
+      scaleX: vortex.scaleX * 1.08,
+      scaleY: vortex.scaleY * 1.08,
+      alpha: 0.96,
+      duration: 1100,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inout',
+    });
+    handles.push(vortex);
+  }
+  if (has(scene, 'vfx_gold_ring')) {
+    const halo = scene.add.image(x, y + 18, 'vfx_gold_ring')
+      .setDisplaySize(230, 126)
+      .setTint(0x63e8ff)
+      .setAlpha(0.75)
+      .setDepth(depth - 1.2);
+    scene.tweens.add({
+      targets: halo,
+      scaleX: halo.scaleX * 1.1,
+      scaleY: halo.scaleY * 1.1,
+      alpha: 0.45,
+      duration: 1200,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inout',
+    });
+    handles.push(halo);
+  }
+  return handles;
+}
+
+/** Flickering painterly fire halo on dungeon torches */
+export function attachTorchHalo(scene, x, y, depth) {
+  if (!has(scene, 'vfx_fire_burst')) return null;
+  const glow = scene.add.image(x, y - 14, 'vfx_fire_burst')
+    .setDisplaySize(108, 108)
+    .setBlendMode(Phaser.BlendModes.ADD)
+    .setAlpha(0.62)
+    .setDepth(depth);
+  scene.tweens.add({
+    targets: glow,
+    scaleX: glow.scaleX * 1.16,
+    scaleY: glow.scaleY * 1.18,
+    alpha: 0.88,
+    duration: 460,
+    yoyo: true,
+    repeat: -1,
+    ease: 'sine.inout',
+  });
+  return glow;
+}
+
+/**
+ * Decorate indoor dungeon lairs with royal cobalt-gold crescent carpet (wall-safe)
+ * and twin symmetrical north-wall crescent banners.
+ */
+export function decorateDioramaDungeon(scene, def) {
+  const indoor = def.grid.some((row) => row.includes(T.DFLOOR) || row.includes(T.DWALL));
+  if (!indoor) return;
+
+  let minFx = def.w, maxFx = 0, minFy = def.h, maxFy = 0;
+  for (let y = 0; y < def.h; y++) {
+    for (let x = 0; x < def.w; x++) {
+      if (def.grid[y][x] === T.DFLOOR) {
+        if (x < minFx) minFx = x;
+        if (x > maxFx) maxFx = x;
+        if (y < minFy) minFy = y;
+        if (y > maxFy) maxFy = y;
+      }
+    }
+  }
+  const roomW = Math.max(0, maxFx - minFx + 1);
+  const roomH = Math.max(0, maxFy - minFy + 1);
+  if (roomW < 6 || roomH < 6) return;
+
+  // 1. Royal crescent carpet under the boss throne (only placed where all tiles are T.DFLOOR)
+  if (has(scene, 'diorama_rug')) {
+    const cx = def.boss ? def.boss.x : ((minFx + maxFx + 1) / 2) * 128;
+    const cy = def.boss ? def.boss.y + 42 : ((minFy + maxFy + 1) / 2) * 128;
+    const clearOfWalls = (wTiles, hTiles) => {
+      const tx = cx / 128, ty = cy / 128;
+      const x0 = Math.floor(tx - wTiles / 2), x1 = Math.floor(tx + wTiles / 2);
+      const y0 = Math.floor(ty - hTiles / 2), y1 = Math.floor(ty + hTiles / 2);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          if (def.grid[y]?.[x] !== T.DFLOOR) return false;
+        }
+      }
+      return true;
+    };
+    let rw = 3.2, rh = 4.4;
+    if (!clearOfWalls(rw, rh)) { rw = 2.4; rh = 3.4; }
+    if (clearOfWalls(rw, rh)) {
+      scene.add.image(cx, cy, 'diorama_rug')
+        .setDisplaySize(rw * 128, rh * 128)
+        .setAlpha(0.95)
+        .setDepth(-8);
+    }
+  }
+
+  // 2. Twin royal crescent banners framing the north interior wall
+  if (has(scene, 'diorama_banner')) {
+    const bannerY = Math.max(0, minFy - 1);
+    const centerCol = def.boss ? Math.round(def.boss.x / 128) : Math.round(minFx + roomW * 0.5);
+    for (const bx of [centerCol - 3, centerCol + 3]) {
+      if (def.grid[bannerY]?.[bx] === T.DWALL && def.grid[bannerY + 1]?.[bx] === T.DFLOOR) {
+        scene.add.image((bx + 0.5) * 128, (bannerY + 0.68) * 128, 'diorama_banner')
+          .setDisplaySize(112, 124)
+          .setDepth(-7);
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 // NLI产品地面：只组合已导出的平面Q材质；最终grid是唯一边界依据。
 import { T } from '../data/maps.js';
 import { MATERIAL_ALPHA, NLI_GROUND_PROFILES, NLI_GROUND_RECIPE, NLI_TERRAIN_ASSETS, VILLAGE_GROUND_PADS } from './nliGroundProfiles.js';
+import { gatherSoftTerrainAssets, drawSoftFantasyOutdoor } from './softTerrain.js';
 
 const TILE = 128;
 const KEYS = ['grass', 'forest', 'path', 'water', 'floor', 'wall', 'ground_flowers'];
@@ -167,7 +168,72 @@ function drawOutdoor(ctx, def, patterns, profile, images, nativePatterns) {
   }));
 }
 
-function drawIndoor(ctx, def, patterns, profile) {
+function drawIndoor(ctx, def, patterns, profile, diorama) {
+  if (diorama?.floor && diorama?.wallFace && diorama?.wallCap) {
+    // Sculpted 6×6 carved diorama limestone floor (1 carved tile == 128px map tile)
+    const floorTile = canvasOf(TILE * 6, TILE * 6);
+    floorTile.getContext('2d').drawImage(diorama.floor, 0, 0, TILE * 6, TILE * 6);
+    ctx.fillStyle = ctx.createPattern(floorTile, 'repeat');
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    // Gentle chapter mood tint so each boss lair retains its signature palette
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = 0.24;
+    ctx.fillStyle = profile.base;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.restore();
+
+    // Sculpted 2.5D cutaway walls: slate cap on top + dentil-molded limestone face on south-exposed edges
+    const capTile = canvasOf(TILE * 4, TILE * 4);
+    capTile.getContext('2d').drawImage(diorama.wallCap, 0, 0, TILE * 4, TILE * 4);
+    const capPat = ctx.createPattern(capTile, 'repeat');
+
+    const faceTile = canvasOf(TILE * 2, Math.round(TILE * 0.62));
+    faceTile.getContext('2d').drawImage(diorama.wallFace, 0, 0, faceTile.width, faceTile.height);
+
+    def.grid.forEach((row, y) => row.forEach((v, x) => {
+      const dx = x * TILE, dy = y * TILE;
+      if (v === T.VOID) {
+        ctx.fillStyle = '#1b1d2b';
+        ctx.fillRect(dx, dy, TILE, TILE);
+        return;
+      }
+      if (v !== T.DWALL) return;
+      const south = def.grid[y + 1]?.[x];
+      const hasFrontFace = south === T.DFLOOR;
+
+      // Wall cap (beveled slate stone)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(dx, dy, TILE, hasFrontFace ? Math.round(TILE * 0.42) : TILE);
+      ctx.clip();
+      ctx.fillStyle = capPat;
+      ctx.fillRect(dx, dy, TILE, TILE);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = profile.wall;
+      ctx.fillRect(dx, dy, TILE, TILE);
+      ctx.restore();
+
+      if (hasFrontFace) {
+        // Dentil-molded carved limestone wall face along the lower 58% of south-facing walls
+        const faceY = dy + Math.round(TILE * 0.40);
+        const faceH = TILE - Math.round(TILE * 0.40);
+        const srcX = (x % 2) * TILE;
+        ctx.drawImage(faceTile, srcX, 0, TILE, faceTile.height, dx, faceY, TILE, faceH);
+        // Subtle top lip highlight & wall-base contact shadow onto the floor tile below
+        ctx.fillStyle = 'rgba(255, 248, 232, 0.22)';
+        ctx.fillRect(dx, faceY, TILE, 3);
+        const grad = ctx.createLinearGradient(0, dy + TILE, 0, dy + TILE + 26);
+        grad.addColorStop(0, 'rgba(18, 14, 24, 0.36)');
+        grad.addColorStop(1, 'rgba(18, 14, 24, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(dx, dy + TILE, TILE, 26);
+      }
+    }));
+    return;
+  }
+
   paint(ctx, patterns.floor, profile.base, MATERIAL_ALPHA.floor);
   ctx.save(); clipRegion(ctx, def, (v) => v === T.DWALL);
   paint(ctx, patterns.wall, profile.wall, MATERIAL_ALPHA.wall);
@@ -240,10 +306,20 @@ export function makeGroundTexture(scene, def) {
     if (nativeMissing.length) throw new Error(`NLI ground missing: ${nativeMissing.join(',')}`);
     const patterns = Object.fromEntries(KEYS.filter((k) => k !== 'ground_flowers').map((k) => [k, ctx.createPattern(images[k], 'repeat')]));
     const nativePatterns = Object.fromEntries(nativeKeys.map((k) => [k, ctx.createPattern(nativeImages[k], 'repeat')]));
-    if (indoor) drawIndoor(ctx, def, patterns, profile);
-    else drawOutdoor(ctx, def, patterns, profile, images, nativePatterns);
-    // native 分支不画土垫：城堡/传送门周边由原生草 + 网格 PATH 铺路直接呈现。
-    if (def.key === 'Village' && !profile.native) drawVillagePads(ctx, def, patterns.path);
+    const diorama = indoor ? {
+      floor: sourceImage(scene, 'diorama_floor'),
+      wallFace: sourceImage(scene, 'diorama_wall_face'),
+      wallCap: sourceImage(scene, 'diorama_wall_cap'),
+    } : null;
+    if (indoor) {
+      drawIndoor(ctx, def, patterns, profile, diorama);
+    } else {
+      const soft = gatherSoftTerrainAssets(scene);
+      if (soft) drawSoftFantasyOutdoor(ctx, def, profile, soft);
+      else drawOutdoor(ctx, def, patterns, profile, images, nativePatterns);
+    }
+    // native / soft-fantasy 分支不画旧土垫
+    if (def.key === 'Village' && !profile.native && !gatherSoftTerrainAssets(scene)) drawVillagePads(ctx, def, patterns.path);
   }
   scene.textures.addCanvas(key, canvas);
   return key;

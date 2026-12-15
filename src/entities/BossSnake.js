@@ -14,6 +14,7 @@ import {
 } from '../core/trail.js';
 import { Slime } from './Slime.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
+import { spawnBossExplosion, spawnBlueSweep } from '../display/softVfx.js';
 
 const SEG_GAP = SNAKE_SEG_GAP; // 体节沿轨迹的世界距离
 const HEAD_SCALE = 2.5; // 基础 ×2 后保持 1.25 比例
@@ -94,6 +95,7 @@ export class BossSnake extends Slime {
         this.teleUntil = now + 420;
         this.dartUntil = now + 940;
         const dash = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
+        spawnBlueSweep(this.scene, this.x, this.y, dash);
         this.scene.time.delayedCall(420, () => {
           if (this.dead) return;
           this.setVelocity(Math.cos(dash) * 1280, Math.sin(dash) * 1280);
@@ -151,6 +153,7 @@ export class BossSnake extends Slime {
     if (!s) return;
     this.lost++;
     sfx.enemyDie();
+    spawnBossExplosion(this.scene, s.x, s.y, 0.72);
     for (let i = 0; i < 8; i++) {
       const p = this.scene.add.image(s.x, s.y, 'particle')
         .setTint([0x6fce5e, 0xb5e48c, 0xffffff][i % 3]).setScale(4).setDepth(fixedFxDepth(this.scene, 1800));
@@ -170,6 +173,7 @@ export class BossSnake extends Slime {
     const scene = this.scene;
     sfx.bossDie();
     this.burst([0x6fce5e, 0xb5e48c, 0xffffff, 0xffd257], 28);
+    spawnBossExplosion(scene, this.x, this.y, 1.25);
     scene.cameras.main.flash(400);
     // 剩余体节依次爆裂
     this.segs.forEach((s, i) => {

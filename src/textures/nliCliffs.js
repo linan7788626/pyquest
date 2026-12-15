@@ -159,6 +159,21 @@ export function renderCliffOverlay(scene, def) {
   const key = cliffCacheKey(def);
   if (scene.textures.exists(key)) return { key, canvas: scene.textures.get(key).getSourceImage() };
 
+  const canvas = canvasOf(def.w * TILE, def.h * TILE);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // When Soft-Fantasy seamless shoreline terrain is active, the rounded pond basin,
+  // mossy embankments, and curved 2.5D grassy-rock cliff banks are rendered cohesively
+  // on the ground canvas. Keep this overlay canvas for subtle grass-lip foreground
+  // depth tucking without stamping hard rectangular S/EW strips over curved corners.
+  const softBank = sourceImage(scene, 'sf_cliff_bank');
+  if (softBank) {
+    scene.textures.addCanvas(key, canvas);
+    return { key, canvas };
+  }
+
   const img = (asset) => {
     const i = sourceImage(scene, asset);
     if (!i) throw new Error(`NLI cliff missing: ${asset}`);
@@ -170,11 +185,6 @@ export function renderCliffOverlay(scene, def) {
   const sBand = prepSBandSegments(sSrc);
   const strips = prepStrips(ewSrc);
   const lip = prepNLip(nSrc);
-
-  const canvas = canvasOf(def.w * TILE, def.h * TILE);
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
   const cells = computeCliffCells(def);
 
   // 绘制顺序沿用原型：N（阴影+唇）→ E/W 侧壁 → S 正面崖最后（S 压顶覆盖侧壁接缝）。

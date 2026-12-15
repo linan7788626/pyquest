@@ -11,6 +11,7 @@ import { WorldScene } from './WorldScene.js';
 import { showVictory, hideVictory } from '../ui/modal.js';
 import { sfx } from '../audio/sfx.js';
 import { L, t, localizeDoorLabel, localizeLockLines } from '../core/i18n.js';
+import { attachPortalVortex, spawnGroundImpact, spawnShieldShatter } from '../display/softVfx.js';
 
 export class FieldScene extends WorldScene {
   constructor(key, ch) { super(key); this.ch = ch; }
@@ -39,9 +40,8 @@ export class FieldScene extends WorldScene {
       it.locked = false;
       it.sprite.clearTint();
       if (it.body) it.body.body.enable = false;
-      const aura = this.add.image(it.x, it.y - 72, 'particle')
-        .setTint(0x3ddad7).setAlpha(0.16).setScale(36).setDepth(it.y - 2);
-      this.tweens.add({ targets: aura, alpha: 0.3, scale: 42, duration: 900, yoyo: true, repeat: -1, ease: 'sine.inout' });
+      attachPortalVortex(this, it.x, it.y, it.y - 1);
+      spawnGroundImpact(this, it.x, it.y + 24, { tint: 0x52f0e8, size: 320 });
       this.cameras.main.shake(240, 0.004);
       this.floatText(it.x, it.y + 180, t('封印瓦解了！', 'The seal breaks!'), '#3ddad7');
     } else {
@@ -75,7 +75,8 @@ export class LairScene extends WorldScene {
     if (!this.boss || !this.boss.active) return;
     sfx.shieldBreak();
     this.boss.clearTint();
-    this.cameras.main.flash(300);
+    spawnShieldShatter(this, this.boss.x, this.boss.y);
+    this.cameras.main.flash(180, 150, 225, 255);
     this.cameras.main.shake(300, 0.006);
     this.floatText(this.boss.x, this.boss.y - 32, t('护盾破碎了！', 'Shield shattered!'), '#ff9db3');
   }

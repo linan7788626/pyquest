@@ -1,5 +1,18 @@
 # 项目变更记录
 
+## Phaser 3 软绘 VFX 与 2.5D 剖面地牢视觉升级（2026-12-13）
+
+- **分支策略明确**：`main` 保持为 **Phaser 3 + Soft-Fantasy 软绘** 2D 动作 RPG 主线；3D 探索（Three.js 微缩盒景原型 / Godot 3D 原型）独立在 `dev/3d` 开发分支演进。
+- **Soft-Fantasy 软绘 VFX 资产导出与独立加载器**（`scripts/export-vfx-assets.py`、`public/vfx/`、`src/assets/vfx.js`、`tests/vfx-assets.test.mjs`、`src/scenes/BootScene.js`）：
+  - 从只读外部素材仓 `soft-fantasy-arpg-assets` 导出 15 项 Web 优化贴图（总计 815.5 KB），全部经 `assetUrl()` 解析，完全不改动冻结的 `TS_*` / `NLI_TERRAIN_ASSETS` 纹理键契约；`dist/` 总计 **14.39 MB**（< 20 MB 预算），`/` 与 `/pyquest/` 双挂载零 404。
+- **Phaser 3 战斗、符文、传送门与环境特效升级**（`src/display/softVfx.js`、`src/entities/Player.js`、`Slime.js`、`BossSlime.js`、`BossSnake.js`、`src/scenes/WorldScene.js`、`ChapterScene.js`）：
+  - 挥剑金色弧光（`vfx_gold_sweep`）、奔跑与受击扬尘（`vfx_dust_cloud`）、命中/回血/解谜星芒（`vfx_star_sparks`）、小怪消散烟团（`vfx_smoke_small`）、BOSS 护盾碎冰爆裂（`vfx_ice_splash`）、石门与封印解开冲击波（`vfx_ground_impact` + `vfx_gold_ring`）、巨蟒蓄力突进蓝光横扫（`vfx_blue_sweep`）、BOSS 击败与断尾火焰爆炸（`vfx_fire_burst`）、符文旋转光环、火把摇曳火晕及传送门青蓝漩涡（`vfx_portal_vortex`）。
+- **室外地面平铺与水岸连接全面升级（Soft-Fantasy 软绘材质）**（`scripts/export-vfx-assets.py`、`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/textures/nliCliffs.js`）：
+  - 基于 `soft-fantasy-arpg-assets` 地形样本经环形羽化拼贴生成 512×512 无缝手绘草地（`terrain_meadow`）、密林苔草（`terrain_forest`）、砾石土路（`terrain_dirt`）、圆润石板路（`terrain_cobble`）、透亮波光水面（`terrain_water`）、水平无缝草檐岩岸（`terrain_cliff_bank`）与野花/苔石地贴（`decal_*`）。
+  - 用形态学平滑轮廓场取代 128px 机械直角裁切：主干道自动铺设圆角石板并自然过渡到窄土路肩，草地叠加柔和光影与野花点缀；彻底修复原池塘 `cliff_ew_strip` 条码重复与 L 形拐角错位问题，实现圆润水湾、深浅水色渐变、水沫岸缘与沿曲岸贴合渐隐的 2.5D 草岩北岸。
+- **全部 11 座室内地牢升级为 2.5D 剖面盒景风格**（`src/textures/ground.js`、`src/display/softVfx.js`）：
+  - 启用 6×6 浮雕石灰岩地砖（`diorama_floor`，按章柔和着调）、2.5D 灰蓝石墙帽 + 齿饰石墙南立面与接地投影（`diorama_wall_cap` / `diorama_wall_face`）、BOSS 王座避墙钴蓝金月地毯（`diorama_rug`）与北墙双挂旗（`diorama_banner`）。
+
 ## 第二部三章落地（Ch. 9–11）与 Village 无缝平铺草地/土路贴图（2026-12-10）
 
 - **第二部三章完整上线（共 11 章 · 64 学时两部结构）**（`src/data/chapters.js`、`src/data/chapters-en.js`、`src/textures/nliGroundProfiles.js`、`src/ui/WorldMap.js`、`src/ui/QuizOverlay.js`、`index.html`、`src/core/i18n.js`）：

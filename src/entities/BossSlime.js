@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
+import { spawnBossExplosion, spawnGroundImpact } from '../display/softVfx.js';
 
 const BOSS_SCALE = 1.28; // 480px 帧（密度2.5）；世界尺寸仍 614.4×614.4
 
@@ -78,6 +79,7 @@ export class BossSlime extends Slime {
       this.spawnedWave1 = true;
       this.scene.spawnSlime(this.x - 240, this.y);
       this.scene.spawnSlime(this.x + 240, this.y);
+      spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff8ab0, size: 280 });
       this.scene.floatText(this.x, this.y - 130, '循环之王召唤了帮手！', '#ff9db3');
     }
     if (this.hp <= 3 && !this.spawnedWave2) {
@@ -92,6 +94,9 @@ export class BossSlime extends Slime {
     const scene = this.scene;
     sfx.bossDie();
     this.burst([0xb57ae0, 0xffd257, 0xffffff, 0x9355c7], 30);
+    spawnBossExplosion(scene, this.x, this.y, 1.25);
+    spawnBossExplosion(scene, this.x - 110, this.y + 40, 0.85);
+    spawnBossExplosion(scene, this.x + 110, this.y - 30, 0.85);
     scene.cameras.main.flash(400);
     if (this.crown) this.crown.destroy();
     if (this.shadow) this.shadow.destroy();
