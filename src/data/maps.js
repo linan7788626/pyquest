@@ -104,6 +104,8 @@ export function buildVillage(ch) {
       ...(ch.nextKey ? [{ type: 'doorlink', x: pc(33), y: pc(10), to: ch.nextKey, spawn: 'fromPrev',
         label: ch.nextDoorLabel || '前方传送门', requires: { ch: ch.id, flag: 'done' },
         lockLines: ch.nextLockLines || ['传送门上凝着一层薄薄的迷雾。', '（似乎要先完成本章试炼，迷雾才会散去）'] }] : []),
+      ...[[16, 19], [19, 20], [15, 14], [22, 16], [10, 8], [26, 5]]
+        .map(([tx, ty]) => ({ type: 'bush', x: pc(tx), y: pc(ty) })),
       ...trees.map((t) => ({ type: 'tree', x: pc(t.tx), y: pc(t.ty) })),
     ],
     slimes: [
