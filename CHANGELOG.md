@@ -2,6 +2,12 @@
 
 ## 完整课程向 2D 动作 RPG 成熟化升级（Milestone 1–4，2026-12-15）
 
+- **Milestone 7 · 星光水晶机关、生态粒子、魔典搜索/随机刷题与 GitHub Pages 部署**（`src/scenes/WorldScene.js`、`src/entities/Player.js`、`src/scenes/ChapterScene.js`、`src/ui/Spellbook.js`、`src/core/mastery.js`、`README.md`、`.github/workflows/`）：
+  - **可交互星光水晶柱（Crystal Beacon）**：挥剑敲击巢穴水晶柱激活 8 秒「✨ 星光赋能」（移速 +22%、近战伤害 +1、金色微光，14 秒充能复用）；Ch. 3–11 全部巢穴均已配置。
+  - **生物群落专属氛围粒子 & BOSS 击败清弹**：熔炉上升火星、深空圣殿极光星尘、星图平原星光微粒；击败 BOSS 即刻清除残留弹幕并绽放金色胜利光环。
+  - **魔典实时检索 & 一键「⚡ 题库随机刷题」**：概念词典支持按关键词即时过滤，底部新增零惩罚「随机刷题」模式助力考前复习。
+  - **文档与自动部署**：全面更新 `README.md` 对齐 11 章 276 题现况；扩展 `check.yml` 自动校验 i18n 与构建，并新增 `pages.yml` 支持 GitHub Pages 一键发布。
+
 - **Milestone 6 · 塞尔达式交互探索、连击奖励、实时小地图与课堂按周直达**（`src/scenes/WorldScene.js`、`src/ui/Minimap.js`、`src/core/classroom.js`、`src/core/mastery.js`、`src/ui/Spellbook.js`、`src/ui/modal.js`）：
   - **可挥剑破坏草丛与木桶 + 弹幕反弹（Parry）**：野外灌木与地牢木桶挥剑可劈碎并按受伤状态提高红心掉落率；挥剑命中敌方弹幕可触发「⚡ 反弹！」金色回击（对敌人造成 2 点伤害 + 顿帧震屏）。
   - **首次答对连击奖励与 6 枚成就徽章**：连续首次答对触发 HUD 金焰连击徽章（`🔥 ×N`），每满 3 连击自动回复 `+1 ❤`；魔典「📊 学习报告」新增 6 枚课程里程碑勋章（初出茅庐 / 一发入魂 / 符文收藏家 / 完美 S 评级 / 暗物质观测者 / P4A 毕业勇者）。

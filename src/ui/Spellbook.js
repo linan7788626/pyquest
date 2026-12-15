@@ -14,6 +14,7 @@ import {
   buildMistakeEntries,
   buildChapterReport,
   computeAchievements,
+  pickDrillQuestion,
   formatProgressSummary,
 } from '../core/mastery.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
@@ -28,16 +29,20 @@ export class Spellbook {
   constructor(scene) {
     this.scene = scene;
     this.isOpen = false;
-    this.tab = 'codex'; // 'codex' | 'mistakes'
+    this.tab = 'codex'; // 'codex' | 'mistakes' | 'report'
     this.filterChapter = 0; // 0 = all chapters
+    this.searchQuery = '';
+    this.recentDrills = [];
 
     this.backdrop = document.getElementById('spellbook-backdrop');
     this.titleEl = document.getElementById('sb-title');
     this.tabCodexBtn = document.getElementById('sb-tab-codex');
     this.tabMistakesBtn = document.getElementById('sb-tab-mistakes');
     this.tabReportBtn = document.getElementById('sb-tab-report');
+    this.searchInput = document.getElementById('sb-search');
     this.filtersEl = document.getElementById('sb-filters');
     this.bodyEl = document.getElementById('sb-body');
+    this.drillBtn = document.getElementById('sb-drill');
     this.copyBtn = document.getElementById('sb-copy');
     this.closeBtn = document.getElementById('sb-close');
     this.copyFeedbackEl = document.getElementById('sb-copy-feedback');
@@ -58,6 +63,9 @@ export class Spellbook {
     this._onTabCodex = () => { this.tab = 'codex'; this.render(); };
     this._onTabMistakes = () => { this.tab = 'mistakes'; this.render(); };
     this._onTabReport = () => { this.tab = 'report'; this.render(); };
+    this._onSearch = (e) => { this.searchQuery = e.target.value || ''; this._renderBodyOnly(); };
+    this._onSearchKey = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
+    this._onDrill = () => this._startQuickDrill();
     this._onClose = () => this.close();
     this._onBackdrop = (e) => { if (e.target === this.backdrop) this.close(); };
     this._onCopy = () => this._copySummary();
@@ -68,6 +76,9 @@ export class Spellbook {
     this.tabCodexBtn?.addEventListener('click', this._onTabCodex);
     this.tabMistakesBtn?.addEventListener('click', this._onTabMistakes);
     this.tabReportBtn?.addEventListener('click', this._onTabReport);
+    this.searchInput?.addEventListener('input', this._onSearch);
+    this.searchInput?.addEventListener('keydown', this._onSearchKey);
+    this.drillBtn?.addEventListener('click', this._onDrill);
     this.closeBtn?.addEventListener('click', this._onClose);
     this.copyBtn?.addEventListener('click', this._onCopy);
     this.backdrop?.addEventListener('click', this._onBackdrop);
@@ -137,6 +148,57 @@ export class Spellbook {
     });
   }
 
+  _startQuickDrill() {
+    const picked = pickDrillQuestion(QUESTIONS, {
+      chapterId: this.filterChapter,
+      excludeIds: this.recentDrills,
+    });
+    if (!picked) return;
+    this.recentDrills = [...this.recentDrills.slice(-24), picked.id];
+    const rawQ = { ...picked.question, id: picked.id };
+    const returnTab = this.tab;
+    this.close();
+    this.scene.quiz.open(rawQ, {
+      practice: true,
+      chapterId: picked.chapterId,
+      onCorrect: () => {
+        saveGame();
+        updateHud();
+        this.open(returnTab);
+      },
+      onCancel: () => this.open(returnTab),
+    });
+  }
+
+  _renderBodyOnly() {
+    if (!this.bodyEl || this.tab !== 'codex') return;
+    const entries = buildCodexEntries(G, QUESTIONS, {
+      chapterId: this.filterChapter,
+      query: this.searchQuery,
+    });
+    if (!entries.length) {
+      this.bodyEl.innerHTML = `<div class="sb-empty">${this.searchQuery.trim()
+        ? t('没有找到匹配的已掌握咒语，试试别的关键词吧。', 'No matching mastered concepts found. Try another keyword.')
+        : t('还没有解锁此范围的咒语。去野外解读符文石吧！', 'No concepts mastered in this filter yet. Inspect glowing rune stones in the field!')
+      }</div>`;
+      return;
+    }
+    this.bodyEl.innerHTML = entries.map((e) => {
+      const q = localizeQuestion({ ...e.question, id: e.id });
+      const star = e.firstTry ? `<span class="sb-badge sb-badge--star">★ ${t('一发入魂', 'First-Try')}</span>` : '';
+      return `
+        <div class="sb-card">
+          <div class="sb-card-head">
+            <span class="sb-badge">Ch.${e.chapterId} · ${esc(q.chapter)}</span>
+            ${star}
+          </div>
+          <div class="sb-prompt">${esc(q.prompt)}</div>
+          <div class="code-block sb-code">${highlight(q.code)}</div>
+          <div class="sb-explain"><b>${t('解析：', 'Note: ')}</b>${esc(q.explain || '')}</div>
+        </div>`;
+    }).join('');
+  }
+
   render() {
     if (!this.bodyEl) return;
     const codexAll = buildCodexEntries(G, QUESTIONS, { chapterId: 0 });
@@ -155,33 +217,22 @@ export class Spellbook {
       this.tabReportBtn.textContent = t('📊 学习报告', '📊 Study Report');
       this.tabReportBtn.classList.toggle('active', this.tab === 'report');
     }
+    if (this.searchInput) {
+      this.searchInput.style.display = this.tab === 'codex' ? '' : 'none';
+      this.searchInput.placeholder = t('🔍 搜索已学咒语（如 fft / NFW / curve_fit / 列表）…', '🔍 Search learned concepts (e.g. fft, NFW, curve_fit)…');
+      if (this.searchInput.value !== this.searchQuery) this.searchInput.value = this.searchQuery;
+    }
+    if (this.drillBtn) {
+      this.drillBtn.textContent = this.filterChapter
+        ? t(`⚡ Ch.${this.filterChapter} 随机刷题`, `⚡ Ch.${this.filterChapter} Quick Drill`)
+        : t('⚡ 题库随机刷题', '⚡ Quick Exam Drill');
+    }
     if (this.copyBtn) this.copyBtn.textContent = t('📋 复制进度摘要', '📋 Copy Progress');
     if (this.closeBtn) this.closeBtn.textContent = t('关闭 (B / Esc)', 'Close (B / Esc)');
 
     if (this.tab === 'codex') {
       this._renderFilters();
-      const entries = buildCodexEntries(G, QUESTIONS, { chapterId: this.filterChapter });
-      if (!entries.length) {
-        this.bodyEl.innerHTML = `<div class="sb-empty">${t(
-          '还没有解锁此范围的咒语。去野外解读符文石吧！',
-          'No concepts mastered in this filter yet. Inspect glowing rune stones in the field!',
-        )}</div>`;
-        return;
-      }
-      this.bodyEl.innerHTML = entries.map((e) => {
-        const q = localizeQuestion({ ...e.question, id: e.id });
-        const star = e.firstTry ? `<span class="sb-badge sb-badge--star">★ ${t('一发入魂', 'First-Try')}</span>` : '';
-        return `
-          <div class="sb-card">
-            <div class="sb-card-head">
-              <span class="sb-badge">Ch.${e.chapterId} · ${esc(q.chapter)}</span>
-              ${star}
-            </div>
-            <div class="sb-prompt">${esc(q.prompt)}</div>
-            <div class="code-block sb-code">${highlight(q.code)}</div>
-            <div class="sb-explain"><b>${t('解析：', 'Note: ')}</b>${esc(q.explain || '')}</div>
-          </div>`;
-      }).join('');
+      this._renderBodyOnly();
     } else if (this.tab === 'report') {
       if (this.filtersEl) this.filtersEl.innerHTML = '';
       const rep = buildChapterReport(G, CHAPTERS, QUESTIONS);
@@ -269,6 +320,9 @@ export class Spellbook {
     this.tabCodexBtn?.removeEventListener('click', this._onTabCodex);
     this.tabMistakesBtn?.removeEventListener('click', this._onTabMistakes);
     this.tabReportBtn?.removeEventListener('click', this._onTabReport);
+    this.searchInput?.removeEventListener('input', this._onSearch);
+    this.searchInput?.removeEventListener('keydown', this._onSearchKey);
+    this.drillBtn?.removeEventListener('click', this._onDrill);
     this.closeBtn?.removeEventListener('click', this._onClose);
     this.copyBtn?.removeEventListener('click', this._onCopy);
     this.backdrop?.removeEventListener('click', this._onBackdrop);

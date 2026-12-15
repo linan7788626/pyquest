@@ -94,13 +94,18 @@ export function finalizeChapterRank(G, chId) {
   return { rank, bestRank: st.bestRank, accuracy, damageTaken: st.damageTaken };
 }
 
-export function buildCodexEntries(G, QUESTIONS, { chapterId = 0 } = {}) {
+export function buildCodexEntries(G, QUESTIONS, { chapterId = 0, query = '' } = {}) {
+  const needle = String(query || '').trim().toLowerCase();
   const entries = [];
   for (const qid of (G.qAnswered || [])) {
     const q = QUESTIONS[qid];
     if (!q) continue;
     const chId = questionChapterId(qid);
     if (chapterId && chId !== chapterId) continue;
+    if (needle) {
+      const hay = `${qid} ${q.chapter || ''} ${q.prompt || ''} ${q.code || ''} ${q.explain || ''}`.toLowerCase();
+      if (!hay.includes(needle)) continue;
+    }
     entries.push({
       id: qid,
       chapterId: chId,
@@ -111,6 +116,23 @@ export function buildCodexEntries(G, QUESTIONS, { chapterId = 0 } = {}) {
   }
   entries.sort((a, b) => a.chapterId - b.chapterId || a.id.localeCompare(b.id));
   return entries;
+}
+
+/** Pick a random exam-prep drill question from the 276-question bank */
+export function pickDrillQuestion(QUESTIONS, { chapterId = 0, excludeIds = [], rand = Math.random } = {}) {
+  const excluded = new Set(excludeIds);
+  const all = [];
+  for (const [qid, q] of Object.entries(QUESTIONS || {})) {
+    if (!q) continue;
+    const cid = questionChapterId(qid);
+    if (chapterId && cid !== chapterId) continue;
+    all.push({ id: qid, chapterId: cid, question: q });
+  }
+  if (!all.length) return null;
+  const fresh = all.filter((e) => !excluded.has(e.id));
+  const pool = fresh.length ? fresh : all;
+  const idx = Math.floor(rand() * pool.length);
+  return pool[Math.min(pool.length - 1, Math.max(0, idx))];
 }
 
 export function buildMistakeEntries(G, QUESTIONS) {

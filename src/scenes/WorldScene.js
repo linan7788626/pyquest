@@ -125,6 +125,7 @@ export class WorldScene extends Phaser.Scene {
     // ---------- 道具 ----------
     this.interactables = [];
     this.breakables = [];
+    this.crystalSwitches = [];
     this.npc = null;
     this.gate = null;
     def.props.forEach((p) => this.spawnProp(p));
@@ -288,8 +289,27 @@ export class WorldScene extends Phaser.Scene {
   spawnAmbient() {
     const def = this.def;
     const view = this.cameras.main.worldView;
+    const layout = this.ch?.theme?.layout || 'crossroad';
     if (def.ambient) {
-      // 地牢：火把飞灰
+      // Biome-specific indoor atmosphere: Forge rising embers / Sanctum aurora motes / Dungeon torch ash
+      if (layout === 'forge') {
+        const p = this.add.image(
+          view.x + Phaser.Math.Between(60, view.width - 60),
+          view.y + view.height - Phaser.Math.Between(20, 180),
+          'particle',
+        ).setTint(Math.random() < 0.5 ? 0xff7b36 : 0xffd257).setAlpha(0.9).setScale(7.5).setDepth(fixedFxDepth(this, 1200));
+        this.tweens.add({ targets: p, y: p.y - 260, x: p.x + Phaser.Math.Between(-50, 50), alpha: 0, duration: 1350, onComplete: () => p.destroy() });
+        return;
+      }
+      if (layout === 'sanctum' && Math.random() < 0.55) {
+        const p = this.add.image(
+          view.x + Phaser.Math.Between(80, view.width - 80),
+          view.y + Phaser.Math.Between(80, view.height - 80),
+          'particle',
+        ).setTint(Math.random() < 0.5 ? 0x8fa8ff : 0x70f0ff).setAlpha(0.75).setScale(7).setDepth(fixedFxDepth(this, 1200));
+        this.tweens.add({ targets: p, y: p.y - 120, x: p.x + Phaser.Math.Between(-40, 40), alpha: 0, duration: 1900, onComplete: () => p.destroy() });
+        return;
+      }
       if (!this.torches.length) return;
       const t = Phaser.Utils.Array.GetRandom(this.torches);
       const p = this.add.image(t.flameX + Phaser.Math.Between(-16, 16), t.flameY, 'particle')
@@ -297,7 +317,7 @@ export class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: p, y: p.y - 128, x: p.x + Phaser.Math.Between(-32, 32), alpha: 0, duration: 950, onComplete: () => p.destroy() });
       return;
     }
-    // 村庄：花粉漂浮 + 水面波光
+    // 室外：水面波光 + 按 biome 区分花粉 / 星光尘埃
     if (this.waterTiles && Math.random() < 0.35) {
       const w = Phaser.Utils.Array.GetRandom(this.waterTiles);
       const p = this.add.image(w.x * 128 + Phaser.Math.Between(16, 112), w.y * 128 + Phaser.Math.Between(16, 112), 'particle')
@@ -305,9 +325,12 @@ export class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: p, y: p.y - 16, alpha: 0, scale: 1.2, duration: 620, onComplete: () => p.destroy() });
       return;
     }
+    const outdoorTint = layout === 'observatory'
+      ? (Math.random() < 0.5 ? 0x9ceeff : 0xd6b8ff)
+      : layout === 'sanctum' ? 0xffe699 : 0xfff0a8;
     const p = this.add.image(view.x + Phaser.Math.Between(80, view.width - 80), view.y + Phaser.Math.Between(80, view.height - 80), 'particle')
-      .setTint(0xfff0a8).setAlpha(0.8).setScale(7.2).setDepth(fixedFxDepth(this, 1200));
-    this.tweens.add({ targets: p, x: p.x + 56, y: p.y - 72, alpha: 0, duration: 2500, onComplete: () => p.destroy() });
+      .setTint(outdoorTint).setAlpha(0.82).setScale(7.2).setDepth(fixedFxDepth(this, 1200));
+    this.tweens.add({ targets: p, x: p.x + 56, y: p.y - 84, alpha: 0, duration: 2400, onComplete: () => p.destroy() });
   }
 
   // ---------- 道具生成 ----------
@@ -490,6 +513,7 @@ export class WorldScene extends Phaser.Scene {
         const sw = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.9).setDisplaySize(112, 112);
         sw.setDepth(p.y - 0.2);
         this.tweens.add({ targets: sw, alpha: 0.78, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        this.crystalSwitches.push({ sprite: sw, x: p.x, y: p.y, cdUntil: 0 });
         break;
       }
       default: break;
@@ -822,6 +846,21 @@ export class WorldScene extends Phaser.Scene {
         spawnHitSparks(this, pr.sprite.x, pr.sprite.y, { tint: 0xffe066, size: 220, duration: 340 });
         this.floatText(pr.sprite.x, pr.sprite.y - 70, t('⚡ 反弹！', '⚡ PARRY!'), '#ffe066');
         parried = true;
+      }
+    }
+    // Interactive Zelda Crystal Beacons: slashing activates 8s Starlight Empowerment (+1 DMG, 1.22x speed)
+    const now = this.time.now;
+    for (const sw of (this.crystalSwitches || [])) {
+      if (!sw.sprite?.active || now < sw.cdUntil) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(rect, sw.sprite.getBounds())) {
+        sw.cdUntil = now + 14000;
+        sw.sprite.setTint(0xffe066);
+        this.time.delayedCall(14000, () => sw.sprite?.active && sw.sprite.clearTint());
+        if (this.player) this.player.empowerUntil = now + 8000;
+        sfx.pickup();
+        spawnGroundImpact(this, sw.x, sw.y, { tint: 0xffe066, size: 280 });
+        spawnHitSparks(this, sw.x, sw.y - 40, { tint: 0x80f0ff, size: 240, duration: 480 });
+        this.floatText(sw.x, sw.y - 120, t('✨ 星光赋能！攻击+1（8秒）', '✨ Starlight Empowered! +1 DMG (8s)'), '#ffe066');
       }
     }
     // Slashable bushes & barrels

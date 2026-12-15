@@ -90,7 +90,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    const speed = this.speed;
+    const empowered = now < (this.empowerUntil || 0);
+    const speed = empowered ? this.speed * 1.22 : this.speed;
+    if (empowered && now >= this.invulUntil && now >= this.dashUntil) {
+      this.setTint(0xfff1a8);
+    } else if (!empowered && this.tintTopLeft === 0xfff1a8) {
+      this.clearTint();
+    }
     let vx = 0, vy = 0;
     if (keys.left.isDown || keys.a.isDown) vx = -speed;
     else if (keys.right.isDown || keys.d.isDown) vx = speed;
@@ -210,7 +216,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const w = wide ? 250 : 170;
     const h = wide ? 170 : 250;
     const rect = new Phaser.Geom.Rectangle(this.x + ox - w / 2, this.y + oy - h / 2, w, h);
-    this.scene.applyAttack(rect, 1);
+    const dmg = now < (this.empowerUntil || 0) ? 2 : 1;
+    this.scene.applyAttack(rect, dmg);
   }
 
   takeDamage(amount, sx, sy) {

@@ -1377,6 +1377,13 @@
       background: #fffdf6; color: #6e4e26; cursor: pointer;
     }
     .sb-tab.active { background: #6b4720; color: #fff8e7; border-color: #4f3212; }
+    #sb-search {
+      width: 100%; box-sizing: border-box; margin-bottom: 8px;
+      padding: 6px 12px; border-radius: 999px;
+      border: 2px solid #d4b686; background: #fffdf7; color: var(--ink);
+      font-family: var(--font-kai); font-size: 13.5px; outline: none;
+    }
+    #sb-search:focus { border-color: #b98230; }
     #sb-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; justify-content: center; }
     .sb-filter {
       font-family: inherit; font-size: 12px; padding: 3px 9px;
@@ -1595,10 +1602,12 @@
               <button class="sb-tab" id="sb-tab-mistakes" type="button">错题复习 (0)</button>
               <button class="sb-tab" id="sb-tab-report" type="button">📊 学习报告</button>
             </div>
+            <input id="sb-search" type="search" autocomplete="off" placeholder="🔍 搜索已学咒语…" />
             <div id="sb-filters"></div>
             <div id="sb-body"></div>
             <div class="sb-foot">
-              <div style="display:flex;align-items:center;gap:10px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button class="btn" id="sb-drill" type="button">⚡ 题库随机刷题</button>
                 <button class="btn" id="sb-copy" type="button">📋 复制进度摘要</button>
                 <span id="sb-copy-feedback"></span>
               </div>

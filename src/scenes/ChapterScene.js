@@ -91,7 +91,9 @@ export class LairScene extends WorldScene {
 
   onBossDefeated() {
     this.settling = true;
+    this._clearProjectiles();
     this.player.setVelocity(0, 0);
+    spawnGroundImpact(this, this.player.x, this.player.y, { tint: 0xffd257, size: 520 });
     this.scene.pause();
     const P = cp(this.ch.id);
     P.bossDefeated = true;

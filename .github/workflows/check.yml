@@ -14,12 +14,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: node scripts/check-i18n-parity.mjs
+      - run: npm run build
   full-game:
     if: github.event_name == 'workflow_dispatch'
     # Runner label kept for the Python scientific environment needed by
     # scripts/verify-quiz.mjs; no private art sources are required anymore:
     # check:release (test / verify-quiz / build / check-build / test:e2e)
-    # consumes the tracked public/nli-preview runtime.
+    # consumes the tracked public/ runtime.
     runs-on: [self-hosted, pyquest-assets]
     steps:
       - uses: actions/checkout@v4

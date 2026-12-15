@@ -591,6 +591,7 @@ export function buildLair(ch) {
       { type: 'banner_red', x: pc(midX + 6), y: pc(1) + 42 },
       { type: 'barrel', x: pc(3), y: pc(h - 4) },
       { type: 'barrel', x: pc(w - 4), y: pc(h - 4) },
+      { type: 'crystal_switch', x: pc(midX - 5), y: pc(h - 3) },
     );
   } else if (layout === 'observatory') {
     biomeProps.push(
@@ -607,6 +608,7 @@ export function buildLair(ch) {
       { type: 'pillar', x: pc(w - 6), y: pc(py) },
       { type: 'lantern', x: pc(midX - 4), y: pc(h - 3) },
       { type: 'lantern', x: pc(midX + 5), y: pc(h - 3) },
+      { type: 'crystal_switch', x: pc(midX + 7), y: pc(h - 3) },
     );
   }
 

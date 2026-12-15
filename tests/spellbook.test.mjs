@@ -11,6 +11,7 @@ import {
   buildMistakeEntries,
   buildChapterReport,
   computeAchievements,
+  pickDrillQuestion,
   formatProgressSummary,
   questionChapterId,
 } from '../src/core/mastery.js';
@@ -93,6 +94,16 @@ test('codex and mistake lists build cleanly and filter by chapter', () => {
   const ch3Codex = buildCodexEntries(G, QUESTIONS, { chapterId: 3 });
   assert.equal(ch3Codex.length, 1);
   assert.equal(ch3Codex[0].id, 'np1');
+
+  const queryHit = buildCodexEntries(G, QUESTIONS, { query: 'np1' });
+  assert.equal(queryHit.length, 1);
+  assert.equal(queryHit[0].id, 'np1');
+  assert.equal(buildCodexEntries(G, QUESTIONS, { query: 'no_such_keyword_xyz' }).length, 0);
+
+  const drill = pickDrillQuestion(QUESTIONS, { chapterId: 8, rand: () => 0 });
+  assert.ok(drill && drill.chapterId === 8 && drill.question);
+  const drillNext = pickDrillQuestion(QUESTIONS, { chapterId: 8, excludeIds: [drill.id], rand: () => 0 });
+  assert.ok(drillNext && drillNext.id !== drill.id);
 
   const mistakes = buildMistakeEntries(G, QUESTIONS);
   assert.equal(mistakes.length, 2);
