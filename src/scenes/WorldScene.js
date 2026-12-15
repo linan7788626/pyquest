@@ -209,6 +209,9 @@ export class WorldScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-E', () => this.tryInteract());
     this.input.keyboard.on('keydown-J', () => { if (!modalBlocked()) this.player.tryAttack(); });
     this.input.keyboard.on('keydown-SPACE', () => { if (!modalBlocked()) this.player.tryAttack(); });
+    this.input.keyboard.on('keydown-SHIFT', () => { if (!modalBlocked()) this.player.tryDash(); });
+    this.input.keyboard.on('keydown-K', () => { if (!modalBlocked()) this.player.tryDash(); });
+    this.input.keyboard.on('keydown-Q', () => { if (!modalBlocked()) this.player.trySkill(); });
     this.input.keyboard.on('keydown-M', () => {
       if (modalBlocked()) return;
       const muted = sfx.toggleMute();
@@ -585,14 +588,55 @@ export class WorldScene extends Phaser.Scene {
     this.slimeGroup.add(new Slime(this, x, y));
   }
 
+  /** 简洁伤害浮字（战斗反馈） */
+  floatDamage(x, y, dmg) {
+    const label = this.add.text(x + Phaser.Math.Between(-22, 22), y, `-${dmg}`, {
+      fontFamily: '"JetBrains Mono",Consolas,monospace',
+      fontSize: dmg >= 2 ? '68px' : '56px',
+      fontStyle: 'bold',
+      color: dmg >= 2 ? '#ffd257' : '#fff7e0',
+      stroke: '#3a1f16',
+      strokeThickness: 12,
+    }).setOrigin(0.5).setDepth(fixedFxDepth(this, 2050));
+    this.tweens.add({
+      targets: label, y: y - 130, alpha: 0, duration: 540, ease: 'Cubic.easeOut',
+      onComplete: () => label.destroy(),
+    });
+  }
+
+  /** 短暂打击顿帧（hitstop，约 45ms）：增强挥剑命中重量感 */
+  hitstop(ms = 45) {
+    if (this._hitstopActive || this.settling || transitionRunning()) return;
+    this._hitstopActive = true;
+    this.physics.world.pause();
+    this.time.delayedCall(ms, () => {
+      this._hitstopActive = false;
+      if (this.sys?.isActive()) this.physics.world.resume();
+    });
+  }
+
   /** 挥剑命中判定：攻击矩形与所有史莱姆包围盒相交即造成伤害 */
-  applyAttack(rect) {
+  applyAttack(rect, dmg = 1, hitSet = null) {
+    let landed = false;
     this.slimeGroup.children.iterate((s) => {
       if (!s || !s.active || s.dead) return;
+      if (hitSet && hitSet.has(s)) return;
       if (Phaser.Geom.Intersects.RectangleToRectangle(rect, s.getBounds())) {
-        s.hurt(1, this.player.x, this.player.y);
+        if (hitSet) hitSet.add(s);
+        const before = s.hp;
+        s.hurt(dmg, this.player.x, this.player.y);
+        if (s.dead || s.hp < before) landed = true;
       }
     });
+    if (landed) {
+      this.hitstop(45);
+      this.cameras.main.shake(70, 0.0024);
+    }
+  }
+
+  /** 供纯 JS 模块（如 skills.js）无 Phaser 依赖地触发矩形攻击 */
+  applyAttackBox(x, y, w, h, dmg = 1, hitSet = null) {
+    this.applyAttack(new Phaser.Geom.Rectangle(x, y, w, h), dmg, hitSet);
   }
 
   // ---------- 每帧 ----------

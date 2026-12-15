@@ -93,6 +93,8 @@ export class PauseMenu {
     const rows = [
       ['WASD / ↑↓←→', t('移动角色', 'Move')],
       ['J / Space', t('挥剑攻击', 'Sword Attack')],
+      ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)')],
+      ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)')],
       ['E', t('解读符文 / 对话 / 开门', 'Interact / Talk / Open')],
       ['Tab', t('打开 / 关闭世界地图', 'Toggle World Map')],
       ['M', t('快速静音开关', 'Quick Mute')],

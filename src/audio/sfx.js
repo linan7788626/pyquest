@@ -1,5 +1,7 @@
 // ============================================================
-// 极简 WebAudio 音效（无需音频素材，程序化生成 8-bit 风格音效）
+// Soft-Fantasy WebAudio SFX Synthesizer (0 KB asset footprint)
+// Warm filtered acoustic/fantasy timbres (harp, marimba, airy whoosh,
+// crystalline chime) + persistent classroom-friendly volume prefs.
 // ============================================================
 
 const AUDIO_KEY = 'pyquest:audio';
@@ -43,58 +45,126 @@ function ensure() {
   return ctx;
 }
 
-function tone(freq, dur = 0.1, { type = 'square', vol = 0.12, slide = 0, delay = 0 } = {}) {
+/** Warm low-pass-filtered acoustic note (harp / marimba / bell envelope) */
+function softTone(freq, dur = 0.14, { type = 'triangle', vol = 0.14, slide = 0, delay = 0, cutoff = 2400, attack = 0.008 } = {}) {
   const g = sfxGain(vol);
   if (prefs.muted || g <= 0.0005) return;
   const c = ensure();
   if (!c) return;
   const t0 = c.currentTime + delay;
   const osc = c.createOscillator();
+  const filter = c.createBiquadFilter();
   const gain = c.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t0);
-  if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
-  gain.gain.setValueAtTime(g, t0);
-  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  osc.connect(gain).connect(c.destination);
+  if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t0 + dur);
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(cutoff, t0);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(260, cutoff * 0.45), t0 + dur);
+  gain.gain.setValueAtTime(0.0005, t0);
+  gain.gain.linearRampToValueAtTime(g, t0 + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  osc.connect(filter).connect(gain).connect(c.destination);
   osc.start(t0);
-  osc.stop(t0 + dur + 0.02);
+  osc.stop(t0 + dur + 0.03);
 }
 
-function noise(dur = 0.08, vol = 0.1, freq = 1200) {
+/** Filtered airy noise burst (sword whoosh, dash puff, stone rumble) */
+function softNoise(dur = 0.1, { vol = 0.12, freq = 1400, q = 1.1, filterType = 'bandpass', delay = 0 } = {}) {
   const g = sfxGain(vol);
   if (prefs.muted || g <= 0.0005) return;
   const c = ensure();
   if (!c) return;
-  const len = Math.floor(c.sampleRate * dur);
+  const t0 = c.currentTime + delay;
+  const len = Math.max(1, Math.floor(c.sampleRate * dur));
   const buffer = c.createBuffer(1, len, c.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  for (let i = 0; i < len; i++) {
+    const env = Math.sin((i / len) * Math.PI);
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
   const src = c.createBufferSource();
   src.buffer = buffer;
   const filter = c.createBiquadFilter();
-  filter.type = 'highpass';
-  filter.frequency.value = freq;
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(freq, t0);
+  filter.Q.value = q;
   const gain = c.createGain();
-  gain.gain.value = g;
+  gain.gain.setValueAtTime(g, t0);
+  gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
   src.connect(filter).connect(gain).connect(c.destination);
-  src.start();
+  src.start(t0);
 }
 
 export const sfx = {
-  swing: () => noise(0.09, 0.14, 900),
-  hitEnemy: () => tone(220, 0.08, { type: 'square', vol: 0.15, slide: -120 }),
-  enemyDie: () => tone(330, 0.25, { type: 'triangle', vol: 0.14, slide: -220 }),
-  hurt: () => tone(160, 0.25, { type: 'sawtooth', vol: 0.15, slide: -80 }),
-  die: () => { tone(330, 0.18, { vol: 0.14 }); tone(220, 0.3, { vol: 0.14, delay: 0.18 }); tone(110, 0.5, { vol: 0.14, delay: 0.4 }); },
-  pickup: () => { tone(660, 0.08, { vol: 0.11 }); tone(990, 0.12, { vol: 0.11, delay: 0.07 }); },
-  heal: () => { tone(523, 0.09, { type: 'triangle' }); tone(784, 0.14, { type: 'triangle', delay: 0.08 }); },
-  correct: () => { tone(523, 0.1, { type: 'triangle', vol: 0.14 }); tone(659, 0.1, { type: 'triangle', vol: 0.14, delay: 0.1 }); tone(784, 0.2, { type: 'triangle', vol: 0.14, delay: 0.2 }); },
-  wrong: () => { tone(200, 0.18, { type: 'sawtooth', vol: 0.12 }); tone(150, 0.28, { type: 'sawtooth', vol: 0.12, delay: 0.16 }); },
-  talk: () => tone(500, 0.05, { type: 'triangle', vol: 0.08 }),
-  openGate: () => { tone(130, 0.4, { type: 'sawtooth', vol: 0.12, slide: 60 }); noise(0.35, 0.08, 300); },
-  shieldBreak: () => { noise(0.3, 0.16, 500); tone(880, 0.3, { type: 'triangle', vol: 0.14, slide: -400 }); },
-  bossDie: () => { [440, 330, 262, 175].forEach((f, i) => tone(f, 0.3, { type: 'sawtooth', vol: 0.13, delay: i * 0.18 })); },
+  swing: () => {
+    softNoise(0.11, { vol: 0.16, freq: 1550, q: 1.4 });
+    softTone(420, 0.07, { type: 'sine', vol: 0.06, slide: -180, cutoff: 1400 });
+  },
+  dash: () => {
+    softNoise(0.15, { vol: 0.15, freq: 950, q: 0.9 });
+    softTone(310, 0.11, { type: 'triangle', vol: 0.08, slide: 180, cutoff: 1500 });
+  },
+  skillCast: () => {
+    softNoise(0.16, { vol: 0.14, freq: 1800, q: 1.5 });
+    softTone(523.25, 0.18, { type: 'triangle', vol: 0.13, cutoff: 2800 });
+    softTone(783.99, 0.22, { type: 'sine', vol: 0.12, delay: 0.06, cutoff: 3200 });
+    softTone(1046.5, 0.28, { type: 'triangle', vol: 0.1, delay: 0.11, cutoff: 3600 });
+  },
+  hitEnemy: () => {
+    softTone(190, 0.09, { type: 'triangle', vol: 0.18, slide: -100, cutoff: 950 });
+    softNoise(0.05, { vol: 0.12, freq: 2200, q: 1.0 });
+  },
+  enemyDie: () => {
+    softTone(320, 0.16, { type: 'triangle', vol: 0.14, slide: -180, cutoff: 1400 });
+    softNoise(0.12, { vol: 0.09, freq: 1100, delay: 0.03 });
+  },
+  hurt: () => {
+    softTone(165, 0.22, { type: 'triangle', vol: 0.19, slide: -70, cutoff: 750 });
+    softTone(124, 0.2, { type: 'sawtooth', vol: 0.07, slide: -45, cutoff: 520 });
+  },
+  die: () => {
+    softTone(349.2, 0.22, { type: 'triangle', vol: 0.14, cutoff: 1400 });
+    softTone(293.7, 0.26, { type: 'triangle', vol: 0.13, delay: 0.18, cutoff: 1100 });
+    softTone(220.0, 0.48, { type: 'sine', vol: 0.14, delay: 0.38, cutoff: 900 });
+  },
+  pickup: () => {
+    softTone(659.25, 0.14, { type: 'triangle', vol: 0.13, cutoff: 3200 });
+    softTone(987.77, 0.22, { type: 'sine', vol: 0.13, delay: 0.07, cutoff: 3600 });
+  },
+  heal: () => {
+    softTone(523.25, 0.16, { type: 'sine', vol: 0.13, cutoff: 2600 });
+    softTone(659.25, 0.18, { type: 'sine', vol: 0.12, delay: 0.07, cutoff: 2800 });
+    softTone(783.99, 0.26, { type: 'triangle', vol: 0.12, delay: 0.14, cutoff: 3000 });
+  },
+  correct: () => {
+    softTone(523.25, 0.16, { type: 'triangle', vol: 0.14, cutoff: 2600 });
+    softTone(659.25, 0.16, { type: 'triangle', vol: 0.14, delay: 0.09, cutoff: 2800 });
+    softTone(783.99, 0.2, { type: 'triangle', vol: 0.14, delay: 0.18, cutoff: 3200 });
+    softTone(1046.5, 0.34, { type: 'sine', vol: 0.12, delay: 0.27, cutoff: 3600 });
+  },
+  wrong: () => {
+    softTone(233, 0.16, { type: 'triangle', vol: 0.14, slide: -25, cutoff: 900 });
+    softTone(185, 0.28, { type: 'triangle', vol: 0.14, slide: -30, delay: 0.14, cutoff: 760 });
+  },
+  talk: () => softTone(540, 0.045, { type: 'sine', vol: 0.065, cutoff: 1900, attack: 0.004 }),
+  openGate: () => {
+    softNoise(0.42, { vol: 0.14, freq: 240, q: 0.8, filterType: 'lowpass' });
+    softTone(130.8, 0.45, { type: 'triangle', vol: 0.13, slide: 40, cutoff: 620 });
+    softTone(392.0, 0.3, { type: 'sine', vol: 0.09, delay: 0.18, cutoff: 2000 });
+  },
+  shieldBreak: () => {
+    softNoise(0.24, { vol: 0.15, freq: 2800, q: 1.6 });
+    [1318.5, 1046.5, 880, 659.25].forEach((f, i) => {
+      softTone(f, 0.24, { type: 'sine', vol: 0.12, delay: i * 0.045, cutoff: 4200 });
+    });
+  },
+  bossDie: () => {
+    softNoise(0.32, { vol: 0.15, freq: 380, filterType: 'lowpass' });
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      softTone(f, 0.38, { type: 'triangle', vol: 0.14, delay: i * 0.11, cutoff: 3400 });
+    });
+  },
   toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
   isMuted: () => prefs.muted,
   setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },

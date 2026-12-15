@@ -6,12 +6,14 @@ import { generateAllTextures, createAnimations } from '../textures/pixelArt.js';
 import { loadTSAssets, createTSAnimations, NLI_REQUIRED_KEYS, NLI_SOURCE_VERSION } from '../assets/ts.js';
 import { loadTerrainAssets } from '../textures/nliGroundProfiles.js';
 import { loadVfxAssets } from '../assets/vfx.js';
+import { loadAnimSheets, createAnimSheetAnims } from '../assets/animSheets.js';
 import { initTitle } from '../ui/modal.js';
 import { showNotice } from '../ui/confirmModal.js';
 import { t } from '../core/i18n.js';
 import { furthestChapter } from '../core/state.js';
 import { getChapter } from '../data/chapters.js';
 import { loadGame, beginNewGame } from '../core/save.js';
+import { bgm } from '../audio/bgm.js';
 
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -22,6 +24,7 @@ export default class BootScene extends Phaser.Scene {
     loadTSAssets(this);
     loadTerrainAssets(this);
     loadVfxAssets(this);
+    loadAnimSheets(this);
   }
 
   create() {
@@ -42,6 +45,8 @@ export default class BootScene extends Phaser.Scene {
     generateAllTextures(this);
     createAnimations(this);
     createTSAnimations(this);
+    createAnimSheetAnims(this);
+    bgm.setTrack('title');
 
     initTitle({
       onNew: () => {

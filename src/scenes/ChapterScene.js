@@ -10,6 +10,7 @@ import { CHAPTERS, getChapter } from '../data/chapters.js';
 import { WorldScene } from './WorldScene.js';
 import { showVictory, hideVictory } from '../ui/modal.js';
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 import { L, t, localizeDoorLabel, localizeLockLines } from '../core/i18n.js';
 import { attachPortalVortex, spawnGroundImpact, spawnShieldShatter } from '../display/softVfx.js';
 import { emitBossHp } from '../ui/BossBar.js';
@@ -24,6 +25,7 @@ export class FieldScene extends WorldScene {
   create() {
     this.mapDef = this.ch.buildField(this.ch);
     super.create();
+    bgm.setTrack('field');
   }
 
   /** 引导 NPC（长老/石碑）：跨章问候优先，台词按章内阶段查表（core/phase.js） */
@@ -67,6 +69,8 @@ export class LairScene extends WorldScene {
     if (cp(this.ch.id).done) def.boss = null;
     this.mapDef = def;
     super.create();
+    const P = cp(this.ch.id);
+    bgm.setTrack(P.done ? 'field' : P.bossShielded ? 'lair' : 'boss');
   }
 
   breakBossShield() {
@@ -75,6 +79,7 @@ export class LairScene extends WorldScene {
     updateHud();
     if (!this.boss || !this.boss.active) return;
     sfx.shieldBreak();
+    bgm.setTrack('boss');
     this.boss.clearTint();
     emitBossHp();
     spawnShieldShatter(this, this.boss.x, this.boss.y);
@@ -90,6 +95,7 @@ export class LairScene extends WorldScene {
     const P = cp(this.ch.id);
     P.bossDefeated = true;
     P.done = true;
+    bgm.setTrack('title');
     updateHud();
     const next = getChapter(this.ch.id + 1);
     const hasNext = !!next && next.id > this.ch.id;

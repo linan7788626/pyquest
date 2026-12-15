@@ -7,6 +7,7 @@ import { CHAPTERS, getChapter } from '../data/chapters.js';
 import { L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { sfx } from '../audio/sfx.js';
+import { activeSkill } from '../core/skills.js';
 
 // 保持 SVG 外壳、尺寸与 #hearts svg 测试契约；内嵌 NLI 平滑 PNG。
 // PNG href 经 src/assets/urls.js 部署基座解析器发出（子目录挂载 404 修复）。
@@ -37,6 +38,8 @@ export class HUD {
     this.audioBtn = document.getElementById('btn-hud-audio');
     this.mapBtn = document.getElementById('btn-hud-map');
     this.pauseBtn = document.getElementById('btn-hud-pause');
+    this.skillBadgeEl = document.getElementById('skill-badge');
+    this._skillCdT = 0;
     this._lastShards = null; // 场景重启后首次 render 不误播碎片 gain 弹跳
     this._lastHearts = null; // 同上：首次 render 不误播扣心红闪
     this._hurtT = 0;
@@ -45,13 +48,16 @@ export class HUD {
     this._onHud = () => this.render();
     this._onFlight = (e) => this._deferShards(e);
     this._onAudio = () => this.renderToolbar();
-    this._onLang = () => this.renderToolbar();
+    this._onLang = () => { this.renderToolbar(); this.renderSkill(); };
+    this._onSkillCd = (e) => this._flashSkillCd(e?.detail?.cooldownMs || 2400);
     document.addEventListener('pyquest:hud', this._onHud);
     document.addEventListener('pyquest:shardflight', this._onFlight);
     document.addEventListener('pyquest:audio', this._onAudio);
     document.addEventListener('pyquest:lang', this._onLang);
+    document.addEventListener('pyquest:skill-cd', this._onSkillCd);
     this.render();
     this.renderToolbar();
+    this.renderSkill();
   }
 
   bindActions({ onToggleAudio, onOpenMap, onOpenPause } = {}) {
@@ -86,14 +92,30 @@ export class HUD {
     }
   }
 
+  renderSkill() {
+    if (!this.skillBadgeEl) return;
+    const sk = activeSkill(G);
+    if (!sk) { this.skillBadgeEl.classList.remove('show'); return; }
+    this.skillBadgeEl.innerHTML = `<kbd>Q</kbd> ${t(sk.nameZh, sk.nameEn)}`;
+    this.skillBadgeEl.classList.add('show');
+  }
+
+  _flashSkillCd(ms) {
+    if (!this.skillBadgeEl) return;
+    this.skillBadgeEl.classList.add('cooling');
+    clearTimeout(this._skillCdT);
+    this._skillCdT = setTimeout(() => this.skillBadgeEl?.classList.remove('cooling'), ms);
+  }
+
   show() { this.root.style.display = 'flex'; }
 
   destroy() {
-    clearTimeout(this._flightT); clearTimeout(this._hurtT);
+    clearTimeout(this._flightT); clearTimeout(this._hurtT); clearTimeout(this._skillCdT);
     document.removeEventListener('pyquest:hud', this._onHud);
     document.removeEventListener('pyquest:shardflight', this._onFlight);
     document.removeEventListener('pyquest:audio', this._onAudio);
     document.removeEventListener('pyquest:lang', this._onLang);
+    document.removeEventListener('pyquest:skill-cd', this._onSkillCd);
     for (const [el, onClick, onKey] of (this._handlers || [])) {
       el.removeEventListener('click', onClick);
       el.removeEventListener('keydown', onKey);
@@ -155,6 +177,7 @@ export class HUD {
     else if (phase === PHASE.OPEN) objective = t(`进入${ch.lairName}，击败${ch.bossName}！`, `Enter the ${ch.lairName} and defeat the ${ch.bossName}!`);
     else objective = t(`收集${ch.shardLabel}，解开巢穴封印`, `Collect ${ch.shardLabel} to break the lair seal`);
     this.objectiveEl.innerHTML = objective;
+    this.renderSkill();
   }
 
   hint(html) {

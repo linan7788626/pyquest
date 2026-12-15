@@ -1,50 +1,96 @@
 // ============================================================
-// Player: NLI soft-fantasy chibi knight (Hero_Poses) — move / slash / hurt / respawn
-// Frame 192×192 (body ~79×89, feet at frame y≈136 → origin 0.71)
+// Player: 4-directional Soft-Fantasy chibi knight —
+// move / 3-frame attack / hurt recoil / Shift-K dash / Q Python skill
+// Frame 192×192 (feet pinned at y=136 -> origin 0.5, 136/192)
 // ============================================================
 import Phaser from 'phaser';
 import { G, updateHud } from '../core/state.js';
 import { sfx } from '../audio/sfx.js';
+import { t } from '../core/i18n.js';
+import { HERO_DIR_MAP } from '../assets/animSheets.js';
+import { activeSkill, castSkill } from '../core/skills.js';
+import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
-import { spawnSwordSlash, spawnRunDust, spawnHitSparks } from '../display/softVfx.js';
+import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact } from '../display/softVfx.js';
 
-const SCALE = 2;      // 角色图标放大一倍（192×192 帧 → 384×384 显示）
-const FOOT_Y = 136; // 角色脚底在帧内的 y 坐标
+const SCALE = 2;      // 192×192 帧 → 384×384 显示
+const FOOT_Y = 136;   // 角色脚底在帧内的 y 坐标
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y) {
-    super(scene, x, y, 'warrior_idle');
+    const use4Dir = !!scene.anims?.exists('sf_hero_idle_south');
+    super(scene, x, y, use4Dir ? 'sf_hero_idle_4dir' : 'warrior_idle');
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
+    this.use4Dir = use4Dir;
     this.setOrigin(0.5, FOOT_Y / 192);
     this.setScale(SCALE);
     this.body.setSize(60, 26).setOffset(66, 132);
     this.setCollideWorldBounds(true);
 
     this.speed = 1120;
-    this.facing = 'right';
+    this.facing = 'down';
     this.invulUntil = 0;
     this.attackCdUntil = 0;
     this.attackAnimUntil = 0;
+    this.hurtAnimUntil = 0;
+    this.dashUntil = 0;
+    this.dashCdUntil = 0;
+    this.skillCdUntil = 0;
     this.dying = false;
     this.knockUntil = 0;
     this.nextDust = 0;
+    this.nextGhost = 0;
     this.setDepth(this.y);
-    this.play('ts_warrior_idle');
+    this.play(use4Dir ? 'sf_hero_idle_south' : 'ts_warrior_idle');
 
     // Foot soft shadow (synthetic ellipse shadow)
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
       .setDisplaySize(152, 76).setAlpha(0.55).setDepth(this.y - 0.5);
   }
 
+  _dirSuffix() {
+    return HERO_DIR_MAP[this.facing] || 'south';
+  }
+
+  _spawnDashGhost() {
+    const g = this.scene.add.image(this.x, this.y, this.texture.key, this.frame?.name ?? 0)
+      .setOrigin(this.originX, this.originY)
+      .setScale(this.scaleX, this.scaleY)
+      .setFlipX(this.flipX)
+      .setTint(0x7ad8ff)
+      .setAlpha(0.45)
+      .setDepth(this.depth - 0.6);
+    this.scene.tweens.add({
+      targets: g, alpha: 0, duration: 200, ease: 'Quad.easeOut',
+      onComplete: () => g.destroy(),
+    });
+  }
+
   update(keys) {
     if (this.dying || transitionRunning() || this.scene.settling) { this.setVelocity(0, 0); return; }
     const now = this.scene.time.now;
-    // 击退期间跳过输入驱动，保留 takeDamage 设置的击退速度（无敌闪烁由 tween 驱动，不受影响）
-    if (now < this.knockUntil) return;
-    const speed = this.speed;
+    // 击退期间跳过输入驱动，保留 takeDamage 设置的击退速度
+    if (now < this.knockUntil) {
+      this.setDepth(this.y);
+      this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+      return;
+    }
 
+    // 冲刺期间保持冲刺速度并留残影
+    if (now < this.dashUntil) {
+      this.setDepth(this.y);
+      this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+      if (now > this.nextGhost) {
+        this.nextGhost = now + 48;
+        this._spawnDashGhost();
+        spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 128);
+      }
+      return;
+    }
+
+    const speed = this.speed;
     let vx = 0, vy = 0;
     if (keys.left.isDown || keys.a.isDown) vx = -speed;
     else if (keys.right.isDown || keys.d.isDown) vx = speed;
@@ -60,18 +106,71 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     else if (vy > 0) this.facing = 'down';
     else if (vy < 0) this.facing = 'up';
 
-    this.setFlipX(this.facing === 'left');
-    // 攻击动画期间锁定攻击帧，否则按移动状态切换
-    if (now < this.attackAnimUntil) this.anims.play('ts_warrior_attack', true);
-    else this.anims.play(moving ? 'ts_warrior_run' : 'ts_warrior_idle', true);
+    if (this.use4Dir) {
+      this.setFlipX(false);
+      const d = this._dirSuffix();
+      if (now < this.hurtAnimUntil) this.anims.play(`sf_hero_hurt_${d}`, true);
+      else if (now < this.attackAnimUntil) this.anims.play(`sf_hero_attack_${d}`, true);
+      else this.anims.play(moving ? `sf_hero_walk_${d}` : `sf_hero_idle_${d}`, true);
+    } else {
+      this.setFlipX(this.facing === 'left');
+      if (now < this.attackAnimUntil) this.anims.play('ts_warrior_attack', true);
+      else this.anims.play(moving ? 'ts_warrior_run' : 'ts_warrior_idle', true);
+    }
+
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
 
-    // Run dust (painterly soft-fantasy puff)
     if (moving && now > this.nextDust) {
       this.nextDust = now + 220;
       spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 136);
     }
+  }
+
+  tryDash() {
+    const scene = this.scene;
+    const now = scene.time.now;
+    if (this.dying || transitionRunning() || scene.settling || now < this.knockUntil || now < this.dashCdUntil) return;
+    const k = scene.keys;
+    let dx = 0, dy = 0;
+    if (k?.left?.isDown || k?.a?.isDown) dx = -1;
+    else if (k?.right?.isDown || k?.d?.isDown) dx = 1;
+    if (k?.up?.isDown || k?.w?.isDown) dy = -1;
+    else if (k?.down?.isDown || k?.s?.isDown) dy = 1;
+    if (dx === 0 && dy === 0) {
+      const f = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[this.facing] || [1, 0];
+      [dx, dy] = f;
+    } else {
+      const len = Math.hypot(dx, dy);
+      dx /= len; dy /= len;
+    }
+    this.dashUntil = now + 175;
+    this.dashCdUntil = now + 820;
+    this.invulUntil = Math.max(this.invulUntil, now + 240);
+    this.setVelocity(dx * this.speed * 2.25, dy * this.speed * 2.25);
+    sfx.dash();
+    this._spawnDashGhost();
+    spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, 165);
+  }
+
+  trySkill() {
+    const scene = this.scene;
+    const now = scene.time.now;
+    if (this.dying || transitionRunning() || scene.settling || now < this.skillCdUntil) return;
+    const sk = activeSkill(G);
+    if (!sk) return;
+    this.skillCdUntil = now + sk.cooldownMs;
+    this.attackAnimUntil = now + 280;
+    sfx.skillCast();
+    if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
+    castSkill(scene, this, sk.id, {
+      fxDepth: fixedFxDepth,
+      groundImpact: spawnGroundImpact,
+    });
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(new CustomEvent('pyquest:skill-cd', { detail: { cooldownMs: sk.cooldownMs } }));
+    }
+    scene.floatText(this.x, this.y - 160, t(sk.nameZh, sk.nameEn), '#ffe066');
   }
 
   tryAttack() {
@@ -79,13 +178,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const now = scene.time.now;
     if (this.dying || transitionRunning() || scene.settling || now < this.attackCdUntil) return;
     this.attackCdUntil = now + 340;
-    this.attackAnimUntil = now + 280;
+    this.attackAnimUntil = now + 260;
     sfx.swing();
+    if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
 
     const offsets = { down: [0, 104], up: [0, -112], left: [-116, 0], right: [116, 0] };
-    const [ox, oy] = offsets[this.facing];
+    const [ox, oy] = offsets[this.facing] || offsets.right;
 
-    // Painterly golden sword slash arc (fallback to sprite anim if texture absent)
     if (scene.textures?.exists('vfx_gold_sweep')) {
       spawnSwordSlash(scene, this.x + ox, this.y + oy - 36, this.facing, this.depth);
     } else {
@@ -105,7 +204,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const w = wide ? 250 : 170;
     const h = wide ? 170 : 250;
     const rect = new Phaser.Geom.Rectangle(this.x + ox - w / 2, this.y + oy - h / 2, w, h);
-    this.scene.applyAttack(rect);
+    this.scene.applyAttack(rect, 1);
   }
 
   takeDamage(amount, sx, sy) {
@@ -114,18 +213,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dying || transitionRunning() || scene.settling || now < this.invulUntil) return;
 
     G.hearts -= amount;
+    if (scene.ch && G.chapterStats?.[scene.ch.id]) {
+      G.chapterStats[scene.ch.id].damageTaken = (G.chapterStats[scene.ch.id].damageTaken || 0) + amount;
+    }
     updateHud();
     sfx.hurt();
     spawnHitSparks(scene, this.x, this.y - 40, { tint: 0xff8a8a, size: 170, duration: 340 });
     spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, 148);
     scene.cameras.main.shake(120, 0.004);
-    // 受击镜头微缩放（冲击感）
     scene.cameras.main.zoomTo(0.78, 70, 'Sine.easeOut');
     scene.time.delayedCall(100, () => scene.cameras.main.zoomTo(0.7, 140));
 
-    // 击退
+    // 击退 + 受击帧
     const angle = Phaser.Math.Angle.Between(sx, sy, this.x, this.y);
     this.knockUntil = now + 140;
+    this.hurtAnimUntil = now + 260;
+    if (this.use4Dir) this.anims.play(`sf_hero_hurt_${this._dirSuffix()}`, true);
     this.setVelocity(Math.cos(angle) * 1520, Math.sin(angle) * 1520);
     scene.time.delayedCall(140, () => { if (!this.dying) this.setVelocity(0, 0); });
 
@@ -148,7 +251,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.anims.stop();
     this.setTint(0x888888);
     const scene = this.scene;
-    // 塞尔达式圆形转场：回到本章野外重生
     const ch = scene.ch;
     if (wipeTransition(() => {
       G.hearts = G.maxHearts;

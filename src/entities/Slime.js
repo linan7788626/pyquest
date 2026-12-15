@@ -81,6 +81,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     sfx.hitEnemy();
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.dead || this.clearTint());
+    if (this.scene.floatDamage) this.scene.floatDamage(this.x, this.y - 110, dmg);
     // 受击火花与扬尘
     this.burst([0xffffff, 0xffd257], 6);
     spawnHitSparks(this.scene, this.x, this.y - 40, { tint: this.isBoss ? 0xffe488 : 0xffffff, size: this.isBoss ? 220 : 175 });

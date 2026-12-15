@@ -127,6 +127,16 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
       pointer-events: none;
     }
+    #skill-badge {
+      display: none; align-items: center; gap: 5px;
+      font-family: var(--font-kai); font-size: var(--fs-caption);
+      color: #ffe89e; background: rgba(38, 28, 56, .8);
+      border: 2px solid #8d6e3f; border-radius: 9px;
+      padding: 2px 9px; pointer-events: none;
+      transition: opacity .15s, filter .15s;
+    }
+    #skill-badge.show { display: inline-flex; }
+    #skill-badge.cooling { opacity: .48; filter: grayscale(.7); }
 
     /* ---- 语言切换胶囊（i18n）：中文 | EN 双选小胶囊 ----
        HUD 内位于碎片胶囊左侧同行；HUD 区域整体穿透点击，
@@ -1163,6 +1173,7 @@
               <span id="shard-count"></span>
             </div>
             <div id="objective"></div>
+            <div id="skill-badge" aria-live="polite"></div>
           </div>
         </div>
         <div id="boss-bar" aria-live="polite">
@@ -1225,7 +1236,7 @@
           <h1>PyQuest</h1>
           <div class="subtitle" data-i18n="subtitle">用塞尔达式动作冒险学习 Python 天文应用</div>
           <div class="keys" data-i18n="keys">
-            <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>E</kbd> 交互 / 对话 &nbsp;·&nbsp; <kbd>Tab</kbd> 地图 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停<br />
+            <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> 闪避 &nbsp;·&nbsp; <kbd>E</kbd> 交互 &nbsp;·&nbsp; <kbd>Tab</kbd> 地图 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停<br />
             第一部（1–8章）：基础 → 函数 → NumPy → 天文包 → 加速 → 数值方法 → 信号 → 暗物质 · 第二部（9–11章）：统计 → 灵思验证 → 毕业试炼！
           </div>
           <button class="btn primary" id="btn-start">开始冒险</button>

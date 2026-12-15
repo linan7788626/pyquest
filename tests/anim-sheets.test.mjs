@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ANIM_SHEETS, ANIM_IMAGES, ANIM_KEYS,
+  loadAnimSheets, createAnimSheetAnims, HERO_DIR_MAP,
+} from '../src/assets/animSheets.js';
+import { TS_SHEETS, TS_IMAGES, TS_TILESETS } from '../src/assets/ts.js';
+import { VFX_KEYS } from '../src/assets/vfx.js';
+import { NLI_TERRAIN_ASSETS } from '../src/textures/nliGroundProfiles.js';
+
+const MOUNTS = [
+  { pageURL: 'https://game.test/', root: '/anim/' },
+  { pageURL: 'https://game.test/pyquest/', root: '/pyquest/anim/' },
+];
+
+test('animated sheet keys do not collide with frozen TS, VFX, or native terrain keys', () => {
+  const existing = new Set([
+    ...Object.keys(TS_SHEETS),
+    ...Object.keys(TS_IMAGES),
+    ...Object.keys(TS_TILESETS),
+    ...VFX_KEYS,
+    ...Object.values(NLI_TERRAIN_ASSETS),
+  ]);
+  assert.equal(ANIM_KEYS.length, Object.keys(ANIM_SHEETS).length + Object.keys(ANIM_IMAGES).length);
+  assert.ok(ANIM_KEYS.length >= 23);
+  for (const k of ANIM_KEYS) {
+    assert.ok(!existing.has(k), `Anim key collides with existing asset: ${k}`);
+  }
+});
+
+for (const { pageURL, root } of MOUNTS) {
+  test(`every anim URL resolves under ${root} (page ${pageURL})`, () => {
+    const entries = [];
+    loadAnimSheets({
+      load: {
+        spritesheet: (key, url) => entries.push({ key, url }),
+        image: (key, url) => entries.push({ key, url }),
+      },
+    });
+    assert.equal(entries.length, ANIM_KEYS.length);
+    for (const { key, url } of entries) {
+      const resolved = new URL(url, pageURL);
+      assert.ok(
+        resolved.pathname.startsWith(root),
+        `${key}: URL "${url}" escaped ${root} (resolved ${resolved.href})`,
+      );
+    }
+  });
+}
+
+test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when textures exist', () => {
+  const created = new Map();
+  const scene = {
+    textures: { exists: () => true },
+    anims: {
+      exists: (k) => created.has(k),
+      generateFrameNumbers: (sheet, cfg) => ({ sheet, ...cfg }),
+      create: (cfg) => created.set(cfg.key, cfg),
+    },
+  };
+  createAnimSheetAnims(scene);
+  for (const dir of Object.values(HERO_DIR_MAP)) {
+    assert.ok(created.has(`sf_hero_idle_${dir}`), `missing idle ${dir}`);
+    assert.ok(created.has(`sf_hero_walk_${dir}`), `missing walk ${dir}`);
+    assert.ok(created.has(`sf_hero_attack_${dir}`), `missing attack ${dir}`);
+    assert.ok(created.has(`sf_hero_hurt_${dir}`), `missing hurt ${dir}`);
+  }
+  for (const enemy of ['mushroom', 'slime', 'bat', 'goblin', 'boar', 'skeleton']) {
+    assert.ok(created.has(`sf_enemy_${enemy}_idle`), `missing ${enemy} idle`);
+    assert.ok(created.has(`sf_enemy_${enemy}_move`), `missing ${enemy} move`);
+    assert.ok(created.has(`sf_enemy_${enemy}_hurt`), `missing ${enemy} hurt`);
+  }
+  assert.ok(created.has('sf_boss_knight_idle'));
+  assert.ok(created.has('sf_boss_knight_guard'));
+  assert.ok(created.has('sf_boss_knight_slash'));
+});
