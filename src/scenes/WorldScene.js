@@ -13,6 +13,10 @@ import { HUD } from '../ui/HUD.js';
 import { DialogueBox } from '../ui/DialogueBox.js';
 import { QuizOverlay } from '../ui/QuizOverlay.js';
 import { WorldMap } from '../ui/WorldMap.js';
+import { PauseMenu } from '../ui/PauseMenu.js';
+import { RuneCompass } from '../ui/RuneCompass.js';
+import { BossBar } from '../ui/BossBar.js';
+import { isConfirmOpen } from '../ui/confirmModal.js';
 import { pickQuestion } from '../data/quizData.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
@@ -161,6 +165,18 @@ export class WorldScene extends Phaser.Scene {
     this.dialogue = new DialogueBox(this);
     this.quiz = new QuizOverlay(this);
     this.worldmap = new WorldMap(this);
+    this.pauseMenu = new PauseMenu(this);
+    this.compass = new RuneCompass(this);
+    this.bossBar = new BossBar(this);
+    this.hud.bindActions({
+      onToggleAudio: () => {
+        const muted = sfx.toggleMute();
+        this.hud.hint(muted ? t('🔇 已静音（按 M 恢复）', '🔇 Muted (press M to restore)') : t('🔊 声音已开启', '🔊 Sound on'));
+        this.time.delayedCall(1400, () => this.hud.hint(null));
+      },
+      onOpenMap: () => this.worldmap.toggle(),
+      onOpenPause: () => this.pauseMenu.toggle(),
+    });
     // 场景关闭时移除 DOM 监听，防止场景重启后监听器泄漏；若本场景发起的转场仍在关闭阶段则取消
     this.events.once('shutdown', () => {
       if (this._wipeId && transitionPhase() === 'closing') cancelTransition(this._wipeId);
@@ -169,6 +185,9 @@ export class WorldScene extends Phaser.Scene {
       this.dialogue && this.dialogue.destroy();
       this.quiz && this.quiz.destroy();
       this.worldmap && this.worldmap.destroy();
+      this.pauseMenu && this.pauseMenu.destroy();
+      this.compass && this.compass.destroy();
+      this.bossBar && this.bossBar.destroy();
     });
 
     // ---------- 传送门 ----------
@@ -183,10 +202,15 @@ export class WorldScene extends Phaser.Scene {
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
       w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', j: 'J', m: 'M',
     });
+    const modalBlocked = () => (
+      this.quiz?.isOpen || this.dialogue?.isOpen || this.worldmap?.isOpen ||
+      this.pauseMenu?.isOpen || this.spellbook?.isOpen || isConfirmOpen()
+    );
     this.input.keyboard.on('keydown-E', () => this.tryInteract());
-    this.input.keyboard.on('keydown-J', () => this.player.tryAttack());
-    this.input.keyboard.on('keydown-SPACE', () => this.player.tryAttack());
+    this.input.keyboard.on('keydown-J', () => { if (!modalBlocked()) this.player.tryAttack(); });
+    this.input.keyboard.on('keydown-SPACE', () => { if (!modalBlocked()) this.player.tryAttack(); });
     this.input.keyboard.on('keydown-M', () => {
+      if (modalBlocked()) return;
       const muted = sfx.toggleMute();
       this.hud.hint(muted ? t('🔇 已静音（按 M 恢复）', '🔇 Muted (press M to restore)') : t('🔊 声音已开启', '🔊 Sound on'));
       this.time.delayedCall(1400, () => this.hud.hint(null));
@@ -407,7 +431,7 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------- 交互 ----------
   tryInteract() {
-    if (transitionRunning() || this.settling || this.quiz.isOpen || this.dialogue.isOpen || this.player.dying) return;
+    if (transitionRunning() || this.settling || this.quiz.isOpen || this.dialogue.isOpen || this.pauseMenu?.isOpen || this.worldmap?.isOpen || isConfirmOpen() || this.player.dying) return;
     const px = this.player.x, py = this.player.y;
     const dist = (x, y) => Phaser.Math.Distance.Between(px, py, x, y);
 
@@ -547,7 +571,7 @@ export class WorldScene extends Phaser.Scene {
         const now = this.time.now;
         if (now < (h._fullCd || 0)) return;
         h._fullCd = now + 1200;
-        this.floatText(h.x, h.y - 100, '生命已满', '#9fb8ff');
+        this.floatText(h.x, h.y - 100, t('生命已满', 'HP Full'), '#9fb8ff');
         return;
       }
       healHearts(1);
@@ -576,6 +600,7 @@ export class WorldScene extends Phaser.Scene {
     this.player.update(this.keys);
     this.slimeGroup.children.iterate((s) => { if (s && s.update && s.active) s.update(); });
     this.updateInteractHint();
+    this.compass && this.compass.update();
   }
 
   updateInteractHint() {

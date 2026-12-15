@@ -7,6 +7,8 @@ import { loadTSAssets, createTSAnimations, NLI_REQUIRED_KEYS, NLI_SOURCE_VERSION
 import { loadTerrainAssets } from '../textures/nliGroundProfiles.js';
 import { loadVfxAssets } from '../assets/vfx.js';
 import { initTitle } from '../ui/modal.js';
+import { showNotice } from '../ui/confirmModal.js';
+import { t } from '../core/i18n.js';
 import { furthestChapter } from '../core/state.js';
 import { getChapter } from '../data/chapters.js';
 import { loadGame, beginNewGame } from '../core/save.js';
@@ -47,7 +49,14 @@ export default class BootScene extends Phaser.Scene {
         this.scene.start('Village', { spawn: 'start' });
       },
       onContinue: () => {
-        if (!loadGame()) { window.alert('存档暂时无法读取，原始数据已保留。'); document.getElementById('title').classList.remove('hidden'); return; }
+        if (!loadGame()) {
+          showNotice({
+            title: t('存档读取失败', 'Save Unavailable'),
+            message: t('存档暂时无法读取，原始数据已保留。', 'Could not load save data; original data was preserved.'),
+          });
+          document.getElementById('title').classList.remove('hidden');
+          return;
+        }
         // 按存档进度决定落点：最新可推进章节的野外
         const ch = getChapter(furthestChapter());
         const spawn = ch.id === 1 ? 'start' : 'fromPrev';

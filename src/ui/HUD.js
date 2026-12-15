@@ -6,6 +6,7 @@ import { phaseOf, PHASE } from '../core/phase.js';
 import { CHAPTERS, getChapter } from '../data/chapters.js';
 import { L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
+import { sfx } from '../audio/sfx.js';
 
 // 保持 SVG 外壳、尺寸与 #hearts svg 测试契约；内嵌 NLI 平滑 PNG。
 // PNG href 经 src/assets/urls.js 部署基座解析器发出（子目录挂载 404 修复）。
@@ -33,6 +34,9 @@ export class HUD {
     this.shardEl = document.getElementById('shard-count');
     this.objectiveEl = document.getElementById('objective');
     this.hintEl = document.getElementById('hint');
+    this.audioBtn = document.getElementById('btn-hud-audio');
+    this.mapBtn = document.getElementById('btn-hud-map');
+    this.pauseBtn = document.getElementById('btn-hud-pause');
     this._lastShards = null; // 场景重启后首次 render 不误播碎片 gain 弹跳
     this._lastHearts = null; // 同上：首次 render 不误播扣心红闪
     this._hurtT = 0;
@@ -40,9 +44,46 @@ export class HUD {
     this._flightT = 0;
     this._onHud = () => this.render();
     this._onFlight = (e) => this._deferShards(e);
+    this._onAudio = () => this.renderToolbar();
+    this._onLang = () => this.renderToolbar();
     document.addEventListener('pyquest:hud', this._onHud);
     document.addEventListener('pyquest:shardflight', this._onFlight);
+    document.addEventListener('pyquest:audio', this._onAudio);
+    document.addEventListener('pyquest:lang', this._onLang);
     this.render();
+    this.renderToolbar();
+  }
+
+  bindActions({ onToggleAudio, onOpenMap, onOpenPause } = {}) {
+    this._handlers = [];
+    const bind = (el, fn) => {
+      if (!el || !fn) return;
+      const onClick = () => { el.blur(); fn(); };
+      const onKey = (e) => { if (e.key !== 'Tab') e.stopPropagation(); };
+      el.addEventListener('click', onClick);
+      el.addEventListener('keydown', onKey);
+      this._handlers.push([el, onClick, onKey]);
+    };
+    bind(this.audioBtn, onToggleAudio);
+    bind(this.mapBtn, onOpenMap);
+    bind(this.pauseBtn, onOpenPause);
+  }
+
+  renderToolbar() {
+    if (this.audioBtn) {
+      const muted = sfx.isMuted();
+      this.audioBtn.textContent = muted ? '🔇' : '🔊';
+      this.audioBtn.title = muted ? t('开启声音 (M)', 'Unmute (M)') : t('静音 (M)', 'Mute (M)');
+      this.audioBtn.setAttribute('aria-pressed', String(muted));
+    }
+    if (this.mapBtn) {
+      this.mapBtn.title = t('世界地图 (Tab)', 'World Map (Tab)');
+      this.mapBtn.setAttribute('aria-label', this.mapBtn.title);
+    }
+    if (this.pauseBtn) {
+      this.pauseBtn.title = t('暂停 / 控制 (Esc)', 'Pause & Controls (Esc)');
+      this.pauseBtn.setAttribute('aria-label', this.pauseBtn.title);
+    }
   }
 
   show() { this.root.style.display = 'flex'; }
@@ -51,6 +92,13 @@ export class HUD {
     clearTimeout(this._flightT); clearTimeout(this._hurtT);
     document.removeEventListener('pyquest:hud', this._onHud);
     document.removeEventListener('pyquest:shardflight', this._onFlight);
+    document.removeEventListener('pyquest:audio', this._onAudio);
+    document.removeEventListener('pyquest:lang', this._onLang);
+    for (const [el, onClick, onKey] of (this._handlers || [])) {
+      el.removeEventListener('click', onClick);
+      el.removeEventListener('keydown', onKey);
+    }
+    this._handlers = [];
   }
 
   // 碎片正在飞向计数器：duration 内显示旧数字，落袋后跳 +1 并单次 gainPop

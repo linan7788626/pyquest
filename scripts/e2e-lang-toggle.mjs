@@ -62,7 +62,7 @@ check(await page.locator('#title .lp-opt[aria-pressed="true"]').getAttribute('da
 await page.click('#title .lang-pill [data-lang-opt="en"]');
 check(await page.evaluate(() => document.documentElement.getAttribute('lang')) === 'en',
   '标题页切 EN 后 <html lang> = en');
-check((await page.locator('#title .subtitle').textContent()).includes('NLI Asset Preview'),
+check((await page.locator('#title .subtitle').textContent()).includes('Python for Astronomy'),
   '标题页副标题切换为英文');
 await page.click('#title .lang-pill [data-lang-opt="zh"]');
 check(CJK.test(await page.locator('#title .subtitle').textContent()),
@@ -115,7 +115,7 @@ check(await page.evaluate(() => document.documentElement.getAttribute('lang')) =
   'HUD 切 EN 后 <html lang> = en');
 check(!CJK.test(await page.locator('#objective').textContent()),
   `目标行已切英文（${JSON.stringify(await page.locator('#objective').textContent())}）`);
-check((await page.locator('#title .subtitle').textContent()).includes('NLI Asset Preview'),
+check((await page.locator('#title .subtitle').textContent()).includes('Python for Astronomy'),
   '静态 DOM（标题副标题）已切英文');
 check(await page.evaluate(() => localStorage.getItem('pyquest:lang')) === 'en',
   "语言偏好写入独立 key 'pyquest:lang'");

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PyQuest · NLI 素材预览</title>
-  <link rel="icon" type="image/png" href="/nli-preview/ui_shard.png" />
+  <title>PyQuest · Python 冒险记</title>
+  <link rel="icon" type="image/png" href="./nli-preview/ui_shard.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
@@ -1007,6 +1007,136 @@
       .seal-paper, .victory-stamp, .victory-stamp::after,
       .stat-seal, .seal-actions { animation: none; }
     }
+
+    /* ---- HUD 快捷工具按钮（静音 / 地图 / 暂停） ---- */
+    .hud-tools {
+      display: inline-flex; align-items: center; gap: 4px;
+      pointer-events: none;
+    }
+    .hud-icon-btn {
+      width: 28px; height: 28px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 2px solid #6b4f2e; border-radius: 8px;
+      background: rgba(24, 16, 38, .68); color: #f6ead4;
+      font-size: 14px; line-height: 1; cursor: pointer;
+      pointer-events: auto;
+      transition: background .12s, border-color .12s, transform .08s;
+    }
+    .hud-icon-btn:hover { background: rgba(68, 52, 36, .92); border-color: var(--gold); color: #fff; }
+    .hud-icon-btn:active { transform: translateY(1px); }
+    .hud-icon-btn[aria-pressed="true"] { border-color: #e86a6a; color: #ffb3b3; }
+    .hud-icon-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+    /* ---- BOSS 血条（LairScene 顶部居中悬浮） ---- */
+    #boss-bar {
+      position: absolute; top: 52px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      width: min(440px, 76%);
+      background: rgba(26, 18, 38, .86);
+      border: 2px solid #8c6740; border-radius: 12px;
+      padding: 6px 12px 7px;
+      opacity: 0; pointer-events: none; z-index: 9;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    #boss-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #boss-bar.shielded { border-color: #6db5ff; box-shadow: 0 0 12px rgba(109, 181, 255, .35); }
+    .boss-bar-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 4px; color: #fff4dd; font-size: var(--fs-body); letter-spacing: 1px;
+    }
+    #boss-bar-hp {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: var(--fs-caption); color: #ffd98a;
+    }
+    .boss-bar-track {
+      height: 10px; border-radius: 6px; overflow: hidden;
+      background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .18);
+    }
+    #boss-bar-fill {
+      height: 100%; width: 100%; border-radius: 5px;
+      background: linear-gradient(90deg, #d94646 0%, #f58a42 100%);
+      transition: width .22s ease-out;
+    }
+    #boss-bar.shielded #boss-bar-fill {
+      background: linear-gradient(90deg, #4b86e8 0%, #7ad8ff 100%);
+    }
+    #boss-bar-shield {
+      margin-top: 4px; text-align: center;
+      font-family: var(--font-kai); font-size: var(--fs-caption); color: #a8dcff;
+    }
+
+    /* ---- 离屏目标指南针（RuneCompass） ---- */
+    #rune-compass {
+      position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      display: none; align-items: center; gap: 4px;
+      background: rgba(34, 24, 18, .84);
+      border: 2px solid var(--gold); border-radius: 999px;
+      padding: 3px 9px 3px 7px;
+      color: var(--gold); font-family: var(--font-kai); font-size: var(--fs-caption);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, .38);
+      pointer-events: none; z-index: 8; white-space: nowrap;
+    }
+    #rune-compass.show { display: inline-flex; }
+    #rune-compass[data-kind="bossRune"] { border-color: #ff85b3; color: #ffb3d0; }
+    #rune-compass[data-kind="portal"],
+    #rune-compass[data-kind="next"] { border-color: var(--teal); color: #8af7f4; }
+    #rune-compass-arrow {
+      display: inline-block; font-size: 13px; line-height: 1;
+      transition: transform .08s linear;
+    }
+
+    /* ---- 暂停与设置菜单（PauseMenu） ---- */
+    #pause-backdrop, #confirm-backdrop {
+      position: absolute; inset: 0;
+      background: rgba(20, 14, 30, .62);
+      display: none; align-items: center; justify-content: center;
+      z-index: 35;
+    }
+    #confirm-backdrop { z-index: 50; }
+    #pause-backdrop.show, #confirm-backdrop.show { display: flex; }
+    #pause-modal, #confirm-modal {
+      width: min(480px, 92%);
+      background: var(--panel);
+      border: 3px solid var(--panel-border);
+      border-radius: var(--r-lg);
+      box-shadow: 0 10px 0 rgba(0, 0, 0, .32);
+      padding: 18px 22px;
+      animation: pop .16s ease-out;
+    }
+    #confirm-modal { width: min(410px, 90%); text-align: center; }
+    .modal-title {
+      font-size: var(--fs-display); color: #5b3a17;
+      margin-bottom: 12px; text-align: center; letter-spacing: 1px;
+    }
+    .pause-section {
+      background: #fffdf6; border: 2px solid #e2cfa9; border-radius: 12px;
+      padding: 10px 14px; margin-bottom: 12px;
+    }
+    .pause-sec-head {
+      font-size: var(--fs-body); color: #7a5425; margin-bottom: 8px;
+    }
+    .vol-row {
+      display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 10px;
+      font-family: var(--font-kai); font-size: var(--fs-body); margin-bottom: 6px;
+    }
+    .vol-row input[type="range"] { accent-color: #b98a4e; cursor: pointer; }
+    #pause-controls-list {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
+      font-family: var(--font-kai); font-size: 13px;
+    }
+    .ctrl-row { display: flex; align-items: center; gap: 6px; }
+    .pause-actions, .confirm-actions {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 12px;
+    }
+    #confirm-msg {
+      font-family: var(--font-kai); font-size: var(--fs-body-lg); line-height: 1.6;
+      color: var(--ink); margin-bottom: 16px;
+    }
+    .btn.danger {
+      background: #d94c4c; border-color: #9e2727; color: #fff;
+      box-shadow: 0 3px 0 #7a1c1c;
+    }
+    .btn.danger:hover { background: #e35d5d; }
   </style>
 </head>
 <body>
@@ -1021,6 +1151,11 @@
           <div class="hearts" id="hearts"></div>
           <div class="hud-stack">
             <div class="hud-right">
+              <div class="hud-tools" role="toolbar" aria-label="游戏工具">
+                <button class="hud-icon-btn" id="btn-hud-audio" type="button" title="静音 (M)" aria-pressed="false">🔊</button>
+                <button class="hud-icon-btn" id="btn-hud-map" type="button" title="世界地图 (Tab)">🗺</button>
+                <button class="hud-icon-btn" id="btn-hud-pause" type="button" title="暂停 / 控制 (Esc)">⚙</button>
+              </div>
               <div class="lang-pill" role="group" aria-label="语言 / Language">
                 <button class="lp-opt" type="button" data-lang-opt="zh" aria-pressed="true">中文</button>
                 <button class="lp-opt" type="button" data-lang-opt="en" aria-pressed="false">EN</button>
@@ -1029,6 +1164,18 @@
             </div>
             <div id="objective"></div>
           </div>
+        </div>
+        <div id="boss-bar" aria-live="polite">
+          <div class="boss-bar-head">
+            <span id="boss-bar-name">BOSS</span>
+            <span id="boss-bar-hp">10 / 10</span>
+          </div>
+          <div class="boss-bar-track"><div id="boss-bar-fill"></div></div>
+          <div id="boss-bar-shield"></div>
+        </div>
+        <div id="rune-compass" aria-hidden="true">
+          <span id="rune-compass-arrow">➤</span>
+          <span id="rune-compass-label">符文</span>
         </div>
         <div id="hint" class="hidden"></div>
         <div id="lang-toast" aria-live="polite"></div>
@@ -1076,9 +1223,9 @@
             <button class="lp-opt" type="button" data-lang-opt="en" aria-pressed="false">EN</button>
           </div>
           <h1>PyQuest</h1>
-          <div class="subtitle" data-i18n="subtitle">NLI 素材预览 · 静态姿态</div>
+          <div class="subtitle" data-i18n="subtitle">用塞尔达式动作冒险学习 Python 天文应用</div>
           <div class="keys" data-i18n="keys">
-            <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>E</kbd> 交互 / 对话 &nbsp;·&nbsp; <kbd>Tab</kbd> 世界地图<br />
+            <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>E</kbd> 交互 / 对话 &nbsp;·&nbsp; <kbd>Tab</kbd> 地图 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停<br />
             第一部（1–8章）：基础 → 函数 → NumPy → 天文包 → 加速 → 数值方法 → 信号 → 暗物质 · 第二部（9–11章）：统计 → 灵思验证 → 毕业试炼！
           </div>
           <button class="btn primary" id="btn-start">开始冒险</button>
@@ -1100,6 +1247,43 @@
             </div>
           </div>
         </div>
+        <!-- 暂停与控制菜单（Esc / 顶部齿轮按钮） -->
+        <div id="pause-backdrop">
+          <div id="pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-title-text">
+            <div class="modal-title" id="pause-title-text" data-i18n="pause-title">暂停 · 操作与音频</div>
+            <div class="pause-section">
+              <div class="pause-sec-head" data-i18n="pause-audio-heading">音频设置</div>
+              <div class="vol-row"><label for="vol-master" data-i18n="vol-master-lbl">总音量</label><input id="vol-master" type="range" min="0" max="100" value="55" /></div>
+              <div class="vol-row"><label for="vol-bgm" data-i18n="vol-bgm-lbl">背景音乐</label><input id="vol-bgm" type="range" min="0" max="100" value="35" /></div>
+              <div class="vol-row"><label for="vol-sfx" data-i18n="vol-sfx-lbl">战斗音效</label><input id="vol-sfx" type="range" min="0" max="100" value="70" /></div>
+              <div style="text-align:center;margin-top:8px">
+                <button class="btn" id="pause-mute" type="button">🔊 声音已开启（点击静音）</button>
+              </div>
+            </div>
+            <div class="pause-section">
+              <div class="pause-sec-head" data-i18n="pause-controls-heading">键盘操作</div>
+              <div id="pause-controls-list"></div>
+            </div>
+            <div class="pause-actions">
+              <button class="btn primary" id="pause-resume" type="button" data-i18n="pause-resume">继续冒险</button>
+              <button class="btn" id="pause-map" type="button" data-i18n="pause-map">世界地图</button>
+              <button class="btn" id="pause-title-btn" type="button" data-i18n="pause-title-btn">返回标题</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 羊皮纸确认模态（替代原生 window.confirm / alert） -->
+        <div id="confirm-backdrop">
+          <div id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+            <div class="modal-title" id="confirm-title">确认操作</div>
+            <p id="confirm-msg"></p>
+            <div class="confirm-actions">
+              <button class="btn" id="confirm-cancel" type="button">取消</button>
+              <button class="btn primary" id="confirm-ok" type="button">确定</button>
+            </div>
+          </div>
+        </div>
+
         </div>
       </div>
     </div>

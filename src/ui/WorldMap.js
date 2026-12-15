@@ -84,6 +84,8 @@ export class WorldMap {
     const s = this.scene;
     if (s.quiz && s.quiz.isOpen) return;
     if (s.dialogue && s.dialogue.isOpen) return;
+    if (s.pauseMenu && s.pauseMenu.isOpen) return;
+    if (s.spellbook && s.spellbook.isOpen) return;
     if (s.transitioning || transitionRunning() || s.settling) return;
     if (s.player && s.player.dying) return;
     this.isOpen = true;

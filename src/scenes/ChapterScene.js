@@ -12,6 +12,7 @@ import { showVictory, hideVictory } from '../ui/modal.js';
 import { sfx } from '../audio/sfx.js';
 import { L, t, localizeDoorLabel, localizeLockLines } from '../core/i18n.js';
 import { attachPortalVortex, spawnGroundImpact, spawnShieldShatter } from '../display/softVfx.js';
+import { emitBossHp } from '../ui/BossBar.js';
 
 export class FieldScene extends WorldScene {
   constructor(key, ch) { super(key); this.ch = ch; }
@@ -54,7 +55,7 @@ export class FieldScene extends WorldScene {
 }
 
 export class LairScene extends WorldScene {
-  constructor(key, ch) { super(key); this.ch = ch; }
+  constructor(key, ch) { super(key); this.ch = ch; this.isLair = true; }
 
   init(data) {
     this.spawnKey = data && data.spawn ? data.spawn : 'fromField';
@@ -75,6 +76,7 @@ export class LairScene extends WorldScene {
     if (!this.boss || !this.boss.active) return;
     sfx.shieldBreak();
     this.boss.clearTint();
+    emitBossHp();
     spawnShieldShatter(this, this.boss.x, this.boss.y);
     this.cameras.main.flash(180, 150, 225, 255);
     this.cameras.main.shake(300, 0.006);

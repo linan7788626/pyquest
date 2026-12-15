@@ -34,10 +34,19 @@ const STATIC_EN = {
   'lg-done': 'Cleared',
   'lg-open': 'Open',
   'lg-lock': 'Locked',
-  subtitle: 'NLI Asset Preview · Static Poses',
-  keys: `<kbd>Arrows</kbd> / <kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>Space</kbd> attack &nbsp;·&nbsp; <kbd>E</kbd> interact / talk &nbsp;·&nbsp; <kbd>Tab</kbd> world map<br />
+  subtitle: 'Learn Python for Astronomy in a Zelda-Style Adventure',
+  keys: `<kbd>Arrows</kbd> / <kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>Space</kbd> attack &nbsp;·&nbsp; <kbd>E</kbd> interact / talk &nbsp;·&nbsp; <kbd>Tab</kbd> map &nbsp;·&nbsp; <kbd>Esc</kbd> pause<br />
         Part I (Ch. 1–8): basics → functions → NumPy → astro packages → speed-up → numerical methods → signals → dark matter · Part II (Ch. 9–11): statistics → vibe coding → graduation trial!`,
   'btn-restart': 'Abandon & Restart',
+  'pause-title': 'Paused · Controls & Audio',
+  'pause-audio-heading': 'Audio',
+  'pause-controls-heading': 'Controls',
+  'vol-master-lbl': 'Master',
+  'vol-bgm-lbl': 'Music',
+  'vol-sfx-lbl': 'SFX',
+  'pause-resume': 'Resume Adventure',
+  'pause-map': 'World Map',
+  'pause-title-btn': 'Return to Title',
 };
 
 function applyHtmlLang() {

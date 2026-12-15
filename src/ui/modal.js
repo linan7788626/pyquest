@@ -8,6 +8,7 @@ import { CHAPTERS } from '../data/chapters.js';
 import { hasSave, clearSave, saveChapter } from '../core/save.js';
 import { L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
+import { showConfirm } from './confirmModal.js';
 
 // 标题里的 emoji 前缀（chapters.js 的 victory.title 仍写着 🎉👑⚡…）
 // 在此剥掉，胜利封印页（#13）标题为纯文字 + 独立大金印
@@ -36,9 +37,15 @@ export function initTitle({ onNew, onContinue }) {
       onContinue();
     });
     btnNew.style.display = '';
-    btnNew.addEventListener('click', () => {
-      // eslint-disable-next-line no-alert
-      if (!window.confirm(t('开始新的冒险会覆盖当前存档，确定吗？', 'Starting a new adventure will overwrite your current save. Continue?'))) return;
+    btnNew.addEventListener('click', async () => {
+      const ok = await showConfirm({
+        title: t('新的冒险', 'New Adventure'),
+        message: t('开始新的冒险会覆盖当前存档，确定吗？', 'Starting a new adventure will overwrite your current save. Continue?'),
+        confirmLabel: t('覆盖并开始', 'Overwrite & Start'),
+        cancelLabel: t('保留存档', 'Keep Save'),
+        danger: true,
+      });
+      if (!ok) return;
       el.classList.add('hidden');
       onNew();
     });
@@ -82,9 +89,16 @@ export function showVictory(ch, { hasNext, onNext, onRestart } = {}) {
     el.classList.add('hidden');
     if (onNext) onNext();
   };
-  btnRestart.onclick = () => {
-    // 对齐标题界面「新的冒险」的安全标准：清档前确认
-    if (!window.confirm(t('确定要放弃这次冒险吗？八周进度将被清除。', 'Abandon this adventure? All eight-week progress will be erased.'))) return;
+  btnRestart.onclick = async () => {
+    // 对齐标题界面「新的冒险」的安全标准：清档前确认（羊皮纸模态）
+    const ok = await showConfirm({
+      title: t('放弃本次冒险', 'Abandon Adventure'),
+      message: t(`确定要放弃这次冒险吗？全部 ${CHAPTERS.length} 章进度将被清除。`, `Abandon this adventure? All ${CHAPTERS.length}-chapter progress will be erased.`),
+      confirmLabel: t('确定重置', 'Erase & Restart'),
+      cancelLabel: t('取消', 'Cancel'),
+      danger: true,
+    });
+    if (!ok) return;
     clearSave();
     location.reload();
   };

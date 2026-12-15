@@ -16,7 +16,7 @@ export async function regression(base) {
  assert((await page.locator('#btn-start').textContent()).includes('第4章'));checks.push('title refresh preserves save');
  await page.locator('#btn-start').click();await page.waitForFunction(()=>window.__PYQUEST__?.active()?.player);
  await page.evaluate(async()=>{const{showVictory}=await import('/src/ui/modal.js');const{getChapter}=await import('/src/data/chapters.js');showVictory(getChapter(3));});
- page.once('dialog',d=>d.accept());await page.locator('#btn-restart').click();await page.waitForLoadState();await page.waitForFunction(()=>window.__PYQUEST__?.scene('Boot')?.sys.settings.status===5);
+ await page.locator('#btn-restart').click();await page.locator('#confirm-ok').click();await page.waitForLoadState();await page.waitForFunction(()=>window.__PYQUEST__?.scene('Boot')?.sys.settings.status===5);
  assert.equal(await page.locator('#btn-start').textContent(),'开始冒险');checks.push('restart remains cleared after real reload');
  await page.locator('#btn-start').click();await page.waitForFunction(()=>window.__PYQUEST__?.active()?.player);
  assert.equal(await page.evaluate(()=>window.__PYQUEST__.active().npc.sprite.texture.key),'monk_idle');

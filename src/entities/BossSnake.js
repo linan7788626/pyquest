@@ -13,6 +13,8 @@ import {
   SNAKE_SEG_COUNT, SNAKE_SEG_GAP, SNAKE_TRAIL_HEAD_OFFSET_Y,
 } from '../core/trail.js';
 import { Slime } from './Slime.js';
+import { L, t } from '../core/i18n.js';
+import { emitBossHp } from '../ui/BossBar.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnBossExplosion, spawnBlueSweep } from '../display/softVfx.js';
 
@@ -33,6 +35,7 @@ export class BossSnake extends Slime {
     this.animRun = 'ts_warrior_black_run';
 
     this.hp = 12;
+    this.maxHp = 12;
     this.isBoss = true;
     this.chaseRange = 1280;
     this.chaseSpeed = 350;
@@ -134,7 +137,7 @@ export class BossSnake extends Slime {
       const now = this.scene.time.now;
       if (now < this.hurtCdUntil) return;
       this.hurtCdUntil = now + 400;
-      this.scene.floatText(this.x, this.y - 110, '符文护盾抵消了攻击！', '#9fb8ff');
+      this.scene.floatText(this.x, this.y - 110, t('符文护盾抵消了攻击！', 'Rune shield deflected the attack!'), '#9fb8ff');
       sfx.hitEnemy();
       const angle = Phaser.Math.Angle.Between(fromX, fromY, this.x, this.y);
       this.setVelocity(Math.cos(angle) * 520, Math.sin(angle) * 520);
@@ -143,6 +146,7 @@ export class BossSnake extends Slime {
     }
     const previousHp = this.hp;
     super.hurt(dmg, fromX, fromY);
+    emitBossHp();
     if (this.dead) return;
     // 每损失 2 HP 断一节尾巴，并变得更快
     if (this.hp < previousHp && this.hp % 2 === 0) this.popSegment();
@@ -165,7 +169,8 @@ export class BossSnake extends Slime {
       });
     }
     s.destroy();
-    this.scene.floatText(this.x, this.y - 120, '巨蟒的尾巴断了一节！', '#9dff9d');
+    const bname = L(this.scene.ch)?.bossName || this.scene.ch?.bossName || 'BOSS';
+    this.scene.floatText(this.x, this.y - 120, t(`${bname}的尾巴断了一节！`, `${bname} lost a tail segment!`), '#9dff9d');
   }
 
   die() {
@@ -193,6 +198,7 @@ export class BossSnake extends Slime {
     });
     if (this.shadow) this.shadow.destroy();
     this.destroy();
+    emitBossHp();
     scene.onBossDefeated();
   }
 }

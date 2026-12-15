@@ -1,0 +1,158 @@
+// ============================================================
+// Pause & Controls Menu (Esc key / HUD Pause button)
+// Classroom-friendly audio controls (mute + volume sliders), full
+// bilingual keyboard legend, World Map shortcut, and Return to Title.
+// ============================================================
+import { sfx } from '../audio/sfx.js';
+import { t } from '../core/i18n.js';
+import { transitionRunning } from './wipe.js';
+import { isConfirmOpen, showConfirm } from './confirmModal.js';
+import { saveGame } from '../core/save.js';
+
+export class PauseMenu {
+  constructor(scene) {
+    this.scene = scene;
+    this.isOpen = false;
+    this.backdrop = document.getElementById('pause-backdrop');
+    this.resumeBtn = document.getElementById('pause-resume');
+    this.mapBtn = document.getElementById('pause-map');
+    this.titleBtn = document.getElementById('pause-title-btn');
+    this.muteBtn = document.getElementById('pause-mute');
+    this.masterSlider = document.getElementById('vol-master');
+    this.bgmSlider = document.getElementById('vol-bgm');
+    this.sfxSlider = document.getElementById('vol-sfx');
+    this.controlsEl = document.getElementById('pause-controls-list');
+
+    this._onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (isConfirmOpen()) return;
+      if (this.scene.worldmap?.isOpen) {
+        e.preventDefault();
+        this.scene.worldmap.close();
+        return;
+      }
+      if (this.scene.spellbook?.isOpen) {
+        e.preventDefault();
+        this.scene.spellbook.close();
+        return;
+      }
+      if (this.isOpen) {
+        e.preventDefault();
+        this.close();
+      } else {
+        e.preventDefault();
+        this.open();
+      }
+    };
+    this._onResume = () => this.close();
+    this._onMap = () => {
+      this.close();
+      this.scene.worldmap?.open();
+    };
+    this._onTitle = async () => {
+      const ok = await showConfirm({
+        title: t('返回标题画面', 'Return to Title'),
+        message: t('当前进度已自动保存，确定返回标题画面吗？', 'Your progress is auto-saved. Return to the title screen?'),
+        confirmLabel: t('返回标题', 'Return'),
+        cancelLabel: t('继续冒险', 'Stay'),
+      });
+      if (!ok) return;
+      saveGame();
+      this.close();
+      location.reload();
+    };
+    this._onMute = () => {
+      sfx.toggleMute();
+      this.syncAudioUI();
+    };
+    this._onMaster = (e) => { sfx.setVolume('master', Number(e.target.value) / 100); this.syncAudioUI(); };
+    this._onBgm = (e) => { sfx.setVolume('bgm', Number(e.target.value) / 100); this.syncAudioUI(); };
+    this._onSfx = (e) => { sfx.setVolume('sfx', Number(e.target.value) / 100); this.syncAudioUI(); };
+    this._onBackdrop = (e) => { if (e.target === this.backdrop) this.close(); };
+    this._onLang = () => this.renderLabels();
+    this._onAudio = () => this.syncAudioUI();
+
+    document.addEventListener('keydown', this._onKey);
+    document.addEventListener('pyquest:lang', this._onLang);
+    document.addEventListener('pyquest:audio', this._onAudio);
+    this.resumeBtn?.addEventListener('click', this._onResume);
+    this.mapBtn?.addEventListener('click', this._onMap);
+    this.titleBtn?.addEventListener('click', this._onTitle);
+    this.muteBtn?.addEventListener('click', this._onMute);
+    this.masterSlider?.addEventListener('input', this._onMaster);
+    this.bgmSlider?.addEventListener('input', this._onBgm);
+    this.sfxSlider?.addEventListener('input', this._onSfx);
+    this.backdrop?.addEventListener('click', this._onBackdrop);
+
+    this.renderLabels();
+    this.syncAudioUI();
+  }
+
+  renderLabels() {
+    if (!this.controlsEl) return;
+    const rows = [
+      ['WASD / ↑↓←→', t('移动角色', 'Move')],
+      ['J / Space', t('挥剑攻击', 'Sword Attack')],
+      ['E', t('解读符文 / 对话 / 开门', 'Interact / Talk / Open')],
+      ['Tab', t('打开 / 关闭世界地图', 'Toggle World Map')],
+      ['M', t('快速静音开关', 'Quick Mute')],
+      ['Esc', t('暂停菜单 / 控制说明', 'Pause & Controls')],
+    ];
+    this.controlsEl.innerHTML = rows.map(([k, desc]) => (
+      `<div class="ctrl-row"><kbd>${k}</kbd><span>${desc}</span></div>`
+    )).join('');
+    this.syncAudioUI();
+  }
+
+  syncAudioUI() {
+    const p = sfx.getAudioPrefs();
+    if (this.masterSlider) this.masterSlider.value = String(Math.round(p.master * 100));
+    if (this.bgmSlider) this.bgmSlider.value = String(Math.round(p.bgm * 100));
+    if (this.sfxSlider) this.sfxSlider.value = String(Math.round(p.sfx * 100));
+    if (this.muteBtn) {
+      this.muteBtn.textContent = p.muted
+        ? t('🔇 已静音（点击恢复）', '🔇 Muted (Click to Unmute)')
+        : t('🔊 声音已开启（点击静音）', '🔊 Sound On (Click to Mute)');
+    }
+  }
+
+  open() {
+    if (this.isOpen || !this.backdrop) return;
+    const s = this.scene;
+    if (s.quiz?.isOpen || s.dialogue?.isOpen || s.worldmap?.isOpen || s.spellbook?.isOpen) return;
+    if (isConfirmOpen() || s.transitioning || transitionRunning() || s.settling || s.player?.dying) return;
+    this.isOpen = true;
+    s.scene.pause();
+    this.renderLabels();
+    this.backdrop.classList.add('show');
+    sfx.talk();
+  }
+
+  close() {
+    if (!this.isOpen || !this.backdrop) return;
+    this.isOpen = false;
+    this.backdrop.classList.remove('show');
+    this.scene.scene.resume();
+  }
+
+  toggle() {
+    if (this.isOpen) this.close();
+    else this.open();
+  }
+
+  destroy() {
+    document.removeEventListener('keydown', this._onKey);
+    document.removeEventListener('pyquest:lang', this._onLang);
+    document.removeEventListener('pyquest:audio', this._onAudio);
+    this.resumeBtn?.removeEventListener('click', this._onResume);
+    this.mapBtn?.removeEventListener('click', this._onMap);
+    this.titleBtn?.removeEventListener('click', this._onTitle);
+    this.muteBtn?.removeEventListener('click', this._onMute);
+    this.masterSlider?.removeEventListener('input', this._onMaster);
+    this.bgmSlider?.removeEventListener('input', this._onBgm);
+    this.sfxSlider?.removeEventListener('input', this._onSfx);
+    this.backdrop?.removeEventListener('click', this._onBackdrop);
+    if (this.backdrop) this.backdrop.classList.remove('show');
+    this.isOpen = false;
+  }
+}

@@ -6,6 +6,8 @@ import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
+import { L, t } from '../core/i18n.js';
+import { emitBossHp } from '../ui/BossBar.js';
 import { spawnBossExplosion, spawnGroundImpact } from '../display/softVfx.js';
 
 const BOSS_SCALE = 1.28; // 480px 帧（密度2.5）；世界尺寸仍 614.4×614.4
@@ -23,6 +25,7 @@ export class BossSlime extends Slime {
     this.animRun = 'ts_warrior_purple_run';
 
     this.hp = 10;
+    this.maxHp = 10;
     this.isBoss = true;
     this.chaseRange = 1240;
     this.chaseSpeed = 320;
@@ -65,7 +68,7 @@ export class BossSlime extends Slime {
       const now = this.scene.time.now;
       if (now < this.hurtCdUntil) return;
       this.hurtCdUntil = now + 400;
-      this.scene.floatText(this.x, this.y - 100, '护盾抵消了攻击！', '#9fb8ff');
+      this.scene.floatText(this.x, this.y - 100, t('护盾抵消了攻击！', 'Shield deflected the attack!'), '#9fb8ff');
       sfx.hitEnemy();
       const angle = Phaser.Math.Angle.Between(fromX, fromY, this.x, this.y);
       this.setVelocity(Math.cos(angle) * 520, Math.sin(angle) * 520);
@@ -73,6 +76,7 @@ export class BossSlime extends Slime {
       return;
     }
     super.hurt(dmg, fromX, fromY);
+    emitBossHp();
     if (this.dead) return;
 
     if (this.hp <= 6 && !this.spawnedWave1) {
@@ -80,7 +84,8 @@ export class BossSlime extends Slime {
       this.scene.spawnSlime(this.x - 240, this.y);
       this.scene.spawnSlime(this.x + 240, this.y);
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff8ab0, size: 280 });
-      this.scene.floatText(this.x, this.y - 130, '循环之王召唤了帮手！', '#ff9db3');
+      const bname = L(this.scene.ch)?.bossName || this.scene.ch?.bossName || 'BOSS';
+      this.scene.floatText(this.x, this.y - 130, t(`${bname}召唤了帮手！`, `${bname} summoned minions!`), '#ff9db3');
     }
     if (this.hp <= 3 && !this.spawnedWave2) {
       this.spawnedWave2 = true;
@@ -101,6 +106,7 @@ export class BossSlime extends Slime {
     if (this.crown) this.crown.destroy();
     if (this.shadow) this.shadow.destroy();
     this.destroy();
+    emitBossHp();
     scene.onBossDefeated();
   }
 }

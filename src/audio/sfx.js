@@ -2,12 +2,40 @@
 // 极简 WebAudio 音效（无需音频素材，程序化生成 8-bit 风格音效）
 // ============================================================
 
+const AUDIO_KEY = 'pyquest:audio';
+const DEFAULT_PREFS = { muted: false, master: 0.55, bgm: 0.35, sfx: 0.7 };
+
 let ctx = null;
-let muted = false;
+const prefs = { ...DEFAULT_PREFS };
+try {
+  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(AUDIO_KEY) : null;
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed.muted === 'boolean') prefs.muted = parsed.muted;
+    for (const k of ['master', 'bgm', 'sfx']) {
+      if (typeof parsed[k] === 'number' && Number.isFinite(parsed[k])) {
+        prefs[k] = Math.max(0, Math.min(1, parsed[k]));
+      }
+    }
+  }
+} catch { /* ignore storage errors */ }
+
+function savePrefs() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(AUDIO_KEY, JSON.stringify(prefs));
+  } catch { /* ignore */ }
+  if (typeof document !== 'undefined') {
+    document.dispatchEvent(new CustomEvent('pyquest:audio', { detail: { ...prefs } }));
+  }
+}
+
+function sfxGain(vol) {
+  return vol * prefs.master * prefs.sfx;
+}
 
 function ensure() {
   if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
+    const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!AC) return null;
     ctx = new AC();
   }
@@ -16,7 +44,8 @@ function ensure() {
 }
 
 function tone(freq, dur = 0.1, { type = 'square', vol = 0.12, slide = 0, delay = 0 } = {}) {
-  if (muted) return;
+  const g = sfxGain(vol);
+  if (prefs.muted || g <= 0.0005) return;
   const c = ensure();
   if (!c) return;
   const t0 = c.currentTime + delay;
@@ -25,7 +54,7 @@ function tone(freq, dur = 0.1, { type = 'square', vol = 0.12, slide = 0, delay =
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t0);
   if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
-  gain.gain.setValueAtTime(vol, t0);
+  gain.gain.setValueAtTime(g, t0);
   gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
   osc.connect(gain).connect(c.destination);
   osc.start(t0);
@@ -33,7 +62,8 @@ function tone(freq, dur = 0.1, { type = 'square', vol = 0.12, slide = 0, delay =
 }
 
 function noise(dur = 0.08, vol = 0.1, freq = 1200) {
-  if (muted) return;
+  const g = sfxGain(vol);
+  if (prefs.muted || g <= 0.0005) return;
   const c = ensure();
   if (!c) return;
   const len = Math.floor(c.sampleRate * dur);
@@ -46,7 +76,7 @@ function noise(dur = 0.08, vol = 0.1, freq = 1200) {
   filter.type = 'highpass';
   filter.frequency.value = freq;
   const gain = c.createGain();
-  gain.gain.value = vol;
+  gain.gain.value = g;
   src.connect(filter).connect(gain).connect(c.destination);
   src.start();
 }
@@ -65,5 +95,15 @@ export const sfx = {
   openGate: () => { tone(130, 0.4, { type: 'sawtooth', vol: 0.12, slide: 60 }); noise(0.35, 0.08, 300); },
   shieldBreak: () => { noise(0.3, 0.16, 500); tone(880, 0.3, { type: 'triangle', vol: 0.14, slide: -400 }); },
   bossDie: () => { [440, 330, 262, 175].forEach((f, i) => tone(f, 0.3, { type: 'sawtooth', vol: 0.13, delay: i * 0.18 })); },
-  toggleMute: () => { muted = !muted; return muted; },
+  toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
+  isMuted: () => prefs.muted,
+  setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },
+  setVolume: (channel, val) => {
+    if (!['master', 'bgm', 'sfx'].includes(channel)) return;
+    prefs[channel] = Math.max(0, Math.min(1, Number(val) || 0));
+    if (prefs[channel] > 0 && channel === 'master') prefs.muted = false;
+    savePrefs();
+  },
+  getAudioPrefs: () => ({ ...prefs }),
+  getContext: () => ensure(),
 };
