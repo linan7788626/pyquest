@@ -1140,38 +1140,38 @@
     #confirm-backdrop { z-index: 50; }
     #pause-backdrop.show, #confirm-backdrop.show { display: flex; }
     #pause-modal, #confirm-modal {
-      width: min(490px, 92%); max-height: 90%; overflow-y: auto;
+      width: min(530px, 94%); max-height: 92%; overflow-y: auto;
       background: var(--panel);
       border: 3px solid var(--panel-border);
       border-radius: var(--r-lg);
       box-shadow: 0 10px 0 rgba(0, 0, 0, .32);
-      padding: 15px 20px;
+      padding: 12px 18px;
       animation: pop .16s ease-out;
     }
     #confirm-modal { width: min(410px, 90%); text-align: center; }
     .modal-title {
       font-size: var(--fs-display); color: #5b3a17;
-      margin-bottom: 12px; text-align: center; letter-spacing: 1px;
+      margin-bottom: 8px; text-align: center; letter-spacing: 1px;
     }
     .pause-section {
-      background: #fffdf6; border: 2px solid #e2cfa9; border-radius: 12px;
-      padding: 10px 14px; margin-bottom: 12px;
+      background: #fffdf6; border: 2px solid #e2cfa9; border-radius: 11px;
+      padding: 7px 12px; margin-bottom: 8px;
     }
     .pause-sec-head {
-      font-size: var(--fs-body); color: #7a5425; margin-bottom: 8px;
+      font-size: 14px; color: #7a5425; margin-bottom: 5px;
     }
     .vol-row {
       display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 10px;
-      font-family: var(--font-kai); font-size: var(--fs-body); margin-bottom: 6px;
+      font-family: var(--font-kai); font-size: 14px; margin-bottom: 3px;
     }
     .vol-row input[type="range"] { accent-color: #b98a4e; cursor: pointer; }
     #pause-controls-list {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
-      font-family: var(--font-kai); font-size: 13px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;
+      font-family: var(--font-kai); font-size: 12.5px;
     }
     .ctrl-row { display: flex; align-items: center; gap: 6px; }
     .pause-actions, .confirm-actions {
-      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 12px;
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px;
     }
     #confirm-msg {
       font-family: var(--font-kai); font-size: var(--fs-body-lg); line-height: 1.6;
@@ -1250,7 +1250,7 @@
     #quiz-code-hint.show { display: block; }
     .pause-save-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     #pause-save-status {
-      margin-top: 6px; text-align: center; font-family: var(--font-kai); font-size: 12.5px; min-height: 16px;
+      margin-top: 4px; text-align: center; font-family: var(--font-kai); font-size: 12.5px;
     }
     #pause-save-status.ok { color: #2e7d32; font-weight: 700; }
     #pause-save-status.bad { color: #c62828; font-weight: 700; }
@@ -1473,8 +1473,8 @@
               <div class="vol-row"><label for="vol-master" data-i18n="vol-master-lbl">总音量</label><input id="vol-master" type="range" min="0" max="100" value="55" /></div>
               <div class="vol-row"><label for="vol-bgm" data-i18n="vol-bgm-lbl">背景音乐</label><input id="vol-bgm" type="range" min="0" max="100" value="35" /></div>
               <div class="vol-row"><label for="vol-sfx" data-i18n="vol-sfx-lbl">战斗音效</label><input id="vol-sfx" type="range" min="0" max="100" value="70" /></div>
-              <div style="text-align:center;margin-top:8px">
-                <button class="btn" id="pause-mute" type="button">🔊 声音已开启（点击静音）</button>
+              <div style="text-align:center;margin-top:4px">
+                <button class="btn" id="pause-mute" type="button" style="padding:4px 14px">🔊 声音已开启（点击静音）</button>
               </div>
             </div>
             <div class="pause-section">
