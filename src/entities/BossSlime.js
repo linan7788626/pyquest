@@ -1,6 +1,7 @@
 // ============================================================
-// Loop King (Chapter 1 boss): NLI Crimson Knight, giant + golden crest
-// Invulnerable while shielded (break with the boss rune quiz); summons minions at 6/3 HP
+// BossSlime (Summoner Knight — Ch. 1 & Ch. 3)
+// Uses 4-pose animated Crimson Knight sheet (guard / idle / slash / stagger).
+// Invulnerable while shielded; summons minions at 6 and 3 HP.
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
@@ -10,56 +11,80 @@ import { L, t } from '../core/i18n.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { spawnBossExplosion, spawnGroundImpact } from '../display/softVfx.js';
 
-const BOSS_SCALE = 1.28; // 480px 帧（密度2.5）；世界尺寸仍 614.4×614.4
-
 export class BossSlime extends Slime {
   constructor(scene, x, y) {
     super(scene, x, y);
-    this.setTexture('warrior_purple_idle');
-    this.setScale(BOSS_SCALE);
-    this.setOrigin(0.5, 136 / 192);
-    this.body.setSize(150, 65).setOffset(165, 330); // local×2.5，世界 body 192×83.2 不变
+    const hasKnight = !!scene.textures?.exists('sf_boss_knight');
+    this.hasKnight = hasKnight;
+    if (hasKnight) {
+      this.setTexture('sf_boss_knight', 0);
+      this.setScale(2.15);
+      this.setOrigin(0.5, 216 / 256);
+      this.body.setSize(90, 42).setOffset(83, 180);
+      this.animIdle = 'sf_boss_knight_idle';
+      this.animRun = 'sf_boss_knight_idle';
+      this.animGuard = 'sf_boss_knight_guard';
+      this.animSlash = 'sf_boss_knight_slash';
+    } else {
+      this.setTexture('warrior_purple_idle');
+      this.setScale(1.28);
+      this.setOrigin(0.5, 136 / 192);
+      this.body.setSize(150, 65).setOffset(165, 330);
+      this.animIdle = 'ts_warrior_purple_idle';
+      this.animRun = 'ts_warrior_purple_run';
+    }
     this.anims.stop();
-    this.play('ts_warrior_purple_idle');
-    this.animIdle = 'ts_warrior_purple_idle';
-    this.animRun = 'ts_warrior_purple_run';
+    this.play(this.animIdle);
 
     this.hp = 10;
     this.maxHp = 10;
     this.isBoss = true;
     this.chaseRange = 1240;
-    this.chaseSpeed = 320;
+    this.chaseSpeed = 330;
     this.wanderSpeed = 160;
+    this.slashUntil = 0;
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
-    this.shadow.setDisplaySize(220, 110);
+    this.shadow.setDisplaySize(230, 115);
 
-    // 头顶金色王徽（代码碎片贴图，缓慢浮动）
-    this.crown = scene.add.image(x, y - 300, 'shard')
+    this.crown = scene.add.image(x, y - 310, 'shard')
       .setDisplaySize(88, 88).setDepth(this.y + 1);
   }
 
   update() {
     if (this.dead) return;
     const now = this.scene.time.now;
-    if (now < this.knockUntil) return;
+    if (now < this.knockUntil) {
+      this.setDepth(this.y);
+      this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
+      if (this.crown) this.crown.setPosition(this.x, this.y - 302 + Math.sin(now / 400) * 14).setDepth(this.y + 1);
+      return;
+    }
 
     const p = this.scene.player;
     const dist = p ? Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) : 9999;
-    const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
+    const shielded = G.progress[this.scene.ch.id].bossShielded;
 
     if (p && !p.dying && dist < this.chaseRange) {
-      this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
+      this.scene.physics.moveTo(this, p.x, p.y, shielded ? 140 : this.chaseSpeed);
     } else if (now > this.wanderUntil) {
       this.wanderUntil = now + Phaser.Math.Between(800, 1600);
       const a = Math.random() * Math.PI * 2;
       this.setVelocity(Math.cos(a) * this.wanderSpeed, Math.sin(a) * this.wanderSpeed);
     }
     this.setFlipX(this.body.velocity.x < 0);
-    this.anims.play(moving ? this.animRun : this.animIdle, true);
+    if (this.hasKnight) {
+      if (now < this.slashUntil) this.anims.play(this.animSlash, true);
+      else if (shielded) this.anims.play(this.animGuard, true);
+      else this.anims.play(this.animIdle, true);
+    } else {
+      const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
+      this.anims.play(moving ? this.animRun : this.animIdle, true);
+    }
+
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
-    this.crown.setPosition(this.x, this.y - 292 + Math.sin(now / 400) * 14).setDepth(this.y + 1);
+    this.crown.setPosition(this.x, this.y - 302 + Math.sin(now / 400) * 14).setDepth(this.y + 1);
   }
 
   hurt(dmg, fromX, fromY) {
@@ -79,18 +104,21 @@ export class BossSlime extends Slime {
     emitBossHp();
     if (this.dead) return;
 
+    const summonVariant = this.scene.ch?.id >= 3 ? 'slime' : 'red';
     if (this.hp <= 6 && !this.spawnedWave1) {
       this.spawnedWave1 = true;
-      this.scene.spawnSlime(this.x - 240, this.y);
-      this.scene.spawnSlime(this.x + 240, this.y);
+      this.slashUntil = this.scene.time.now + 420;
+      this.scene.spawnSlime(this.x - 240, this.y, summonVariant);
+      this.scene.spawnSlime(this.x + 240, this.y, summonVariant);
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff8ab0, size: 280 });
       const bname = L(this.scene.ch)?.bossName || this.scene.ch?.bossName || 'BOSS';
       this.scene.floatText(this.x, this.y - 130, t(`${bname}召唤了帮手！`, `${bname} summoned minions!`), '#ff9db3');
     }
     if (this.hp <= 3 && !this.spawnedWave2) {
       this.spawnedWave2 = true;
-      this.scene.spawnSlime(this.x - 240, this.y);
-      this.scene.spawnSlime(this.x + 240, this.y);
+      this.slashUntil = this.scene.time.now + 420;
+      this.scene.spawnSlime(this.x - 240, this.y, summonVariant);
+      this.scene.spawnSlime(this.x + 240, this.y, summonVariant);
     }
   }
 

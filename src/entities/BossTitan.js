@@ -1,0 +1,164 @@
+// ============================================================
+// BossTitan (Shockwave Golem / Gravity Halo — Ch. 5 Lag Troll,
+// Ch. 8 NFW Dragon, Ch. 11 Tri-Path Gatekeeper)
+// - Telegraphs expanding ground shockwave slam rings
+// - On Ch. 8 (NFW Dark Matter Halo), adds a visible Gravity Well pull!
+// - Honors knockUntil for deterministic E2E pinBoss()
+// ============================================================
+import Phaser from 'phaser';
+import { G } from '../core/state.js';
+import { sfx } from '../audio/sfx.js';
+import { Slime } from './Slime.js';
+import { L, t } from '../core/i18n.js';
+import { emitBossHp } from '../ui/BossBar.js';
+import { fixedFxDepth } from '../display/nliDisplay.js';
+import { spawnBossExplosion, spawnGroundImpact } from '../display/softVfx.js';
+
+const TITAN_TINTS = {
+  5: 0xffb38a,  // Molten Forge glow
+  8: 0x9fa8ff,  // NFW Dark Matter cosmic violet
+  11: 0xffe49e, // Graduation Trial gilded stone
+};
+
+export class BossTitan extends Slime {
+  constructor(scene, x, y) {
+    super(scene, x, y);
+    const hasGolem = !!scene.textures?.exists('sf_boss_golem');
+    if (hasGolem) {
+      this.setTexture('sf_boss_golem');
+      this.setScale(2.15);
+      this.setOrigin(0.5, 216 / 256);
+      this.body.setSize(108, 48).setOffset(74, 174);
+    } else {
+      this.setTexture('warrior_purple_idle');
+      this.setScale(1.3);
+      this.setOrigin(0.5, 136 / 192);
+      this.body.setSize(150, 65).setOffset(165, 330);
+    }
+    this.anims.stop();
+
+    this.hp = 10;
+    this.maxHp = 10;
+    this.isBoss = true;
+    this.chaseSpeed = 260;
+    this.hasGravity = scene.ch?.id === 8;
+    this.accentTint = TITAN_TINTS[scene.ch?.id] || 0xffd257;
+    this.nextSlamAt = scene.time.now + 2800;
+    this.teleUntil = 0;
+    this.gravityUntil = 0;
+    this.ringGfx = null;
+
+    if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
+    else this.setTint(this.accentTint);
+    this.shadow.setDisplaySize(260, 128);
+
+    this.crest = scene.add.image(x, y - 320, 'shard')
+      .setDisplaySize(90, 90).setTint(this.accentTint).setDepth(this.y + 1);
+    scene.events?.once('shutdown', () => {
+      if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
+    });
+  }
+
+  _startSlam() {
+    const scene = this.scene;
+    const now = scene.time.now;
+    this.teleUntil = now + 700;
+    this.nextSlamAt = now + (this.hp <= 5 ? 3200 : 4200);
+    if (this.hasGravity) {
+      this.gravityUntil = now + 1100;
+      const bname = L(scene.ch)?.bossName || scene.ch?.bossName || 'NFW';
+      scene.floatText(this.x, this.y - 160, t(`${bname}引力井启动！`, `${bname} Gravity Well!`), '#b8a8ff');
+    }
+
+    const radius = 330;
+    if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
+    const g = scene.add.graphics().setDepth(this.y - 1);
+    g.lineStyle(8, this.hasGravity ? 0xa38cff : 0xff6e52, 0.82);
+    g.strokeCircle(this.x, this.y, radius);
+    g.fillStyle(this.hasGravity ? 0x6f57ff : 0xff5a3c, 0.14);
+    g.fillCircle(this.x, this.y, radius);
+    this.ringGfx = g;
+
+    scene.time.delayedCall(700, () => {
+      if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
+      if (this.dead || scene.time.now < this.knockUntil) return;
+      sfx.openGate();
+      scene.cameras.main.shake(220, 0.006);
+      spawnGroundImpact(scene, this.x, this.y, { tint: this.accentTint, size: 460 });
+      const p = scene.player;
+      if (p && !p.dying && Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) < radius) {
+        p.takeDamage(1, this.x, this.y);
+      }
+    });
+  }
+
+  update() {
+    if (this.dead) return;
+    const now = this.scene.time.now;
+    if (now < this.knockUntil) {
+      this.setDepth(this.y);
+      this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
+      if (this.crest) this.crest.setPosition(this.x, this.y - 320 + Math.sin(now / 420) * 14).setDepth(this.y + 1);
+      return;
+    }
+
+    const p = this.scene.player;
+    const shielded = G.progress[this.scene.ch.id].bossShielded;
+
+    // Gentle NFW gravity pull toward boss during telegraph
+    if (!shielded && this.hasGravity && now < this.gravityUntil && p && !p.dying && now >= p.dashUntil) {
+      const a = Phaser.Math.Angle.Between(p.x, p.y, this.x, this.y);
+      p.x += Math.cos(a) * 4.5;
+      p.y += Math.sin(a) * 4.5;
+    }
+
+    if (shielded) {
+      this.setVelocity(0, 0);
+    } else if (now < this.teleUntil) {
+      this.setVelocity(0, 0);
+      const sh = 1 + Math.sin(now / 28) * 0.05;
+      this.setScale(2.15 * sh, 2.15 * (2 - sh));
+    } else if (p && !p.dying) {
+      this.setScale(2.15, 2.15);
+      const speed = this.hp <= 5 ? this.chaseSpeed * 1.35 : this.chaseSpeed;
+      this.scene.physics.moveTo(this, p.x, p.y, speed);
+      const dist = Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y);
+      if (dist < 540 && now > this.nextSlamAt) this._startSlam();
+    }
+
+    this.setFlipX(this.body.velocity.x < 0);
+    this.setDepth(this.y);
+    this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
+    if (this.crest) this.crest.setPosition(this.x, this.y - 320 + Math.sin(now / 420) * 14).setDepth(this.y + 1);
+  }
+
+  hurt(dmg, fromX, fromY) {
+    if (this.dead) return;
+    if (G.progress[this.scene.ch.id].bossShielded) {
+      const now = this.scene.time.now;
+      if (now < this.hurtCdUntil) return;
+      this.hurtCdUntil = now + 400;
+      this.scene.floatText(this.x, this.y - 110, t('护盾抵消了攻击！', 'Shield deflected the attack!'), '#9fb8ff');
+      sfx.hitEnemy();
+      return;
+    }
+    super.hurt(dmg, fromX, fromY);
+    if (!this.dead) this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
+    emitBossHp();
+  }
+
+  die() {
+    this.dead = true;
+    const scene = this.scene;
+    if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
+    sfx.bossDie();
+    this.burst([this.accentTint, 0xffd257, 0xffffff], 32);
+    spawnBossExplosion(scene, this.x, this.y, 1.35);
+    scene.cameras.main.flash(400);
+    if (this.crest) this.crest.destroy();
+    if (this.shadow) this.shadow.destroy();
+    this.destroy();
+    emitBossHp();
+    scene.onBossDefeated();
+  }
+}

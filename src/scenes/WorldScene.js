@@ -9,6 +9,9 @@ import { Player } from '../entities/Player.js';
 import { Slime } from '../entities/Slime.js';
 import { BossSlime } from '../entities/BossSlime.js';
 import { BossSnake } from '../entities/BossSnake.js';
+import { BossCaster } from '../entities/BossCaster.js';
+import { BossTitan } from '../entities/BossTitan.js';
+import { BossMirror } from '../entities/BossMirror.js';
 import { HUD } from '../ui/HUD.js';
 import { DialogueBox } from '../ui/DialogueBox.js';
 import { QuizOverlay } from '../ui/QuizOverlay.js';
@@ -132,12 +135,21 @@ export class WorldScene extends Phaser.Scene {
       if (!s.dead) pl.takeDamage(1, s.x, s.y);
     });
     if (def.boss) {
-      this.boss = def.boss.type === 'snake'
-        ? new BossSnake(this, def.boss.x, def.boss.y)
-        : new BossSlime(this, def.boss.x, def.boss.y);
+      const BossMap = {
+        snake: BossSnake,
+        caster: BossCaster,
+        titan: BossTitan,
+        mirror: BossMirror,
+        slime: BossSlime,
+      };
+      const BossCtor = BossMap[def.boss.type] || BossSlime;
+      this.boss = new BossCtor(this, def.boss.x, def.boss.y);
       this.slimeGroup.add(this.boss);
       this.physics.add.collider(this.player, this.boss);
     }
+
+    // ---------- 敌方投射物（Goblin 石子 / BossCaster 弹幕） ----------
+    this.enemyProjectiles = [];
 
     // ---------- 崖面 overlay（Task 4，仅 native profile；其余场景不挂载） ----------
     // 必须在所有实体创建完成后挂载（见上方 create 流程）。depth = def.h*128+1 高于一切
@@ -188,6 +200,7 @@ export class WorldScene extends Phaser.Scene {
       this.pauseMenu && this.pauseMenu.destroy();
       this.compass && this.compass.destroy();
       this.bossBar && this.bossBar.destroy();
+      this._clearProjectiles();
     });
 
     // ---------- 传送门 ----------
@@ -428,6 +441,44 @@ export class WorldScene extends Phaser.Scene {
         this.interactables.push(it);
         break;
       }
+      case 'lantern': {
+        const key = this.textures?.exists('sf_prop_lantern') ? 'sf_prop_lantern' : 'torch_0';
+        const l = this.add.image(p.x, p.y + 44, key).setOrigin(0.5, 0.92).setDisplaySize(144, 144);
+        l.setDepth(p.y);
+        const glow = this.add.image(p.x, p.y - 44, 'particle')
+          .setScale(34).setAlpha(0.18).setTint(0xffd27a).setDepth(p.y - 0.5);
+        this.tweens.add({ targets: glow, alpha: 0.28, scale: 42, duration: 860, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        break;
+      }
+      case 'banner_red': {
+        if (!this.textures?.exists('sf_prop_banner_red')) break;
+        this.add.image(p.x, p.y + 20, 'sf_prop_banner_red').setOrigin(0.5, 0.85).setDisplaySize(116, 128).setDepth(p.y - 4);
+        break;
+      }
+      case 'barrel': {
+        if (!this.textures?.exists('sf_prop_barrel')) break;
+        const b = this.add.image(p.x, p.y + 24, 'sf_prop_barrel').setOrigin(0.5, 0.88).setDisplaySize(104, 104);
+        b.setDepth(p.y);
+        this.solids.add(b);
+        b.body.setSize(68, 42).setOffset(18, 52);
+        break;
+      }
+      case 'pillar': {
+        const key = this.textures?.exists('sf_prop_pillar') ? 'sf_prop_pillar' : 'crystal';
+        const col = this.add.image(p.x, p.y + 30, key).setOrigin(0.5, 0.92).setDisplaySize(148, 168);
+        col.setDepth(p.y);
+        this.solids.add(col);
+        col.body.setSize(88, 58).setOffset(30, 96);
+        this.add.image(p.x, p.y + 34, 'ts_shadow').setDisplaySize(144, 72).setAlpha(0.45).setDepth(p.y - 1);
+        break;
+      }
+      case 'crystal_switch': {
+        const key = this.textures?.exists('sf_prop_crystal_switch') ? 'sf_prop_crystal_switch' : 'crystal';
+        const sw = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.9).setDisplaySize(112, 112);
+        sw.setDepth(p.y - 0.2);
+        this.tweens.add({ targets: sw, alpha: 0.78, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        break;
+      }
       default: break;
     }
   }
@@ -584,8 +635,83 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  spawnSlime(x, y) {
-    this.slimeGroup.add(new Slime(this, x, y));
+  spawnSlime(x, y, variant = 'red') {
+    this.slimeGroup.add(new Slime(this, x, y, variant));
+  }
+
+  /** 生成可闪避的敌方投射物（Goblin 石子 / BossCaster 弹幕） */
+  spawnEnemyProjectile(x, y, angle, { speed = 540, tint = 0xb78fff, radius = 24, lifeMs = 2000, waveAmp = 0 } = {}) {
+    if (!this.enemyProjectiles || this.settling) return;
+    const orb = this.add.image(x, y, this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle')
+      .setDisplaySize(radius * 3.4, radius * 3.4)
+      .setTint(tint)
+      .setDepth(fixedFxDepth(this, 1820));
+    this.enemyProjectiles.push({
+      sprite: orb,
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      px: -Math.sin(angle),
+      py: Math.cos(angle),
+      waveAmp,
+      radius,
+      bornAt: this.time.now,
+      expiresAt: this.time.now + lifeMs,
+    });
+  }
+
+  _clearProjectiles() {
+    for (const pr of (this.enemyProjectiles || [])) {
+      if (pr.sprite?.active) pr.sprite.destroy();
+    }
+    this.enemyProjectiles = [];
+  }
+
+  _updateProjectiles(delta) {
+    if (!this.enemyProjectiles?.length) return;
+    const now = this.time.now;
+    const dt = Math.min(0.05, (delta || 16) / 1000);
+    const p = this.player;
+    const def = this.def;
+    for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
+      const pr = this.enemyProjectiles[i];
+      if (!pr.sprite?.active || now >= pr.expiresAt || this.settling) {
+        if (pr.sprite?.active) pr.sprite.destroy();
+        this.enemyProjectiles.splice(i, 1);
+        continue;
+      }
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      const age = (now - pr.bornAt) / 1000;
+      const wave = pr.waveAmp ? Math.sin(age * 9) * pr.waveAmp : 0;
+      const wx = pr.x + pr.px * wave;
+      const wy = pr.y + pr.py * wave;
+      pr.sprite.setPosition(wx, wy);
+      pr.sprite.angle += 240 * dt;
+
+      // Wall / solid tile collision stops projectiles cleanly (pillars & walls provide cover!)
+      const tx = Math.floor(wx / 128);
+      const ty = Math.floor(wy / 128);
+      const tile = def.grid[ty]?.[tx];
+      const hitWall = tile === undefined || def.colliding.includes(tile);
+      const hitPillar = !hitWall && this.solids?.children?.entries?.some((s) => (
+        s.active && s.body && Phaser.Geom.Rectangle.Contains(
+          new Phaser.Geom.Rectangle(s.body.x, s.body.y, s.body.width, s.body.height), wx, wy,
+        )
+      ));
+      if (hitWall || hitPillar) {
+        spawnHitSparks(this, wx, wy, { tint: pr.sprite.tintTopLeft || 0xffffff, size: 110, duration: 220 });
+        pr.sprite.destroy();
+        this.enemyProjectiles.splice(i, 1);
+        continue;
+      }
+
+      if (p && !p.dying && Phaser.Math.Distance.Between(wx, wy, p.x, p.y - 36) < pr.radius + 44) {
+        p.takeDamage(1, wx, wy);
+        pr.sprite.destroy();
+        this.enemyProjectiles.splice(i, 1);
+      }
+    }
   }
 
   /** 简洁伤害浮字（战斗反馈） */
@@ -640,9 +766,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   // ---------- 每帧 ----------
-  update() {
+  update(_time, delta) {
     this.player.update(this.keys);
     this.slimeGroup.children.iterate((s) => { if (s && s.update && s.active) s.update(); });
+    this._updateProjectiles(delta);
     this.updateInteractHint();
     this.compass && this.compass.update();
   }

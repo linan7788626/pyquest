@@ -146,8 +146,8 @@ export const CHAPTERS = [
     npcKind: 'tablet', npcName: '科学石碑',
     pools: { shard: 'w3shard', heal: 'w3heal', lair: 'w3heal', boss: 'w3boss' },
     theme: {
-      palette: 'grass', seed: 20260301, w: 34, h: 26,
-      healRunes: 2, slimeVariant: 'red', slimes: 5,
+      palette: 'grass', layout: 'observatory', seed: 20260301, w: 34, h: 26,
+      healRunes: 2, slimeVariant: 'boar', lairVariant: 'slime', slimes: 5,
       lairHealRunes: 3, lairAmbient: 0x1a1430,
     },
     extraGreets: (G) => {
@@ -189,12 +189,12 @@ export const CHAPTERS = [
     fieldKey: 'C4F', lairKey: 'C4L',
     fieldName: '星图塔平原', lairName: 'FITS 神殿',
     buildField, buildLair,
-    boss: 'snake', bossName: '单位术士',
+    boss: 'caster', bossName: '单位术士',
     npcKind: 'tablet', npcName: '星图石碑',
     pools: { shard: 'w4shard', heal: 'w4lair', lair: 'w4lair', boss: 'w4boss' },
     theme: {
-      palette: 'grass', seed: 20260401, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'crimson', slimes: 5,
+      palette: 'grass', layout: 'observatory', seed: 20260401, w: 32, h: 24,
+      healRunes: 2, slimeVariant: 'goblin', lairVariant: 'skeleton', slimes: 5,
       lairHealRunes: 3, lairAmbient: 0x0f1a26,
     },
     npcLines: {
@@ -227,12 +227,12 @@ export const CHAPTERS = [
     fieldKey: 'C5F', lairKey: 'C5L',
     fieldName: '加速熔炉', lairName: '迟缓深渊',
     buildField, buildLair,
-    boss: 'slime', bossName: '迟缓巨魔',
+    boss: 'titan', bossName: '迟缓巨魔',
     npcKind: 'tablet', npcName: '熔炉石碑',
     pools: { shard: 'w5shard', heal: 'w5lair', lair: 'w5lair', boss: 'w5boss' },
     theme: {
-      palette: 'dungeon', seed: 20260501, w: 30, h: 24,
-      healRunes: 2, slimeVariant: 'crimson', slimes: 4,
+      palette: 'dungeon', layout: 'forge', seed: 20260501, w: 30, h: 24,
+      healRunes: 2, slimeVariant: 'boar', lairVariant: 'bat', slimes: 4,
       lairHealRunes: 3, lairAmbient: 0x26160e,
     },
     npcLines: {
@@ -269,8 +269,8 @@ export const CHAPTERS = [
     npcKind: 'tablet', npcName: '神殿石碑',
     pools: { shard: 'w6shard', heal: 'w6lair', lair: 'w6lair', boss: 'w6boss' },
     theme: {
-      palette: 'dungeon', seed: 20260601, w: 30, h: 24,
-      healRunes: 2, slimeVariant: 'crimson', slimes: 4,
+      palette: 'dungeon', layout: 'sanctum', seed: 20260601, w: 30, h: 24,
+      healRunes: 2, slimeVariant: 'skeleton', lairVariant: 'bat', slimes: 4,
       lairHealRunes: 3, lairAmbient: 0x101a12,
     },
     npcLines: {
@@ -303,12 +303,12 @@ export const CHAPTERS = [
     fieldKey: 'C7F', lairKey: 'C7L',
     fieldName: '信号圣殿平原', lairName: '频域回廊',
     buildField, buildLair,
-    boss: 'slime', bossName: '傅里叶魅影',
+    boss: 'caster', bossName: '傅里叶魅影',
     npcKind: 'tablet', npcName: '信号石碑',
     pools: { shard: 'w7shard', heal: 'w7lair', lair: 'w7lair', boss: 'w7boss' },
     theme: {
-      palette: 'grass', seed: 20270701, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'crimson', slimes: 5,
+      palette: 'grass', layout: 'observatory', seed: 20270701, w: 32, h: 24,
+      healRunes: 2, slimeVariant: 'goblin', lairVariant: 'bat', slimes: 5,
       lairHealRunes: 3, lairAmbient: 0x141026,
     },
     npcLines: {
@@ -341,12 +341,12 @@ export const CHAPTERS = [
     fieldKey: 'C8F', lairKey: 'C8L',
     fieldName: '深空晕环', lairName: '暗物质核心',
     buildField, buildLair,
-    boss: 'snake', bossName: 'NFW 幻龙',
+    boss: 'titan', bossName: 'NFW 幻龙',
     npcKind: 'tablet', npcName: '深空石碑',
     pools: { shard: 'w8shard', heal: 'w8lair', lair: 'w8lair', boss: 'w8boss' },
     theme: {
-      palette: 'dungeon', seed: 20280801, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'crimson', slimes: 4,
+      palette: 'dungeon', layout: 'sanctum', seed: 20280801, w: 32, h: 24,
+      healRunes: 2, slimeVariant: 'skeleton', lairVariant: 'bat', slimes: 4,
       lairHealRunes: 3, lairAmbient: 0x0a0a1e,
     },
     npcLines: {
@@ -379,12 +379,12 @@ export const CHAPTERS = [
     fieldKey: 'C9F', lairKey: 'C9L',
     fieldName: '统计圣所外庭', lairName: '后验神殿',
     buildField, buildLair,
-    boss: 'slime', bossName: '贝叶斯祭司',
+    boss: 'caster', bossName: '贝叶斯祭司',
     npcKind: 'tablet', npcName: '统计石碑',
     pools: { shard: 'w9shard', heal: 'w9lair', lair: 'w9lair', boss: 'w9boss' },
     theme: {
-      palette: 'grass', seed: 20290901, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'crimson', slimes: 4,
+      palette: 'grass', layout: 'observatory', seed: 20290901, w: 32, h: 24,
+      healRunes: 2, slimeVariant: 'boar', lairVariant: 'skeleton', slimes: 4,
       lairHealRunes: 3, lairAmbient: 0x16142a,
     },
     npcLines: {
@@ -417,12 +417,12 @@ export const CHAPTERS = [
     fieldKey: 'C10F', lairKey: 'C10L',
     fieldName: '灵思之塔外廊', lairName: '幻言迷宫',
     buildField, buildLair,
-    boss: 'snake', bossName: '幻言魔像',
+    boss: 'mirror', bossName: '幻言魔像',
     npcKind: 'tablet', npcName: '验证石碑',
     pools: { shard: 'w10shard', heal: 'w10lair', lair: 'w10lair', boss: 'w10boss' },
     theme: {
-      palette: 'dungeon', seed: 20301001, w: 30, h: 24,
-      healRunes: 2, slimeVariant: 'crimson', slimes: 4,
+      palette: 'dungeon', layout: 'forge', seed: 20301001, w: 30, h: 24,
+      healRunes: 2, slimeVariant: 'goblin', lairVariant: 'skeleton', slimes: 4,
       ambient: 0x1b1a2e, lairHealRunes: 3, lairAmbient: 0x121226,
     },
     npcLines: {
@@ -455,13 +455,13 @@ export const CHAPTERS = [
     fieldKey: 'C11F', lairKey: 'C11L',
     fieldName: '三途星台', lairName: '毕业圣殿',
     buildField, buildLair,
-    boss: 'slime', bossName: '三途守门人',
+    boss: 'titan', bossName: '三途守门人',
     npcKind: 'tablet', npcName: '试炼石碑',
     pools: { shard: 'w11shard', heal: 'w11lair', lair: 'w11lair', boss: 'w11boss' },
     final: true,
     theme: {
-      palette: 'grass', seed: 20311102, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'crimson', slimes: 5,
+      palette: 'grass', layout: 'sanctum', seed: 20311102, w: 32, h: 24,
+      healRunes: 2, slimeVariant: 'skeleton', lairVariant: 'bat', slimes: 5,
       lairHealRunes: 3, lairAmbient: 0x0f1024,
     },
     npcLines: {

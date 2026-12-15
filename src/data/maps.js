@@ -154,9 +154,9 @@ export function buildDungeon(ch) {
       { type: 'door', x: pc(13.5), y: px(18.6) },
     ],
     slimes: [
-      { x: pc(8), y: pc(12.5) },
-      { x: pc(19), y: pc(12) },
-      { x: pc(14), y: pc(5) },
+      { x: pc(8), y: pc(12.5), variant: 'slime' },
+      { x: pc(19), y: pc(12), variant: 'slime' },
+      { x: pc(14), y: pc(5), variant: 'slime' },
     ],
     boss: { type: ch.boss, x: pc(13.5), y: pc(5.5) },
     portals: [
@@ -320,9 +320,9 @@ export function buildCave(ch) {
       { type: 'door', x: pc(15.5), y: px(24.3) },
     ],
     slimes: [
-      { x: pc(12), y: pc(13.5) },
-      { x: pc(20), y: pc(11) },
-      { x: pc(10), y: pc(22) },
+      { x: pc(12), y: pc(13.5), variant: 'bat' },
+      { x: pc(20), y: pc(11), variant: 'bat' },
+      { x: pc(10), y: pc(22), variant: 'slime' },
     ],
     boss: { type: ch.boss, x: pc(15.5), y: pc(4) },
     portals: [
@@ -403,14 +403,27 @@ export function buildField(ch) {
       const ty = 2 + Math.floor(rand() * (h - 4));
       trees.push({ tx, ty });
     }
-    // 中央竖路 + 东西横路
-    for (let y = 1; y < h - 1; y++) { grid[y][cx] = T.PATH; }
+    // 道路与水景随 biome layout 变化（避免 Ch.3-11 野外千篇一律）
+    const layout = th.layout || 'crossroad';
+    for (let y = 1; y < h - 1; y++) { grid[y][cx] = T.PATH; grid[y][cx + 1] = T.PATH; }
     for (let x = 2; x < w - 2; x++) { grid[midY][x] = T.PATH; }
-    // 左上小池塘
-    for (let y = 3; y <= 6; y++) {
-      for (let x = 3; x <= 7; x++) {
-        const edge = x === 3 || x === 7 || y === 3 || y === 6;
-        grid[y][x] = edge && rand() < 0.5 ? T.WATER2 : T.WATER;
+    if (layout === 'observatory') {
+      // 中央星台石板广场 + 右下对称双水池
+      for (let y = midY - 2; y <= midY + 2; y++) {
+        for (let x = cx - 2; x <= cx + 3; x++) grid[y][x] = T.PATH;
+      }
+      for (let y = 3; y <= 6; y++) for (let x = 3; x <= 7; x++) grid[y][x] = T.WATER;
+      for (let y = h - 7; y <= h - 4; y++) for (let x = w - 8; x <= w - 4; x++) grid[y][x] = T.WATER;
+    } else if (layout === 'sanctum') {
+      // 圣殿双环步道 + 顶部双水庭
+      for (let x = 5; x <= w - 6; x++) { grid[4][x] = T.PATH; grid[h - 5][x] = T.PATH; }
+      for (let y = 3; y <= 6; y++) for (let x = w - 8; x <= w - 4; x++) grid[y][x] = T.WATER;
+    } else {
+      for (let y = 3; y <= 6; y++) {
+        for (let x = 3; x <= 7; x++) {
+          const edge = x === 3 || x === 7 || y === 3 || y === 6;
+          grid[y][x] = edge && rand() < 0.5 ? T.WATER2 : T.WATER;
+        }
       }
     }
   }
@@ -443,7 +456,17 @@ export function buildField(ch) {
 
   const shardSpots = scatterSlots(rand, w, h, ch.shardsNeeded, 3, forbidden);
   const healSpots = scatterSlots(rand, w, h, th.healRunes ?? 2, 3, forbidden);
-  const slimeSpots = scatterSlots(rand, w, h, th.slimes ?? 4, 4, forbidden);
+  const slimeForbidden = new Set(forbidden);
+  if (spawns.fromPrev) {
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        if (Math.hypot(pc(tx) - spawns.fromPrev.x, pc(ty) - spawns.fromPrev.y) < 760) {
+          slimeForbidden.add(`${tx},${ty}`);
+        }
+      }
+    }
+  }
+  const slimeSpots = scatterSlots(rand, w, h, th.slimes ?? 4, 4, slimeForbidden);
 
   const props = [];
   // 引导石碑（十字路口旁）
@@ -460,16 +483,32 @@ export function buildField(ch) {
   if (ch.prevKey) props.push({ type: 'door', x: px(4.5), y: px(h - 1.4) });
   if (ch.nextKey) props.push({ type: 'door', x: px(w - 2.6), y: pc(midY) });
 
-  // 装饰
+  // 装饰（按 biome layout 搭配灯柱、红旗、木桶、石柱、水晶）
+  const layout = th.layout || 'crossroad';
   if (!dungeonStyle) {
     for (let i = 0; i < 8; i++) {
       const tx = 2 + Math.floor(rand() * (w - 4)), ty = 2 + Math.floor(rand() * (h - 4));
       props.push({ type: 'bush', x: pc(tx), y: pc(ty) + 24 });
     }
+    if (layout === 'observatory' || layout === 'sanctum') {
+      [[cx - 3, midY - 3], [cx + 4, midY - 3], [cx - 3, midY + 2], [cx + 4, midY + 2]].forEach(([tx, ty]) => {
+        if (!forbidden.has(`${tx},${ty}`)) { props.push({ type: 'lantern', x: pc(tx), y: pc(ty) }); blockTile(tx, ty); }
+      });
+    }
     trees.forEach((t) => props.push({ type: 'tree', x: pc(t.tx), y: pc(t.ty) }));
   } else {
     [[3, 3], [w - 4, 3], [3, h - 4], [w - 4, h - 4], [cx, 3]].forEach(([tx, ty]) =>
       props.push({ type: 'torch', x: pc(tx), y: pc(ty) + 32 }));
+    if (layout === 'forge') {
+      [[cx - 4, 1], [cx + 5, 1]].forEach(([tx, ty]) => props.push({ type: 'banner_red', x: pc(tx), y: pc(ty) + 42 }));
+      [[4, 5], [w - 5, 5], [4, h - 6], [w - 5, h - 6]].forEach(([tx, ty]) => {
+        if (!forbidden.has(`${tx},${ty}`)) { props.push({ type: 'barrel', x: pc(tx), y: pc(ty) }); blockTile(tx, ty); }
+      });
+    } else if (layout === 'sanctum') {
+      [[cx - 5, midY - 3], [cx + 5, midY - 3], [cx - 5, midY + 3], [cx + 5, midY + 3]].forEach(([tx, ty]) => {
+        if (!forbidden.has(`${tx},${ty}`)) { props.push({ type: 'pillar', x: pc(tx), y: pc(ty) }); blockTile(tx, ty); }
+      });
+    }
     for (let i = 0; i < 6; i++) {
       const tx = 3 + Math.floor(rand() * (w - 6)), ty = 3 + Math.floor(rand() * (h - 6));
       if (forbidden.has(`${tx},${ty}`)) continue;
@@ -541,6 +580,35 @@ export function buildLair(ch) {
     heal.push({ type: 'rune', x: pc(tx), y: pc(ty), qid: `c${ch.id}l${i + 1}`, healRune: true });
   }
 
+  // 巢穴按 biome layout 增加差异化掩体石柱 / 熔炉旗帜 / 星台灯柱（避开蛇尾与 BOSS 出生区）
+  const layout = th.layout || 'crossroad';
+  const biomeProps = [];
+  if (layout === 'forge') {
+    biomeProps.push(
+      { type: 'banner_red', x: pc(midX - 5), y: pc(1) + 42 },
+      { type: 'banner_red', x: pc(midX + 6), y: pc(1) + 42 },
+      { type: 'barrel', x: pc(3), y: pc(h - 4) },
+      { type: 'barrel', x: pc(w - 4), y: pc(h - 4) },
+    );
+  } else if (layout === 'observatory') {
+    biomeProps.push(
+      { type: 'lantern', x: pc(4), y: pc(4) },
+      { type: 'lantern', x: pc(w - 5), y: pc(4) },
+      { type: 'crystal_switch', x: pc(midX - 5), y: pc(h - 3) },
+      { type: 'crystal_switch', x: pc(midX + 6), y: pc(h - 3) },
+    );
+  } else if (layout === 'sanctum') {
+    // 两侧战术掩体石柱（仅非蛇章放 BOSS 室两侧，蛇章放中厅两侧避免干扰蛇尾）
+    const py = ch.boss === 'snake' ? 12 : 5;
+    biomeProps.push(
+      { type: 'pillar', x: pc(5), y: pc(py) },
+      { type: 'pillar', x: pc(w - 6), y: pc(py) },
+      { type: 'lantern', x: pc(midX - 4), y: pc(h - 3) },
+      { type: 'lantern', x: pc(midX + 5), y: pc(h - 3) },
+    );
+  }
+
+  const lairVariant = th.lairVariant || th.slimeVariant || 'red';
   return {
     key: ch.lairKey,
     name: ch.lairName,
@@ -552,14 +620,15 @@ export function buildLair(ch) {
     props: [
       ...torches,
       ...crystals,
+      ...biomeProps,
       ...heal,
       { type: 'rune', x: pc(midX + 0.5), y: pc(9), qid: `c${ch.id}boss`, bossRune: true },
       { type: 'door', x: pc(midX + 0.5), y: px(h - 1.6) },
     ],
     slimes: [
-      { x: pc(midX - 4), y: pc(11) },
-      { x: pc(midX + 4), y: pc(11) },
-      { x: pc(midX), y: pc(h - 8) },
+      { x: pc(midX - 4), y: pc(11), variant: lairVariant },
+      { x: pc(midX + 4), y: pc(11), variant: lairVariant },
+      { x: pc(midX), y: pc(h - 8), variant: lairVariant },
     ],
     boss: { type: ch.boss, x: pc(midX + 0.5), y: pc(4) },
     portals: [

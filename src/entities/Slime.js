@@ -1,62 +1,134 @@
 // ============================================================
-// Enemy minion: NLI soft-fantasy unit (mushroom / slime)
-// variant: 'red' (mushroom · Village/Dungeon) | 'crimson' (slime · Forest, faster, tougher)
-// Frame spec matches player: 192×192/frame, feet y≈134
+// Enemy Minion (6 Multi-Frame Soft-Fantasy Families):
+//   'red'      : Mushroom (Ch.1/2 steady waddle chase)
+//   'slime'    : Slime (Ch.1 Dungeon/Ch.3 bouncy hop chase)
+//   'goblin'   : Goblin (Ch.2/4/7 agile flanker + mid-range pebble throw)
+//   'crimson'  : Alias -> Goblin/Warrior (keeps legacy map configs working)
+//   'bat'      : Bat (caves/lairs fast swooping glide)
+//   'boar'     : Boar (Ch.3/5/9 telegraphed linear charge burst)
+//   'skeleton' : Skeleton (Ch.4/6/7/8/11 sturdy knight guard, high poise)
+// Frame spec: 192×192/frame, feet y≈134
 // ============================================================
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnHitSparks, spawnSmokePoof, spawnRunDust } from '../display/softVfx.js';
 
-const SCALE = 2;     // 角色图标放大一倍
-const FOOT_Y = 134; // Pawn 脚底略高
+const SCALE = 2;
+const FOOT_Y = 134;
+
+const VARIANT_SPECS = {
+  red:      { family: 'mushroom', hp: 2, chaseRange: 840, chaseSpeed: 420, wanderSpeed: 240, knockMult: 1.0, shadow: 112 },
+  slime:    { family: 'slime',    hp: 2, chaseRange: 820, chaseSpeed: 440, wanderSpeed: 240, knockMult: 1.05, shadow: 110 },
+  crimson:  { family: 'goblin',   hp: 3, chaseRange: 880, chaseSpeed: 490, wanderSpeed: 280, knockMult: 0.95, shadow: 124 },
+  goblin:   { family: 'goblin',   hp: 3, chaseRange: 920, chaseSpeed: 470, wanderSpeed: 270, knockMult: 0.95, shadow: 124, ranged: true },
+  bat:      { family: 'bat',      hp: 2, chaseRange: 940, chaseSpeed: 540, wanderSpeed: 320, knockMult: 1.15, shadow: 96, flying: true },
+  boar:     { family: 'boar',     hp: 3, chaseRange: 900, chaseSpeed: 430, wanderSpeed: 260, knockMult: 0.72, shadow: 138, charger: true },
+  skeleton: { family: 'skeleton', hp: 4, chaseRange: 860, chaseSpeed: 410, wanderSpeed: 220, knockMult: 0.55, shadow: 128 },
+};
 
 export class Slime extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, variant = 'red') {
-    super(scene, x, y, variant === 'crimson' ? 'warrior_black_idle' : 'pawn_red_idle');
+    const spec = VARIANT_SPECS[variant] || VARIANT_SPECS.red;
+    const sfKey = `sf_enemy_${spec.family}`;
+    const hasSf = !!scene.textures?.exists(sfKey) && !!scene.anims?.exists(`${sfKey}_idle`);
+    const fallbackTex = variant === 'crimson' ? 'warrior_black_idle' : 'pawn_red_idle';
+
+    super(scene, x, y, hasSf ? sfKey : fallbackTex);
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    const big = variant === 'crimson';
+    this.variant = variant;
+    this.spec = spec;
+    this.hasSf = hasSf;
+    const big = spec.hp >= 3;
+
     this.setOrigin(0.5, FOOT_Y / 192);
     this.setScale(SCALE);
-    this.body.setSize(big ? 60 : 48, big ? 28 : 24).setOffset(big ? 66 : 72, big ? 132 : 134);
+    this.body.setSize(big ? 58 : 48, big ? 28 : 24).setOffset(big ? 67 : 72, big ? 132 : 134);
     this.setCollideWorldBounds(true);
 
-    this.hp = 2;
-    this.chaseRange = 840;
-    this.chaseSpeed = 420;
-    this.wanderSpeed = 240;
+    this.hp = spec.hp;
+    this.chaseRange = spec.chaseRange;
+    this.chaseSpeed = spec.chaseSpeed;
+    this.wanderSpeed = spec.wanderSpeed;
     this.dead = false;
     this.knockUntil = 0;
     this.hurtCdUntil = 0;
+    this.hurtAnimUntil = 0;
     this.wanderUntil = 0;
-    if (big) {
-      this.hp = 3;
-      this.chaseSpeed = 500;
-      this.wanderSpeed = 290;
+    this.actionCdUntil = scene.time.now + Phaser.Math.Between(1400, 2600);
+    this.teleUntil = 0;
+    this.chargeUntil = 0;
+    this.phaseOffset = Math.random() * Math.PI * 2;
+
+    if (hasSf) {
+      this.animIdle = `${sfKey}_idle`;
+      this.animRun = `${sfKey}_move`;
+      this.animHurt = `${sfKey}_hurt`;
+    } else {
+      this.animIdle = variant === 'crimson' ? 'ts_warrior_black_idle' : 'ts_pawn_red_idle';
+      this.animRun = variant === 'crimson' ? 'ts_warrior_black_run' : 'ts_pawn_red_run';
+      this.animHurt = null;
     }
-    this.play(big ? 'ts_warrior_black_idle' : 'ts_pawn_red_idle');
-    this.animIdle = big ? 'ts_warrior_black_idle' : 'ts_pawn_red_idle';
-    this.animRun = big ? 'ts_warrior_black_run' : 'ts_pawn_red_run';
+    this.play(this.animIdle);
     this.setDepth(this.y);
 
-    // 脚下软阴影
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
-      .setDisplaySize(big ? 144 : 112, (big ? 144 : 112) / 2).setAlpha(0.5).setDepth(this.y - 0.5);
+      .setDisplaySize(spec.shadow, spec.shadow / 2)
+      .setAlpha(spec.flying ? 0.34 : 0.5)
+      .setDepth(this.y - 0.5);
   }
 
   update() {
     if (this.dead) return;
     const now = this.scene.time.now;
-    if (now < this.knockUntil) return;
+    if (now < this.knockUntil) {
+      this.setDepth(this.y);
+      this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+      return;
+    }
 
     const p = this.scene.player;
     const dist = p ? Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) : 9999;
 
-    if (p && !p.dying && dist < this.chaseRange) {
-      this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
+    // Boar telegraphed linear charge
+    if (this.spec.charger && now < this.teleUntil) {
+      this.setVelocity(0, 0);
+      const pulse = 1 + Math.sin(now / 26) * 0.06;
+      this.setScale(SCALE * pulse, SCALE * (2 - pulse));
+    } else if (this.spec.charger && now < this.chargeUntil) {
+      this.setScale(SCALE, SCALE);
+      if (Math.random() < 0.35) spawnRunDust(this.scene, this.x, this.y + 6, this.y - 0.4, 120);
+    } else if (p && !p.dying && dist < this.chaseRange) {
+      this.setScale(SCALE, SCALE);
+      if (this.spec.charger && dist < 680 && now > this.actionCdUntil) {
+        this.actionCdUntil = now + 3400;
+        this.teleUntil = now + 380;
+        this.chargeUntil = now + 820;
+        this.setTint(0xffaa88);
+        const angle = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
+        this.scene.time.delayedCall(380, () => {
+          if (this.dead) return;
+          this.clearTint();
+          this.setVelocity(Math.cos(angle) * 1080, Math.sin(angle) * 1080);
+          spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 155);
+        });
+      } else if (this.spec.ranged && dist > 360 && dist < 780 && now > this.actionCdUntil && this.scene.spawnEnemyProjectile) {
+        // Goblin tosses a slow dodgeable stone/bolt
+        this.actionCdUntil = now + 2600;
+        const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
+        this.setVelocity(Math.cos(a) * 120, Math.sin(a) * 120);
+        this.scene.spawnEnemyProjectile(this.x, this.y - 26, a, { speed: 620, tint: 0xffc86b, radius: 22, lifeMs: 1600 });
+      } else if (this.spec.flying) {
+        // Bat swoops with a sinusoidal weave
+        const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y) + Math.sin(now / 260 + this.phaseOffset) * 0.45;
+        this.setVelocity(Math.cos(a) * this.chaseSpeed, Math.sin(a) * this.chaseSpeed);
+      } else {
+        this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
+      }
     } else if (now > this.wanderUntil) {
+      this.setScale(SCALE, SCALE);
       this.wanderUntil = now + Phaser.Math.Between(700, 2000);
       if (Math.random() < 0.35) {
         this.setVelocity(0, 0);
@@ -65,30 +137,34 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
         this.setVelocity(Math.cos(a) * this.wanderSpeed, Math.sin(a) * this.wanderSpeed);
       }
     }
+
     const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
     this.setFlipX(this.body.velocity.x < 0);
-    this.anims.play(moving ? this.animRun : this.animIdle, true);
+    if (this.animHurt && now < this.hurtAnimUntil) this.anims.play(this.animHurt, true);
+    else this.anims.play(moving ? this.animRun : this.animIdle, true);
+
     this.setDepth(this.y);
-    this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+    this.shadow.setPosition(this.x, this.y + (this.spec.flying ? 26 : 4)).setDepth(this.y - 0.5);
   }
 
   hurt(dmg, fromX, fromY) {
     const now = this.scene.time.now;
     if (this.dead || now < this.hurtCdUntil) return;
     this.hurtCdUntil = now + 280;
+    this.hurtAnimUntil = now + 220;
 
     this.hp -= dmg;
     sfx.hitEnemy();
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.dead || this.clearTint());
     if (this.scene.floatDamage) this.scene.floatDamage(this.x, this.y - 110, dmg);
-    // 受击火花与扬尘
     this.burst([0xffffff, 0xffd257], 6);
     spawnHitSparks(this.scene, this.x, this.y - 40, { tint: this.isBoss ? 0xffe488 : 0xffffff, size: this.isBoss ? 220 : 175 });
     spawnRunDust(this.scene, this.x, this.y + 6, this.y - 0.4, 130);
 
     const angle = Phaser.Math.Angle.Between(fromX, fromY, this.x, this.y);
-    this.setVelocity(Math.cos(angle) * 1400, Math.sin(angle) * 1400);
+    const kb = 1400 * (this.spec?.knockMult ?? 1);
+    this.setVelocity(Math.cos(angle) * kb, Math.sin(angle) * kb);
     this.knockUntil = now + 220;
 
     if (this.hp <= 0) this.die();
