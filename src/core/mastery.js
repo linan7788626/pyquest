@@ -1,0 +1,162 @@
+// ============================================================
+// Mastery & Classroom Learning Analytics (pure logic, save v2 additive)
+// - Tracks per-question mistakes, first-try accuracy, chapter ranks (S/A/B)
+// - Builds Concept Codex & Mistake Practice lists for the Spellbook (B)
+// - Formats copy-pasteable bilingual classroom progress summaries
+// ============================================================
+import { CHAPTERS } from '../data/chapters.js';
+import { POOLS } from '../data/quizBank.js';
+
+const RANK_WEIGHT = { S: 3, A: 2, B: 1 };
+
+export function freshChapterStats() {
+  return { attempts: 0, firstTry: 0, damageTaken: 0, bestRank: null };
+}
+
+export function buildAllChapterStats() {
+  const stats = {};
+  for (const ch of CHAPTERS) stats[ch.id] = freshChapterStats();
+  return stats;
+}
+
+export function ensureChapterStats(G, chId) {
+  if (!G.chapterStats) G.chapterStats = buildAllChapterStats();
+  if (!G.chapterStats[chId]) G.chapterStats[chId] = freshChapterStats();
+  return G.chapterStats[chId];
+}
+
+// Lazily built map: questionId -> chapterId (1..11) from CHAPTERS + POOLS
+let _qChapterMap = null;
+function buildQuestionChapterMap() {
+  if (_qChapterMap) return _qChapterMap;
+  const map = new Map();
+  for (const ch of CHAPTERS) {
+    const poolNames = new Set(Object.values(ch.pools || {}));
+    for (const pName of poolNames) {
+      for (const qid of (POOLS[pName] || [])) {
+        if (!map.has(qid)) map.set(qid, ch.id);
+      }
+    }
+  }
+  _qChapterMap = map;
+  return map;
+}
+
+export function questionChapterId(qid) {
+  return buildQuestionChapterMap().get(qid) || 1;
+}
+
+export function computeChapterRank({ attempts = 0, firstTry = 0, damageTaken = 0 } = {}) {
+  const acc = attempts > 0 ? firstTry / attempts : 1;
+  if (acc >= 0.85 && damageTaken <= 2) return 'S';
+  if (acc >= 0.65 && damageTaken <= 6) return 'A';
+  return 'B';
+}
+
+export function betterRank(prev, next) {
+  if (!prev) return next;
+  if (!next) return prev;
+  return (RANK_WEIGHT[next] || 0) > (RANK_WEIGHT[prev] || 0) ? next : prev;
+}
+
+export function recordQuizMiss(G, qid, chId = null) {
+  if (!qid) return;
+  if (!G.mistakes) G.mistakes = {};
+  G.mistakes[qid] = (G.mistakes[qid] || 0) + 1;
+  if (chId != null) ensureChapterStats(G, chId);
+}
+
+export function recordQuizSolve(G, qid, chId = null, { hadMiss = false, practice = false } = {}) {
+  if (!qid) return;
+  if (practice) {
+    if (G.mistakes && G.mistakes[qid]) delete G.mistakes[qid];
+    return;
+  }
+  const cid = chId || questionChapterId(qid);
+  const st = ensureChapterStats(G, cid);
+  st.attempts += 1;
+  if (!hadMiss) {
+    st.firstTry += 1;
+    if (G.firstTrySolved) G.firstTrySolved.add(qid);
+  }
+}
+
+export function finalizeChapterRank(G, chId) {
+  const st = ensureChapterStats(G, chId);
+  const rank = computeChapterRank(st);
+  st.bestRank = betterRank(st.bestRank, rank);
+  const accuracy = st.attempts > 0 ? st.firstTry / st.attempts : 1;
+  return { rank, bestRank: st.bestRank, accuracy, damageTaken: st.damageTaken };
+}
+
+export function buildCodexEntries(G, QUESTIONS, { chapterId = 0 } = {}) {
+  const entries = [];
+  for (const qid of (G.qAnswered || [])) {
+    const q = QUESTIONS[qid];
+    if (!q) continue;
+    const chId = questionChapterId(qid);
+    if (chapterId && chId !== chapterId) continue;
+    entries.push({
+      id: qid,
+      chapterId: chId,
+      question: q,
+      firstTry: !!G.firstTrySolved?.has(qid),
+      missCount: G.mistakes?.[qid] || 0,
+    });
+  }
+  entries.sort((a, b) => a.chapterId - b.chapterId || a.id.localeCompare(b.id));
+  return entries;
+}
+
+export function buildMistakeEntries(G, QUESTIONS) {
+  const entries = [];
+  for (const [qid, count] of Object.entries(G.mistakes || {})) {
+    if (!count || count <= 0) continue;
+    const q = QUESTIONS[qid];
+    if (!q) continue;
+    entries.push({
+      id: qid,
+      chapterId: questionChapterId(qid),
+      question: q,
+      missCount: count,
+    });
+  }
+  entries.sort((a, b) => b.missCount - a.missCount || a.chapterId - b.chapterId || a.id.localeCompare(b.id));
+  return entries;
+}
+
+export function formatProgressSummary(G, chapters = CHAPTERS, lang = 'zh') {
+  const doneChapters = chapters.filter((c) => G.progress?.[c.id]?.done);
+  const ranks = doneChapters
+    .map((c) => `Ch.${c.id}: ${G.chapterStats?.[c.id]?.bestRank || '—'}`)
+    .join(', ');
+  let totalAttempts = 0;
+  let totalFirst = 0;
+  for (const st of Object.values(G.chapterStats || {})) {
+    totalAttempts += st.attempts || 0;
+    totalFirst += st.firstTry || 0;
+  }
+  const accPct = totalAttempts > 0 ? Math.round((totalFirst / totalAttempts) * 100) : 100;
+  const elapsedSec = Math.max(0, Math.round((Date.now() - (G.startTime || Date.now())) / 1000));
+  const mm = Math.floor(elapsedSec / 60);
+  const ss = String(elapsedSec % 60).padStart(2, '0');
+  const mistakeCount = Object.values(G.mistakes || {}).filter((n) => n > 0).length;
+  const solvedCount = G.qAnswered ? G.qAnswered.size : 0;
+
+  if (lang === 'en') {
+    return [
+      `PyQuest (P4A@UCAS) Progress Summary`,
+      `Chapters Cleared: ${doneChapters.length} / ${chapters.length}`,
+      `Chapter Ranks: ${ranks || 'None yet'}`,
+      `Unique Puzzles Mastered: ${solvedCount} | First-Try Accuracy: ${accPct}% | Mistakes to Review: ${mistakeCount}`,
+      `Time Spent: ${mm}:${ss}`,
+    ].join('\n');
+  }
+  return [
+    `PyQuest（P4A@UCAS）学习进度摘要`,
+    `通关章节：${doneChapters.length} / ${chapters.length}`,
+    `章节评级：${ranks || '暂无'}`,
+    `已掌握题目：${solvedCount} 题 ｜ 首次答对率：${accPct}% ｜ 待复习错题：${mistakeCount} 题`,
+    `冒险用时：${mm}:${ss}`,
+  ].join('\n');
+}

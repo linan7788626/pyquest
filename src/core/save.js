@@ -35,6 +35,9 @@ export function saveGame() {
       answered: [...G.answered],
       qAnswered: [...G.qAnswered],
       runeRolls: { ...G.runeRolls },
+      mistakes: { ...G.mistakes },
+      firstTrySolved: [...G.firstTrySolved],
+      chapterStats: JSON.parse(JSON.stringify(G.chapterStats)),
       progress: JSON.parse(JSON.stringify(G.progress)),
     };
     localStorage.setItem(KEY, JSON.stringify(data));
@@ -80,6 +83,17 @@ export function loadGame() {
     if ([...(d.answered || []), ...(d.qAnswered || [])].some(id => typeof id !== 'string')) return false;
     if (d.runeRolls != null && (typeof d.runeRolls !== 'object' || Array.isArray(d.runeRolls))) return false;
     if (Object.values(d.runeRolls || {}).some(id => typeof id !== 'string')) return false;
+    if (d.mistakes != null && (typeof d.mistakes !== 'object' || Array.isArray(d.mistakes))) return false;
+    if (Object.values(d.mistakes || {}).some(n => !Number.isInteger(n) || n < 0)) return false;
+    if (d.firstTrySolved != null && (!Array.isArray(d.firstTrySolved) || d.firstTrySolved.some(id => typeof id !== 'string'))) return false;
+    if (d.chapterStats != null && (typeof d.chapterStats !== 'object' || Array.isArray(d.chapterStats))) return false;
+    for (const st of Object.values(d.chapterStats || {})) {
+      if (!st || typeof st !== 'object' || Array.isArray(st)) return false;
+      for (const k of ['attempts', 'firstTry', 'damageTaken']) {
+        if (st[k] != null && (!Number.isInteger(st[k]) || st[k] < 0)) return false;
+      }
+      if (st.bestRank != null && !['S', 'A', 'B'].includes(st.bestRank)) return false;
+    }
     for (const key of ['hearts','maxHearts','current','startTime','shards','ch2Shards']) {
       if (d[key] != null && (!Number.isFinite(d[key]) || d[key] < 0)) return false;
     }
@@ -106,20 +120,33 @@ export function loadGame() {
       answered: new Set(d.answered || []),
       qAnswered: new Set(d.qAnswered || []),
       runeRolls: d.runeRolls || {},
+      mistakes: { ...(d.mistakes || {}) },
+      firstTrySolved: new Set(d.firstTrySolved || []),
+      chapterStats: {},
       progress: {},
     };
     // 逐章提取候选进度（缺省字段按初始值补齐）
     for (const ch of CHAPTERS) {
       const saved = d.progress && d.progress[ch.id];
-      if (!saved) continue;
-      candidate.progress[ch.id] = {
-        shards: saved.shards ?? 0,
-        shardsNeeded: ch.shardsNeeded,
-        gateOpen: !!saved.gateOpen,
-        bossShielded: saved.bossShielded !== false,
-        bossDefeated: !!saved.bossDefeated,
-        done: !!saved.done,
-      };
+      if (saved) {
+        candidate.progress[ch.id] = {
+          shards: saved.shards ?? 0,
+          shardsNeeded: ch.shardsNeeded,
+          gateOpen: !!saved.gateOpen,
+          bossShielded: saved.bossShielded !== false,
+          bossDefeated: !!saved.bossDefeated,
+          done: !!saved.done,
+        };
+      }
+      const savedStat = d.chapterStats && d.chapterStats[ch.id];
+      if (savedStat) {
+        candidate.chapterStats[ch.id] = {
+          attempts: savedStat.attempts ?? 0,
+          firstTry: savedStat.firstTry ?? 0,
+          damageTaken: savedStat.damageTaken ?? 0,
+          bestRank: savedStat.bestRank ?? null,
+        };
+      }
     }
     resetState();
     G.startTime = candidate.startTime;
@@ -129,8 +156,13 @@ export function loadGame() {
     G.answered = candidate.answered;
     G.qAnswered = candidate.qAnswered;
     G.runeRolls = candidate.runeRolls;
+    G.mistakes = candidate.mistakes;
+    G.firstTrySolved = candidate.firstTrySolved;
     for (const [id, p] of Object.entries(candidate.progress)) {
       Object.assign(G.progress[id], p);
+    }
+    for (const [id, st] of Object.entries(candidate.chapterStats)) {
+      Object.assign(G.chapterStats[id], st);
     }
     writable = true;
     return true;

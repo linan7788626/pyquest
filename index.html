@@ -977,10 +977,10 @@
       35% { opacity: .9; }
       100% { transform: scale(1.55); opacity: 0; }
     }
-    /* 三枚统计印：像素风小圆章（图标 + 数字 + 小标），取代 teal 数据行 */
-    .seal-stats { display: flex; justify-content: center; gap: 28px; margin: 2px 0 26px; }
+    /* 统计印：像素风小圆章（图标 + 数字 + 小标） */
+    .seal-stats { display: flex; justify-content: center; gap: 14px; margin: 2px 0 24px; flex-wrap: wrap; }
     .stat-seal {
-      width: 122px; padding: 13px 6px 11px;
+      width: 112px; padding: 12px 6px 10px;
       display: flex; flex-direction: column; align-items: center; gap: 4px;
       background: #fffdf6;
       border: 2px solid var(--panel-border);
@@ -993,6 +993,7 @@
     .stat-seal:nth-child(1) { animation-delay: .85s; }
     .stat-seal:nth-child(2) { animation-delay: 1s; }
     .stat-seal:nth-child(3) { animation-delay: 1.15s; }
+    .stat-seal:nth-child(4) { animation-delay: 1.28s; }
     .stat-seal .pq-icon { width: 20px; height: 24px; }
     .stat-num {
       font-family: "JetBrains Mono", Consolas, monospace;
@@ -1004,7 +1005,7 @@
       color: #9a7f5a; letter-spacing: 2.5px; padding-left: 2.5px;
     }
     .seal-actions {
-      display: flex; justify-content: center; gap: 16px;
+      display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
       animation: sealUp .3s ease-out 1.32s both;
     }
     @keyframes sealUp { from { transform: translateY(9px); opacity: 0; } }
@@ -1147,6 +1148,120 @@
       box-shadow: 0 3px 0 #7a1c1c;
     }
     .btn.danger:hover { background: #e35d5d; }
+
+    /* ---- HUD Spellbook mistake dot & WorldMap rank badges ---- */
+    #btn-hud-book { position: relative; }
+    #book-mistake-dot {
+      position: absolute; top: -5px; right: -5px;
+      min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 999px; background: #d64545; color: #fff;
+      font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+      display: none;
+    }
+    #book-mistake-dot.show { display: inline-block; }
+    .mn-rank {
+      display: inline-block; margin-left: 5px; padding: 0 5px;
+      border-radius: 4px; font-size: 10px; font-weight: 800; letter-spacing: .5px;
+    }
+    .mn-rank--S { background: #ffd257; color: #5b3600; }
+    .mn-rank--A { background: #dbe4f2; color: #2d4059; }
+    .mn-rank--B { background: #e7c5a1; color: #5a3418; }
+    .stat-seal--rank-S .stat-num { color: #c78b12; }
+    .stat-seal--rank-A .stat-num { color: #46658c; }
+    .stat-seal--rank-B .stat-num { color: #8c5a2b; }
+
+    /* ---- Quiz Boss Code Mode & recast cooldown ---- */
+    #quiz-head-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 6px;
+    }
+    #quiz-mode-bar {
+      display: none; gap: 4px; padding: 3px;
+      background: #efdfc0; border: 2px solid #cfa974; border-radius: 999px;
+    }
+    #quiz-mode-bar.show { display: inline-flex; }
+    .quiz-mode-btn {
+      border: none; background: transparent; color: #6e4e26;
+      font-family: inherit; font-size: 12px; padding: 3px 10px;
+      border-radius: 999px; cursor: pointer;
+    }
+    .quiz-mode-btn.active { background: #5a3d1a; color: #fff8e7; }
+    #quiz-options.recast-cooling .opt { opacity: .62; pointer-events: none; }
+    #quiz-code-lab { display: none; margin-top: 8px; }
+    #quiz-code-editor {
+      width: 100%; min-height: 126px; resize: vertical;
+      background: #221d2d; color: #f6eedd;
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; line-height: 1.5;
+      padding: 10px 12px; border-radius: 10px; border: 2px solid #6e5980;
+      box-sizing: border-box; outline: none; tab-size: 4;
+    }
+    #quiz-code-editor:focus { border-color: #ffd257; }
+    .code-lab-bar { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+    #quiz-code-output {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px;
+      white-space: pre-wrap; max-height: 110px; overflow-y: auto;
+      background: #f3e3c4; color: #4a3323; display: none;
+    }
+    #quiz-code-output.running, #quiz-code-output.ok, #quiz-code-output.bad, #quiz-code-output.warn { display: block; }
+    #quiz-code-output.ok { background: #e9f8e4; color: #246627; border-left: 3px solid #3d8f3d; }
+    #quiz-code-output.bad { background: #fdecec; color: #a32020; border-left: 3px solid #d64545; }
+    #quiz-code-output.warn { background: #fff5dd; color: #7a4e10; border-left: 3px solid #d49428; }
+
+    /* ---- Spellbook Modal (B key) ---- */
+    #spellbook-backdrop {
+      position: absolute; inset: 0;
+      background: rgba(20, 14, 30, .64);
+      display: none; align-items: center; justify-content: center;
+      z-index: 38;
+    }
+    #spellbook-backdrop.show { display: flex; }
+    #spellbook-modal {
+      width: min(760px, 94%); max-height: 86%;
+      display: flex; flex-direction: column;
+      background: linear-gradient(180deg, #fff9ec 0%, #f6e7c9 100%);
+      border: 3px solid var(--panel-border); border-radius: var(--r-lg);
+      box-shadow: 0 10px 0 rgba(0, 0, 0, .3);
+      padding: 16px 20px; animation: pop .16s ease-out;
+    }
+    .sb-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+    .sb-tab {
+      font-family: inherit; font-size: var(--fs-body); padding: 6px 16px;
+      border-radius: 999px; border: 2px solid #c9a774;
+      background: #fffdf6; color: #6e4e26; cursor: pointer;
+    }
+    .sb-tab.active { background: #6b4720; color: #fff8e7; border-color: #4f3212; }
+    #sb-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; justify-content: center; }
+    .sb-filter {
+      font-family: inherit; font-size: 12px; padding: 3px 9px;
+      border-radius: 999px; border: 1.5px solid #cdb081;
+      background: #fffdf6; color: #6b4c26; cursor: pointer;
+    }
+    .sb-filter.active { background: #c58a30; color: #fff; border-color: #966418; }
+    #sb-body {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      padding: 4px 2px; min-height: 180px;
+    }
+    .sb-card {
+      background: #fffdf7; border: 2px solid #e2cfa9; border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .sb-card--mistake { border-color: #e3a7a1; background: #fff8f7; }
+    .sb-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .sb-badge {
+      font-size: 12px; padding: 2px 8px; border-radius: 6px;
+      background: #f0dfbe; color: #66451e; font-weight: 700;
+    }
+    .sb-badge--star { background: #ffe89e; color: #6e4500; }
+    .sb-badge--miss { background: #fad6d6; color: #9c2424; }
+    .sb-prompt { font-family: var(--font-kai); font-size: 14px; color: var(--ink); line-height: 1.5; margin-bottom: 6px; }
+    .sb-code { margin: 4px 0 6px !important; font-size: 12.5px !important; }
+    .sb-explain { font-family: var(--font-kai); font-size: 13px; color: #4a3b2c; line-height: 1.5; background: #f6ebd5; padding: 6px 10px; border-radius: 8px; }
+    .sb-card-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .sb-empty { text-align: center; font-family: var(--font-kai); font-size: 15px; color: #8c6d45; padding: 48px 16px; }
+    .sb-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    #sb-copy-feedback { font-family: var(--font-kai); font-size: 13px; color: #2e7d32; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -1163,6 +1278,7 @@
             <div class="hud-right">
               <div class="hud-tools" role="toolbar" aria-label="游戏工具">
                 <button class="hud-icon-btn" id="btn-hud-audio" type="button" title="静音 (M)" aria-pressed="false">🔊</button>
+                <button class="hud-icon-btn" id="btn-hud-book" type="button" title="Python 魔典 / 错题本 (B)">📖<span id="book-mistake-dot">0</span></button>
                 <button class="hud-icon-btn" id="btn-hud-map" type="button" title="世界地图 (Tab)">🗺</button>
                 <button class="hud-icon-btn" id="btn-hud-pause" type="button" title="暂停 / 控制 (Esc)">⚙</button>
               </div>
@@ -1199,10 +1315,24 @@
 
         <div id="quiz-backdrop">
           <div id="quiz">
-            <span class="quiz-chapter" id="quiz-chapter"></span>
+            <div id="quiz-head-row">
+              <span class="quiz-chapter" id="quiz-chapter"></span>
+              <div id="quiz-mode-bar" role="tablist" aria-label="答题模式">
+                <button class="quiz-mode-btn active" id="quiz-mode-quiz" type="button">📝 选择题</button>
+                <button class="quiz-mode-btn" id="quiz-mode-code" type="button">⚡ 实操代码</button>
+              </div>
+            </div>
             <div id="quiz-prompt"></div>
             <div class="code-block" id="quiz-code"></div>
             <div id="quiz-options"></div>
+            <div id="quiz-code-lab">
+              <textarea id="quiz-code-editor" spellcheck="false" autocomplete="off"></textarea>
+              <div class="code-lab-bar">
+                <button class="btn primary" id="quiz-run-code" type="button">▶ 运行并验证</button>
+                <button class="btn" id="quiz-reset-code" type="button">↺ 重置模板</button>
+              </div>
+              <pre id="quiz-code-output"></pre>
+            </div>
             <div id="quiz-feedback"></div>
             <div id="quiz-actions">
               <button class="btn" id="quiz-cancel" data-i18n="quiz-cancel">先不回答</button>
@@ -1236,7 +1366,7 @@
           <h1>PyQuest</h1>
           <div class="subtitle" data-i18n="subtitle">用塞尔达式动作冒险学习 Python 天文应用</div>
           <div class="keys" data-i18n="keys">
-            <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> 闪避 &nbsp;·&nbsp; <kbd>E</kbd> 交互 &nbsp;·&nbsp; <kbd>Tab</kbd> 地图 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停<br />
+            <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> 闪避 &nbsp;·&nbsp; <kbd>E</kbd> 交互 &nbsp;·&nbsp; <kbd>B</kbd> 魔典 &nbsp;·&nbsp; <kbd>Tab</kbd> 地图 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停<br />
             第一部（1–8章）：基础 → 函数 → NumPy → 天文包 → 加速 → 数值方法 → 信号 → 暗物质 · 第二部（9–11章）：统计 → 灵思验证 → 毕业试炼！
           </div>
           <button class="btn primary" id="btn-start">开始冒险</button>
@@ -1254,6 +1384,7 @@
             <div class="seal-stats" id="victory-stats"></div>
             <div class="seal-actions">
               <button class="btn primary" id="btn-next">▶ 进入第二章</button>
+              <button class="btn" id="btn-copy-summary" type="button" data-i18n="btn-copy-summary">📋 复制进度摘要</button>
               <button class="btn ghost" id="btn-restart" data-i18n="btn-restart">放弃冒险，重头再来</button>
             </div>
           </div>
@@ -1277,8 +1408,29 @@
             </div>
             <div class="pause-actions">
               <button class="btn primary" id="pause-resume" type="button" data-i18n="pause-resume">继续冒险</button>
+              <button class="btn" id="pause-book" type="button" data-i18n="pause-book">Python 魔典</button>
               <button class="btn" id="pause-map" type="button" data-i18n="pause-map">世界地图</button>
               <button class="btn" id="pause-title-btn" type="button" data-i18n="pause-title-btn">返回标题</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Python 魔典与错题复习（B 键 / HUD 魔典按钮） -->
+        <div id="spellbook-backdrop">
+          <div id="spellbook-modal" role="dialog" aria-modal="true" aria-labelledby="sb-title">
+            <div class="modal-title" id="sb-title">📖 Python 魔典 · 概念与错题</div>
+            <div class="sb-tabs" role="tablist">
+              <button class="sb-tab active" id="sb-tab-codex" type="button">已掌握咒语 (0)</button>
+              <button class="sb-tab" id="sb-tab-mistakes" type="button">错题复习 (0)</button>
+            </div>
+            <div id="sb-filters"></div>
+            <div id="sb-body"></div>
+            <div class="sb-foot">
+              <div style="display:flex;align-items:center;gap:10px">
+                <button class="btn" id="sb-copy" type="button">📋 复制进度摘要</button>
+                <span id="sb-copy-feedback"></span>
+              </div>
+              <button class="btn primary" id="sb-close" type="button">关闭 (B / Esc)</button>
             </div>
           </div>
         </div>

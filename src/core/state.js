@@ -5,6 +5,7 @@
 // ============================================================
 
 import { CHAPTERS, getChapter } from '../data/chapters.js';
+import { buildAllChapterStats } from './mastery.js';
 
 /** 构造一章的初始进度 */
 function freshChapterProgress(ch) {
@@ -27,10 +28,13 @@ function buildAllProgress() {
 export const G = {
   hearts: 6,
   maxHearts: 6,
-  answered: new Set(),   // 已答对的符文槽 id（符文石已破解）
-  qAnswered: new Set(),  // 已答对的题目 id（随机抽题时避开）
-  runeRolls: {},         // 符文槽 → 已抽中尚未答对的题目 id（重开同符文不变题）
-  current: 1,            // 玩家当前所在章节 id
+  answered: new Set(),      // 已答对的符文槽 id（符文石已破解）
+  qAnswered: new Set(),     // 已答对的题目 id（随机抽题时避开）
+  runeRolls: {},            // 符文槽 → 已抽中尚未答对的题目 id（重开同符文不变题）
+  mistakes: {},             // 题目 id → 错题次数（Spellbook 错题复习）
+  firstTrySolved: new Set(),// 首次即答对的题目 id
+  chapterStats: buildAllChapterStats(), // 每章学习统计与最佳评级 (S/A/B)
+  current: 1,               // 玩家当前所在章节 id
   progress: buildAllProgress(),
   startTime: Date.now(),
 };
@@ -41,6 +45,9 @@ export function resetState() {
   G.answered = new Set();
   G.qAnswered = new Set();
   G.runeRolls = {};
+  G.mistakes = {};
+  G.firstTrySolved = new Set();
+  G.chapterStats = buildAllChapterStats();
   G.current = 1;
   G.progress = buildAllProgress();
   G.startTime = Date.now();

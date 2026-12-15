@@ -15,6 +15,7 @@ export class PauseMenu {
     this.isOpen = false;
     this.backdrop = document.getElementById('pause-backdrop');
     this.resumeBtn = document.getElementById('pause-resume');
+    this.bookBtn = document.getElementById('pause-book');
     this.mapBtn = document.getElementById('pause-map');
     this.titleBtn = document.getElementById('pause-title-btn');
     this.muteBtn = document.getElementById('pause-mute');
@@ -45,6 +46,10 @@ export class PauseMenu {
       }
     };
     this._onResume = () => this.close();
+    this._onBook = () => {
+      this.close();
+      this.scene.spellbook?.open();
+    };
     this._onMap = () => {
       this.close();
       this.scene.worldmap?.open();
@@ -76,6 +81,7 @@ export class PauseMenu {
     document.addEventListener('pyquest:lang', this._onLang);
     document.addEventListener('pyquest:audio', this._onAudio);
     this.resumeBtn?.addEventListener('click', this._onResume);
+    this.bookBtn?.addEventListener('click', this._onBook);
     this.mapBtn?.addEventListener('click', this._onMap);
     this.titleBtn?.addEventListener('click', this._onTitle);
     this.muteBtn?.addEventListener('click', this._onMute);
@@ -96,6 +102,7 @@ export class PauseMenu {
       ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)')],
       ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)')],
       ['E', t('解读符文 / 对话 / 开门', 'Interact / Talk / Open')],
+      ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review')],
       ['Tab', t('打开 / 关闭世界地图', 'Toggle World Map')],
       ['M', t('快速静音开关', 'Quick Mute')],
       ['Esc', t('暂停菜单 / 控制说明', 'Pause & Controls')],
@@ -147,6 +154,7 @@ export class PauseMenu {
     document.removeEventListener('pyquest:lang', this._onLang);
     document.removeEventListener('pyquest:audio', this._onAudio);
     this.resumeBtn?.removeEventListener('click', this._onResume);
+    this.bookBtn?.removeEventListener('click', this._onBook);
     this.mapBtn?.removeEventListener('click', this._onMap);
     this.titleBtn?.removeEventListener('click', this._onTitle);
     this.muteBtn?.removeEventListener('click', this._onMute);

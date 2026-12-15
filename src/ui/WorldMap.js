@@ -191,13 +191,15 @@ export class WorldMap {
       btn.style.setProperty('--y', y);
       btn.title = `${ch.title} · ${ch.fieldName} → ${ch.lairName}`;
       btn.setAttribute('aria-label', `${ch.title}，${!unlocked ? t('未解锁', 'Locked') : done ? t('已通关', 'Cleared') : t('可传送', 'Fast-travel available')}`);
+      const bestRank = done ? G.chapterStats?.[ch.id]?.bestRank : null;
+      const rankPill = bestRank ? `<span class="mn-rank mn-rank--${bestRank}">${bestRank}</span>` : '';
       btn.innerHTML = `
         <span class="mn-pin">
           <span class="mn-disc">${ch.id}</span>
           <span class="mn-badge">${badge}</span>
         </span>
         <span class="mn-plate">
-          <span class="mn-week"><span>${t(`第 ${ch.week} 周`, `Week ${ch.week}`)}</span>${here ? `<span class="mn-here-tag">${t('当前', 'Here')}</span>` : ''}</span>
+          <span class="mn-week"><span>${t(`第 ${ch.week} 周`, `Week ${ch.week}`)}</span>${rankPill}${here ? `<span class="mn-here-tag">${t('当前', 'Here')}</span>` : ''}</span>
           <span class="mn-name">${shortName}</span>
           <span class="mn-status ${status.cls}">${status.text}</span>
         </span>`;

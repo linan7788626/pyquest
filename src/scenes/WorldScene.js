@@ -17,6 +17,7 @@ import { DialogueBox } from '../ui/DialogueBox.js';
 import { QuizOverlay } from '../ui/QuizOverlay.js';
 import { WorldMap } from '../ui/WorldMap.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
+import { Spellbook } from '../ui/Spellbook.js';
 import { RuneCompass } from '../ui/RuneCompass.js';
 import { BossBar } from '../ui/BossBar.js';
 import { isConfirmOpen } from '../ui/confirmModal.js';
@@ -178,6 +179,7 @@ export class WorldScene extends Phaser.Scene {
     this.quiz = new QuizOverlay(this);
     this.worldmap = new WorldMap(this);
     this.pauseMenu = new PauseMenu(this);
+    this.spellbook = new Spellbook(this);
     this.compass = new RuneCompass(this);
     this.bossBar = new BossBar(this);
     this.hud.bindActions({
@@ -186,6 +188,7 @@ export class WorldScene extends Phaser.Scene {
         this.hud.hint(muted ? t('🔇 已静音（按 M 恢复）', '🔇 Muted (press M to restore)') : t('🔊 声音已开启', '🔊 Sound on'));
         this.time.delayedCall(1400, () => this.hud.hint(null));
       },
+      onOpenBook: () => this.spellbook.toggle(),
       onOpenMap: () => this.worldmap.toggle(),
       onOpenPause: () => this.pauseMenu.toggle(),
     });
@@ -198,6 +201,7 @@ export class WorldScene extends Phaser.Scene {
       this.quiz && this.quiz.destroy();
       this.worldmap && this.worldmap.destroy();
       this.pauseMenu && this.pauseMenu.destroy();
+      this.spellbook && this.spellbook.destroy();
       this.compass && this.compass.destroy();
       this.bossBar && this.bossBar.destroy();
       this._clearProjectiles();
@@ -513,6 +517,8 @@ export class WorldScene extends Phaser.Scene {
     const q = pickQuestion(it.qid); // 同难度题池随机抽题（答对前固定不变）
     saveGame(); // 抽中的题目绑定到这块符文石，立即存档
     this.quiz.open(q, {
+      bossRune: !!it.bossRune,
+      chapterId: this.ch.id,
       onCorrect: () => {
         markRuneSolved(it.qid, q.id); // 槽位破解 + 题目记为已用
         it.alive = false;

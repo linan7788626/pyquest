@@ -5,6 +5,8 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { QUESTIONS } from '../src/data/quizData.js';
+import { BOSS_CODING_CHALLENGES } from '../src/data/bossCodingChallenges.js';
+import { buildVerificationScript } from '../src/core/pyodideRunner.js';
 
 // python3 优先用 anaconda（astropy 7.2 / numpy 1.26 / scipy 1.15 / sklearn 1.9 齐备），
 // 找不到则退回 PATH 中的 python3。
@@ -124,6 +126,17 @@ for (const [id, expected] of Object.entries(CASES)) {
     fail(`${id} 输出不符\n    期望: ${JSON.stringify(trimEnd(expected))}\n    实际: ${JSON.stringify(actual)}`);
   } else {
     ok(`${id} → ${trimEnd(expected).replace(/\n/g, ' ⏎ ')}`);
+  }
+}
+
+for (const [chId, ch] of Object.entries(BOSS_CODING_CHALLENGES)) {
+  const script = buildVerificationScript(ch.solution, ch.tests);
+  const res = spawnSync(PYTHON, ['-c', script], { timeout: 10000, encoding: 'utf8' });
+  if (res.error) { fail(`bossCode ch.${chId} 执行异常: ${res.error.message}`); continue; }
+  if (res.status !== 0 || !(res.stdout || '').includes('__PYQUEST_PASS__')) {
+    fail(`bossCode ch.${chId} 校验失败: ${(res.stderr || res.stdout || '').trim()}`);
+  } else {
+    ok(`bossCode ch.${chId} (${ch.titleEn}) → __PYQUEST_PASS__`);
   }
 }
 

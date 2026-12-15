@@ -5,6 +5,7 @@
 // 由 main.js 按 chapters.js 注册表批量生成（8 章 × 2 场景）
 // ============================================================
 import { G, updateHud, cp } from '../core/state.js';
+import { finalizeChapterRank } from '../core/mastery.js';
 import { npcLinesFor } from '../core/phase.js';
 import { CHAPTERS, getChapter } from '../data/chapters.js';
 import { WorldScene } from './WorldScene.js';
@@ -95,12 +96,14 @@ export class LairScene extends WorldScene {
     const P = cp(this.ch.id);
     P.bossDefeated = true;
     P.done = true;
+    const rankInfo = finalizeChapterRank(G, this.ch.id);
     bgm.setTrack('title');
     updateHud();
     const next = getChapter(this.ch.id + 1);
     const hasNext = !!next && next.id > this.ch.id;
     const victoryTimer = setTimeout(() => showVictory(this.ch, {
       hasNext,
+      rankInfo,
       onNext: () => this.scene.start(
         hasNext ? next.fieldKey : CHAPTERS[0].fieldKey,
         { spawn: hasNext ? 'fromPrev' : 'start' },

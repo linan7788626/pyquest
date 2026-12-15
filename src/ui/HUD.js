@@ -36,6 +36,8 @@ export class HUD {
     this.objectiveEl = document.getElementById('objective');
     this.hintEl = document.getElementById('hint');
     this.audioBtn = document.getElementById('btn-hud-audio');
+    this.bookBtn = document.getElementById('btn-hud-book');
+    this.bookDot = document.getElementById('book-mistake-dot');
     this.mapBtn = document.getElementById('btn-hud-map');
     this.pauseBtn = document.getElementById('btn-hud-pause');
     this.skillBadgeEl = document.getElementById('skill-badge');
@@ -60,7 +62,7 @@ export class HUD {
     this.renderSkill();
   }
 
-  bindActions({ onToggleAudio, onOpenMap, onOpenPause } = {}) {
+  bindActions({ onToggleAudio, onOpenBook, onOpenMap, onOpenPause } = {}) {
     this._handlers = [];
     const bind = (el, fn) => {
       if (!el || !fn) return;
@@ -71,6 +73,7 @@ export class HUD {
       this._handlers.push([el, onClick, onKey]);
     };
     bind(this.audioBtn, onToggleAudio);
+    bind(this.bookBtn, onOpenBook);
     bind(this.mapBtn, onOpenMap);
     bind(this.pauseBtn, onOpenPause);
   }
@@ -81,6 +84,17 @@ export class HUD {
       this.audioBtn.textContent = muted ? '🔇' : '🔊';
       this.audioBtn.title = muted ? t('开启声音 (M)', 'Unmute (M)') : t('静音 (M)', 'Mute (M)');
       this.audioBtn.setAttribute('aria-pressed', String(muted));
+    }
+    if (this.bookBtn) {
+      const missCount = Object.values(G.mistakes || {}).filter((n) => n > 0).length;
+      this.bookBtn.title = missCount > 0
+        ? t(`Python 魔典 (B) · ${missCount} 道错题待复习`, `Spellbook (B) · ${missCount} mistakes to review`)
+        : t('Python 魔典 / 错题本 (B)', 'Python Spellbook & Codex (B)');
+      this.bookBtn.setAttribute('aria-label', this.bookBtn.title);
+      if (this.bookDot) {
+        this.bookDot.textContent = missCount > 9 ? '9+' : String(missCount);
+        this.bookDot.classList.toggle('show', missCount > 0);
+      }
     }
     if (this.mapBtn) {
       this.mapBtn.title = t('世界地图 (Tab)', 'World Map (Tab)');
@@ -177,6 +191,7 @@ export class HUD {
     else if (phase === PHASE.OPEN) objective = t(`进入${ch.lairName}，击败${ch.bossName}！`, `Enter the ${ch.lairName} and defeat the ${ch.bossName}!`);
     else objective = t(`收集${ch.shardLabel}，解开巢穴封印`, `Collect ${ch.shardLabel} to break the lair seal`);
     this.objectiveEl.innerHTML = objective;
+    this.renderToolbar();
     this.renderSkill();
   }
 

@@ -2,7 +2,11 @@
 // 答题面板：选择题 / 代码填空，暂停游戏世界，纯 DOM 交互
 // ============================================================
 import { highlight } from '../data/quizData.js';
-import { damageHearts, chapterShards } from '../core/state.js';
+import { G, damageHearts, chapterShards, updateHud } from '../core/state.js';
+import { recordQuizMiss, recordQuizSolve } from '../core/mastery.js';
+import { saveGame } from '../core/save.js';
+import { getBossChallenge } from '../data/bossCodingChallenges.js';
+import { runPythonInWorker } from '../core/pyodideRunner.js';
 import { sfx } from '../audio/sfx.js';
 import { SVG_SHARD } from './HUD.js';
 import { localizeQuestion, hintEn, isEn, t } from '../core/i18n.js';
@@ -31,6 +35,14 @@ export class QuizOverlay {
     this.q = null;
     this.selected = -1;
     this.phase = 'answering'; // answering | correct
+    this.mode = 'quiz';       // quiz | code (optional boss Pyodide mode)
+    this.practice = false;
+    this.hadMiss = false;
+    this.chapterId = 1;
+    this.bossChallenge = null;
+    this.recastTimer = 0;
+    this.recastLocked = false;
+    this.codeRunning = false;
     this._flightToken = 0;    // 碎片飞行代次（快速连续答题时作废旧飞行的定时器/DOM）
     this._flightEls = [];     // 飞行中的碎片 / 金光脉冲元素
     this._flightT1 = 0;
@@ -39,20 +51,54 @@ export class QuizOverlay {
     this.backdrop = document.getElementById('quiz-backdrop');
     this.panel = document.getElementById('quiz');
     this.chapterEl = document.getElementById('quiz-chapter');
+    this.modeBarEl = document.getElementById('quiz-mode-bar');
+    this.modeQuizBtn = document.getElementById('quiz-mode-quiz');
+    this.modeCodeBtn = document.getElementById('quiz-mode-code');
     this.promptEl = document.getElementById('quiz-prompt');
     this.codeEl = document.getElementById('quiz-code');
     this.optionsEl = document.getElementById('quiz-options');
+    this.codeLabEl = document.getElementById('quiz-code-lab');
+    this.codeEditorEl = document.getElementById('quiz-code-editor');
+    this.codeRunBtn = document.getElementById('quiz-run-code');
+    this.codeResetBtn = document.getElementById('quiz-reset-code');
+    this.codeOutEl = document.getElementById('quiz-code-output');
     this.feedbackEl = document.getElementById('quiz-feedback');
     this.confirmBtn = document.getElementById('quiz-confirm');
     this.cancelBtn = document.getElementById('quiz-cancel');
 
     this._confirmHandler = () => this.confirm();
     this._cancelHandler = () => this.close(true);
+    this._modeQuizHandler = () => this._setMode('quiz');
+    this._modeCodeHandler = () => this._setMode('code');
+    this._runCodeHandler = () => this._runCodeChallenge();
+    this._resetCodeHandler = () => {
+      if (this.codeEditorEl && this.bossChallenge) this.codeEditorEl.value = this.bossChallenge.starter;
+      if (this.codeOutEl) { this.codeOutEl.textContent = ''; this.codeOutEl.className = ''; }
+    };
+    this._editorKeyHandler = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const el = this.codeEditorEl;
+        const start = el.selectionStart, end = el.selectionEnd;
+        el.value = el.value.slice(0, start) + '    ' + el.value.slice(end);
+        el.selectionStart = el.selectionEnd = start + 4;
+      } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        this._runCodeChallenge();
+      }
+    };
     this.confirmBtn.addEventListener('click', this._confirmHandler);
     this.cancelBtn.addEventListener('click', this._cancelHandler);
+    this.modeQuizBtn?.addEventListener('click', this._modeQuizHandler);
+    this.modeCodeBtn?.addEventListener('click', this._modeCodeHandler);
+    this.codeRunBtn?.addEventListener('click', this._runCodeHandler);
+    this.codeResetBtn?.addEventListener('click', this._resetCodeHandler);
+    this.codeEditorEl?.addEventListener('keydown', this._editorKeyHandler);
 
     this._keyHandler = (e) => {
       if (!this.isOpen) return;
+      if (this.mode === 'code') return;
       if (/^[1-4]$/.test(e.key)) this.select(parseInt(e.key, 10) - 1);
       else if (e.key === 'Enter') this.confirm();
     };
@@ -61,12 +107,20 @@ export class QuizOverlay {
     document.addEventListener('pyquest:lang', this._onLang);
   }
 
-  open(q, { onCorrect, onCancel } = {}) {
+  open(q, { onCorrect, onCancel, practice = false, bossRune = false, chapterId = G.current } = {}) {
     this.isOpen = true;
     this.qRaw = q;                 // 原始 zh 题目（判定字段权威源）
     this.q = localizeQuestion(q);  // 显示层本地化（id/answer/code 不变）
     this.selected = -1;
     this.phase = 'answering';
+    this.mode = 'quiz';
+    this.practice = !!practice;
+    this.hadMiss = false;
+    this.chapterId = chapterId || G.current;
+    this.bossChallenge = bossRune && !this.practice ? getBossChallenge(this.chapterId) : null;
+    clearTimeout(this.recastTimer);
+    this.recastLocked = false;
+    this.codeRunning = false;
     this.onCorrect = onCorrect || null;
     this.onCancel = onCancel || null;
 
@@ -83,8 +137,17 @@ export class QuizOverlay {
 
     this.scene.scene.pause();
 
-    this.chapterEl.textContent = this.q.chapter;
-    this.chapterEl.classList.toggle('boss', !!this.q.chapterBoss);
+    this.chapterEl.textContent = this.practice
+      ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
+      : this.q.chapter;
+    this.chapterEl.classList.toggle('boss', !!this.q.chapterBoss || !!bossRune);
+    if (this.modeBarEl) {
+      this.modeBarEl.classList.toggle('show', !!this.bossChallenge);
+    }
+    if (this.codeEditorEl && this.bossChallenge) {
+      this.codeEditorEl.value = this.bossChallenge.starter;
+    }
+    if (this.codeOutEl) { this.codeOutEl.textContent = ''; this.codeOutEl.className = ''; }
     this.promptEl.textContent = this.q.prompt;
     this.codeEl.innerHTML = highlight(this.q.code);
     this.feedbackEl.textContent = '';
@@ -94,12 +157,79 @@ export class QuizOverlay {
     this.cancelBtn.style.display = 'inline-block';
 
     this._renderOptions();
+    this._setMode('quiz');
 
     this.backdrop.classList.add('show');
   }
 
+  _setMode(next) {
+    if (next === 'code' && !this.bossChallenge) return;
+    this.mode = next;
+    const isCode = next === 'code';
+    this.modeQuizBtn?.classList.toggle('active', !isCode);
+    this.modeCodeBtn?.classList.toggle('active', isCode);
+    if (this.modeQuizBtn) this.modeQuizBtn.textContent = t('📝 选择题', '📝 Quiz');
+    if (this.modeCodeBtn) this.modeCodeBtn.textContent = t('⚡ 实操代码', '⚡ Live Code');
+    this.codeEl.style.display = isCode ? 'none' : '';
+    this.optionsEl.style.display = isCode ? 'none' : '';
+    if (this.codeLabEl) this.codeLabEl.style.display = isCode ? 'block' : 'none';
+    if (this.codeRunBtn) this.codeRunBtn.textContent = t('▶ 运行并验证', '▶ Run & Verify');
+    if (this.codeResetBtn) this.codeResetBtn.textContent = t('↺ 重置模板', '↺ Reset');
+    if (isCode && this.bossChallenge) {
+      this.promptEl.textContent = isEn() ? this.bossChallenge.promptEn : this.bossChallenge.promptZh;
+      this.confirmBtn.disabled = this.phase !== 'correct';
+    } else if (this.q) {
+      this.promptEl.textContent = this.q.prompt;
+      this.confirmBtn.disabled = this.phase === 'correct' ? false : this.selected < 0;
+    }
+  }
+
+  async _runCodeChallenge() {
+    if (!this.bossChallenge || this.codeRunning || this.phase === 'correct') return;
+    this.codeRunning = true;
+    if (this.codeRunBtn) this.codeRunBtn.disabled = true;
+    if (this.codeOutEl) {
+      this.codeOutEl.className = 'running';
+      this.codeOutEl.textContent = t('⏳ 正在运行 Python 验证（首次加载 Pyodide 约需数秒）…', '⏳ Running Python verification (first Pyodide load takes a few seconds)…');
+    }
+    const res = await runPythonInWorker(this.codeEditorEl?.value || '', this.bossChallenge.tests);
+    this.codeRunning = false;
+    if (this.codeRunBtn) this.codeRunBtn.disabled = false;
+    if (!this.isOpen) return;
+
+    if (res.ok) {
+      this.phase = 'correct';
+      recordQuizSolve(G, this.qRaw.id, this.chapterId, { hadMiss: this.hadMiss, practice: false });
+      updateHud();
+      if (this.codeOutEl) {
+        this.codeOutEl.className = 'ok';
+        this.codeOutEl.textContent = t('✅ 全部隐藏断言测试通过！BOSS 护盾即将瓦解！', '✅ All hidden assertions passed! Ready to shatter the Boss shield!');
+      }
+      this.feedbackEl.className = 'ok';
+      this.feedbackEl.innerHTML = `<div class="fb-line">${t('✨ 实操代码咒语生效了！', '✨ Live Python spell succeeded!')}</div>`;
+      this.confirmBtn.disabled = false;
+      this.confirmBtn.textContent = t('领取奖励', 'Claim Reward');
+      this.cancelBtn.style.display = 'none';
+      sfx.correct();
+    } else if (res.offline) {
+      if (this.codeOutEl) {
+        this.codeOutEl.className = 'warn';
+        this.codeOutEl.textContent = t(
+          '⚠ 当前离线或网络受限，无法加载云端 Pyodide。可直接切回「📝 选择题」破盾（零扣血）。',
+          '⚠ Offline or CDN blocked — unable to load Pyodide. Switch back to "📝 Quiz" mode with zero penalty.',
+        );
+      }
+    } else {
+      if (this.codeOutEl) {
+        this.codeOutEl.className = 'bad';
+        this.codeOutEl.textContent = (res.stdout ? res.stdout + '\n' : '') + (res.error || 'AssertionError');
+      }
+      sfx.wrong();
+    }
+  }
+
   select(i) {
-    if (this.phase !== 'answering' || i < 0 || i >= this.q.options.length) return;
+    if (this.phase !== 'answering' || this.recastLocked || i < 0 || i >= this.q.options.length) return;
     this.selected = i;
     [...this.optionsEl.children].forEach((el, j) => {
       el.classList.toggle('selected', j === i);
@@ -128,8 +258,10 @@ export class QuizOverlay {
   _applyLang() {
     if (!this.isOpen || !this.qRaw) return;
     this.q = localizeQuestion(this.qRaw);
-    this.chapterEl.textContent = this.q.chapter;
-    this.promptEl.textContent = this.q.prompt;
+    this.chapterEl.textContent = this.practice
+      ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
+      : this.q.chapter;
+    this._setMode(this.mode);
     this._renderOptions();
     if (this.phase === 'answering') {
       if (this.selected >= 0) this.optionsEl.children[this.selected]?.classList.add('selected');
@@ -150,8 +282,11 @@ export class QuizOverlay {
           ? `<div class="fb-hint"><span class="fb-hint-label">${t('解析', 'Why')}</span>${esc(this.q.explain)}</div>`
           : '');
     } else if (this.feedbackEl.className === 'bad') {
+      const failLine = this.practice
+        ? t('咒语还没对上……（练习模式不扣生命）', 'Not quite right… (Practice mode: no HP lost)')
+        : t('咒语失败了…… 生命 -1', 'The spell failed… -1 HP');
       this.feedbackEl.innerHTML =
-        `<div class="fb-line">${t('咒语失败了…… 生命 -1', 'The spell failed… -1 HP')}</div>` +
+        `<div class="fb-line">${failLine}</div>` +
         `<div class="fb-hint"><span class="fb-hint-label">${t('提示', 'Hint')}</span>${esc(this._hint())}</div>`;
     }
   }
@@ -167,13 +302,16 @@ export class QuizOverlay {
     if (correct) {
       this.phase = 'correct';
       btn.classList.add('right');
+      recordQuizSolve(G, this.qRaw.id, this.chapterId, { hadMiss: this.hadMiss, practice: this.practice });
+      updateHud();
       this.feedbackEl.className = 'ok';
       // 反馈分层（#8）：首行结果，次行「解析」内嵌条（教学内容，绿系）
       this._renderFeedback();
-      this.confirmBtn.textContent = t('领取奖励', 'Claim Reward');
+      this.confirmBtn.textContent = this.practice ? t('完成复习', 'Done Reviewing') : t('领取奖励', 'Claim Reward');
       this.cancelBtn.style.display = 'none';
       sfx.correct();
     } else {
+      this.hadMiss = true;
       btn.classList.add('wrong');
       btn.classList.remove('selected');
       this.selected = -1;
@@ -184,7 +322,19 @@ export class QuizOverlay {
       this.panel.classList.remove('shake');
       void this.panel.offsetWidth; // 重启动画
       this.panel.classList.add('shake');
-      damageHearts(1);
+      if (!this.practice) {
+        recordQuizMiss(G, this.qRaw.id, this.chapterId);
+        damageHearts(1);
+        saveGame();
+      }
+      // 1 秒读提示冷静期，防盲点乱蒙
+      this.recastLocked = true;
+      this.optionsEl.classList.add('recast-cooling');
+      clearTimeout(this.recastTimer);
+      this.recastTimer = setTimeout(() => {
+        this.recastLocked = false;
+        this.optionsEl.classList.remove('recast-cooling');
+      }, 1000);
       sfx.wrong();
     }
   }
@@ -349,6 +499,12 @@ export class QuizOverlay {
     document.removeEventListener('pyquest:lang', this._onLang);
     this.confirmBtn.removeEventListener('click', this._confirmHandler);
     this.cancelBtn.removeEventListener('click', this._cancelHandler);
+    this.modeQuizBtn?.removeEventListener('click', this._modeQuizHandler);
+    this.modeCodeBtn?.removeEventListener('click', this._modeCodeHandler);
+    this.codeRunBtn?.removeEventListener('click', this._runCodeHandler);
+    this.codeResetBtn?.removeEventListener('click', this._resetCodeHandler);
+    this.codeEditorEl?.removeEventListener('keydown', this._editorKeyHandler);
+    clearTimeout(this.recastTimer);
     clearTimeout(this._flightT1); clearTimeout(this._flightT2);
     this._flightToken++;
     this._flightEls.forEach(el => el.remove());

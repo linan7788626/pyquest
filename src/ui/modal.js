@@ -6,7 +6,8 @@
 import { G } from '../core/state.js';
 import { CHAPTERS } from '../data/chapters.js';
 import { hasSave, clearSave, saveChapter } from '../core/save.js';
-import { L, t } from '../core/i18n.js';
+import { formatProgressSummary } from '../core/mastery.js';
+import { getLang, L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { showConfirm } from './confirmModal.js';
 
@@ -57,7 +58,7 @@ export function initTitle({ onNew, onContinue }) {
   }
 }
 
-export function showVictory(ch, { hasNext, onNext, onRestart } = {}) {
+export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart } = {}) {
   const el = document.getElementById('victory');
   const cfg = (L(ch) && L(ch).victory) || {
     title: t('冒险成功！', 'Adventure Complete!'), text: t('你完成了试炼！', 'You have completed the trial!'), next: t('继续冒险', 'Continue Adventure'),
@@ -68,21 +69,40 @@ export function showVictory(ch, { hasNext, onNext, onRestart } = {}) {
   // 章节金印：封印页的盖章仪式主体（index.html 留空壳，统一由 ICON.stamp 注入）
   document.querySelector('#victory .victory-stamp').innerHTML = ICON.stamp;
 
-  // 三枚统计印（#13）：用时 / 解开谜题 / 章节进度
-  // textContent 拼接后仍含「N / 8」，e2e 的章节进度断言不受影响
+  // 统计印（#13 + M4 评级）：用时 / 解开谜题 / 章节进度 / 本章评级
+  // textContent 拼接后仍含「N / 11」，e2e 的章节进度断言不受影响
   const elapsed = Math.max(0, Math.round((Date.now() - G.startTime) / 1000));
   const mm = Math.floor(elapsed / 60);
   const ss = String(elapsed % 60).padStart(2, '0');
   const solved = G.answered.size;
   const doneCount = CHAPTERS.filter((c) => G.progress[c.id].done).length;
+  const rank = rankInfo?.rank || G.chapterStats?.[ch?.id]?.bestRank;
+  const rankSeal = rank
+    ? `<div class="stat-seal stat-seal--rank-${rank}">${ICON.star}<b class="stat-num">${rank}</b><span class="stat-lbl">${t('本章评级', 'Chapter Rank')}</span></div>`
+    : '';
   document.getElementById('victory-stats').innerHTML =
     `<div class="stat-seal">${ICON.hourglass}<b class="stat-num">${mm}:${ss}</b><span class="stat-lbl">${t('冒险用时', 'Time Spent')}</span></div>` +
     `<div class="stat-seal">${ICON.key}<b class="stat-num">${solved}</b><span class="stat-lbl">${t('解开谜题', 'Puzzles Solved')}</span></div>` +
-    `<div class="stat-seal">${ICON.flag}<b class="stat-num">${doneCount} / ${CHAPTERS.length}</b><span class="stat-lbl">${t('章节进度', 'Chapter Progress')}</span></div>`;
+    `<div class="stat-seal">${ICON.flag}<b class="stat-num">${doneCount} / ${CHAPTERS.length}</b><span class="stat-lbl">${t('章节进度', 'Chapter Progress')}</span></div>` +
+    rankSeal;
 
   const btnNext = document.getElementById('btn-next');
+  const btnCopy = document.getElementById('btn-copy-summary');
   const btnRestart = document.getElementById('btn-restart');
   btnNext.textContent = cfg.next;
+  if (btnCopy) {
+    btnCopy.textContent = t('📋 复制进度摘要', '📋 Copy Progress');
+    btnCopy.onclick = async () => {
+      const summary = formatProgressSummary(G, CHAPTERS, getLang());
+      try {
+        await navigator.clipboard.writeText(summary);
+        btnCopy.textContent = t('✓ 已复制学习摘要', '✓ Summary Copied');
+        setTimeout(() => { btnCopy.textContent = t('📋 复制进度摘要', '📋 Copy Progress'); }, 2000);
+      } catch {
+        btnCopy.textContent = t('摘要已就绪', 'Summary Ready');
+      }
+    };
+  }
 
   // 用 onclick 赋值（覆盖式），避免多章通关后监听器叠加
   btnNext.onclick = () => {
@@ -108,5 +128,7 @@ export function showVictory(ch, { hasNext, onNext, onRestart } = {}) {
 export function hideVictory() {
   document.getElementById('victory').classList.add('hidden');
   document.getElementById('btn-next').onclick = null;
+  const btnCopy = document.getElementById('btn-copy-summary');
+  if (btnCopy) btnCopy.onclick = null;
   document.getElementById('btn-restart').onclick = null;
 }
