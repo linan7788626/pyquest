@@ -254,6 +254,7 @@
       background: rgba(20, 14, 30, .55);
       display: none;
       align-items: center; justify-content: center;
+      z-index: 25;
     }
     #quiz-backdrop.show { display: flex; }
     #quiz {
@@ -1038,10 +1039,10 @@
     .hud-icon-btn[aria-pressed="true"] { border-color: #e86a6a; color: #ffb3b3; }
     .hud-icon-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
-    /* ---- BOSS 血条（LairScene 顶部居中悬浮） ---- */
+    /* ---- BOSS 血条（LairScene 底部居中悬浮，不遮挡顶部 BOSS 与目标栏） ---- */
     #boss-bar {
-      position: absolute; top: 52px; left: 50%; transform: translateX(-50%) translateY(-10px);
-      width: min(440px, 76%);
+      position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%) translateY(10px);
+      width: min(380px, 66%);
       background: rgba(26, 18, 38, .86);
       border: 2px solid #8c6740; border-radius: 12px;
       padding: 6px 12px 7px;

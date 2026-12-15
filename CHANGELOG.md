@@ -1,5 +1,24 @@
 # 项目变更记录
 
+## 完整课程向 2D 动作 RPG 成熟化升级（Milestone 1–4，2026-12-15）
+
+- **Milestone 1 · 课堂基线清理与 HUD 完备化**（`src/ui/confirmModal.js`、`BossBar.js`、`RuneCompass.js`、`PauseMenu.js`、`tests/hud-ui.test.mjs`）：
+  - 彻底清除遗留的「NLI 素材预览 · 静态姿态」原型标语与静态页面标题，修正全部硬编码中文战斗浮字（含奇数章误报「循环之王」的 bug）与过时「八周」文案，替换为统一的羊皮纸模态确认窗（替代原生 `window.confirm`）。
+  - 新增 HUD 顶部快捷工具栏（`🔊`/`📖`/`🗺`/`⚙`）、`Esc` 暂停与音频/键位说明菜单、巢穴底部悬浮 **BOSS 血条与破盾徽章**，以及离屏目标边缘指南针 `RuneCompass`。
+- **Milestone 2 · 多帧软绘角色动画、动作手感与程序化配乐**（`scripts/export-anim-sheets.py`、`public/anim/`、`src/assets/animSheets.js`、`src/core/skills.js`、`src/audio/bgm.js`、`src/audio/sfx.js`）：
+  - 从外部 `soft-fantasy-arpg-assets` 导出 23 组调色板量化 PNG 精灵表（总计仅 **261.7 KB**，全构建 `dist/` 维持在 **15.1 MB < 20 MB** 预算内），主角升级为真四向 6 帧行走 / 3 帧挥剑 / 2 帧受击动画。
+  - 新增 **闪避冲刺（`Shift`/`K`，240ms 无敌帧 + 青色残影）**、45ms 命中顿帧与伤害浮字，以及通关第 2/3 章解锁的 **Python 章节战技（`Q`：`def 切片斩` / `ndarray 向量旋斩`）**。
+  - 音效升级为柔和滤波 Soft-Fantasy 拟音，新增零字节 WebAudio 场景配乐（`title`/`field`/`lair`/`boss`）并持久化独立偏好键 `pyquest:audio`。
+- **Milestone 3 · 六大敌人家族、五大 BOSS 原型与生物群落关卡**（`src/entities/Slime.js`、`BossSlime.js`、`BossCaster.js`、`BossTitan.js`、`BossMirror.js`、`src/data/chapters.js`、`src/data/maps.js`、`tests/boss-biomes.test.mjs`）：
+  - 6 类多帧动画与差异化 AI 敌人：`red` 蘑菇、`slime` 史莱姆、`goblin`/`crimson` 远程投石哥布林、`bat` 俯冲蝙蝠、`boar` 预警冲锋野猪、`skeleton` 稳健守卫。
+  - 5 类 BOSS 战斗机制覆盖 11 章：深红骑士（Ch. 1/3）、断尾巨蟒（Ch. 2/6）、瞬移弹幕术士 `BossCaster`（Ch. 4/7/9，含傅里叶正弦波弹幕）、震地巨像 `BossTitan`（Ch. 5/8/11，含 Ch. 8 NFW 引力井牵引）、幻觉分身魔像 `BossMirror`（Ch. 10，用金色验证环辨识真身）。
+  - 野外与巢穴按 `observatory` / `forge` / `sanctum` 生物群落布置水庭、灯柱、红旗、木桶与可挡弹幕的石柱掩体。
+- **Milestone 4 · 魔典、错题重练、章节评级与可选 Pyodide 实操编程模式**（`src/core/mastery.js`、`src/ui/Spellbook.js`、`src/data/bossCodingChallenges.js`、`src/core/pyodideRunner.js`、`tests/spellbook.test.mjs`、`tests/boss-coding.test.mjs`）：
+  - 存档 `v2` 向后兼容新增 `mistakes` / `firstTrySolved` / `chapterStats` 字段；答错新增 1 秒读提示冷静期并自动收入错题本。
+  - 新增 **Python 魔典（`B` 键 / HUD 书本图标 + 错题红点）**：支持按 1–11 章浏览「已掌握咒语」代码与解析，以及不扣生命的「错题复习」重练模式。
+  - 通关自动评定 **S / A / B 章节评级** 展示于世界地图节点与胜利封印页，并支持一键 **「复制进度摘要」** 用于课程打卡。
+  - 为 8 章（Ch. 1/2/3/6/7/8/9/10）BOSS 破盾符文新增可选 **「⚡ 实操代码」** 模式：按需在独立 Blob Web Worker 中懒加载 Pyodide 执行学生函数与隐藏断言（5 秒死循环超时保护、0 KB 打包增量、离线自动提示切回选择题）。
+
 ## Phaser 3 软绘 VFX 与 2.5D 剖面地牢视觉升级（2026-12-13）
 
 - **分支策略明确**：`main` 保持为 **Phaser 3 + Soft-Fantasy 软绘** 2D 动作 RPG 主线；3D 探索（Three.js 微缩盒景原型 / Godot 3D 原型）独立在 `dev/3d` 开发分支演进。
