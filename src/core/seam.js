@@ -27,6 +27,7 @@ export function buildSeam(game, sceneKeys) {
     return {
       hearts: G.hearts,
       maxHearts: G.maxHearts,
+      hardcore: !!G.hardcore,
       current: G.current,
       answered: [...G.answered],
       qAnswered: [...G.qAnswered],

@@ -40,5 +40,24 @@ test('certificate builds deterministic P4A verification code and catches tamperi
   assert.equal(verifyCertificateData({ ...cert, studentId: '2026999999' }), false);
   assert.equal(verifyCertificateData({ ...cert, ranks: ['S', 'S', ...cert.ranks.slice(2)] }), false);
   assert.equal(computeCheckCode(cert), cert.checkCode);
+  // Standard checkCode is identical with explicit hardcore:false vs omitted
+  const { hardcore: _omitted, ...certNoFlag } = cert;
+  assert.equal(computeCheckCode(certNoFlag), cert.checkCode);
+
+  // Hardcore certificate produces a distinct tamper-evident checksum and badge text
+  G.hardcore = true;
+  const hcCert = buildCertificateData(G, {
+    studentName: 'Li Ming',
+    studentId: '2026280001',
+    chapters: CHAPTERS,
+    questions: QUESTIONS,
+    issuedDate: '2026-12-16',
+    lang: 'en',
+  });
+  assert.equal(hcCert.hardcore, true);
+  assert.notEqual(hcCert.checkCode, cert.checkCode);
+  assert.equal(verifyCertificateData(hcCert), true);
+  assert.equal(verifyCertificateData({ ...hcCert, hardcore: false }), false);
+  assert.match(hcCert.checkInLine, /HARDCORE/);
   resetState();
 });

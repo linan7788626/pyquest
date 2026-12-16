@@ -28,6 +28,7 @@ function buildAllProgress() {
 export const G = {
   hearts: 6,
   maxHearts: 6,
+  hardcore: false,          // ★ 极限观星模式（4 血起步 / 敌人提速 / 封印祝福符文）
   answered: new Set(),      // 已答对的符文槽 id（符文石已破解）
   qAnswered: new Set(),     // 已答对的题目 id（随机抽题时避开）
   runeRolls: {},            // 符文槽 → 已抽中尚未答对的题目 id（重开同符文不变题）
@@ -45,9 +46,11 @@ export const G = {
   startTime: Date.now(),
 };
 
-export function resetState() {
-  G.hearts = 6;
-  G.maxHearts = 6;
+export function resetState({ hardcore = false } = {}) {
+  const hc = !!hardcore;
+  G.hardcore = hc;
+  G.maxHearts = hc ? 4 : 6;
+  G.hearts = G.maxHearts;
   G.answered = new Set();
   G.qAnswered = new Set();
   G.runeRolls = {};

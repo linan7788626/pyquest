@@ -43,7 +43,7 @@ export function saveStudentProfile({ name = '', id = '' } = {}) {
 
 export function computeCheckCode(cert) {
   const ranksStr = (cert.ranks || []).map((r) => r || '-').join(',');
-  const canonical = [
+  const parts = [
     'P4A@UCAS-v1',
     String(cert.studentName || '').trim(),
     String(cert.studentId || '').trim(),
@@ -53,7 +53,9 @@ export function computeCheckCode(cert) {
     String(cert.accuracyPct || 0),
     ranksStr,
     String(cert.issuedDate || ''),
-  ].join('|');
+  ];
+  if (cert.hardcore === true) parts.push('HARDCORE');
+  const canonical = parts.join('|');
   const h1 = fnv1a(canonical, 0x811c9dc5).toString(36).toUpperCase().padStart(7, '0').slice(-4);
   const h2 = fnv1a(canonical + '#PYQUEST', 0x9e3779b1).toString(36).toUpperCase().padStart(7, '0').slice(-4);
   return `P4A-${h1}-${h2}`;
@@ -81,14 +83,17 @@ export function buildCertificateData(G, {
     totalQuestions: rep.totalQuestions,
     accuracyPct: rep.accuracyPct,
     ranks,
+    hardcore: !!G?.hardcore,
     timeLabel: `${mm}:${ss}`,
     issuedDate,
   };
   cert.checkCode = computeCheckCode(cert);
   const rankCompact = ranks.map((r, i) => `W${i + 1}:${r || '-'}`).join(' ');
+  const hcTagEn = cert.hardcore ? ' | ★ HARDCORE' : '';
+  const hcTagZh = cert.hardcore ? ' ｜ ★ 极限观星认证' : '';
   cert.checkInLine = lang === 'en'
-    ? `[PyQuest P4A@UCAS] ${cert.studentName} (${cert.studentId}) | ${cert.doneCount}/${cert.totalChapters} Chapters | ${cert.solvedUnique}/${cert.totalQuestions} Mastered | ${cert.accuracyPct}% 1st-Try | ${rankCompact} | Date: ${cert.issuedDate} | Code: ${cert.checkCode}`
-    : `[PyQuest · P4A@UCAS] ${cert.studentName}（${cert.studentId}）｜ 通关 ${cert.doneCount}/${cert.totalChapters} 章 ｜ 掌握 ${cert.solvedUnique}/${cert.totalQuestions} 题 ｜ 首次正确率 ${cert.accuracyPct}% ｜ ${rankCompact} ｜ 日期 ${cert.issuedDate} ｜ 核验码 ${cert.checkCode}`;
+    ? `[PyQuest P4A@UCAS] ${cert.studentName} (${cert.studentId}) | ${cert.doneCount}/${cert.totalChapters} Chapters | ${cert.solvedUnique}/${cert.totalQuestions} Mastered | ${cert.accuracyPct}% 1st-Try | ${rankCompact}${hcTagEn} | Date: ${cert.issuedDate} | Code: ${cert.checkCode}`
+    : `[PyQuest · P4A@UCAS] ${cert.studentName}（${cert.studentId}）｜ 通关 ${cert.doneCount}/${cert.totalChapters} 章 ｜ 掌握 ${cert.solvedUnique}/${cert.totalQuestions} 题 ｜ 首次正确率 ${cert.accuracyPct}% ｜ ${rankCompact}${hcTagZh} ｜ 日期 ${cert.issuedDate} ｜ 核验码 ${cert.checkCode}`;
   return cert;
 }
 
@@ -188,6 +193,23 @@ export function renderCertificatePng(cert, lang = 'zh') {
     ctx.font = 'bold 34px "JetBrains Mono", Consolas, monospace';
     ctx.fillText(rk || '—', x + badgeW / 2, y + 68);
   });
+
+  // Hardcore Crimson-Gold Ribbon Seal (bottom-center open band, clear of code & wax seal)
+  if (cert.hardcore) {
+    ctx.save();
+    ctx.fillStyle = '#8b1e2d';
+    ctx.strokeStyle = '#ffd257';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(560, 636, 390, 56, 28);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff3c4';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 21px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(isEn ? '★ HARDCORE ASTRONOMER SEAL' : '★ 极限观星挑战认证', 755, 672);
+    ctx.restore();
+  }
 
   // Golden Wax Seal Emblem (bottom-right)
   const sx = W - 150, sy = 668;

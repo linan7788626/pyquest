@@ -1,7 +1,7 @@
 // ============================================================
 // 5-Stage Post-Game Boss Rush Gauntlet (Pure Core Logic)
-// Persists personal best time & rank in `pyquest:bossrush`
-// independently of campaign save `pyquest:save:v2`.
+// Persists independent Normal & ★ Hardcore personal best records
+// in `pyquest:bossrush` outside campaign save `pyquest:save:v2`.
 // ============================================================
 
 export const BOSS_RUSH_KEY = 'pyquest:bossrush';
@@ -14,6 +14,10 @@ export const BOSS_RUSH_STAGES = [
     nameEn: 'Syntax Knight King',
     subZh: '第 1 / 5 关 · 重刃冲锋',
     subEn: 'Stage 1 / 5 · Heavy Blade Charge',
+    epithetZh: '诺瓦熔金守卫 · 第一关',
+    epithetEn: 'Crimson Warden of Syntax · Stage 1',
+    moodTint: 0xff8b6b,
+    particleTint: 0xffa06b,
   },
   {
     stage: 2,
@@ -22,6 +26,10 @@ export const BOSS_RUSH_STAGES = [
     nameEn: 'Recursion Serpent',
     subZh: '第 2 / 5 关 · 游走尾迹',
     subEn: 'Stage 2 / 5 · Slithering Tail',
+    epithetZh: '翡翠洞窟古蟒 · 第二关',
+    epithetEn: 'Emerald Cavern Coil · Stage 2',
+    moodTint: 0x66e0a3,
+    particleTint: 0x7effbe,
   },
   {
     stage: 3,
@@ -30,6 +38,10 @@ export const BOSS_RUSH_STAGES = [
     nameEn: 'Fourier Phantom',
     subZh: '第 3 / 5 关 · 频域星弹',
     subEn: 'Stage 3 / 5 · Spectral Volley',
+    epithetZh: '频域星律贤者 · 第三关',
+    epithetEn: 'Harmonic Spectrum Mage · Stage 3',
+    moodTint: 0xb58cff,
+    particleTint: 0xd0adff,
   },
   {
     stage: 4,
@@ -38,6 +50,10 @@ export const BOSS_RUSH_STAGES = [
     nameEn: 'Dark Matter Titan',
     subZh: '第 4 / 5 关 · 引力震荡',
     subEn: 'Stage 4 / 5 · Gravity Shockwave',
+    epithetZh: '引力晕环巨像 · 第四关',
+    epithetEn: 'Gravity Halo Colossus · Stage 4',
+    moodTint: 0x7098ff,
+    particleTint: 0x8fb8ff,
   },
   {
     stage: 5,
@@ -46,6 +62,10 @@ export const BOSS_RUSH_STAGES = [
     nameEn: 'Hallucination Sovereign',
     subZh: '最终关 5 / 5 · 虚实幻影',
     subEn: 'Final Stage 5 / 5 · Phantom Decoys',
+    epithetZh: '星金终焉镜主 · 最终关',
+    epithetEn: 'Gilded Mirage Sovereign · Final Stage',
+    moodTint: 0xffd86b,
+    particleTint: 0xffe994,
   },
 ];
 
@@ -75,28 +95,51 @@ export function loadBossRushBest() {
     if (!raw) return null;
     const d = JSON.parse(raw);
     if (!d || typeof d !== 'object') return null;
-    if (!Number.isFinite(d.bestMs) || d.bestMs < 0) return null;
-    const bestRank = RANK_ORDER[d.bestRank] ? d.bestRank : 'B';
-    const clears = Number.isInteger(d.clears) && d.clears > 0 ? d.clears : 1;
-    return { bestMs: Math.floor(d.bestMs), bestRank, clears };
+
+    const hasNormal = Number.isFinite(d.bestMs) && d.bestMs >= 0;
+    const hasHardcore = Number.isFinite(d.hardcoreBestMs) && d.hardcoreBestMs >= 0;
+    if (!hasNormal && !hasHardcore) return null;
+
+    return {
+      bestMs: hasNormal ? Math.floor(d.bestMs) : null,
+      bestRank: hasNormal ? (RANK_ORDER[d.bestRank] ? d.bestRank : 'B') : null,
+      clears: hasNormal ? (Number.isInteger(d.clears) && d.clears > 0 ? d.clears : 1) : 0,
+      hardcoreBestMs: hasHardcore ? Math.floor(d.hardcoreBestMs) : null,
+      hardcoreBestRank: hasHardcore ? (RANK_ORDER[d.hardcoreBestRank] ? d.hardcoreBestRank : 'B') : null,
+      hardcoreClears: hasHardcore ? (Number.isInteger(d.hardcoreClears) && d.hardcoreClears > 0 ? d.hardcoreClears : 1) : 0,
+    };
   } catch {
     return null;
   }
 }
 
-export function saveBossRushRecord({ elapsedMs, rank }) {
+export function saveBossRushRecord({ elapsedMs, rank, hardcore = false }) {
   const ms = Math.max(0, Math.floor(Number(elapsedMs) || 0));
   const safeRank = RANK_ORDER[rank] ? rank : computeBossRushRank(ms, 0);
   const prev = loadBossRushBest();
-  const isNewBest = !prev || ms < prev.bestMs;
-  const bestRank = !prev
-    ? safeRank
-    : (RANK_ORDER[safeRank] > RANK_ORDER[prev.bestRank] ? safeRank : prev.bestRank);
-  const record = {
-    bestMs: isNewBest ? ms : prev.bestMs,
-    bestRank,
-    clears: (prev?.clears || 0) + 1,
+  const base = prev || {
+    bestMs: null, bestRank: null, clears: 0,
+    hardcoreBestMs: null, hardcoreBestRank: null, hardcoreClears: 0,
   };
+
+  let isNewBest = false;
+  const record = { ...base };
+  if (hardcore) {
+    isNewBest = base.hardcoreBestMs == null || ms < base.hardcoreBestMs;
+    record.hardcoreBestMs = isNewBest ? ms : base.hardcoreBestMs;
+    record.hardcoreBestRank = !base.hardcoreBestRank
+      ? safeRank
+      : (RANK_ORDER[safeRank] > RANK_ORDER[base.hardcoreBestRank] ? safeRank : base.hardcoreBestRank);
+    record.hardcoreClears = (base.hardcoreClears || 0) + 1;
+  } else {
+    isNewBest = base.bestMs == null || ms < base.bestMs;
+    record.bestMs = isNewBest ? ms : base.bestMs;
+    record.bestRank = !base.bestRank
+      ? safeRank
+      : (RANK_ORDER[safeRank] > RANK_ORDER[base.bestRank] ? safeRank : base.bestRank);
+    record.clears = (base.clears || 0) + 1;
+  }
+
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(BOSS_RUSH_KEY, JSON.stringify(record));

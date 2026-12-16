@@ -58,3 +58,16 @@ test('save v2 persists chests, cloaks, and bounties while rejecting invalid cloa
  assert.equal(loadGame(),false);assert.equal(G.activeCloak,'azure');
  clearSave();resetState();
 });
+test('save v2 persists optional hardcore mode, defaults maxHearts=4, and rejects non-boolean hardcore',()=>{
+ clearSave();beginNewGame({hardcore:true});
+ assert.equal(G.hardcore,true);assert.equal(G.maxHearts,4);assert.equal(G.hearts,4);
+ saveGame();resetState();assert.equal(G.hardcore,false);assert.equal(G.maxHearts,6);
+ assert.equal(loadGame(),true);assert.equal(G.hardcore,true);assert.equal(G.maxHearts,4);assert.equal(G.hearts,4);
+ // Non-boolean hardcore rejected without mutating state
+ data.set(key,JSON.stringify({v:2,hardcore:'yes'}));
+ assert.equal(loadGame(),false);assert.equal(G.hardcore,true);
+ // Minimal hardcore save without explicit maxHearts defaults to 4 hearts
+ data.set(key,JSON.stringify({v:2,hardcore:true}));
+ assert.equal(loadGame(),true);assert.equal(G.hardcore,true);assert.equal(G.maxHearts,4);assert.equal(G.hearts,4);
+ clearSave();resetState();
+});

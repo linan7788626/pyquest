@@ -136,3 +136,38 @@ test('boss rush covers all 5 archetypes, computes ranks, persists best times ind
   clearSave();
   resetState();
 });
+
+test('boss rush persists hardcore-first and normal records independently without dropping hardcore-only saves', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k),
+  };
+
+  assert.equal(loadBossRushBest(), null);
+  const hc = saveBossRushRecord({ elapsedMs: 91200, rank: 'S', hardcore: true });
+  assert.equal(hc.isNewBest, true);
+  assert.equal(hc.record.hardcoreBestMs, 91200);
+  assert.equal(hc.record.hardcoreBestRank, 'S');
+  assert.equal(hc.record.hardcoreClears, 1);
+  assert.equal(hc.record.bestMs, null);
+
+  const loaded = loadBossRushBest();
+  assert.ok(loaded, 'Hardcore-only record must not be discarded by loadBossRushBest');
+  assert.equal(loaded.hardcoreBestMs, 91200);
+  assert.equal(loaded.bestMs, null);
+
+  const norm = saveBossRushRecord({ elapsedMs: 118500, rank: 'S', hardcore: false });
+  assert.equal(norm.isNewBest, true);
+  assert.equal(norm.record.bestMs, 118500);
+  assert.equal(norm.record.hardcoreBestMs, 91200);
+  assert.equal(norm.record.hardcoreClears, 1);
+  assert.equal(norm.record.clears, 1);
+
+  for (const s of BOSS_RUSH_STAGES) {
+    assert.equal(typeof s.moodTint, 'number');
+    assert.equal(typeof s.particleTint, 'number');
+    assert.ok(s.epithetZh && s.epithetEn);
+  }
+});

@@ -13,8 +13,8 @@ const OLD_KEY = 'pyquest:save:v1';
 let writable = false;
 let suspended = false;
 export function setSaveSuspended(flag) { suspended = !!flag; }
-export function beginNewGame() {
-  clearSave(); resetState(); writable = true; saveGame();
+export function beginNewGame({ hardcore = false } = {}) {
+  clearSave(); resetState({ hardcore }); writable = true; saveGame();
 }
 function notifyFailure() {
   document.dispatchEvent(new CustomEvent('pyquest:save-error'));
@@ -32,6 +32,7 @@ function buildSavePayload() {
     startTime: G.startTime,
     hearts: G.hearts,
     maxHearts: G.maxHearts,
+    hardcore: !!G.hardcore,
     current: G.current,
     answered: [...G.answered],
     qAnswered: [...G.qAnswered],
@@ -73,6 +74,7 @@ function validateSaveData(d) {
   if (d.chestsOpened != null && (!Array.isArray(d.chestsOpened) || d.chestsOpened.some(id => typeof id !== 'string'))) return false;
   if (d.unlockedCloaks != null && (!Array.isArray(d.unlockedCloaks) || d.unlockedCloaks.some(id => !VALID_CLOAK_IDS.includes(id)))) return false;
   if (d.activeCloak != null && !VALID_CLOAK_IDS.includes(d.activeCloak)) return false;
+  if (d.hardcore != null && typeof d.hardcore !== 'boolean') return false;
   if (d.bounties != null && (!Array.isArray(d.bounties) || d.bounties.some(id => typeof id !== 'string'))) return false;
   if (d.chapterStats != null && (typeof d.chapterStats !== 'object' || Array.isArray(d.chapterStats))) return false;
   for (const st of Object.values(d.chapterStats || {})) {
@@ -86,7 +88,8 @@ function validateSaveData(d) {
     if (d[key] != null && (!Number.isFinite(d[key]) || d[key] < 0)) return false;
   }
   if (d.maxHearts != null && (d.maxHearts < 1 || d.maxHearts > 100)) return false;
-  if (d.hearts != null && d.hearts > (d.maxHearts ?? 6)) return false;
+  const fallbackMax = d.hardcore ? 4 : 6;
+  if (d.hearts != null && d.hearts > (d.maxHearts ?? fallbackMax)) return false;
   if (d.current != null && !Number.isInteger(d.current)) return false;
   if (d.current != null && (d.current < 1 || d.current > CHAPTERS.length)) return false;
   if (d.progress != null && (typeof d.progress !== 'object' || Array.isArray(d.progress))) return false;
@@ -153,10 +156,13 @@ export function loadGame() {
 
     // 先构造候选数据（提取+规范化全部完成，任何异常都在触碰 G 之前发生），
     // 再 resetState() 并串行应用——中途抛错时 G 不会停留在"半重置混旧值"状态。
+    const hc = !!d.hardcore;
+    const defaultHearts = hc ? 4 : 6;
     const candidate = {
       startTime: d.startTime || Date.now(),
-      hearts: d.hearts ?? 6,
-      maxHearts: d.maxHearts ?? 6,
+      hardcore: hc,
+      maxHearts: d.maxHearts ?? defaultHearts,
+      hearts: d.hearts ?? (d.maxHearts ?? defaultHearts),
       current: d.current ?? 1,
       answered: new Set(d.answered || []),
       qAnswered: new Set(d.qAnswered || []),
@@ -193,8 +199,9 @@ export function loadGame() {
         };
       }
     }
-    resetState();
+    resetState({ hardcore: candidate.hardcore });
     G.startTime = candidate.startTime;
+    G.hardcore = candidate.hardcore;
     G.hearts = candidate.hearts;
     G.maxHearts = candidate.maxHearts;
     G.current = Math.min(Math.max(candidate.current, 1), CHAPTERS.length);
