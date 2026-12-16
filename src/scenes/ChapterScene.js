@@ -86,7 +86,10 @@ export class LairScene extends WorldScene {
         subEn: ep.en,
       });
     }
-    this.events.once('shutdown', () => hideBossIntro());
+    this.events.once('shutdown', () => {
+      hideBossIntro();
+      bgm.setIntensity('normal');
+    });
   }
 
   breakBossShield() {

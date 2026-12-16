@@ -11,7 +11,7 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
-import { hardcoreModifiers } from '../core/combat.js';
+import { hardcoreModifiers, recoilTweenConfig } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
@@ -243,19 +243,19 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.dead || !this.active || this.clearTint());
 
-    // Toy-like scale-safe squash-and-stretch recoil
+    // Toy-like scale-safe squash-and-stretch recoil (preserves resting scale synchronously at t=0)
     const bs = this.baseScale || SCALE;
     if (this.scene.tweens && this.hp > 0) {
       if (this._recoilTween) { this._recoilTween.stop(); this._recoilTween = null; }
       this._recoiling = true;
-      this.setScale(bs * 1.18, bs * 0.82);
       this._recoilTween = this.scene.tweens.add({
         targets: this,
-        scaleX: bs,
-        scaleY: bs,
-        duration: 145,
-        ease: 'Back.easeOut',
-        onComplete: () => { this._recoiling = false; this._recoilTween = null; },
+        ...recoilTweenConfig(bs),
+        onComplete: () => {
+          this._recoiling = false;
+          this._recoilTween = null;
+          if (this.active) this.setScale(bs, bs);
+        },
       });
     }
 

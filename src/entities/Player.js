@@ -222,17 +222,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     sfx.swing(step);
     if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
 
-    // Subtle toy-like attack squash anchored strictly to constant SCALE
+    // Subtle toy-like attack squash anchored strictly to constant SCALE (t=0 preserves SCALE synchronously)
     if (scene.tweens) {
       if (this._squashTween) { this._squashTween.stop(); this._squashTween = null; }
-      this.setScale(SCALE * (step === 3 ? 1.12 : 1.07), SCALE * (step === 3 ? 0.90 : 0.94));
       this._squashTween = scene.tweens.add({
         targets: this,
-        scaleX: SCALE,
-        scaleY: SCALE,
-        duration: 120,
-        ease: 'Back.easeOut',
-        onComplete: () => { this._squashTween = null; },
+        scaleX: { from: SCALE, to: SCALE * (step === 3 ? 1.12 : 1.07) },
+        scaleY: { from: SCALE, to: SCALE * (step === 3 ? 0.90 : 0.94) },
+        duration: 62,
+        yoyo: true,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          this._squashTween = null;
+          if (this.active) this.setScale(SCALE, SCALE);
+        },
       });
     }
 

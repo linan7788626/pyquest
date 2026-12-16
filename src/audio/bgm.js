@@ -145,9 +145,9 @@ export const bgm = {
   setTrack(name) {
     if (!TRACKS[name]) return;
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
+    intensity = 'normal';
     if (currentTrack === name) { restartTimer(); return; }
     currentTrack = name;
-    intensity = 'normal';
     stepIdx = 0;
     restartTimer();
   },
@@ -157,6 +157,7 @@ export const bgm = {
     intensity = next;
     restartTimer();
   },
+  getIntensity() { return intensity; },
   playVictoryFanfare(resumeTrack = 'title') {
     if (timer) { clearInterval(timer); timer = null; }
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }

@@ -6,6 +6,7 @@ import {
   nextComboStep,
   hardcoreModifiers,
   snakeTailDrops,
+  recoilTweenConfig,
 } from '../src/core/combat.js';
 import { bgm } from '../src/audio/bgm.js';
 import { sfx } from '../src/audio/sfx.js';
@@ -85,4 +86,21 @@ test('BOSS_EPITHETS covers all 11 chapters bilingually and BossIntro fails safe 
     showBossIntro({ nameZh: '测试首领', nameEn: 'Test Boss', subZh: '副标', subEn: 'Sub' });
     hideBossIntro();
   });
+});
+
+test('bgm.setTrack resets enraged intensity even when restarting the same boss track', () => {
+  bgm.setTrack('boss');
+  bgm.setIntensity('enraged');
+  assert.equal(bgm.getIntensity(), 'enraged');
+  bgm.setTrack('boss');
+  assert.equal(bgm.getIntensity(), 'normal');
+  bgm.stop();
+});
+
+test('recoilTweenConfig preserves resting scale synchronously at t=0 and yoyos back to baseScale', () => {
+  const cfg = recoilTweenConfig(2.15);
+  assert.equal(cfg.scaleX.from, 2.15);
+  assert.equal(cfg.scaleY.from, 2.15);
+  assert.ok(cfg.scaleX.to > 2.15 && cfg.scaleY.to < 2.15);
+  assert.equal(cfg.yoyo, true);
 });

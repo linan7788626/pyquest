@@ -950,7 +950,7 @@ export class WorldScene extends Phaser.Scene {
     }
     // Interactive Zelda Crystal Beacons: slashing activates 8s Starlight Empowerment (+1 DMG, 1.22x speed)
     // Activating 2 switches in the same lair triggers Dual Crystal Resonance!
-    const now = this.time.now;
+    const now = this.time?.now ?? 0;
     let activatedSwitch = null;
     for (const sw of (this.crystalSwitches || [])) {
       if (!sw.sprite?.active || now < sw.cdUntil) continue;

@@ -61,3 +61,18 @@ export function snakeTailDrops(prevHp, nextHp) {
   if (after <= 0 || after >= before) return 0;
   return Math.max(0, Math.floor((before - 1) / 2) - Math.floor((after - 1) / 2));
 }
+
+/**
+ * Scale-safe toy recoil tween config that starts at resting `baseScale` at t=0
+ * (preserving synchronous collider/getBounds probes) and yoyos smoothly in play.
+ */
+export function recoilTweenConfig(baseScale = 2) {
+  const bs = Number.isFinite(baseScale) && baseScale > 0 ? baseScale : 2;
+  return {
+    scaleX: { from: bs, to: bs * 1.18 },
+    scaleY: { from: bs, to: bs * 0.82 },
+    duration: 72,
+    yoyo: true,
+    ease: 'Sine.easeOut',
+  };
+}
