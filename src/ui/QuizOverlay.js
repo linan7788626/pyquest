@@ -58,6 +58,8 @@ export class QuizOverlay {
     this.codeEl = document.getElementById('quiz-code');
     this.optionsEl = document.getElementById('quiz-options');
     this.codeLabEl = document.getElementById('quiz-code-lab');
+    this.codeMetaEl = document.getElementById('quiz-code-meta');
+    this.codeChecklistEl = document.getElementById('quiz-code-checklist');
     this.codeEditorEl = document.getElementById('quiz-code-editor');
     this.codeRunBtn = document.getElementById('quiz-run-code');
     this.codeHintBtn = document.getElementById('quiz-hint-code');
@@ -84,6 +86,7 @@ export class QuizOverlay {
       if (this.codeEditorEl && this.bossChallenge) this.codeEditorEl.value = this.bossChallenge.starter;
       if (this.codeOutEl) { this.codeOutEl.textContent = ''; this.codeOutEl.className = ''; }
     if (this.codeHintEl) { this.codeHintEl.textContent = ''; this.codeHintEl.classList.remove('show'); }
+    this._lastCaseResults = {};
     };
     this._editorKeyHandler = (e) => {
       e.stopPropagation();
@@ -161,6 +164,7 @@ export class QuizOverlay {
     }
     if (this.codeOutEl) { this.codeOutEl.textContent = ''; this.codeOutEl.className = ''; }
     if (this.codeHintEl) { this.codeHintEl.textContent = ''; this.codeHintEl.classList.remove('show'); }
+    this._lastCaseResults = {};
     this.promptEl.textContent = this.q.prompt;
     this.codeEl.innerHTML = highlight(this.q.code);
     this.feedbackEl.textContent = '';
@@ -186,7 +190,12 @@ export class QuizOverlay {
     this.codeEl.style.display = isCode ? 'none' : '';
     this.optionsEl.style.display = isCode ? 'none' : '';
     if (this.codeLabEl) this.codeLabEl.style.display = isCode ? 'block' : 'none';
-    if (this.codeRunBtn) this.codeRunBtn.textContent = t('▶ 运行并验证', '▶ Run & Verify');
+    if (this.codeRunBtn) {
+      const isVibe = this.bossChallenge?.mode === 'vibecoding';
+      this.codeRunBtn.textContent = isVibe
+        ? t('▶ 运行回归测试', '▶ Run Regression Suite')
+        : t('▶ 运行并验证', '▶ Run & Verify');
+    }
     if (this.codeHintBtn) this.codeHintBtn.textContent = t('💡 思路提示', '💡 Hint');
     if (this.codeResetBtn) this.codeResetBtn.textContent = t('↺ 重置模板', '↺ Reset');
     if (this.codeHintEl?.classList.contains('show') && this.bossChallenge) {
@@ -194,6 +203,7 @@ export class QuizOverlay {
     }
     if (isCode && this.bossChallenge) {
       this.promptEl.textContent = isEn() ? this.bossChallenge.promptEn : this.bossChallenge.promptZh;
+      this._renderCodeMetaAndChecklist();
       this.confirmBtn.disabled = this.phase !== 'correct';
     } else if (this.q) {
       this.promptEl.textContent = this.q.prompt;
@@ -201,18 +211,60 @@ export class QuizOverlay {
     }
   }
 
+  _renderCodeMetaAndChecklist() {
+    const ch = this.bossChallenge;
+    if (!ch) return;
+    if (this.codeMetaEl) {
+      const parts = [];
+      if (ch.packages?.includes('numpy')) {
+        parts.push(`<span class="code-pkg-badge">📦 NumPy</span>`);
+      }
+      if (ch.mode === 'vibecoding') {
+        const spec = isEn() ? ch.aiPromptEn : ch.aiPromptZh;
+        parts.push(`<div class="vibe-spec">${esc(spec)}</div>`);
+      }
+      this.codeMetaEl.innerHTML = parts.join('');
+      this.codeMetaEl.style.display = parts.length ? 'block' : 'none';
+    }
+    if (this.codeChecklistEl) {
+      if (Array.isArray(ch.testCases) && ch.testCases.length) {
+        this.codeChecklistEl.style.display = 'flex';
+        this.codeChecklistEl.innerHTML = ch.testCases.map((tc, i) => {
+          const st = this._lastCaseResults?.[i];
+          const cls = st ? (st.passed ? 'pass' : 'fail') : '';
+          const icon = st ? (st.passed ? '✅' : '❌') : '⬜';
+          const lbl = isEn() ? tc.labelEn : tc.labelZh;
+          return `<div class="vc-item ${cls}"><span>${icon}</span><span>${esc(lbl)}</span></div>`;
+        }).join('');
+      } else {
+        this.codeChecklistEl.style.display = 'none';
+        this.codeChecklistEl.innerHTML = '';
+      }
+    }
+  }
+
   async _runCodeChallenge() {
     if (!this.bossChallenge || this.codeRunning || this.phase === 'correct') return;
     this.codeRunning = true;
     if (this.codeRunBtn) this.codeRunBtn.disabled = true;
+    const usesNumpy = !!this.bossChallenge.packages?.includes('numpy');
     if (this.codeOutEl) {
       this.codeOutEl.className = 'running';
-      this.codeOutEl.textContent = t('⏳ 正在运行 Python 验证（首次加载 Pyodide 约需数秒）…', '⏳ Running Python verification (first Pyodide load takes a few seconds)…');
+      this.codeOutEl.textContent = usesNumpy
+        ? t('⏳ 正在加载 Pyodide + NumPy 并执行验证（首次需数秒）…', '⏳ Loading Pyodide + NumPy and running tests (first run takes a few seconds)…')
+        : t('⏳ 正在运行 Python 验证（首次加载 Pyodide 约需数秒）…', '⏳ Running Python verification (first Pyodide load takes a few seconds)…');
     }
-    const res = await runPythonInWorker(this.codeEditorEl?.value || '', this.bossChallenge.tests);
+    const res = await runPythonInWorker(this.codeEditorEl?.value || '', this.bossChallenge.tests, {
+      packages: this.bossChallenge.packages || [],
+      testCases: this.bossChallenge.testCases || null,
+    });
     this.codeRunning = false;
     if (this.codeRunBtn) this.codeRunBtn.disabled = false;
     if (!this.isOpen) return;
+    if (res.cases) {
+      this._lastCaseResults = res.cases;
+      this._renderCodeMetaAndChecklist();
+    }
 
     if (res.ok) {
       this.phase = 'correct';

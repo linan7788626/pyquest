@@ -179,6 +179,22 @@
     .sb-medals {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
     }
+    .sb-cert-box {
+      background: #fff9e8; border: 2px solid #d9b56e; border-radius: 10px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .sb-cert-head {
+      font-size: 13px; font-weight: 700; color: #664215; margin-bottom: 6px;
+    }
+    .sb-cert-row {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    }
+    .sb-cert-row input {
+      flex: 1 1 110px; min-width: 100px; padding: 5px 9px;
+      border: 1.5px solid #cdb081; border-radius: 8px;
+      background: #fffdf7; color: var(--ink); font-family: var(--font-kai); font-size: 13px;
+    }
+    .sb-cert-row .btn { padding: 5px 11px; font-size: 13px; }
     .sb-medal {
       display: flex; align-items: center; gap: 6px;
       background: #f3e6cc; border: 1.5px solid #d9c39b; border-radius: 9px;
@@ -1324,6 +1340,28 @@
       font-family: var(--font-kai); font-size: 13px; color: #543b1e; line-height: 1.5;
     }
     #quiz-code-hint.show { display: block; }
+    #quiz-code-meta { display: none; margin-bottom: 6px; }
+    .code-pkg-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      background: #dceeff; border: 1.5px solid #6ba6db; color: #194b78;
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 11.5px; font-weight: 700;
+    }
+    .vibe-spec {
+      margin-top: 4px; padding: 6px 10px; border-radius: 8px;
+      background: #efe7fb; border-left: 3px solid #7f5bc4;
+      font-family: var(--font-kai); font-size: 12.5px; color: #3d2864; line-height: 1.45;
+    }
+    #quiz-code-checklist {
+      display: none; flex-direction: column; gap: 4px; margin-top: 7px;
+    }
+    .vc-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 8px; border-radius: 7px;
+      background: #f5ebd4; border: 1.5px solid #dcc49a;
+      font-family: var(--font-kai); font-size: 12.5px; color: #4a3520;
+    }
+    .vc-item.pass { background: #e8f8e4; border-color: #6ab56a; color: #1f5c23; }
+    .vc-item.fail { background: #fdecec; border-color: #e07676; color: #9c1f1f; }
     .pause-save-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     #pause-save-status {
       margin-top: 4px; text-align: center; font-family: var(--font-kai); font-size: 12.5px;
@@ -1489,12 +1527,14 @@
             <div class="code-block" id="quiz-code"></div>
             <div id="quiz-options"></div>
             <div id="quiz-code-lab">
+              <div id="quiz-code-meta"></div>
               <textarea id="quiz-code-editor" spellcheck="false" autocomplete="off"></textarea>
               <div class="code-lab-bar">
                 <button class="btn primary" id="quiz-run-code" type="button">▶ 运行并验证</button>
                 <button class="btn" id="quiz-hint-code" type="button">💡 思路提示</button>
                 <button class="btn" id="quiz-reset-code" type="button">↺ 重置模板</button>
               </div>
+              <div id="quiz-code-checklist"></div>
               <div id="quiz-code-hint"></div>
               <pre id="quiz-code-output"></pre>
             </div>

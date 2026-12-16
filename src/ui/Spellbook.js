@@ -17,6 +17,12 @@ import {
   pickDrillQuestion,
   formatProgressSummary,
 } from '../core/mastery.js';
+import {
+  buildCertificateData,
+  loadStudentProfile,
+  saveStudentProfile,
+  renderCertificatePng,
+} from '../core/certificate.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
 import { saveGame } from '../core/save.js';
@@ -261,6 +267,7 @@ export class Spellbook {
             ${rankBadge}
           </div>`;
       }).join('');
+      const prof = loadStudentProfile();
       this.bodyEl.innerHTML = `
         <div class="sb-rep-kpis">
           <div class="sb-kpi"><b>${rep.doneCount} / ${rep.totalChapters}</b><span>${t('通关章节', 'Chapters Cleared')}</span></div>
@@ -268,8 +275,61 @@ export class Spellbook {
           <div class="sb-kpi"><b>${rep.accuracyPct}%</b><span>${t('首次答对率', 'First-Try Accuracy')}</span></div>
         </div>
         <div class="sb-rep-bar"><div class="sb-rep-fill" style="width:${pct}%"></div></div>
+        <div class="sb-cert-box">
+          <div class="sb-cert-head">🎓 ${t('P4A@UCAS 结业证书与核验码（免后端）', 'P4A@UCAS Completion Certificate (Verifiable)')}</div>
+          <div class="sb-cert-row">
+            <input id="sb-student-name" type="text" maxlength="40" value="${esc(prof.name)}" placeholder="${t('姓名（选填）', 'Your Name')}" />
+            <input id="sb-student-id" type="text" maxlength="32" value="${esc(prof.id)}" placeholder="${t('学号（选填）', 'Student ID')}" />
+            <button class="btn primary" id="sb-cert-png" type="button">📜 ${t('下载证书 PNG', 'Download PNG')}</button>
+            <button class="btn" id="sb-cert-code" type="button">🔐 ${t('复制核验码', 'Copy Code')}</button>
+          </div>
+        </div>
         <div class="sb-medals">${medalsHtml}</div>
         <div class="sb-rep-list">${rowsHtml}</div>`;
+      const nameIn = this.bodyEl.querySelector('#sb-student-name');
+      const idIn = this.bodyEl.querySelector('#sb-student-id');
+      const stopKeys = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
+      const syncProf = () => saveStudentProfile({ name: nameIn?.value || '', id: idIn?.value || '' });
+      nameIn?.addEventListener('keydown', stopKeys);
+      idIn?.addEventListener('keydown', stopKeys);
+      nameIn?.addEventListener('input', syncProf);
+      idIn?.addEventListener('input', syncProf);
+      this.bodyEl.querySelector('#sb-cert-png')?.addEventListener('click', () => {
+        syncProf();
+        const cert = buildCertificateData(G, {
+          studentName: nameIn?.value || '',
+          studentId: idIn?.value || '',
+          chapters: CHAPTERS,
+          questions: QUESTIONS,
+          lang: getLang(),
+        });
+        const dataUrl = renderCertificatePng(cert, getLang());
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `pyquest-certificate-${cert.checkCode}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (this.copyFeedbackEl) {
+          this.copyFeedbackEl.textContent = t(`✓ 已下载证书 (${cert.checkCode})`, `✓ Downloaded (${cert.checkCode})`);
+          setTimeout(() => { if (this.copyFeedbackEl) this.copyFeedbackEl.textContent = ''; }, 2600);
+        }
+      });
+      this.bodyEl.querySelector('#sb-cert-code')?.addEventListener('click', async () => {
+        syncProf();
+        const cert = buildCertificateData(G, {
+          studentName: nameIn?.value || '',
+          studentId: idIn?.value || '',
+          chapters: CHAPTERS,
+          questions: QUESTIONS,
+          lang: getLang(),
+        });
+        try { await navigator.clipboard.writeText(cert.checkInLine); } catch { /* noop */ }
+        if (this.copyFeedbackEl) {
+          this.copyFeedbackEl.textContent = t(`✓ 已复制核验码 ${cert.checkCode}`, `✓ Copied ${cert.checkCode}`);
+          setTimeout(() => { if (this.copyFeedbackEl) this.copyFeedbackEl.textContent = ''; }, 2600);
+        }
+      });
     } else {
       if (this.filtersEl) this.filtersEl.innerHTML = '';
       if (!mistakes.length) {
