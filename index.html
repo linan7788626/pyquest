@@ -199,6 +199,15 @@
       box-shadow: 0 2px 8px rgba(255, 160, 40, .35);
     }
     #streak-badge.show { display: inline-flex; }
+    #hardcore-badge {
+      display: none; align-items: center; gap: 4px;
+      font-family: var(--font-kai); font-size: var(--fs-caption); font-weight: 700;
+      color: #fff2cc; background: linear-gradient(90deg, rgba(146, 24, 44, .92), rgba(188, 44, 58, .92));
+      border: 2px solid #ffd257; border-radius: 9px;
+      padding: 2px 9px; pointer-events: none;
+      box-shadow: 0 2px 8px rgba(180, 30, 50, .42);
+    }
+    #hardcore-badge.show { display: inline-flex; }
     .hud-badges { display: flex; gap: 6px; align-items: center; justify-content: flex-end; pointer-events: none; }
     .fb-streak {
       margin-top: 4px; font-weight: 700; font-size: 13.5px; color: #b85d00;
@@ -1563,6 +1572,73 @@
       transition: background .14s ease, transform .14s ease;
     }
     #btn-boss-rush:hover { background: rgba(154, 72, 198, .55); transform: translateY(-1px); }
+    #btn-hardcore-toggle {
+      font-family: var(--font-kai); font-size: 13.5px; font-weight: 700;
+      padding: 6px 15px; border-radius: 999px;
+      border: 2px solid rgba(255, 210, 87, .45);
+      background: rgba(42, 28, 56, .65); color: #d8cce6; cursor: pointer;
+      transition: background .14s ease, border-color .14s ease, color .14s ease, transform .14s ease;
+    }
+    #btn-hardcore-toggle:hover { transform: translateY(-1px); border-color: #ffd257; }
+    #btn-hardcore-toggle.active {
+      background: linear-gradient(90deg, rgba(150, 24, 42, .92), rgba(196, 48, 56, .92));
+      border-color: #ffd257; color: #fff5cc;
+      box-shadow: 0 0 14px rgba(230, 72, 72, .45);
+    }
+    /* Starry Boot Loading Bar (always pointer-events: none so #btn-start is never blocked) */
+    #boot-loader {
+      position: absolute; inset: 0; z-index: 45;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      background: linear-gradient(180deg, #2c2438 0%, #3a2d52 100%);
+      pointer-events: none;
+      transition: opacity .22s ease;
+    }
+    #boot-loader.hidden { opacity: 0; display: none; }
+    .boot-title { font-size: 40px; font-weight: 700; color: var(--gold); letter-spacing: 6px; text-shadow: 0 3px 0 #7b4e00; }
+    .boot-track {
+      width: min(320px, 68%); height: 12px; border-radius: 999px;
+      background: rgba(15, 10, 24, .75); border: 2px solid rgba(255, 210, 87, .75);
+      overflow: hidden; padding: 2px;
+    }
+    #boot-bar-fill {
+      height: 100%; width: 8%; border-radius: 999px;
+      background: linear-gradient(90deg, #ffbe4f 0%, #fff099 100%);
+      transition: width .12s ease-out;
+    }
+    .boot-sub { font-family: var(--font-kai); font-size: 13px; color: #cfc9e8; letter-spacing: 1px; }
+
+    /* Non-blocking Zelda Boss Intro Title Card */
+    #boss-intro {
+      position: absolute; inset: 0; z-index: 15;
+      pointer-events: none; opacity: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity .26s ease;
+    }
+    #boss-intro.show { opacity: 1; }
+    #boss-intro .bi-bar {
+      position: absolute; left: 0; right: 0; height: 32px;
+      background: linear-gradient(180deg, rgba(16, 10, 26, .84), rgba(16, 10, 26, .55));
+      transform: scaleY(0); transition: transform .24s ease-out;
+    }
+    #boss-intro .bi-bar-top { top: 0; transform-origin: top; }
+    #boss-intro .bi-bar-bot { bottom: 0; transform-origin: bottom; background: linear-gradient(0deg, rgba(16, 10, 26, .84), rgba(16, 10, 26, .55)); }
+    #boss-intro.show .bi-bar { transform: scaleY(1); }
+    .bi-plate {
+      padding: 12px 38px; border-radius: 14px; text-align: center;
+      background: linear-gradient(90deg, rgba(24, 14, 38, 0) 0%, rgba(28, 16, 46, .9) 18%, rgba(28, 16, 46, .9) 82%, rgba(24, 14, 38, 0) 100%);
+      border-top: 2px solid rgba(255, 210, 87, .78);
+      border-bottom: 2px solid rgba(255, 210, 87, .78);
+      transform: translateY(-14px) scale(.96);
+      transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+    }
+    #boss-intro.show .bi-plate { transform: translateY(0) scale(1); }
+    #boss-intro-name {
+      font-size: 30px; font-weight: 700; color: #ffe58f; letter-spacing: 3px;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, .75);
+    }
+    #boss-intro-sub {
+      font-family: var(--font-kai); font-size: 13.5px; color: #e6d7ff; margin-top: 2px; letter-spacing: 1px;
+    }
   </style>
 </head>
 <body>
@@ -1595,6 +1671,7 @@
             </div>
             <div id="objective"></div>
             <div class="hud-badges">
+              <div id="hardcore-badge" aria-live="polite"></div>
               <div id="streak-badge" aria-live="polite"></div>
               <div id="skill-badge" aria-live="polite"></div>
             </div>
@@ -1620,6 +1697,14 @@
         <div id="lang-toast" aria-live="polite"></div>
         <div id="bounty-toast" aria-live="polite"></div>
         <div id="bossrush-hud" aria-live="polite"></div>
+        <div id="boss-intro" aria-hidden="true">
+          <div class="bi-bar bi-bar-top"></div>
+          <div class="bi-plate">
+            <div id="boss-intro-name"></div>
+            <div id="boss-intro-sub"></div>
+          </div>
+          <div class="bi-bar bi-bar-bot"></div>
+        </div>
         <div id="area-banner" aria-live="polite">
           <div id="area-banner-name"></div>
           <div id="area-banner-sub"></div>
@@ -1695,6 +1780,7 @@
           <div class="title-sub-actions">
             <button class="btn ghost" id="btn-new" style="display:none">新的冒险</button>
             <button type="button" id="btn-boss-rush">⚔️ 5 连 BOSS 车轮战 (速通模式)</button>
+            <button type="button" id="btn-hardcore-toggle" aria-pressed="false">★ 极限观星：关</button>
           </div>
           <div class="title-classroom">
             <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
@@ -1804,6 +1890,11 @@
           </div>
         </div>
 
+        <div id="boot-loader" aria-hidden="true">
+          <div class="boot-title">PyQuest</div>
+          <div class="boot-track"><div id="boot-bar-fill"></div></div>
+          <div class="boot-sub">正在点亮星辰世界… / Loading Astral World…</div>
+        </div>
         </div>
       </div>
     </div>

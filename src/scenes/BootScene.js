@@ -22,6 +22,10 @@ export default class BootScene extends Phaser.Scene {
   preload() {
     this.nliLoadErrors = [];
     this.load.on('loaderror', (file) => this.nliLoadErrors.push(file.key));
+    const fill = document.getElementById('boot-bar-fill');
+    this.load.on('progress', (v) => {
+      if (fill) fill.style.width = `${Math.max(8, Math.round(v * 100))}%`;
+    });
     loadTSAssets(this);
     loadTerrainAssets(this);
     loadVfxAssets(this);
@@ -29,6 +33,8 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
+    // Synchronously dismiss boot loader on create (both success and error paths)
+    document.getElementById('boot-loader')?.classList.add('hidden');
     const missing = NLI_REQUIRED_KEYS.filter((key) => !this.textures.exists(key));
     const manifest = this.cache.json.get('nli_manifest');
     const errors = [...this.nliLoadErrors, ...missing];
@@ -50,8 +56,8 @@ export default class BootScene extends Phaser.Scene {
     bgm.setTrack('title');
 
     initTitle({
-      onNew: () => {
-        beginNewGame();
+      onNew: ({ hardcore = false } = {}) => {
+        beginNewGame({ hardcore });
         this.scene.start('Village', { spawn: 'start' });
       },
       onContinue: () => {
@@ -69,14 +75,15 @@ export default class BootScene extends Phaser.Scene {
         this.scene.start(ch.fieldKey, { spawn });
       },
       onJumpWeek: (week) => {
-        beginNewGame();
+        // Classroom Week Jump stays Standard mode to protect ★ HARDCORE certificate integrity
+        beginNewGame({ hardcore: false });
         const target = applyClassroomWeekUnlock(G, week);
         saveGame();
         const ch = getChapter(target);
         this.scene.start(ch.fieldKey, { spawn: target === 1 ? 'start' : 'fromPrev' });
       },
-      onBossRush: () => {
-        this.scene.start('BossRush', { returnScene: null });
+      onBossRush: ({ hardcore = false } = {}) => {
+        this.scene.start('BossRush', { returnScene: null, hardcore });
       },
     });
   }

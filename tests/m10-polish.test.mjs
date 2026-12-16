@@ -7,6 +7,9 @@ import {
   hardcoreModifiers,
   snakeTailDrops,
 } from '../src/core/combat.js';
+import { bgm } from '../src/audio/bgm.js';
+import { sfx } from '../src/audio/sfx.js';
+import { BOSS_EPITHETS, showBossIntro, hideBossIntro } from '../src/ui/BossIntro.js';
 
 test('nextComboStep advances 1->2->3->1 within window and guards against timeout and frozen clocks', () => {
   assert.equal(nextComboStep(0, 0, 1000), 1);
@@ -56,4 +59,30 @@ test('snakeTailDrops counts crossed even-HP thresholds cleanly for 1-dmg and 2-d
   assert.equal(snakeTailDrops(12, 10), 1);
   assert.equal(snakeTailDrops(12, 8), 2);
   assert.equal(snakeTailDrops(1, 0), 0);
+});
+
+test('audio polish methods (bgm intensity/fanfare, combo swing, footsteps) fail-safe in headless Node', () => {
+  assert.doesNotThrow(() => {
+    bgm.setTrack('boss');
+    bgm.setIntensity('enraged');
+    bgm.setIntensity('normal');
+    bgm.playVictoryFanfare();
+    bgm.stop();
+    sfx.swing(1);
+    sfx.swing(2);
+    sfx.swing(3);
+    sfx.step(false);
+    sfx.step(true);
+  });
+});
+
+test('BOSS_EPITHETS covers all 11 chapters bilingually and BossIntro fails safe without DOM', () => {
+  for (let ch = 1; ch <= 11; ch++) {
+    assert.ok(BOSS_EPITHETS[ch]?.zh?.length > 2, `Missing ZH epithet for Ch.${ch}`);
+    assert.ok(BOSS_EPITHETS[ch]?.en?.length > 2, `Missing EN epithet for Ch.${ch}`);
+  }
+  assert.doesNotThrow(() => {
+    showBossIntro({ nameZh: '测试首领', nameEn: 'Test Boss', subZh: '副标', subEn: 'Sub' });
+    hideBossIntro();
+  });
 });

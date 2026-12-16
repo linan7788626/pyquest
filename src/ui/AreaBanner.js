@@ -18,7 +18,7 @@ export class AreaBanner {
   }
 
   _showForScene() {
-    if (!this.el || !this.scene?.ch) return;
+    if (!this.el || !this.scene?.ch || this.scene.suppressAreaBanner) return;
     const titleEl = document.getElementById('title');
     if (titleEl && !titleEl.classList.contains('hidden')) return;
     const ch = L(this.scene.ch);

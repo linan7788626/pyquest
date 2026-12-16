@@ -16,6 +16,7 @@ import { bgm } from '../audio/bgm.js';
 import { L, t, localizeDoorLabel, localizeLockLines } from '../core/i18n.js';
 import { attachPortalVortex, spawnGroundImpact, spawnShieldShatter } from '../display/softVfx.js';
 import { emitBossHp } from '../ui/BossBar.js';
+import { BOSS_EPITHETS, showBossIntro, hideBossIntro } from '../ui/BossIntro.js';
 
 export class FieldScene extends WorldScene {
   constructor(key, ch) { super(key); this.ch = ch; }
@@ -68,11 +69,24 @@ export class LairScene extends WorldScene {
   create() {
     const def = this.ch.buildLair(this.ch);
     // BOSS 已被封印则不再生成
-    if (cp(this.ch.id).done) def.boss = null;
+    const liveBoss = !cp(this.ch.id).done;
+    if (!liveBoss) def.boss = null;
+    this.suppressAreaBanner = liveBoss;
     this.mapDef = def;
     super.create();
     const P = cp(this.ch.id);
     bgm.setTrack(P.done ? 'field' : P.bossShielded ? 'lair' : 'boss');
+    if (liveBoss) {
+      const loc = L(this.ch);
+      const ep = BOSS_EPITHETS[this.ch.id] || { zh: this.ch.title, en: loc.title };
+      showBossIntro({
+        nameZh: this.ch.bossName,
+        nameEn: loc.bossName || this.ch.bossName,
+        subZh: ep.zh,
+        subEn: ep.en,
+      });
+    }
+    this.events.once('shutdown', () => hideBossIntro());
   }
 
   breakBossShield() {
@@ -101,7 +115,7 @@ export class LairScene extends WorldScene {
     P.done = true;
     const rankInfo = finalizeChapterRank(G, this.ch.id);
     if ((G.chapterStats?.[this.ch.id]?.damageTaken || 0) === 0) unlockBounty(G, 'flawless_boss');
-    bgm.setTrack('title');
+    bgm.playVictoryFanfare('title');
     updateHud();
     const next = getChapter(this.ch.id + 1);
     const hasNext = !!next && next.id > this.ch.id;

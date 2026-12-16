@@ -22,9 +22,12 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   const btnStart = document.getElementById('btn-start');
   const btnNew = document.getElementById('btn-new');
   const btnBossRush = document.getElementById('btn-boss-rush');
+  const btnHardcore = document.getElementById('btn-hardcore-toggle');
   const btnClassToggle = document.getElementById('btn-classroom-toggle');
   const classDrawer = document.getElementById('classroom-drawer');
   const urlWeek = typeof window !== 'undefined' ? parseClassroomWeek(window.location?.search) : null;
+  // Title-local Hardcore preference (never mutates G.hardcore before New/Rush launch)
+  let hardcoreSelected = false;
   // 标题按钮文案随语言即时刷新（保存与否的逻辑不变）
   const saved = hasSave();
   const contCh = saved ? saveChapter() : 0;
@@ -34,11 +37,24 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
         ? t(`🎓 课堂直达 · 第 ${urlWeek} 周（切换周次）`, `🎓 Classroom Jump · Week ${urlWeek} (Pick Week)`)
         : t('🎓 课堂按周直达 (Week 1–11)', '🎓 Classroom Week Jump (W1–W11)');
     }
+    if (btnHardcore) {
+      btnHardcore.classList.toggle('active', hardcoreSelected);
+      btnHardcore.setAttribute('aria-pressed', String(hardcoreSelected));
+      btnHardcore.textContent = hardcoreSelected
+        ? t('★ 极限观星：开 (4❤·+22%速)', '★ Hardcore: ON (4❤ · +22% Spd)')
+        : t('★ 极限观星：关', '★ Hardcore: OFF');
+    }
     if (btnBossRush) {
       const best = loadBossRushBest();
-      btnBossRush.textContent = best
-        ? t(`⚔️ BOSS 车轮战 · 最佳 ${formatRushTime(best.bestMs)} (${best.bestRank})`, `⚔️ Boss Rush · Best ${formatRushTime(best.bestMs)} (${best.bestRank})`)
-        : t('⚔️ 5 连 BOSS 车轮战 (速通模式)', '⚔️ 5-Stage Boss Rush (Speedrun)');
+      if (hardcoreSelected) {
+        btnBossRush.textContent = best?.hardcoreBestMs != null
+          ? t(`⚔️ ★极限车轮战 · 最佳 ${formatRushTime(best.hardcoreBestMs)} (${best.hardcoreBestRank})`, `⚔️ ★Hardcore Rush · Best ${formatRushTime(best.hardcoreBestMs)} (${best.hardcoreBestRank})`)
+          : t('⚔️ ★极限 BOSS 车轮战 (4❤)', '⚔️ ★Hardcore Boss Rush (4❤)');
+      } else {
+        btnBossRush.textContent = best?.bestMs != null
+          ? t(`⚔️ BOSS 车轮战 · 最佳 ${formatRushTime(best.bestMs)} (${best.bestRank})`, `⚔️ Boss Rush · Best ${formatRushTime(best.bestMs)} (${best.bestRank})`)
+          : t('⚔️ 5 连 BOSS 车轮战 (速通模式)', '⚔️ 5-Stage Boss Rush (Speedrun)');
+      }
     }
     if (!saved) { btnStart.textContent = t('开始冒险', 'Start Adventure'); return; }
     btnStart.textContent = contCh >= 2
@@ -47,6 +63,13 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   };
   refreshTitle();
   document.addEventListener('pyquest:lang', refreshTitle);
+
+  if (btnHardcore) {
+    btnHardcore.addEventListener('click', () => {
+      hardcoreSelected = !hardcoreSelected;
+      refreshTitle();
+    });
+  }
 
   if (btnClassToggle && classDrawer && onJumpWeek) {
     classDrawer.innerHTML = CHAPTERS.map((c) => (
@@ -79,7 +102,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   if (btnBossRush && onBossRush) {
     btnBossRush.addEventListener('click', () => {
       el.classList.add('hidden');
-      onBossRush();
+      onBossRush({ hardcore: hardcoreSelected });
     });
   }
 
@@ -93,19 +116,21 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
     btnNew.addEventListener('click', async () => {
       const ok = await showConfirm({
         title: t('新的冒险', 'New Adventure'),
-        message: t('开始新的冒险会覆盖当前存档，确定吗？', 'Starting a new adventure will overwrite your current save. Continue?'),
+        message: hardcoreSelected
+          ? t('将以 ★ 极限观星模式（4❤·禁用祝福符文·提速敌人）开始新冒险并覆盖当前存档，确定吗？', 'Start a new ★ Hardcore Astronomer run (4❤ · no heal runes · faster foes) and overwrite current save?')
+          : t('开始新的冒险会覆盖当前存档，确定吗？', 'Starting a new adventure will overwrite your current save. Continue?'),
         confirmLabel: t('覆盖并开始', 'Overwrite & Start'),
         cancelLabel: t('保留存档', 'Keep Save'),
         danger: true,
       });
       if (!ok) return;
       el.classList.add('hidden');
-      onNew();
+      onNew({ hardcore: hardcoreSelected });
     });
   } else {
     btnStart.addEventListener('click', () => {
       el.classList.add('hidden');
-      onNew();
+      onNew({ hardcore: hardcoreSelected });
     });
   }
 }

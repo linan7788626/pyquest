@@ -1,12 +1,14 @@
 // ============================================================
 // BossRushScene: 5-Stage Post-Game Boss Rush Gauntlet
 // - Fight all 5 Boss archetypes back-to-back with unshielded combat
-// - Live speedrun timer (MM:SS.d), +2 ❤ heal between stages,
-//   2 Crystal Beacons for Starlight Empowerment & Dual Resonance
-// - Snapshots & restores campaign state so save v2 is NEVER touched
+// - Distinct arena mood lighting & ambient particles per stage
+// - Supports Standard (6❤, +2❤ heal) and ★ Hardcore (4❤, +22% speed, +1❤ heal)
+// - Snapshots & restores full campaign state (incl. G.hardcore) so save v2 is NEVER touched
 // ============================================================
+import Phaser from 'phaser';
 import { G, updateHud, healHearts } from '../core/state.js';
 import { setSaveSuspended } from '../core/save.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import {
   BOSS_RUSH_STAGES,
   formatRushTime,
@@ -25,6 +27,8 @@ import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { emitBossHp } from '../ui/BossBar.js';
+import { showBossIntro, hideBossIntro } from '../ui/BossIntro.js';
+import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnGroundImpact, spawnHitSparks } from '../display/softVfx.js';
 
 const BOSS_CTOR = {
@@ -85,20 +89,25 @@ export default class BossRushScene extends WorldScene {
     this.spawnKey = 'start';
     this.returnScene = data?.returnScene || null;
     this.returnSpawn = data?.returnSpawn || 'start';
+    // Explicitly preserve Hardcore choice across Retry restarts
+    this.rushHardcore = data?.hardcore !== undefined ? !!data.hardcore : !!G.hardcore;
+    this.suppressAreaBanner = true;
   }
 
   create() {
-    // Snapshot campaign state & suspend campaign saves so Boss Rush is 100% non-destructive
+    // Snapshot campaign state (including G.hardcore) & suspend saves so Boss Rush is 100% non-destructive
     this._campaignSnap = {
       current: G.current,
       hearts: G.hearts,
       maxHearts: G.maxHearts,
+      hardcore: !!G.hardcore,
       progress: JSON.parse(JSON.stringify(G.progress)),
     };
     setSaveSuspended(true);
 
-    // Grant full HP (at least 6 hearts) and ensure Ch.6 scipy Starfall Nova is available (or Ch.9+ if already unlocked)
-    G.maxHearts = Math.max(G.maxHearts || 6, 6);
+    const mods = hardcoreModifiers(this.rushHardcore);
+    G.hardcore = this.rushHardcore;
+    G.maxHearts = this.rushHardcore ? mods.maxHeartsBase : Math.max(G.maxHearts || 6, 6);
     G.hearts = G.maxHearts;
     if (G.progress[5]) G.progress[5].done = true;
     if (G.progress[11]) {
@@ -134,6 +143,12 @@ export default class BossRushScene extends WorldScene {
 
     super.create();
 
+    // Subtle per-stage atmospheric lighting wash (NORMAL blend for consistent WebGL & Canvas rendering)
+    const worldW = this.def.w * 128;
+    const worldH = this.def.h * 128;
+    this.moodOverlay = this.add.rectangle(worldW / 2, worldH / 2, worldW, worldH, s0.moodTint, 0.11)
+      .setDepth(-5);
+
     this.rushHudEl = document.getElementById('bossrush-hud');
     this.rushModalEl = document.getElementById('bossrush-backdrop');
     this.shardWrapEl = document.getElementById('shard-count');
@@ -144,12 +159,20 @@ export default class BossRushScene extends WorldScene {
     this._renderRushHud();
 
     bgm.setTrack('boss');
+    bgm.setIntensity('normal');
     emitBossHp();
-    this.floatText(this.player.x, this.player.y - 190, t(`⚔️ ${s0.subZh}：${s0.nameZh}`, `⚔️ ${s0.subEn}: ${s0.nameEn}`), '#ffe066');
+    showBossIntro({
+      nameZh: s0.nameZh,
+      nameEn: s0.nameEn,
+      subZh: this.rushHardcore ? `★ 极限 · ${s0.epithetZh}` : s0.epithetZh,
+      subEn: this.rushHardcore ? `★ HARDCORE · ${s0.epithetEn}` : s0.epithetEn,
+    });
 
     this.events.once('shutdown', () => {
       this._stageTimers.forEach((id) => clearTimeout(id));
       this._stageTimers = [];
+      hideBossIntro();
+      bgm.setIntensity('normal');
       if (this.rushHudEl) this.rushHudEl.classList.remove('show');
       if (this.rushModalEl) this.rushModalEl.classList.remove('show');
       if (this.shardWrapEl) this.shardWrapEl.style.display = '';
@@ -158,11 +181,43 @@ export default class BossRushScene extends WorldScene {
     });
   }
 
+  /** Override ambient particles to reflect each Boss Rush stage's distinct mood tint */
+  spawnAmbient() {
+    const view = this.cameras?.main?.worldView;
+    const stage = BOSS_RUSH_STAGES[this.stageIdx] || BOSS_RUSH_STAGES[0];
+    if (!view || !this.textures?.exists('particle')) return;
+    const p = this.add.image(
+      view.x + Phaser.Math.Between(80, Math.max(120, view.width - 80)),
+      view.y + Phaser.Math.Between(80, Math.max(120, view.height - 80)),
+      'particle',
+    ).setTint(stage.particleTint).setAlpha(0.78).setScale(7.4).setDepth(fixedFxDepth(this, 1200));
+    this.tweens.add({
+      targets: p,
+      y: p.y - Phaser.Math.Between(110, 210),
+      x: p.x + Phaser.Math.Between(-45, 45),
+      alpha: 0,
+      duration: 1600,
+      onComplete: () => p.destroy(),
+    });
+  }
+
+  _applyStageMood(stage) {
+    if (!this.moodOverlay?.active) return;
+    this.moodOverlay.setFillStyle(stage.moodTint, 0.04);
+    this.tweens.add({
+      targets: this.moodOverlay,
+      fillAlpha: 0.13,
+      duration: 600,
+      ease: 'Sine.easeOut',
+    });
+  }
+
   _restoreCampaign() {
     if (!this._campaignSnap) return;
     const snap = this._campaignSnap;
     this._campaignSnap = null;
     G.current = snap.current;
+    G.hardcore = snap.hardcore;
     G.maxHearts = snap.maxHearts;
     G.hearts = Math.min(snap.hearts, snap.maxHearts);
     G.progress = snap.progress;
@@ -173,9 +228,10 @@ export default class BossRushScene extends WorldScene {
   _renderRushHud() {
     if (!this.rushHudEl) return;
     const stage = BOSS_RUSH_STAGES[this.stageIdx] || BOSS_RUSH_STAGES[0];
+    const hcPrefix = this.rushHardcore ? '★ ' : '';
     this.rushHudEl.textContent = t(
-      `⚔️ 第 ${stage.stage} / ${BOSS_RUSH_STAGES.length} 关 · ⏱ ${formatRushTime(this.rushElapsedMs)}`,
-      `⚔️ Stage ${stage.stage} / ${BOSS_RUSH_STAGES.length} · ⏱ ${formatRushTime(this.rushElapsedMs)}`,
+      `${hcPrefix}⚔️ 第 ${stage.stage} / ${BOSS_RUSH_STAGES.length} 关 · ⏱ ${formatRushTime(this.rushElapsedMs)}`,
+      `${hcPrefix}⚔️ Stage ${stage.stage} / ${BOSS_RUSH_STAGES.length} · ⏱ ${formatRushTime(this.rushElapsedMs)}`,
     );
   }
 
@@ -196,6 +252,7 @@ export default class BossRushScene extends WorldScene {
     this.rushEnded = true;
     this.settling = true;
     this._clearProjectiles();
+    bgm.setIntensity('normal');
     this.scene.pause();
     this._showRushResult({ cleared: false });
   }
@@ -203,6 +260,7 @@ export default class BossRushScene extends WorldScene {
   onBossDefeated() {
     if (this.rushEnded) return;
     this._clearProjectiles();
+    bgm.setIntensity('normal');
     // Clear leftover minions between gauntlet rounds
     this.slimeGroup?.children?.iterate((s) => {
       if (s && s.active && !s.isBoss && !s.dead) {
@@ -216,13 +274,14 @@ export default class BossRushScene extends WorldScene {
     if (this.stageIdx + 1 < BOSS_RUSH_STAGES.length) {
       this.stageIdx += 1;
       const next = BOSS_RUSH_STAGES[this.stageIdx];
-      healHearts(2);
+      const healAmt = hardcoreModifiers(this.rushHardcore).rushStageHeal;
+      healHearts(healAmt);
       sfx.heal();
-      spawnGroundImpact(this, this.player.x, this.player.y, { tint: 0xffd257, size: 320 });
+      spawnGroundImpact(this, this.player.x, this.player.y, { tint: next.moodTint, size: 340 });
       this.floatText(
         this.player.x,
         this.player.y - 180,
-        t(`✨ 突破！回复 +2 ❤ · 下一战：${next.nameZh}`, `✨ Cleared! +2 ❤ · Next: ${next.nameEn}`),
+        t(`✨ 突破！回复 +${healAmt} ❤ · 下一战：${next.nameZh}`, `✨ Cleared! +${healAmt} ❤ · Next: ${next.nameEn}`),
         '#ffe066',
       );
       this._renderRushHud();
@@ -239,10 +298,14 @@ export default class BossRushScene extends WorldScene {
     this.settling = true;
     this.player.setVelocity(0, 0);
     spawnGroundImpact(this, this.player.x, this.player.y, { tint: 0xffd257, size: 540 });
-    bgm.setTrack('title');
+    bgm.playVictoryFanfare('title');
     this.scene.pause();
     const rank = computeBossRushRank(this.rushElapsedMs, this.rushDamage);
-    const { record, isNewBest } = saveBossRushRecord({ elapsedMs: this.rushElapsedMs, rank });
+    const { record, isNewBest } = saveBossRushRecord({
+      elapsedMs: this.rushElapsedMs,
+      rank,
+      hardcore: this.rushHardcore,
+    });
     const timer = setTimeout(() => this._showRushResult({ cleared: true, rank, record, isNewBest }), 900);
     this._stageTimers.push(timer);
   }
@@ -251,16 +314,23 @@ export default class BossRushScene extends WorldScene {
     this.ch.bossName = stage.nameZh;
     this.ch.bossNameZh = stage.nameZh;
     this.ch.bossNameEn = stage.nameEn;
+    this._applyStageMood(stage);
+    bgm.setIntensity('normal');
     const BossCtor = BOSS_CTOR[stage.type] || BossSlime;
     const bx = pc(12);
     const by = pc(5.2);
     this.boss = new BossCtor(this, bx, by);
     this.slimeGroup.add(this.boss);
     this.physics.add.collider(this.player, this.boss);
-    spawnHitSparks(this, bx, by - 40, { tint: 0xff8ab0, size: 320, duration: 500 });
+    spawnHitSparks(this, bx, by - 40, { tint: stage.particleTint, size: 320, duration: 500 });
     sfx.shieldBreak();
     emitBossHp();
-    this.floatText(bx, by - 140, t(`⚔️ ${stage.subZh}：${stage.nameZh}`, `⚔️ ${stage.subEn}: ${stage.nameEn}`), '#ff9db3');
+    showBossIntro({
+      nameZh: stage.nameZh,
+      nameEn: stage.nameEn,
+      subZh: this.rushHardcore ? `★ 极限 · ${stage.epithetZh}` : stage.epithetZh,
+      subEn: this.rushHardcore ? `★ HARDCORE · ${stage.epithetEn}` : stage.epithetEn,
+    });
   }
 
   _showRushResult({ cleared, rank = null, record = null, isNewBest = false }) {
@@ -272,25 +342,29 @@ export default class BossRushScene extends WorldScene {
     const retryBtn = document.getElementById('br-retry');
     const exitBtn = document.getElementById('br-exit');
     const best = record || loadBossRushBest();
+    const bestMs = this.rushHardcore ? best?.hardcoreBestMs : best?.bestMs;
+    const bestRank = this.rushHardcore ? best?.hardcoreBestRank : best?.bestRank;
 
     if (titleEl) {
+      const hcTagZh = this.rushHardcore ? '★ 极限 ' : '';
+      const hcTagEn = this.rushHardcore ? '★ Hardcore ' : '';
       titleEl.textContent = cleared
-        ? t('🏆 5 连 BOSS 车轮战制霸！', '🏆 5-Stage Boss Rush Cleared!')
-        : t(`⚔️ 止步第 ${this.stageIdx + 1} / 5 关`, `⚔️ Defeated on Stage ${this.stageIdx + 1} / 5`);
+        ? t(`🏆 ${hcTagZh}5 连 BOSS 车轮战制霸！`, `🏆 ${hcTagEn}5-Stage Boss Rush Cleared!`)
+        : t(`⚔️ ${hcTagZh}止步第 ${this.stageIdx + 1} / 5 关`, `⚔️ ${hcTagEn}Defeated on Stage ${this.stageIdx + 1} / 5`);
     }
     if (subEl) {
       subEl.textContent = cleared
         ? (isNewBest
           ? t('🎉 刷新个人最快纪录！你的星辰操作已臻化境。', '🎉 New Personal Best! Stellar mastery across all 5 bosses.')
           : t('五位星辰首领尽数败北，挑战更快的 S+ 速通吧！', 'All five bosses vanquished — push for an even faster S+ run!'))
-        : t('善用 Shift 冲刺无敌帧、Q 技能爆发与双晶共鸣再战！', 'Use Shift dash i-frames, Q skills, and Dual Crystal Resonance to triumph!');
+        : t('善用三连终结斩、Shift 冲刺无敌帧、Q 技能爆发与双晶共鸣再战！', 'Use 3-hit finishers, Shift dash i-frames, Q skills, and Dual Crystal Resonance!');
     }
     if (statsEl) {
       const rankChip = rank
         ? `<div class="br-stat"><b>${rank}</b><span>${t('速通评级', 'Rank')}</span></div>`
         : `<div class="br-stat"><b>${this.stageIdx + 1}/5</b><span>${t('到达关卡', 'Stage')}</span></div>`;
-      const bestLine = best
-        ? `<div class="br-stat"><b>${formatRushTime(best.bestMs)} (${best.bestRank})</b><span>${t('最佳纪录', 'Personal Best')}</span></div>`
+      const bestLine = bestMs != null
+        ? `<div class="br-stat"><b>${formatRushTime(bestMs)} (${bestRank})</b><span>${this.rushHardcore ? t('极限最佳', 'Hardcore Best') : t('最佳纪录', 'Personal Best')}</span></div>`
         : '';
       statsEl.innerHTML =
         `<div class="br-stat"><b>${formatRushTime(this.rushElapsedMs)}</b><span>${t('本次用时', 'Run Time')}</span></div>` +
@@ -302,7 +376,11 @@ export default class BossRushScene extends WorldScene {
       retryBtn.textContent = t('↻ 再次挑战', '↻ Retry Gauntlet');
       retryBtn.onclick = () => {
         backdrop.classList.remove('show');
-        this.scene.restart({ returnScene: this.returnScene, returnSpawn: this.returnSpawn });
+        this.scene.restart({
+          returnScene: this.returnScene,
+          returnSpawn: this.returnSpawn,
+          hardcore: this.rushHardcore,
+        });
       };
     }
     if (exitBtn) {

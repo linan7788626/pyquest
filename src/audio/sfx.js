@@ -97,9 +97,16 @@ function softNoise(dur = 0.1, { vol = 0.12, freq = 1400, q = 1.1, filterType = '
 }
 
 export const sfx = {
-  swing: () => {
-    softNoise(0.11, { vol: 0.16, freq: 1550, q: 1.4 });
-    softTone(420, 0.07, { type: 'sine', vol: 0.06, slide: -180, cutoff: 1400 });
+  swing: (step = 1) => {
+    const pitch = step === 3 ? 1.26 : step === 2 ? 1.12 : 1.0;
+    softNoise(step === 3 ? 0.14 : 0.11, { vol: step === 3 ? 0.18 : 0.16, freq: Math.round(1550 * pitch), q: 1.4 });
+    softTone(Math.round(420 * pitch), 0.08, { type: 'sine', vol: 0.065, slide: -180, cutoff: 1600 });
+    if (step === 3) {
+      softTone(880, 0.16, { type: 'triangle', vol: 0.09, delay: 0.03, cutoff: 3400 });
+    }
+  },
+  step: (indoor = false) => {
+    softNoise(0.035, { vol: 0.032, freq: indoor ? 620 : 1080, q: 0.9, filterType: 'bandpass' });
   },
   dash: () => {
     softNoise(0.15, { vol: 0.15, freq: 950, q: 0.9 });

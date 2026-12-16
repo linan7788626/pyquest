@@ -42,6 +42,7 @@ export class HUD {
     this.pauseBtn = document.getElementById('btn-hud-pause');
     this.skillBadgeEl = document.getElementById('skill-badge');
     this.streakBadgeEl = document.getElementById('streak-badge');
+    this.hardcoreBadgeEl = document.getElementById('hardcore-badge');
     this.bountyToastEl = document.getElementById('bounty-toast');
     this._skillCdT = 0;
     this._bountyT = 0;
@@ -112,6 +113,14 @@ export class HUD {
   }
 
   renderSkill() {
+    if (this.hardcoreBadgeEl) {
+      if (G.hardcore) {
+        this.hardcoreBadgeEl.textContent = t('★ 极限观星', '★ HARDCORE');
+        this.hardcoreBadgeEl.classList.add('show');
+      } else {
+        this.hardcoreBadgeEl.classList.remove('show');
+      }
+    }
     if (this.streakBadgeEl) {
       const s = G.streak || 0;
       if (s >= 2) {
