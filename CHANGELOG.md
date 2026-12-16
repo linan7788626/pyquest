@@ -1,6 +1,19 @@
 # 项目变更记录
 
-## 完整课程向 2D 动作 RPG 成熟化升级（Milestone 1–4，2026-12-15）
+## 课堂实操深化与塞尔达探索/BOSS 车轮战升级（Milestone 8–9，2026-12-16）
+
+- **Milestone 9 · 隐藏宝箱、双晶共鸣、悬赏系统与 5 连 BOSS 车轮战**（`src/core/treasures.js`、`src/core/bounties.js`、`src/core/bossRush.js`、`src/scenes/BossRushScene.js`、`src/scenes/WorldScene.js`、`src/textures/pixelArt.js`、`src/ui/PauseMenu.js`、`src/ui/HUD.js`、`src/ui/Spellbook.js`）：
+  - **5 座秘境隐藏宝箱（心之容器 + 勇者披风）**：分布于 Ch. 2/4/6/8/10 野外秘境，按 `E` 或挥剑开启并伴随经典上升宝箱号角音效；Ch. 2/6 奖励永久 **💖 心之容器（最大生命 +1 并满血）**，Ch. 4/8/10 解锁 **星海青 / 暗物质紫 / 星金勇者披风**，暂停菜单支持自由切换已解锁披风色系（向后兼容存档 `v2` 新增字段）。
+  - **巢穴双晶共鸣（Dual Crystal Resonance）**：Ch. 3–11 熔炉、观测台与圣殿巢穴均配置双星光水晶柱；9 秒内先后击亮两柱触发全屏金色星光共鸣脉冲，对小怪造成 2 点伤害并对已破盾 BOSS 造成 1 点共鸣伤害。
+  - **6 项动作探索悬赏 & 非阻塞金色浮窗**：覆盖割草/破桶、弹幕反弹、星光信标、3 连击、无伤讨伐 BOSS 与秘境寻宝，首次达成时顶部弹出不阻挡操作的金色悬赏浮窗并汇入魔典「📊 学习报告」；Ch. 2–11 野外引导石碑新增环绕星灵微光。
+  - **5 连 BOSS 车轮战（速通模式）**：标题页与暂停菜单一键进入星辰斗技场（`BossRushScene`），连续迎战全部 5 种 BOSS 原型（深红骑士 → 递归巨蛇 → 傅里叶幻影 → 暗物质泰坦 → 幻觉镜像王），自带 `MM:SS.d` 速通计时、关间 `+2 ❤` 回复、`S+`/`S`/`A`/`B` 速通评级与独立个人最佳纪录（`pyquest:bossrush`），并自动快照还原主线进度、绝不覆写主线存档。
+
+- **Milestone 8 · NumPy 浏览器实操引擎、Ch. 10 Vibe Coding 抓虫工作台与可核验结业证书 PNG**（`src/core/pyodideRunner.js`、`src/data/bossCodingChallenges.js`、`src/core/certificate.js`、`src/ui/QuizOverlay.js`、`src/ui/Spellbook.js`）：
+  - **按需懒加载 NumPy Pyodide**：Web Worker 自动检测 `packages: ['numpy']` 按需加载真实 `numpy`（0 KB 打包体积增量），Ch. 3（向量化 SNR 掩码）、Ch. 7（`np.fft.rfft` 主频检测）、Ch. 8（向量化 NFW 暗物质轮廓）与 Ch. 9（向量化约化 $\chi^2$）全面升级为真实 NumPy 实战题。
+  - **第 10 章 Vibe Coding 抓虫工作台**：预置含 3 处典型 LLM 幻觉（星等符号反号、硬编码零点 `25.0`、缺 `NaN/inf` 防护）的 AI 生成代码、需求规格条与 4 项实时红绿回归测试清单，让学生亲手修 bug 并跑通全部断言。
+  - **免后端可核验 P4A@UCAS 结业证书 PNG**：魔典「📊 学习报告」新增姓名/学号选填与一键导出 1200×800 羊皮纸高清结业证书 PNG，内嵌确定性防篡改核验码（`P4A-XXXX-XXXX`），便于助教抽检与课程打卡。
+
+## 完整课程向 2D 动作 RPG 成熟化升级（Milestone 1–7，2026-12-15）
 
 - **Milestone 7 · 星光水晶机关、生态粒子、魔典搜索/随机刷题与 GitHub Pages 部署**（`src/scenes/WorldScene.js`、`src/entities/Player.js`、`src/scenes/ChapterScene.js`、`src/ui/Spellbook.js`、`src/core/mastery.js`、`README.md`、`.github/workflows/`）：
   - **可交互星光水晶柱（Crystal Beacon）**：挥剑敲击巢穴水晶柱激活 8 秒「✨ 星光赋能」（移速 +22%、近战伤害 +1、金色微光，14 秒充能复用）；Ch. 3–11 全部巢穴均已配置。

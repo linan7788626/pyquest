@@ -9,6 +9,7 @@ import { sfx } from '../audio/sfx.js';
 import { t } from '../core/i18n.js';
 import { HERO_DIR_MAP } from '../assets/animSheets.js';
 import { activeSkill, castSkill } from '../core/skills.js';
+import { getActiveCloak } from '../core/treasures.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact } from '../display/softVfx.js';
@@ -48,6 +49,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Foot soft shadow (synthetic ellipse shadow)
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
       .setDisplaySize(152, 76).setAlpha(0.55).setDepth(this.y - 0.5);
+    this.applyBaseTint();
+    this._onCloak = () => { if (this.active && !this.dying) this.applyBaseTint(); };
+    if (typeof document !== 'undefined') document.addEventListener('pyquest:cloak', this._onCloak);
+    scene.events.once('shutdown', () => {
+      if (typeof document !== 'undefined') document.removeEventListener('pyquest:cloak', this._onCloak);
+    });
+  }
+
+  applyBaseTint() {
+    const cloak = getActiveCloak(G);
+    if (cloak?.tint) this.setTint(cloak.tint);
+    else this.clearTint();
   }
 
   _dirSuffix() {
@@ -95,7 +108,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (empowered && now >= this.invulUntil && now >= this.dashUntil) {
       this.setTint(0xfff1a8);
     } else if (!empowered && this.tintTopLeft === 0xfff1a8) {
-      this.clearTint();
+      this.applyBaseTint();
     }
     let vx = 0, vy = 0;
     if (keys.left.isDown || keys.a.isDown) vx = -speed;
@@ -226,7 +239,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dying || transitionRunning() || scene.settling || now < this.invulUntil) return;
 
     G.hearts -= amount;
-    if (scene.ch && G.chapterStats?.[scene.ch.id]) {
+    if (scene.onPlayerDamaged) scene.onPlayerDamaged(amount);
+    if (scene.ch && !scene.ch.isBossRush && G.chapterStats?.[scene.ch.id]) {
       G.chapterStats[scene.ch.id].damageTaken = (G.chapterStats[scene.ch.id].damageTaken || 0) + amount;
     }
     updateHud();
@@ -250,7 +264,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setTint(0xff8a8a);
     scene.tweens.add({
       targets: this, alpha: 0.25, duration: 90, yoyo: true, repeat: 5,
-      onComplete: () => { this.clearTint(); this.setAlpha(1); },
+      onComplete: () => { if (!this.dying && this.active) { this.applyBaseTint(); this.setAlpha(1); } },
     });
 
     if (G.hearts <= 0) this.die();
@@ -264,6 +278,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.anims.stop();
     this.setTint(0x888888);
     const scene = this.scene;
+    if (scene.onPlayerDeath) {
+      scene.onPlayerDeath();
+      return;
+    }
     const ch = scene.ch;
     if (wipeTransition(() => {
       G.hearts = G.maxHearts;

@@ -43,3 +43,18 @@ test('exportSaveJson and importSaveJson round-trip cleanly and reject corrupt ba
  assert.equal(G.current,6);assert.equal(G.progress[5].done,true);assert.equal(G.chapterStats[5].bestRank,'S');assert.equal(G.mistakes.v1,2);
  clearSave();resetState();
 });
+test('save v2 persists chests, cloaks, and bounties while rejecting invalid cloak ids',()=>{
+ clearSave();beginNewGame();
+ G.maxHearts=7;G.hearts=7;
+ G.chestsOpened.add('chest_ch2');G.unlockedCloaks.add('azure');G.activeCloak='azure';G.bounties.add('treasure_hunter');
+ saveGame();
+ resetState();assert.equal(G.activeCloak,'classic');assert.equal(G.chestsOpened.size,0);
+ assert.equal(loadGame(),true);
+ assert.equal(G.maxHearts,7);assert.equal(G.chestsOpened.has('chest_ch2'),true);
+ assert.equal(G.unlockedCloaks.has('azure'),true);assert.equal(G.activeCloak,'azure');
+ assert.equal(G.bounties.has('treasure_hunter'),true);
+ // Invalid activeCloak is rejected without touching active state
+ data.set(key,JSON.stringify({v:2,activeCloak:'hacked_cloak'}));
+ assert.equal(loadGame(),false);assert.equal(G.activeCloak,'azure');
+ clearSave();resetState();
+});

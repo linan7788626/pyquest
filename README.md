@@ -52,14 +52,16 @@ npm run preview    # 本地预览生产构建
 ## ✨ 核心玩法与课堂特性
 
 - **276 道双语题库 · 34 个同难度题池 · 106 个符文槽**：同池随机抽题且答对前锁定不变，78 道确定输出题 + 全部 11 道实操编程题参考解均由 `scripts/verify-quiz.mjs` 用真实 `python3` 自动校验。
-- **全 11 章可选 BOSS 实操编程模式（⚡ Live Code）**：在 BOSS 破盾符文面板可自由切换 **「📝 选择题」** 与 **「⚡ 实操代码」**，内置双语 `💡 思路提示` 与独立 Blob Web Worker 懒加载 Pyodide（5 秒死循环超时保护、0 KB 构建体积增量、离线零扣血提示切回选择题）。
+- **全 11 章可选 BOSS 实操编程模式（⚡ Live Code + NumPy + Ch. 10 抓虫工作台）**：在 BOSS 破盾符文面板可自由切换 **「📝 选择题」** 与 **「⚡ 实操代码」**，Ch. 3/7/8/9 按需懒加载真实 **NumPy**，Ch. 10 独创 **Vibe Coding AI 幻觉抓虫工作台**（含 4 项实时红绿回归清单）；全部通过独立 Blob Web Worker 执行（5 秒超时保护、0 KB 打包增量、离线零扣血提示）。
 - **学习闭环与课堂工具**：
   - 首次连续答对触发 `🔥 ×N` 连击徽章，每满 3 连击自动回复 `+1 ❤`；答错触发 1 秒读提示冷静期并自动记入错题本。
-  - **Python 魔典（`B` 键）**：支持按章筛选与关键词搜索已学咒语、无损重练错题、一键发起 `⚡ 题库随机刷题`，以及包含 6 枚成就勋章与 11 周通关进度的 **📊 学习报告**。
+  - **Python 魔典（`B` 键）**：支持按章筛选与关键词搜索已学咒语、无损重练错题、一键发起 `⚡ 题库随机刷题`，以及包含 6 枚学术勋章、6 项动作探索悬赏与 **🎓 可核验 P4A@UCAS 结业证书 PNG（含 `P4A-XXXX-XXXX` 防篡改核验码）** 的 **📊 学习报告**。
   - **S / A / B 章节评级 & 进度摘要**：结算页与世界地图展示章节评级，支持一键复制中/英文学习进度摘要用于课堂打卡。
   - **跨机便携存档**：自动保存至 `localStorage`（`pyquest:save:v2`，兼容旧 `v1` 与旧 8 章 `v2` 存档），并在暂停菜单提供严格的 JSON 文件 **导出 / 导入**，方便在机房与宿舍电脑间迁移进度。
-- **动作探索细节**：
-  - 6 大多帧动画小怪（蘑菇 / 史莱姆 / 远程投石哥布林 / 俯冲蝙蝠 / 预警冲锋野猪 / 高韧性骷髅）带受损头顶血条；5 大 BOSS 半血触发二阶段狂暴；挥剑可劈碎草丛与木桶（概率掉红心）、反弹敌方弹幕、敲击地牢星光水晶柱获得 8 秒强化状态。
+- **动作探索细节与 5 连 BOSS 车轮战**：
+  - 6 大多帧动画小怪（蘑菇 / 史莱姆 / 远程投石哥布林 / 俯冲蝙蝠 / 预警冲锋野猪 / 高韧性骷髅）带受损头顶血条；5 大 BOSS 半血触发二阶段狂暴；挥剑可劈碎草丛与木桶（概率掉红心）、反弹敌方弹幕、敲击地牢双星光水晶柱触发 **8 秒星光赋能与双晶共鸣冲击**。
+  - **5 座秘境隐藏宝箱**：Ch. 2/6 奖励永久 **💖 心之容器（最大生命 +1）**，Ch. 4/8/10 解锁 **星海青 / 暗物质紫 / 星金勇者披风**（可在暂停菜单切换）；达成 6 项探索动作悬赏实时弹出金色浮窗。
+  - **⚔️ 5 连 BOSS 车轮战（速通模式）**：标题页与暂停菜单一键直达星辰斗技场，连续挑战 5 位 BOSS 原型，记录 `MM:SS.d` 速通成绩与 `S+`/`S`/`A`/`B` 最佳评级（独立存于 `pyquest:bossrush`，绝不改动主线存档）。
   - 柔和滤波 Soft-Fantasy 音效 + 零字节程序化 WebAudio 场景配乐（`title`/`field`/`lair`/`boss`），音量偏好独立存于 `pyquest:audio`。
 
 ## 🏗️ 项目结构
@@ -71,7 +73,9 @@ src/
 │   ├── state.js / save.js        # 全局状态、v2 存档、便携 JSON 导出/导入与 v1 迁移
 │   ├── mastery.js                # 错题本、连击奖励、S/A/B 评级、学习报告、成就勋章、随机刷题
 │   ├── skills.js / classroom.js  # 4 阶 Python 战技 & 课堂 ?week=N 快捷直达
-│   ├── pyodideRunner.js          # 懒加载 Pyodide Web Worker（5s 超时保护 + 离线回退）
+│   ├── treasures.js / bounties.js# 隐藏宝箱（心之容器/披风色系）& 6 项探索动作悬赏
+│   ├── bossRush.js / certificate.js # 5 连 BOSS 车轮战计时评级 & 可核验结业证书 PNG
+│   ├── pyodideRunner.js          # 懒加载 Pyodide + NumPy Web Worker（5s 超时 + 离线回退）
 │   ├── i18n.js / phase.js / quiz.js / trail.js
 ├── data/                         # 关卡与题库权威数据
 │   ├── chapters.js / chapters-en.js
@@ -83,7 +87,7 @@ src/
 ├── textures/                     # 地面画布、2.5D 剖面地牢与生物群落氛围调色
 ├── audio/                        # Soft-Fantasy 拟音 SFX + 零字节程序化 BGM
 ├── entities/                     # Player / Slime（6 家族）/ BossSlime / BossSnake / BossCaster / BossTitan / BossMirror
-├── scenes/                       # BootScene / WorldScene / ChapterScene（FieldScene + LairScene）
+├── scenes/                       # BootScene / WorldScene / ChapterScene / BossRushScene
 └── ui/                           # HUD / DialogueBox / QuizOverlay / Spellbook / WorldMap / PauseMenu / BossBar / RuneCompass / AreaBanner / Minimap / confirmModal
 public/
 ├── nli-preview/                  # 已入库的软绘静态与地形运行时贴图

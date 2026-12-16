@@ -4,6 +4,7 @@
 // ============================================================
 import Phaser from 'phaser';
 import BootScene from './scenes/BootScene.js';
+import BossRushScene from './scenes/BossRushScene.js';
 import { makeFieldScene, makeLairScene } from './scenes/ChapterScene.js';
 import { CHAPTERS } from './data/chapters.js';
 import { initAutosave } from './core/save.js';
@@ -19,6 +20,8 @@ for (const ch of CHAPTERS) {
   scenes.push(makeLairScene(ch));
   sceneKeys.push(ch.fieldKey, ch.lairKey);
 }
+scenes.push(BossRushScene);
+sceneKeys.push('BossRush');
 
 const config = {
   type: Phaser.AUTO,

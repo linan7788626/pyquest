@@ -13,9 +13,12 @@ export function bossBarState(boss, ch, progress) {
   const maxHp = Math.max(1, boss.maxHp || boss.hp || 10);
   const hp = Math.max(0, Math.min(maxHp, boss.hp ?? 0));
   const loc = L(ch) || ch || {};
+  const name = ch?.isBossRush
+    ? t(ch.bossNameZh || ch.bossName || 'BOSS', ch.bossNameEn || ch.bossName || 'BOSS')
+    : (loc.bossName || ch?.bossName || 'BOSS');
   return {
     visible: hp > 0,
-    name: loc.bossName || ch?.bossName || 'BOSS',
+    name,
     hp,
     maxHp,
     ratio: hp / maxHp,

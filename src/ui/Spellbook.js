@@ -23,6 +23,7 @@ import {
   saveStudentProfile,
   renderCertificatePng,
 } from '../core/certificate.js';
+import { listBounties } from '../core/bounties.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
 import { saveGame } from '../core/save.js';
@@ -243,11 +244,18 @@ export class Spellbook {
       if (this.filtersEl) this.filtersEl.innerHTML = '';
       const rep = buildChapterReport(G, CHAPTERS, QUESTIONS);
       const medals = computeAchievements(G);
+      const bounties = listBounties(G);
       const pct = Math.round((rep.doneCount / Math.max(1, rep.totalChapters)) * 100);
       const medalsHtml = medals.map((m) => (
         `<div class="sb-medal${m.unlocked ? ' unlocked' : ''}" title="${esc(t(m.descZh, m.descEn))}">
           <span class="sb-medal-ic">${m.icon}</span>
           <span class="sb-medal-lbl">${esc(t(m.nameZh, m.nameEn))}</span>
+        </div>`
+      )).join('');
+      const bountiesHtml = bounties.map((b) => (
+        `<div class="sb-medal sb-bounty${b.unlocked ? ' unlocked' : ''}" title="${esc(t(b.descZh, b.descEn))}">
+          <span class="sb-medal-ic">${b.icon}</span>
+          <span class="sb-medal-lbl">${esc(t(b.nameZh, b.nameEn))}</span>
         </div>`
       )).join('');
       const rowsHtml = rep.rows.map((r) => {
@@ -285,6 +293,8 @@ export class Spellbook {
           </div>
         </div>
         <div class="sb-medals">${medalsHtml}</div>
+        <div class="sb-bounty-head">⚔️ ${t('冒险探索悬赏', 'Action & Exploration Bounties')} (${bounties.filter((b) => b.unlocked).length}/${bounties.length})</div>
+        <div class="sb-medals">${bountiesHtml}</div>
         <div class="sb-rep-list">${rowsHtml}</div>`;
       const nameIn = this.bodyEl.querySelector('#sb-student-name');
       const idIn = this.bodyEl.querySelector('#sb-student-id');

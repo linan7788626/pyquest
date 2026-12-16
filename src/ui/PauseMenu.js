@@ -8,6 +8,8 @@ import { t } from '../core/i18n.js';
 import { transitionRunning } from './wipe.js';
 import { isConfirmOpen, showConfirm } from './confirmModal.js';
 import { saveGame, exportSaveJson, importSaveJson } from '../core/save.js';
+import { G } from '../core/state.js';
+import { HERO_CLOAKS, equipCloak } from '../core/treasures.js';
 
 export class PauseMenu {
   constructor(scene) {
@@ -17,6 +19,7 @@ export class PauseMenu {
     this.resumeBtn = document.getElementById('pause-resume');
     this.bookBtn = document.getElementById('pause-book');
     this.mapBtn = document.getElementById('pause-map');
+    this.rushBtn = document.getElementById('pause-bossrush');
     this.titleBtn = document.getElementById('pause-title-btn');
     this.muteBtn = document.getElementById('pause-mute');
     this.masterSlider = document.getElementById('vol-master');
@@ -27,6 +30,8 @@ export class PauseMenu {
     this.importBtn = document.getElementById('pause-import-save');
     this.importInput = document.getElementById('pause-import-file');
     this.saveStatusEl = document.getElementById('pause-save-status');
+    this.cloakSection = document.getElementById('pause-cloak-section');
+    this.cloakListEl = document.getElementById('pause-cloak-list');
 
     this._onKey = (e) => {
       if (e.key !== 'Escape') return;
@@ -57,6 +62,20 @@ export class PauseMenu {
     this._onMap = () => {
       this.close();
       this.scene.worldmap?.open();
+    };
+    this._onBossRush = () => {
+      const s = this.scene;
+      this.close();
+      if (s.isBossRush) {
+        if (s.returnScene) s.scene.start(s.returnScene, { spawn: s.returnSpawn || 'start' });
+        else location.reload();
+        return;
+      }
+      saveGame();
+      s.scene.start('BossRush', {
+        returnScene: s.scene.key,
+        returnSpawn: s.spawnKey || (s.ch?.id === 1 ? 'start' : 'fromPrev'),
+      });
     };
     this._onTitle = async () => {
       const ok = await showConfirm({
@@ -131,6 +150,7 @@ export class PauseMenu {
     this.resumeBtn?.addEventListener('click', this._onResume);
     this.bookBtn?.addEventListener('click', this._onBook);
     this.mapBtn?.addEventListener('click', this._onMap);
+    this.rushBtn?.addEventListener('click', this._onBossRush);
     this.titleBtn?.addEventListener('click', this._onTitle);
     this.muteBtn?.addEventListener('click', this._onMute);
     this.masterSlider?.addEventListener('input', this._onMaster);
@@ -162,7 +182,40 @@ export class PauseMenu {
     this.controlsEl.innerHTML = rows.map(([k, desc]) => (
       `<div class="ctrl-row"><kbd>${k}</kbd><span>${desc}</span></div>`
     )).join('');
+    if (this.rushBtn) {
+      this.rushBtn.textContent = this.scene?.isBossRush
+        ? t('退出车轮战', 'Exit Boss Rush')
+        : t('⚔️ BOSS 车轮战', '⚔️ Boss Rush');
+    }
+    this.renderCloaks();
     this.syncAudioUI();
+  }
+
+  renderCloaks() {
+    if (!this.cloakSection || !this.cloakListEl) return;
+    const unlocked = [...(G.unlockedCloaks || ['classic'])];
+    if (unlocked.length <= 1) {
+      this.cloakSection.style.display = 'none';
+      return;
+    }
+    this.cloakSection.style.display = '';
+    this.cloakListEl.innerHTML = unlocked.map((id) => {
+      const c = HERO_CLOAKS[id];
+      if (!c) return '';
+      const active = (G.activeCloak || 'classic') === id;
+      return `<button type="button" class="cloak-pill${active ? ' active' : ''}" data-cloak="${id}">
+        <span class="cloak-dot" style="background:${c.swatch}"></span>${t(c.nameZh, c.nameEn)}
+      </button>`;
+    }).join('');
+    this.cloakListEl.querySelectorAll('.cloak-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (equipCloak(G, btn.dataset.cloak)) {
+          saveGame();
+          sfx.pickup();
+          this.renderCloaks();
+        }
+      });
+    });
   }
 
   syncAudioUI() {
@@ -208,6 +261,7 @@ export class PauseMenu {
     this.resumeBtn?.removeEventListener('click', this._onResume);
     this.bookBtn?.removeEventListener('click', this._onBook);
     this.mapBtn?.removeEventListener('click', this._onMap);
+    this.rushBtn?.removeEventListener('click', this._onBossRush);
     this.titleBtn?.removeEventListener('click', this._onTitle);
     this.muteBtn?.removeEventListener('click', this._onMute);
     this.masterSlider?.removeEventListener('input', this._onMaster);

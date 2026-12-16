@@ -4,6 +4,7 @@
 import { highlight } from '../data/quizData.js';
 import { G, damageHearts, healHearts, chapterShards, updateHud } from '../core/state.js';
 import { recordQuizMiss, recordQuizSolve } from '../core/mastery.js';
+import { unlockBounty } from '../core/bounties.js';
 import { saveGame } from '../core/save.js';
 import { getBossChallenge } from '../data/bossCodingChallenges.js';
 import { runPythonInWorker } from '../core/pyodideRunner.js';
@@ -381,6 +382,7 @@ export class QuizOverlay {
         healHearts(1);
         this.lastStreakBonus = res.streak;
       }
+      if ((res?.streak || G.streak || 0) >= 3) unlockBounty(G, 'streak_three');
       updateHud();
       this.feedbackEl.className = 'ok';
       // 反馈分层（#8）：首行结果，次行「解析」内嵌条（教学内容，绿系）

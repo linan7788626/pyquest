@@ -5,6 +5,8 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires } from '../core/state.js';
+import { openSecretChest } from '../core/treasures.js';
+import { unlockBounty } from '../core/bounties.js';
 import { Player } from '../entities/Player.js';
 import { Slime } from '../entities/Slime.js';
 import { BossSlime } from '../entities/BossSlime.js';
@@ -360,12 +362,19 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'npc': {
         if (p.id === 'tablet') {
-          // Guidance tablet → tower (128×256, ×2 → 256×512) + rune glow
+          // Guidance tablet → tower (128×256, ×2 → 256×512) + rune glow + orbiting astral mentor wisps
           const e = this.add.image(p.x, p.y + 24, 'tower').setOrigin(0.5, 0.94).setScale(2);
           e.setDepth(p.y);
           const aura = this.add.image(p.x, p.y - 120, 'particle')
             .setTint(0x3ddad7).setAlpha(0.14).setScale(40).setDepth(p.y - 0.5);
           this.tweens.add({ targets: aura, alpha: 0.24, scale: 52, duration: 900, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          // Two gentle floating astral guide wisps (Ch.2-11 mentors; Village monk_idle untouched)
+          const wispA = this.add.image(p.x - 95, p.y - 170, 'particle')
+            .setTint(0xffe066).setAlpha(0.82).setScale(10).setDepth(p.y + 4);
+          const wispB = this.add.image(p.x + 95, p.y - 130, 'particle')
+            .setTint(0x7af2ff).setAlpha(0.78).setScale(9).setDepth(p.y + 4);
+          this.tweens.add({ targets: wispA, x: p.x + 95, y: p.y - 115, duration: 2400, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          this.tweens.add({ targets: wispB, x: p.x - 95, y: p.y - 185, duration: 2600, yoyo: true, repeat: -1, ease: 'sine.inout' });
           this.npc = { x: p.x, y: p.y, id: p.id, sprite: e };
         } else {
           // Elder: NLI NPC Elder (×2: 192×192 → 384×384, origin at feet)
@@ -513,7 +522,24 @@ export class WorldScene extends Phaser.Scene {
         const sw = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.9).setDisplaySize(112, 112);
         sw.setDepth(p.y - 0.2);
         this.tweens.add({ targets: sw, alpha: 0.78, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
-        this.crystalSwitches.push({ sprite: sw, x: p.x, y: p.y, cdUntil: 0 });
+        this.crystalSwitches.push({ sprite: sw, x: p.x, y: p.y, cdUntil: 0, activatedAt: 0 });
+        break;
+      }
+      case 'chest': {
+        const opened = !!G.chestsOpened?.has(p.id);
+        const key = opened ? 'chest_open' : 'chest_closed';
+        const c = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.9).setDisplaySize(124, 108);
+        c.setDepth(p.y);
+        this.solids.add(c);
+        c.body.setSize(96, 56).setOffset(14, 48);
+        this.add.image(p.x, p.y + 22, 'ts_shadow').setDisplaySize(136, 62).setAlpha(0.45).setDepth(p.y - 1);
+        let glow = null;
+        if (!opened) {
+          glow = this.add.image(p.x, p.y - 36, 'particle')
+            .setScale(28).setAlpha(0.24).setTint(0xffd257).setDepth(p.y - 0.4);
+          this.tweens.add({ targets: glow, alpha: 0.44, scale: 36, duration: 920, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        }
+        this.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow });
         break;
       }
       default: break;
@@ -531,6 +557,10 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     for (const it of this.interactables) {
+      if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
+        this.openChest(it);
+        return;
+      }
       if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
         if (!it.alive) { this.floatText(it.x, it.y - 300, t('咒语已领悟 ✓', 'Spell learned ✓'), '#3ddad7'); return; }
         this.openRuneQuiz(it);
@@ -544,6 +574,26 @@ export class WorldScene extends Phaser.Scene {
     if (this.gate && !cp(this.ch.id).gateOpen && dist(this.gate.x, this.gate.y + 140) < INTERACT_GATE_RADIUS) {
       this.tryOpenGate();
     }
+  }
+
+  openChest(it) {
+    if (!it?.alive) return;
+    const chest = openSecretChest(G, it.id);
+    if (!chest) return;
+    it.alive = false;
+    if (it.sprite?.active) it.sprite.setTexture('chest_open');
+    if (it.glow?.active) { it.glow.destroy(); it.glow = null; }
+    sfx.chestOpen();
+    spawnGroundImpact(this, it.x, it.y + 12, { tint: 0xffd257, size: 320 });
+    spawnHitSparks(this, it.x, it.y - 36, { tint: 0xfff0a8, size: 280, duration: 580 });
+    this.cameras.main.shake(150, 0.003);
+    const label = chest.reward === 'heart'
+      ? t('💖 获得心之容器！最大生命 +1', '💖 Heart Container! Max HP +1')
+      : t(`🧥 解锁披风：${chest.nameZh}！`, `🧥 Cloak Unlocked: ${chest.nameEn}!`);
+    this.floatText(it.x, it.y - 160, label, '#ffe066');
+    unlockBounty(G, 'treasure_hunter');
+    updateHud();
+    saveGame();
   }
 
   openRuneQuiz(it) {
@@ -816,6 +866,8 @@ export class WorldScene extends Phaser.Scene {
     const injured = G.hearts < G.maxHearts;
     const dropChance = injured ? (b.kind === 'barrel' ? 0.45 : 0.30) : (b.kind === 'barrel' ? 0.14 : 0.06);
     if (Math.random() < dropChance) this.spawnHeartDrop(b.x, b.y);
+    G.bushSlashCount = (G.bushSlashCount || 0) + 1;
+    if (G.bushSlashCount >= 5 && unlockBounty(G, 'bush_harvester')) saveGame();
   }
 
   /** 挥剑命中判定：攻击矩形检测敌人、可破坏草丛/木桶，以及反弹敌方弹幕 */
@@ -845,15 +897,20 @@ export class WorldScene extends Phaser.Scene {
         sfx.shieldBreak();
         spawnHitSparks(this, pr.sprite.x, pr.sprite.y, { tint: 0xffe066, size: 220, duration: 340 });
         this.floatText(pr.sprite.x, pr.sprite.y - 70, t('⚡ 反弹！', '⚡ PARRY!'), '#ffe066');
+        if (unlockBounty(G, 'orb_parry')) saveGame();
         parried = true;
       }
     }
     // Interactive Zelda Crystal Beacons: slashing activates 8s Starlight Empowerment (+1 DMG, 1.22x speed)
+    // Activating 2 switches in the same lair triggers Dual Crystal Resonance!
     const now = this.time.now;
+    let activatedSwitch = null;
     for (const sw of (this.crystalSwitches || [])) {
       if (!sw.sprite?.active || now < sw.cdUntil) continue;
       if (Phaser.Geom.Intersects.RectangleToRectangle(rect, sw.sprite.getBounds())) {
         sw.cdUntil = now + 14000;
+        sw.activatedAt = now;
+        activatedSwitch = sw;
         sw.sprite.setTint(0xffe066);
         this.time.delayedCall(14000, () => sw.sprite?.active && sw.sprite.clearTint());
         if (this.player) this.player.empowerUntil = now + 8000;
@@ -861,6 +918,38 @@ export class WorldScene extends Phaser.Scene {
         spawnGroundImpact(this, sw.x, sw.y, { tint: 0xffe066, size: 280 });
         spawnHitSparks(this, sw.x, sw.y - 40, { tint: 0x80f0ff, size: 240, duration: 480 });
         this.floatText(sw.x, sw.y - 120, t('✨ 星光赋能！攻击+1（8秒）', '✨ Starlight Empowered! +1 DMG (8s)'), '#ffe066');
+        if (unlockBounty(G, 'crystal_spark')) saveGame();
+      }
+    }
+    if (activatedSwitch && now > (this._resonanceCdUntil || 0)) {
+      const lit = (this.crystalSwitches || []).filter((sw) => sw.activatedAt && now - sw.activatedAt < 9000);
+      if (lit.length >= 2) {
+        this._resonanceCdUntil = now + 14000;
+        sfx.resonance();
+        this.cameras.main.flash(220, 255, 232, 150);
+        this.cameras.main.shake(260, 0.005);
+        for (const sw of lit.slice(0, 2)) {
+          spawnGroundImpact(this, sw.x, sw.y, { tint: 0x80f0ff, size: 380 });
+        }
+        // Starlight resonance wave damages minions (2 dmg) and unshielded non-pinned bosses (1 dmg)
+        this.slimeGroup?.children?.iterate((s) => {
+          if (!s || !s.active || s.dead) return;
+          if (s === this.boss) {
+            const shielded = this.ch && cp(this.ch.id).bossShielded;
+            if (!shielded && (s.knockUntil || 0) < 1e9) s.hurt(1, activatedSwitch.x, activatedSwitch.y);
+          } else {
+            s.hurt(2, activatedSwitch.x, activatedSwitch.y);
+          }
+        });
+        this.floatText(this.player.x, this.player.y - 210, t('⚡ 双晶共鸣！全屏星光冲击！', '⚡ Dual Crystal Resonance!'), '#8cf5ff');
+      }
+    }
+    // Sword slash can also open unopened treasure chests
+    for (const it of (this.interactables || [])) {
+      if (it.kind === 'chest' && it.alive && it.sprite?.active) {
+        if (Phaser.Geom.Intersects.RectangleToRectangle(rect, it.sprite.getBounds())) {
+          this.openChest(it);
+        }
       }
     }
     // Slashable bushes & barrels
@@ -900,6 +989,10 @@ export class WorldScene extends Phaser.Scene {
       hint = this.npc.id === 'elder' ? t('按 <kbd>E</kbd> 与长老对话', 'Press <kbd>E</kbd> to talk to the Elder') : t('按 <kbd>E</kbd> 阅读石碑', 'Press <kbd>E</kbd> to read the tablet');
     } else {
       for (const it of this.interactables) {
+        if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
+          hint = t('按 <kbd>E</kbd> 开启隐藏宝箱', 'Press <kbd>E</kbd> to open treasure chest');
+          break;
+        }
         if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
           hint = it.alive ? t('按 <kbd>E</kbd> 解读符文石', 'Press <kbd>E</kbd> to read the rune stone') : null;
           break;

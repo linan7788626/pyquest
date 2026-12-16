@@ -8,6 +8,7 @@ import { CHAPTERS } from '../data/chapters.js';
 import { hasSave, clearSave, saveChapter } from '../core/save.js';
 import { formatProgressSummary } from '../core/mastery.js';
 import { parseClassroomWeek } from '../core/classroom.js';
+import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { getLang, L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { showConfirm } from './confirmModal.js';
@@ -16,10 +17,11 @@ import { showConfirm } from './confirmModal.js';
 // 在此剥掉，胜利封印页（#13）标题为纯文字 + 独立大金印
 const STRIP_EMOJI = /^[\s\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+\s*/u;
 
-export function initTitle({ onNew, onContinue, onJumpWeek } = {}) {
+export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   const el = document.getElementById('title');
   const btnStart = document.getElementById('btn-start');
   const btnNew = document.getElementById('btn-new');
+  const btnBossRush = document.getElementById('btn-boss-rush');
   const btnClassToggle = document.getElementById('btn-classroom-toggle');
   const classDrawer = document.getElementById('classroom-drawer');
   const urlWeek = typeof window !== 'undefined' ? parseClassroomWeek(window.location?.search) : null;
@@ -31,6 +33,12 @@ export function initTitle({ onNew, onContinue, onJumpWeek } = {}) {
       btnClassToggle.textContent = urlWeek
         ? t(`🎓 课堂直达 · 第 ${urlWeek} 周（切换周次）`, `🎓 Classroom Jump · Week ${urlWeek} (Pick Week)`)
         : t('🎓 课堂按周直达 (Week 1–11)', '🎓 Classroom Week Jump (W1–W11)');
+    }
+    if (btnBossRush) {
+      const best = loadBossRushBest();
+      btnBossRush.textContent = best
+        ? t(`⚔️ BOSS 车轮战 · 最佳 ${formatRushTime(best.bestMs)} (${best.bestRank})`, `⚔️ Boss Rush · Best ${formatRushTime(best.bestMs)} (${best.bestRank})`)
+        : t('⚔️ 5 连 BOSS 车轮战 (速通模式)', '⚔️ 5-Stage Boss Rush (Speedrun)');
     }
     if (!saved) { btnStart.textContent = t('开始冒险', 'Start Adventure'); return; }
     btnStart.textContent = contCh >= 2
@@ -65,6 +73,13 @@ export function initTitle({ onNew, onContinue, onJumpWeek } = {}) {
         el.classList.add('hidden');
         onJumpWeek(w);
       });
+    });
+  }
+
+  if (btnBossRush && onBossRush) {
+    btnBossRush.addEventListener('click', () => {
+      el.classList.add('hidden');
+      onBossRush();
     });
   }
 

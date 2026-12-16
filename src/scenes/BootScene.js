@@ -75,6 +75,9 @@ export default class BootScene extends Phaser.Scene {
         const ch = getChapter(target);
         this.scene.start(ch.fieldKey, { spawn: target === 1 ? 'start' : 'fromPrev' });
       },
+      onBossRush: () => {
+        this.scene.start('BossRush', { returnScene: null });
+      },
     });
   }
 }

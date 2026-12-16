@@ -54,6 +54,7 @@ export const NLI_GROUND_PROFILES = Object.freeze({
   C10L: indoor('#66627d', '#2e2b45'),
   C11F: outdoor('grass', '#80916d', '#c0ad82', '#4a8592'),
   C11L: indoor('#6c758a', '#323a4f'),
+  BossRush: indoor('#6d658a', '#2c2548'),
 });
 
 export const VILLAGE_GROUND_PADS = Object.freeze([

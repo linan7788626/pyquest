@@ -6,10 +6,13 @@
 // ============================================================
 import { G, resetState } from './state.js';
 import { CHAPTERS } from '../data/chapters.js';
+import { VALID_CLOAK_IDS } from './treasures.js';
 
 const KEY = 'pyquest:save:v2';
 const OLD_KEY = 'pyquest:save:v1';
 let writable = false;
+let suspended = false;
+export function setSaveSuspended(flag) { suspended = !!flag; }
 export function beginNewGame() {
   clearSave(); resetState(); writable = true; saveGame();
 }
@@ -36,12 +39,16 @@ function buildSavePayload() {
     mistakes: { ...G.mistakes },
     firstTrySolved: [...G.firstTrySolved],
     chapterStats: JSON.parse(JSON.stringify(G.chapterStats)),
+    chestsOpened: [...(G.chestsOpened || [])],
+    unlockedCloaks: [...(G.unlockedCloaks || ['classic'])],
+    activeCloak: G.activeCloak || 'classic',
+    bounties: [...(G.bounties || [])],
     progress: JSON.parse(JSON.stringify(G.progress)),
   };
 }
 
 export function saveGame() {
-  if (!writable) return false;
+  if (!writable || suspended) return false;
   try {
     localStorage.setItem(KEY, JSON.stringify(buildSavePayload()));
     return true;
@@ -63,6 +70,10 @@ function validateSaveData(d) {
   if (d.mistakes != null && (typeof d.mistakes !== 'object' || Array.isArray(d.mistakes))) return false;
   if (Object.values(d.mistakes || {}).some(n => !Number.isInteger(n) || n < 0)) return false;
   if (d.firstTrySolved != null && (!Array.isArray(d.firstTrySolved) || d.firstTrySolved.some(id => typeof id !== 'string'))) return false;
+  if (d.chestsOpened != null && (!Array.isArray(d.chestsOpened) || d.chestsOpened.some(id => typeof id !== 'string'))) return false;
+  if (d.unlockedCloaks != null && (!Array.isArray(d.unlockedCloaks) || d.unlockedCloaks.some(id => !VALID_CLOAK_IDS.includes(id)))) return false;
+  if (d.activeCloak != null && !VALID_CLOAK_IDS.includes(d.activeCloak)) return false;
+  if (d.bounties != null && (!Array.isArray(d.bounties) || d.bounties.some(id => typeof id !== 'string'))) return false;
   if (d.chapterStats != null && (typeof d.chapterStats !== 'object' || Array.isArray(d.chapterStats))) return false;
   for (const st of Object.values(d.chapterStats || {})) {
     if (!st || typeof st !== 'object' || Array.isArray(st)) return false;
@@ -152,6 +163,10 @@ export function loadGame() {
       runeRolls: d.runeRolls || {},
       mistakes: { ...(d.mistakes || {}) },
       firstTrySolved: new Set(d.firstTrySolved || []),
+      chestsOpened: new Set(d.chestsOpened || []),
+      unlockedCloaks: new Set(['classic', ...(d.unlockedCloaks || [])]),
+      activeCloak: d.activeCloak || 'classic',
+      bounties: new Set(d.bounties || []),
       chapterStats: {},
       progress: {},
     };
@@ -188,6 +203,10 @@ export function loadGame() {
     G.runeRolls = candidate.runeRolls;
     G.mistakes = candidate.mistakes;
     G.firstTrySolved = candidate.firstTrySolved;
+    G.chestsOpened = candidate.chestsOpened;
+    G.unlockedCloaks = candidate.unlockedCloaks;
+    G.activeCloak = candidate.unlockedCloaks.has(candidate.activeCloak) ? candidate.activeCloak : 'classic';
+    G.bounties = candidate.bounties;
     for (const [id, p] of Object.entries(candidate.progress)) {
       Object.assign(G.progress[id], p);
     }

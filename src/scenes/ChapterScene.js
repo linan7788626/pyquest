@@ -6,6 +6,7 @@
 // ============================================================
 import { G, updateHud, cp } from '../core/state.js';
 import { finalizeChapterRank } from '../core/mastery.js';
+import { unlockBounty } from '../core/bounties.js';
 import { npcLinesFor } from '../core/phase.js';
 import { CHAPTERS, getChapter } from '../data/chapters.js';
 import { WorldScene } from './WorldScene.js';
@@ -99,6 +100,7 @@ export class LairScene extends WorldScene {
     P.bossDefeated = true;
     P.done = true;
     const rankInfo = finalizeChapterRank(G, this.ch.id);
+    if ((G.chapterStats?.[this.ch.id]?.damageTaken || 0) === 0) unlockBounty(G, 'flawless_boss');
     bgm.setTrack('title');
     updateHud();
     const next = getChapter(this.ch.id + 1);

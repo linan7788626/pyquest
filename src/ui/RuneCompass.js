@@ -122,6 +122,7 @@ export class RuneCompass {
   update() {
     if (!this.el || !this.scene?.cameras?.main || !this.scene.ch) return;
     if (
+      this.scene.isBossRush ||
       this.scene.quiz?.isOpen ||
       this.scene.dialogue?.isOpen ||
       this.scene.worldmap?.isOpen ||

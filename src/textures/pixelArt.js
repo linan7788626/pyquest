@@ -226,6 +226,44 @@ function drawTorch(ctx) {
   outline(ctx, 16, 32);
 }
 
+/** Zelda-style golden-trimmed oak treasure chest (32×28, closed / open) */
+function drawChest(ctx, open) {
+  const w = 32, h = 28;
+  // Chest lower body (warm oak + shadow bottom)
+  rect(ctx, 4, 13, 24, 12, '#8b4e24');
+  rect(ctx, 4, 22, 24, 3, '#633417');
+  // Gold side bands & base trim
+  rect(ctx, 4, 13, 3, 12, P.goldD);
+  rect(ctx, 25, 13, 3, 12, P.goldD);
+  hline(ctx, 4, 27, 24, P.goldD);
+  hline(ctx, 4, 27, 13, P.gold);
+  if (!open) {
+    // Arched closed lid
+    rect(ctx, 5, 6, 22, 7, '#a8612f');
+    hline(ctx, 6, 25, 5, '#c4793c');
+    rect(ctx, 5, 6, 3, 7, P.gold);
+    rect(ctx, 24, 6, 3, 7, P.gold);
+    hline(ctx, 5, 26, 6, P.gold);
+    // Center golden clasp + specular highlight
+    rect(ctx, 14, 11, 4, 5, P.gold);
+    rect(ctx, 15, 12, 2, 2, '#fff4b8');
+    px(ctx, 9, 8, '#ffdca8');
+    px(ctx, 10, 8, '#ffdca8');
+  } else {
+    // Tilted open lid & golden interior glow
+    rect(ctx, 5, 3, 22, 6, '#753f1c');
+    rect(ctx, 5, 3, 3, 6, P.goldD);
+    rect(ctx, 24, 3, 3, 6, P.goldD);
+    hline(ctx, 5, 26, 3, P.gold);
+    // Radiant golden treasure glow inside open cavity
+    rect(ctx, 6, 9, 20, 5, '#3b1e10');
+    rect(ctx, 8, 10, 16, 3, '#ffd257');
+    rect(ctx, 11, 9, 10, 2, '#fff7c2');
+    rect(ctx, 14, 13, 4, 3, P.goldD);
+  }
+  outline(ctx, w, h);
+}
+
 // ============================================================
 // 入口：生成全部程序化贴图
 // ============================================================
@@ -234,6 +272,8 @@ export function generateAllTextures(scene) {
   const smokeStub = typeof window === 'undefined' && !scene.sys && !scene.game;
   if (!smokeStub) {
     makeParticle(scene);
+    makePx(scene, 'chest_closed', 32, 28, (ctx) => drawChest(ctx, false));
+    makePx(scene, 'chest_open', 32, 28, (ctx) => drawChest(ctx, true));
     return;
   }
   makePx(scene, 'shard', 20, 24, drawShard);
@@ -244,6 +284,8 @@ export function generateAllTextures(scene) {
   makePx(scene, 'gate_closed', 64, 64, (ctx) => drawGate(ctx, false));
   makePx(scene, 'gate_open', 64, 64, (ctx) => drawGate(ctx, true));
   makePx(scene, 'torch_0', 16, 32, drawTorch);
+  makePx(scene, 'chest_closed', 32, 28, (ctx) => drawChest(ctx, false));
+  makePx(scene, 'chest_open', 32, 28, (ctx) => drawChest(ctx, true));
 
   makeSlash(scene);
   makeParticle(scene);

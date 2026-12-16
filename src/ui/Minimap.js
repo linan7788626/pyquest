@@ -33,6 +33,10 @@ export function computeMinimapMarkers({
     markers.push({ kind: 'portal', ...norm(gate.x, gate.y) });
   }
   for (const it of interactables) {
+    if (it.kind === 'chest' && it.alive) {
+      markers.push({ kind: 'chest', ...norm(it.x, it.y) });
+      continue;
+    }
     if (it.kind !== 'rune' || !it.alive) continue;
     const kind = it.bossRune ? 'bossRune' : it.healRune ? 'healRune' : 'shardRune';
     markers.push({ kind, ...norm(it.x, it.y) });
@@ -152,6 +156,12 @@ export class Minimap {
       } else if (m.kind === 'bossRune') {
         ctx.fillStyle = '#ff7ac6';
         ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fill();
+      } else if (m.kind === 'chest') {
+        ctx.fillStyle = '#ffb82e';
+        ctx.fillRect(x - 3, y - 2.5, 6, 5);
+        ctx.strokeStyle = '#5c330d';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x - 3, y - 2.5, 6, 5);
       } else if (m.kind === 'boss') {
         ctx.fillStyle = '#ff4b5c';
         ctx.beginPath();

@@ -42,6 +42,7 @@ const STATIC_EN = {
   'pause-title': 'Paused · Controls & Audio',
   'pause-audio-heading': 'Audio',
   'pause-controls-heading': 'Controls',
+  'pause-cloak-heading': 'Hero Cloaks (Found in Secret Chests)',
   'pause-save-heading': 'Portable Save Backup (Switch Computers)',
   'pause-export-save': '💾 Export Save',
   'pause-import-save': '📂 Import Save',
@@ -51,6 +52,7 @@ const STATIC_EN = {
   'pause-resume': 'Resume Adventure',
   'pause-book': 'Spellbook',
   'pause-map': 'World Map',
+  'pause-bossrush': '⚔️ Boss Rush',
   'pause-title-btn': 'Return to Title',
 };
 

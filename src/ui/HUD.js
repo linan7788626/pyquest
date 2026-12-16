@@ -42,7 +42,9 @@ export class HUD {
     this.pauseBtn = document.getElementById('btn-hud-pause');
     this.skillBadgeEl = document.getElementById('skill-badge');
     this.streakBadgeEl = document.getElementById('streak-badge');
+    this.bountyToastEl = document.getElementById('bounty-toast');
     this._skillCdT = 0;
+    this._bountyT = 0;
     this._lastShards = null; // 场景重启后首次 render 不误播碎片 gain 弹跳
     this._lastHearts = null; // 同上：首次 render 不误播扣心红闪
     this._hurtT = 0;
@@ -53,11 +55,13 @@ export class HUD {
     this._onAudio = () => this.renderToolbar();
     this._onLang = () => { this.renderToolbar(); this.renderSkill(); };
     this._onSkillCd = (e) => this._flashSkillCd(e?.detail?.cooldownMs || 2400);
+    this._onBounty = (e) => this._showBountyToast(e?.detail?.bounty);
     document.addEventListener('pyquest:hud', this._onHud);
     document.addEventListener('pyquest:shardflight', this._onFlight);
     document.addEventListener('pyquest:audio', this._onAudio);
     document.addEventListener('pyquest:lang', this._onLang);
     document.addEventListener('pyquest:skill-cd', this._onSkillCd);
+    document.addEventListener('pyquest:bounty', this._onBounty);
     this.render();
     this.renderToolbar();
     this.renderSkill();
@@ -131,15 +135,28 @@ export class HUD {
     this._skillCdT = setTimeout(() => this.skillBadgeEl?.classList.remove('cooling'), ms);
   }
 
+  _showBountyToast(bounty) {
+    if (!bounty || !this.bountyToastEl) return;
+    this.bountyToastEl.textContent = t(
+      `🏆 悬赏达成：${bounty.icon} ${bounty.nameZh}`,
+      `🏆 Bounty Unlocked: ${bounty.icon} ${bounty.nameEn}`,
+    );
+    this.bountyToastEl.classList.add('show');
+    clearTimeout(this._bountyT);
+    this._bountyT = setTimeout(() => this.bountyToastEl?.classList.remove('show'), 2800);
+  }
+
   show() { this.root.style.display = 'flex'; }
 
   destroy() {
-    clearTimeout(this._flightT); clearTimeout(this._hurtT); clearTimeout(this._skillCdT);
+    clearTimeout(this._flightT); clearTimeout(this._hurtT); clearTimeout(this._skillCdT); clearTimeout(this._bountyT);
     document.removeEventListener('pyquest:hud', this._onHud);
     document.removeEventListener('pyquest:shardflight', this._onFlight);
     document.removeEventListener('pyquest:audio', this._onAudio);
     document.removeEventListener('pyquest:lang', this._onLang);
     document.removeEventListener('pyquest:skill-cd', this._onSkillCd);
+    document.removeEventListener('pyquest:bounty', this._onBounty);
+    if (this.bountyToastEl) this.bountyToastEl.classList.remove('show');
     for (const [el, onClick, onKey] of (this._handlers || [])) {
       el.removeEventListener('click', onClick);
       el.removeEventListener('keydown', onKey);

@@ -165,6 +165,20 @@ export const sfx = {
       softTone(f, 0.38, { type: 'triangle', vol: 0.14, delay: i * 0.11, cutoff: 3400 });
     });
   },
+  chestOpen: () => {
+    // Classic Zelda rising treasure fanfare
+    const notes = [440, 493.88, 554.37, 587.33, 880];
+    notes.forEach((f, i) => {
+      softTone(f, i === 4 ? 0.45 : 0.13, { type: 'triangle', vol: 0.14, delay: i * 0.085, cutoff: 3600 });
+    });
+    softTone(1108.73, 0.42, { type: 'sine', vol: 0.1, delay: 0.36, cutoff: 4000 });
+  },
+  resonance: () => {
+    softNoise(0.2, { vol: 0.13, freq: 2400, q: 1.3 });
+    [587.33, 880, 1174.66, 1479.98].forEach((f, i) => {
+      softTone(f, 0.34, { type: 'sine', vol: 0.12, delay: i * 0.045, cutoff: 4200 });
+    });
+  },
   toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
   isMuted: () => prefs.muted,
   setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },

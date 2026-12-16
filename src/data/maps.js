@@ -14,6 +14,8 @@
 //   field → prevField spawn 'fromNext'（常开）
 // ============================================================
 
+import { chestForChapter } from '../core/treasures.js';
+
 export const T = { GRASS: 0, GRASS2: 1, PATH: 2, WATER: 3, WATER2: 4, FLOWER: 5, DFLOOR: 6, DWALL: 7, VOID: 8, WATER3: 9, GRASS3: 10, GRASS4: 11 };
 
 // 确定性伪随机（保证每次进入地图布局一致）
@@ -251,6 +253,7 @@ export function buildForest(ch) {
         label: ch.lairDoorLabel || '洞窟封印', requires: { ch: ch.id, flag: 'gateOpen' }, unlockOnShards: true,
         lockLines: [ch.lairLockLine1 || '巢穴之门被一道封印锁住了。', `石碑低语：「收集 ${ch.shardsNeeded} 枚${ch.shardLabel}，封印自会瓦解。」`] },
       { type: 'door', x: px(8.5), y: px(26.9) },
+      { type: 'chest', id: 'chest_ch2', x: pc(34), y: pc(23) },
       ...bushes,
       ...shrooms,
       ...trees.map((t) => ({ type: 'tree', x: pc(t.tx), y: pc(t.ty) })),
@@ -519,6 +522,16 @@ export function buildField(ch) {
     }
   }
 
+  // 隐藏宝箱（第 4/6/8/10 章野外，独立随机种子确保不改变既有符文与史莱姆坐标）
+  const secretChest = chestForChapter(ch.id);
+  if (secretChest) {
+    const chestRand = lcg((th.seed || 1000 + ch.id * 77) + 991);
+    const chestSpot = scatterSlots(chestRand, w, h, 1, 4, new Set(forbidden))[0];
+    if (chestSpot) {
+      props.push({ type: 'chest', id: secretChest.id, x: pc(chestSpot.tx), y: pc(chestSpot.ty) });
+    }
+  }
+
   const slimes = slimeSpots.map((s) => ({ x: pc(s.tx), y: pc(s.ty), variant: th.slimeVariant }));
 
   const portals = [
@@ -592,6 +605,7 @@ export function buildLair(ch) {
       { type: 'barrel', x: pc(3), y: pc(h - 4) },
       { type: 'barrel', x: pc(w - 4), y: pc(h - 4) },
       { type: 'crystal_switch', x: pc(midX - 5), y: pc(h - 3) },
+      { type: 'crystal_switch', x: pc(midX + 6), y: pc(h - 3) },
     );
   } else if (layout === 'observatory') {
     biomeProps.push(
@@ -608,6 +622,7 @@ export function buildLair(ch) {
       { type: 'pillar', x: pc(w - 6), y: pc(py) },
       { type: 'lantern', x: pc(midX - 4), y: pc(h - 3) },
       { type: 'lantern', x: pc(midX + 5), y: pc(h - 3) },
+      { type: 'crystal_switch', x: pc(midX - 6), y: pc(h - 3) },
       { type: 'crystal_switch', x: pc(midX + 7), y: pc(h - 3) },
     );
   }

@@ -187,6 +187,7 @@ const INDOOR_BIOME_TINT = Object.freeze({
   C10F:    { floor: '#7464b8', floorAlpha: 0.46, wall: '#382d6b', wallAlpha: 0.48, faceAlpha: 0.34 },
   C10L:    { floor: '#6554ad', floorAlpha: 0.50, wall: '#2c225c', wallAlpha: 0.52, faceAlpha: 0.36 },
   C11L:    { floor: '#c9b073', floorAlpha: 0.34, wall: '#4c4673', wallAlpha: 0.36, faceAlpha: 0.22 },
+  BossRush:{ floor: '#8264bf', floorAlpha: 0.44, wall: '#31235c', wallAlpha: 0.48, faceAlpha: 0.30 },
 });
 
 function drawIndoor(ctx, def, patterns, profile, diorama) {
