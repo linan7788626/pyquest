@@ -9,13 +9,16 @@ import { fixedFxDepth } from './nliDisplay.js';
 
 const has = (scene, key) => !!scene?.textures?.exists(key);
 
-/** Painterly golden sword slash arc in front of the player */
-export function spawnSwordSlash(scene, x, y, facing, depth) {
+/** Painterly golden sword slash arc in front of the player (supports 3-hit combo & cloak tint) */
+export function spawnSwordSlash(scene, x, y, facing, depth, { step = 1, tint = null } = {}) {
   if (!has(scene, 'vfx_gold_sweep')) return;
+  const arcMult = step === 3 ? 1.32 : step === 2 ? 1.08 : 1.0;
   const img = scene.add.image(x, y, 'vfx_gold_sweep')
-    .setDisplaySize(290, 290)
+    .setDisplaySize(290 * arcMult, 290 * arcMult)
     .setDepth(depth + 12)
-    .setAlpha(0.96);
+    .setAlpha(step === 3 ? 1 : 0.96);
+  if (step === 3) img.setTint(tint || 0xffe985);
+  else if (tint) img.setTint(tint);
 
   let baseRot = 0;
   if (facing === 'left') { img.setFlipX(true); baseRot = 0.28; }
@@ -23,17 +26,19 @@ export function spawnSwordSlash(scene, x, y, facing, depth) {
   else if (facing === 'up') { baseRot = -Math.PI / 2 - 0.25; }
   else { baseRot = Math.PI / 2 - 0.25; }
 
-  const dir = facing === 'left' ? -1 : 1;
+  const backhand = step === 2 ? -1 : 1;
+  const dir = (facing === 'left' ? -1 : 1) * backhand;
+  if (step === 2) img.setFlipY(true);
   img.setRotation(baseRot);
   img.setScale(img.scaleX * 0.72, img.scaleY * 0.72);
 
   scene.tweens.add({
     targets: img,
-    rotation: baseRot + dir * 0.78,
-    scaleX: img.scaleX * 1.52,
-    scaleY: img.scaleY * 1.52,
+    rotation: baseRot + dir * (step === 3 ? 1.12 : 0.78),
+    scaleX: img.scaleX * (step === 3 ? 1.62 : 1.52),
+    scaleY: img.scaleY * (step === 3 ? 1.62 : 1.52),
     alpha: { from: 0.98, to: 0 },
-    duration: 280,
+    duration: step === 3 ? 320 : 280,
     ease: 'Cubic.easeOut',
     onComplete: () => img.destroy(),
   });

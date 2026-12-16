@@ -7,6 +7,7 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
 import { L, t } from '../core/i18n.js';
@@ -25,14 +26,16 @@ export class BossCaster extends Slime {
     const hasKnight = !!scene.textures?.exists('sf_boss_knight');
     if (hasKnight) {
       this.setTexture('sf_boss_knight', 0);
-      this.setScale(2.05);
+      this.baseScale = 2.05;
+      this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(88, 42).setOffset(84, 180);
       this.animIdle = 'sf_boss_knight_idle';
       this.animRun = 'sf_boss_knight_idle';
     } else {
       this.setTexture('warrior_purple_idle');
-      this.setScale(1.25);
+      this.baseScale = 1.25;
+      this.setScale(this.baseScale);
       this.setOrigin(0.5, 136 / 192);
       this.body.setSize(145, 65).setOffset(165, 330);
     }
@@ -74,8 +77,8 @@ export class BossCaster extends Slime {
         });
       }
     } else {
-      // Radial burst (6 orbs at normal HP, 8 orbs when enraged <= 5 HP)
-      const count = this.hp <= 5 ? 8 : 6;
+      // Radial burst (6 orbs at normal HP, 8 orbs when enraged)
+      const count = this.enraged ? 8 : 6;
       for (let i = 0; i < count; i++) {
         const a = baseAngle + (i / count) * Math.PI * 2;
         scene.spawnEnemyProjectile(this.x, this.y - 40, a, {
@@ -121,12 +124,15 @@ export class BossCaster extends Slime {
       // Keep mid-range distance & cast periodically
       const dist = Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y);
       const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
-      if (dist < 420) this.setVelocity(-Math.cos(a) * 240, -Math.sin(a) * 240);
-      else if (dist > 820) this.setVelocity(Math.cos(a) * 240, Math.sin(a) * 240);
-      else this.setVelocity(Math.cos(a + Math.PI / 2) * 190, Math.sin(a + Math.PI / 2) * 190);
+      const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
+      const moveSpd = 240 * spdMult;
+      const orbitSpd = 190 * spdMult;
+      if (dist < 420) this.setVelocity(-Math.cos(a) * moveSpd, -Math.sin(a) * moveSpd);
+      else if (dist > 820) this.setVelocity(Math.cos(a) * moveSpd, Math.sin(a) * moveSpd);
+      else this.setVelocity(Math.cos(a + Math.PI / 2) * orbitSpd, Math.sin(a + Math.PI / 2) * orbitSpd);
 
       if (now > this.nextCastAt) {
-        this.nextCastAt = now + (this.hp <= 5 ? 2400 : 3200);
+        this.nextCastAt = now + (this.enraged ? 2400 : 3200);
         this.teleUntil = now + 420;
         spawnGroundImpact(this.scene, this.x, this.y, { tint: this.accentTint, size: 240 });
         this.scene.time.delayedCall(420, () => {
@@ -144,7 +150,7 @@ export class BossCaster extends Slime {
     if (this.aura) this.aura.setPosition(this.x, this.y - 280 + Math.sin(now / 360) * 14).setDepth(this.y + 1);
   }
 
-  hurt(dmg, fromX, fromY) {
+  hurt(dmg, fromX, fromY, opts) {
     if (this.dead) return;
     if (G.progress[this.scene.ch.id].bossShielded) {
       const now = this.scene.time.now;
@@ -154,7 +160,7 @@ export class BossCaster extends Slime {
       sfx.hitEnemy();
       return;
     }
-    super.hurt(dmg, fromX, fromY);
+    super.hurt(dmg, fromX, fromY, opts);
     if (!this.dead) this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
     emitBossHp();
   }

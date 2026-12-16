@@ -10,7 +10,10 @@
 // Frame spec: 192×192/frame, feet y≈134
 // ============================================================
 import Phaser from 'phaser';
+import { G } from '../core/state.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact } from '../display/softVfx.js';
@@ -45,17 +48,22 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     const big = spec.hp >= 3;
 
     this.setOrigin(0.5, FOOT_Y / 192);
-    this.setScale(SCALE);
+    this.baseScale = SCALE;
+    this.setScale(this.baseScale);
     this.body.setSize(big ? 58 : 48, big ? 28 : 24).setOffset(big ? 67 : 72, big ? 132 : 134);
     this.setCollideWorldBounds(true);
 
+    const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
     this.hp = spec.hp;
     this.maxHp = spec.hp;
     this.enraged = false;
+    this._recoiling = false;
+    this._recoilTween = null;
+    this._enrageTimer = null;
     this.hpBar = null;
     this.chaseRange = spec.chaseRange;
-    this.chaseSpeed = spec.chaseSpeed;
-    this.wanderSpeed = spec.wanderSpeed;
+    this.chaseSpeed = Math.round(spec.chaseSpeed * spdMult);
+    this.wanderSpeed = Math.round(spec.wanderSpeed * spdMult);
     this.dead = false;
     this.knockUntil = 0;
     this.hurtCdUntil = 0;
@@ -82,7 +90,17 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       .setDisplaySize(spec.shadow, spec.shadow / 2)
       .setAlpha(spec.flying ? 0.34 : 0.5)
       .setDepth(this.y - 0.5);
-    scene.events?.once('shutdown', () => this._destroyHpBar());
+    scene.events?.once('shutdown', () => {
+      this._destroyHpBar();
+      this._stopEnrageAura();
+    });
+  }
+
+  _stopEnrageAura() {
+    if (this._enrageTimer) {
+      this._enrageTimer.remove(false);
+      this._enrageTimer = null;
+    }
   }
 
   _destroyHpBar() {
@@ -110,12 +128,37 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
   checkPhaseTwoEnrage() {
     if (!this.isBoss || this.dead || this.enraged || !this.maxHp) return;
     if (this.knockUntil > 1e9) return; // pinned by deterministic E2E harness
-    if (this.hp > 0 && this.hp <= Math.floor(this.maxHp / 2)) {
+    const ratio = hardcoreModifiers(G.hardcore).bossEnrageRatio;
+    if (this.hp > 0 && this.hp <= Math.ceil(this.maxHp * ratio)) {
       this.enraged = true;
       sfx.openGate();
+      bgm.setIntensity?.('enraged');
       this.scene.cameras?.main?.shake(240, 0.006);
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff6b6b, size: 420 });
       this.scene.floatText?.(this.x, this.y - 190, t('🔥 狂暴阶段！攻击加速！', '🔥 Phase 2 Enrage!'), '#ff8c6b');
+      // Continuous crackling Phase-2 aura sparks across all 5 Boss classes
+      this._stopEnrageAura();
+      this._enrageTimer = this.scene.time?.addEvent({
+        delay: 260,
+        loop: true,
+        callback: () => {
+          if (this.dead || !this.active || !this.scene?.textures?.exists('particle')) {
+            this._stopEnrageAura();
+            return;
+          }
+          const ox = Phaser.Math.Between(-95, 95);
+          const oy = Phaser.Math.Between(-130, 10);
+          const sp = this.scene.add.image(this.x + ox, this.y + oy, 'particle')
+            .setTint(Math.random() < 0.5 ? 0xff704d : 0xffe066)
+            .setScale(5.5)
+            .setAlpha(0.92)
+            .setDepth(this.depth + 2);
+          this.scene.tweens?.add({
+            targets: sp, y: sp.y - 95, alpha: 0, scale: 1.5, duration: 520,
+            onComplete: () => sp.destroy(),
+          });
+        },
+      });
     }
   }
 
@@ -136,22 +179,23 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (this.spec.charger && now < this.teleUntil) {
       this.setVelocity(0, 0);
       const pulse = 1 + Math.sin(now / 26) * 0.06;
-      this.setScale(SCALE * pulse, SCALE * (2 - pulse));
+      if (!this._recoiling) this.setScale(this.baseScale * pulse, this.baseScale * (2 - pulse));
     } else if (this.spec.charger && now < this.chargeUntil) {
-      this.setScale(SCALE, SCALE);
+      if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
       if (Math.random() < 0.35) spawnRunDust(this.scene, this.x, this.y + 6, this.y - 0.4, 120);
     } else if (p && !p.dying && dist < this.chaseRange) {
-      this.setScale(SCALE, SCALE);
+      if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
       if (this.spec.charger && dist < 680 && now > this.actionCdUntil) {
         this.actionCdUntil = now + 3400;
         this.teleUntil = now + 380;
         this.chargeUntil = now + 820;
         this.setTint(0xffaa88);
         const angle = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
+        const chargeSpd = Math.round(1080 * hardcoreModifiers(G.hardcore).enemySpeedMult);
         this.scene.time.delayedCall(380, () => {
           if (this.dead) return;
           this.clearTint();
-          this.setVelocity(Math.cos(angle) * 1080, Math.sin(angle) * 1080);
+          this.setVelocity(Math.cos(angle) * chargeSpd, Math.sin(angle) * chargeSpd);
           spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 155);
         });
       } else if (this.spec.ranged && dist > 360 && dist < 780 && now > this.actionCdUntil && this.scene.spawnEnemyProjectile) {
@@ -168,7 +212,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
         this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
       }
     } else if (now > this.wanderUntil) {
-      this.setScale(SCALE, SCALE);
+      if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
       this.wanderUntil = now + Phaser.Math.Between(700, 2000);
       if (Math.random() < 0.35) {
         this.setVelocity(0, 0);
@@ -188,7 +232,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this._updateHpBar();
   }
 
-  hurt(dmg, fromX, fromY) {
+  hurt(dmg, fromX, fromY, { knockMult = 1 } = {}) {
     const now = this.scene.time.now;
     if (this.dead || now < this.hurtCdUntil) return;
     this.hurtCdUntil = now + 280;
@@ -197,14 +241,31 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.hp -= dmg;
     sfx.hitEnemy();
     this.setTintFill(0xffffff);
-    this.scene.time.delayedCall(70, () => this.dead || this.clearTint());
+    this.scene.time.delayedCall(70, () => this.dead || !this.active || this.clearTint());
+
+    // Toy-like scale-safe squash-and-stretch recoil
+    const bs = this.baseScale || SCALE;
+    if (this.scene.tweens && this.hp > 0) {
+      if (this._recoilTween) { this._recoilTween.stop(); this._recoilTween = null; }
+      this._recoiling = true;
+      this.setScale(bs * 1.18, bs * 0.82);
+      this._recoilTween = this.scene.tweens.add({
+        targets: this,
+        scaleX: bs,
+        scaleY: bs,
+        duration: 145,
+        ease: 'Back.easeOut',
+        onComplete: () => { this._recoiling = false; this._recoilTween = null; },
+      });
+    }
+
     if (this.scene.floatDamage) this.scene.floatDamage(this.x, this.y - 110, dmg);
     this.burst([0xffffff, 0xffd257], 6);
     spawnHitSparks(this.scene, this.x, this.y - 40, { tint: this.isBoss ? 0xffe488 : 0xffffff, size: this.isBoss ? 220 : 175 });
     spawnRunDust(this.scene, this.x, this.y + 6, this.y - 0.4, 130);
 
     const angle = Phaser.Math.Angle.Between(fromX, fromY, this.x, this.y);
-    const kb = 1400 * (this.spec?.knockMult ?? 1);
+    const kb = 1400 * (this.spec?.knockMult ?? 1) * knockMult;
     this.setVelocity(Math.cos(angle) * kb, Math.sin(angle) * kb);
     this.knockUntil = now + 220;
 
@@ -233,17 +294,35 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
   die() {
     this.dead = true;
+    if (this.body) this.body.enable = false;
+    this.setVelocity?.(0, 0);
+    this._stopEnrageAura();
     sfx.enemyDie();
-    this.burst([0xe8503f, 0xffb09b, 0xffffff]);
+    this.burst([0xffd257, 0xff9eb5, 0x8cf2ff, 0xffffff], 12);
     spawnSmokePoof(this.scene, this.x, this.y - 16, 210);
     if (Math.random() < 0.22) this.scene.spawnHeartDrop(this.x, this.y);
     this._destroyHpBar();
-    if (this.shadow) this.shadow.destroy();
-    this.destroy();
+    if (this.shadow) { this.shadow.destroy(); this.shadow = null; }
+    // Playful toy-like 65ms pop burst before disappearing
+    const bs = this.baseScale || SCALE;
+    if (this.scene?.tweens && this.active) {
+      this.scene.tweens.add({
+        targets: this,
+        scaleX: bs * 1.24,
+        scaleY: bs * 1.24,
+        alpha: 0,
+        duration: 65,
+        ease: 'Quad.easeOut',
+        onComplete: () => { if (this.active) this.destroy(); },
+      });
+    } else if (this.active) {
+      this.destroy();
+    }
   }
 
   destroy(fromScene) {
     this._destroyHpBar();
+    this._stopEnrageAura();
     super.destroy(fromScene);
   }
 }

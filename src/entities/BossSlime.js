@@ -5,6 +5,7 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
 import { L, t } from '../core/i18n.js';
@@ -18,7 +19,8 @@ export class BossSlime extends Slime {
     this.hasKnight = hasKnight;
     if (hasKnight) {
       this.setTexture('sf_boss_knight', 0);
-      this.setScale(2.15);
+      this.baseScale = 2.15;
+      this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(90, 42).setOffset(83, 180);
       this.animIdle = 'sf_boss_knight_idle';
@@ -27,7 +29,8 @@ export class BossSlime extends Slime {
       this.animSlash = 'sf_boss_knight_slash';
     } else {
       this.setTexture('warrior_purple_idle');
-      this.setScale(1.28);
+      this.baseScale = 1.28;
+      this.setScale(this.baseScale);
       this.setOrigin(0.5, 136 / 192);
       this.body.setSize(150, 65).setOffset(165, 330);
       this.animIdle = 'ts_warrior_purple_idle';
@@ -36,12 +39,13 @@ export class BossSlime extends Slime {
     this.anims.stop();
     this.play(this.animIdle);
 
+    const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
     this.hp = 10;
     this.maxHp = 10;
     this.isBoss = true;
     this.chaseRange = 1240;
-    this.chaseSpeed = 330;
-    this.wanderSpeed = 160;
+    this.chaseSpeed = Math.round(330 * spdMult);
+    this.wanderSpeed = Math.round(160 * spdMult);
     this.slashUntil = 0;
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
@@ -88,7 +92,7 @@ export class BossSlime extends Slime {
     this.crown.setPosition(this.x, this.y - 302 + Math.sin(now / 400) * 14).setDepth(this.y + 1);
   }
 
-  hurt(dmg, fromX, fromY) {
+  hurt(dmg, fromX, fromY, opts) {
     if (this.dead) return;
     if (G.progress[this.scene.ch.id].bossShielded) {
       const now = this.scene.time.now;
@@ -101,7 +105,7 @@ export class BossSlime extends Slime {
       this.knockUntil = now + 160;
       return;
     }
-    super.hurt(dmg, fromX, fromY);
+    super.hurt(dmg, fromX, fromY, opts);
     emitBossHp();
     if (this.dead) return;
 

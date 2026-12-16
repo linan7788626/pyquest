@@ -7,6 +7,7 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
 import { t } from '../core/i18n.js';
@@ -19,12 +20,14 @@ export class BossMirror extends Slime {
     const hasGolem = !!scene.textures?.exists('sf_boss_golem');
     if (hasGolem) {
       this.setTexture('sf_boss_golem');
-      this.setScale(2.05);
+      this.baseScale = 2.05;
+      this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(102, 46).setOffset(77, 174);
     } else {
       this.setTexture('warrior_purple_idle');
-      this.setScale(1.25);
+      this.baseScale = 1.25;
+      this.setScale(this.baseScale);
       this.setOrigin(0.5, 136 / 192);
       this.body.setSize(145, 65).setOffset(165, 330);
     }
@@ -35,7 +38,7 @@ export class BossMirror extends Slime {
     this.isBoss = true;
     this.homeX = x;
     this.homeY = y;
-    this.chaseSpeed = 300;
+    this.chaseSpeed = Math.round(300 * hardcoreModifiers(G.hardcore).enemySpeedMult);
     this.clones = [];
     this.nextCloneAt = scene.time.now + 3200;
 
@@ -129,7 +132,7 @@ export class BossMirror extends Slime {
     }
   }
 
-  hurt(dmg, fromX, fromY) {
+  hurt(dmg, fromX, fromY, opts) {
     if (this.dead) return;
     if (G.progress[this.scene.ch.id].bossShielded) {
       const now = this.scene.time.now;
@@ -139,7 +142,7 @@ export class BossMirror extends Slime {
       sfx.hitEnemy();
       return;
     }
-    super.hurt(dmg, fromX, fromY);
+    super.hurt(dmg, fromX, fromY, opts);
     if (!this.dead) this.scene.time.delayedCall(80, () => !this.dead && this.setTint(0xa799ff));
     emitBossHp();
   }

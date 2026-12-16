@@ -10,6 +10,7 @@ import { t } from '../core/i18n.js';
 import { HERO_DIR_MAP } from '../assets/animSheets.js';
 import { activeSkill, castSkill } from '../core/skills.js';
 import { getActiveCloak } from '../core/treasures.js';
+import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact } from '../display/softVfx.js';
@@ -43,6 +44,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.knockUntil = 0;
     this.nextDust = 0;
     this.nextGhost = 0;
+    this.nextStepSfx = 0;
+    this.comboStep = 0;
+    this.lastAttackAt = 0;
+    this._squashTween = null;
     this.setDepth(this.y);
     this.play(use4Dir ? 'sf_hero_idle_south' : 'ts_warrior_idle');
 
@@ -52,7 +57,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.applyBaseTint();
     this._onCloak = () => { if (this.active && !this.dying) this.applyBaseTint(); };
     if (typeof document !== 'undefined') document.addEventListener('pyquest:cloak', this._onCloak);
-    scene.events.once('shutdown', () => {
+    scene.events?.once('shutdown', () => {
       if (typeof document !== 'undefined') document.removeEventListener('pyquest:cloak', this._onCloak);
     });
   }
@@ -68,14 +73,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   _spawnDashGhost() {
+    const trailTint = CLOAK_TRAIL_TINTS[G.activeCloak] || 0x7ad8ff;
     const g = this.scene.add.image(this.x, this.y, this.texture.key, this.frame?.name ?? 0)
       .setOrigin(this.originX, this.originY)
       .setScale(this.scaleX, this.scaleY)
       .setFlipX(this.flipX)
-      .setTint(0x7ad8ff)
+      .setTint(trailTint)
       .setAlpha(0.45)
       .setDepth(this.depth - 0.6);
-    this.scene.tweens.add({
+    this.scene.tweens?.add({
       targets: g, alpha: 0, duration: 200, ease: 'Quad.easeOut',
       onComplete: () => g.destroy(),
     });
@@ -144,6 +150,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.nextDust = now + 220;
       spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 136);
     }
+    if (moving && now > this.nextStepSfx) {
+      this.nextStepSfx = now + 260;
+      sfx.step?.(!!this.scene.def?.ambient);
+    }
   }
 
   tryDash() {
@@ -202,19 +212,40 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const scene = this.scene;
     const now = scene.time.now;
     if (this.dying || transitionRunning() || scene.settling || now < this.attackCdUntil) return;
+    const step = nextComboStep(this.comboStep, this.lastAttackAt, now);
+    this.comboStep = step;
+    this.lastAttackAt = now;
+    const spec = COMBO_SPECS[step] || COMBO_SPECS[1];
+
     this.attackCdUntil = now + 340;
     this.attackAnimUntil = now + 260;
-    sfx.swing();
+    sfx.swing(step);
     if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
+
+    // Subtle toy-like attack squash anchored strictly to constant SCALE
+    if (scene.tweens) {
+      if (this._squashTween) { this._squashTween.stop(); this._squashTween = null; }
+      this.setScale(SCALE * (step === 3 ? 1.12 : 1.07), SCALE * (step === 3 ? 0.90 : 0.94));
+      this._squashTween = scene.tweens.add({
+        targets: this,
+        scaleX: SCALE,
+        scaleY: SCALE,
+        duration: 120,
+        ease: 'Back.easeOut',
+        onComplete: () => { this._squashTween = null; },
+      });
+    }
 
     const offsets = { down: [0, 104], up: [0, -112], left: [-116, 0], right: [116, 0] };
     const [ox, oy] = offsets[this.facing] || offsets.right;
+    const cloak = getActiveCloak(G);
+    const slashTint = step === 3 ? (cloak?.tint || 0xffe985) : (cloak?.tint || null);
 
     if (scene.textures?.exists('vfx_gold_sweep')) {
-      spawnSwordSlash(scene, this.x + ox, this.y + oy - 36, this.facing, this.depth);
+      spawnSwordSlash(scene, this.x + ox, this.y + oy - 36, this.facing, this.depth, { step, tint: slashTint });
     } else {
       const slash = scene.add.sprite(this.x + ox, this.y + oy - 40, 'slash_0')
-        .setDisplaySize(210, 210)
+        .setDisplaySize(210 * spec.arcScale, 210 * spec.arcScale)
         .setDepth(this.depth + 10);
       if (this.facing === 'left') slash.setFlipX(true);
       if (this.facing === 'up') slash.setRotation(-Math.PI / 2);
@@ -222,15 +253,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       slash.play('slash');
       slash.once('animationcomplete', () => slash.destroy());
     }
-    spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, 118);
+    if (step === 3) {
+      spawnHitSparks(scene, this.x + ox, this.y + oy - 36, { tint: 0xffe985, size: 230, duration: 360 });
+    }
+    spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, step === 3 ? 156 : 118);
 
     // 攻击判定：矩形相交检测（确定性，避免物理刚体同步问题）
     const wide = this.facing === 'left' || this.facing === 'right';
-    const w = wide ? 250 : 170;
-    const h = wide ? 170 : 250;
+    const w = Math.round((wide ? 250 : 170) * spec.reachMult);
+    const h = Math.round((wide ? 170 : 250) * spec.reachMult);
     const rect = new Phaser.Geom.Rectangle(this.x + ox - w / 2, this.y + oy - h / 2, w, h);
-    const dmg = now < (this.empowerUntil || 0) ? 2 : 1;
-    this.scene.applyAttack(rect, dmg);
+    const dmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus;
+    this.scene.applyAttack(rect, dmg, null, { knockMult: spec.knockMult });
   }
 
   takeDamage(amount, sx, sy) {

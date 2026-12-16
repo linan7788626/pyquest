@@ -7,6 +7,7 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
 import { L, t } from '../core/i18n.js';
@@ -42,7 +43,7 @@ export class BossTitan extends Slime {
     this.hp = 10;
     this.maxHp = 10;
     this.isBoss = true;
-    this.chaseSpeed = 260;
+    this.chaseSpeed = Math.round(260 * hardcoreModifiers(G.hardcore).enemySpeedMult);
     this.hasGravity = scene.ch?.id === 8;
     this.accentTint = TITAN_TINTS[scene.ch?.id] || 0xffd257;
     this.nextSlamAt = scene.time.now + 2800;
@@ -65,7 +66,7 @@ export class BossTitan extends Slime {
     const scene = this.scene;
     const now = scene.time.now;
     this.teleUntil = now + 700;
-    this.nextSlamAt = now + (this.hp <= 5 ? 3200 : 4200);
+    this.nextSlamAt = now + (this.enraged ? 3200 : 4200);
     if (this.hasGravity) {
       this.gravityUntil = now + 1100;
       const bname = L(scene.ch)?.bossName || scene.ch?.bossName || 'NFW';
@@ -119,10 +120,10 @@ export class BossTitan extends Slime {
     } else if (now < this.teleUntil) {
       this.setVelocity(0, 0);
       const sh = 1 + Math.sin(now / 28) * 0.05;
-      this.setScale(this.baseScale * sh, this.baseScale * (2 - sh));
+      if (!this._recoiling) this.setScale(this.baseScale * sh, this.baseScale * (2 - sh));
     } else if (p && !p.dying) {
-      this.setScale(this.baseScale, this.baseScale);
-      const speed = this.hp <= 5 ? this.chaseSpeed * 1.35 : this.chaseSpeed;
+      if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
+      const speed = this.enraged ? this.chaseSpeed * 1.35 : this.chaseSpeed;
       this.scene.physics.moveTo(this, p.x, p.y, speed);
       const dist = Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y);
       if (dist < 540 && now > this.nextSlamAt) this._startSlam();
@@ -134,7 +135,7 @@ export class BossTitan extends Slime {
     if (this.crest) this.crest.setPosition(this.x, this.y - 270 + Math.sin(now / 420) * 12).setDepth(this.y + 1);
   }
 
-  hurt(dmg, fromX, fromY) {
+  hurt(dmg, fromX, fromY, opts) {
     if (this.dead) return;
     if (G.progress[this.scene.ch.id].bossShielded) {
       const now = this.scene.time.now;
@@ -144,7 +145,7 @@ export class BossTitan extends Slime {
       sfx.hitEnemy();
       return;
     }
-    super.hurt(dmg, fromX, fromY);
+    super.hurt(dmg, fromX, fromY, opts);
     if (!this.dead) this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
     emitBossHp();
   }

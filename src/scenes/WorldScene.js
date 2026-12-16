@@ -7,6 +7,7 @@ import Phaser from 'phaser';
 import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
 import { unlockBounty } from '../core/bounties.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import { Player } from '../entities/Player.js';
 import { Slime } from '../entities/Slime.js';
 import { BossSlime } from '../entities/BossSlime.js';
@@ -638,6 +639,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   openRuneQuiz(it) {
+    if (it.healRune && hardcoreModifiers(G.hardcore).healRunesSealed) {
+      sfx.wrong();
+      this.floatText(it.x, it.y - 260, t('★ 极限观星：祝福符文已封印', '★ Hardcore: Heal runes sealed'), '#ff8a9d');
+      return;
+    }
     const q = pickQuestion(it.qid); // 同难度题池随机抽题（答对前固定不变）
     saveGame(); // 抽中的题目绑定到这块符文石，立即存档
     this.quiz.open(q, {
@@ -912,7 +918,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** 挥剑命中判定：攻击矩形检测敌人、可破坏草丛/木桶，以及反弹敌方弹幕 */
-  applyAttack(rect, dmg = 1, hitSet = null) {
+  applyAttack(rect, dmg = 1, hitSet = null, opts = {}) {
     let landed = false;
     let parried = false;
     this.slimeGroup.children.iterate((s) => {
@@ -921,7 +927,7 @@ export class WorldScene extends Phaser.Scene {
       if (Phaser.Geom.Intersects.RectangleToRectangle(rect, s.getBounds())) {
         if (hitSet) hitSet.add(s);
         const before = s.hp;
-        s.hurt(dmg, this.player.x, this.player.y);
+        s.hurt(dmg, this.player.x, this.player.y, opts);
         if (s.dead || s.hp < before) landed = true;
       }
     });

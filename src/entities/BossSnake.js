@@ -7,6 +7,7 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
+import { hardcoreModifiers, snakeTailDrops } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import {
   pointAlongTrail, recordTrail, buildInitialSnakeTrail,
@@ -26,7 +27,8 @@ export class BossSnake extends Slime {
   constructor(scene, x, y) {
     super(scene, x, y);
     this.setTexture('warrior_black_idle');
-    this.setScale(HEAD_SCALE);
+    this.baseScale = HEAD_SCALE;
+    this.setScale(this.baseScale);
     this.setOrigin(0.5, 136 / 192);
     this.body.setSize(60, 26).setOffset(66, 132);
     this.anims.stop();
@@ -34,12 +36,13 @@ export class BossSnake extends Slime {
     this.animIdle = 'ts_warrior_black_idle';
     this.animRun = 'ts_warrior_black_run';
 
+    const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
     this.hp = 12;
     this.maxHp = 12;
     this.isBoss = true;
     this.chaseRange = 1280;
-    this.chaseSpeed = 350;
-    this.wanderSpeed = 170;
+    this.chaseSpeed = Math.round(350 * spdMult);
+    this.wanderSpeed = Math.round(170 * spdMult);
     this.lost = 0; // 已断掉的体节数（决定提速）
 
     // 体节（无物理体的跟随精灵）
@@ -98,10 +101,11 @@ export class BossSnake extends Slime {
         this.teleUntil = now + 420;
         this.dartUntil = now + 940;
         const dash = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
+        const dashSpd = Math.round(1280 * hardcoreModifiers(G.hardcore).enemySpeedMult);
         spawnBlueSweep(this.scene, this.x, this.y, dash);
         this.scene.time.delayedCall(420, () => {
           if (this.dead) return;
-          this.setVelocity(Math.cos(dash) * 1280, Math.sin(dash) * 1280);
+          this.setVelocity(Math.cos(dash) * dashSpd, Math.sin(dash) * dashSpd);
         });
         sfx.swing();
       }
@@ -131,7 +135,7 @@ export class BossSnake extends Slime {
     });
   }
 
-  hurt(dmg, fromX, fromY) {
+  hurt(dmg, fromX, fromY, opts) {
     if (this.dead) return;
     if (G.progress[this.scene.ch.id].bossShielded) {
       const now = this.scene.time.now;
@@ -145,11 +149,12 @@ export class BossSnake extends Slime {
       return;
     }
     const previousHp = this.hp;
-    super.hurt(dmg, fromX, fromY);
+    super.hurt(dmg, fromX, fromY, opts);
     emitBossHp();
     if (this.dead) return;
-    // 每损失 2 HP 断一节尾巴，并变得更快
-    if (this.hp < previousHp && this.hp % 2 === 0) this.popSegment();
+    // 每跨越 2 HP 档位断一节尾巴（兼容 1 伤普攻与 2 伤三连终结技）
+    const drops = snakeTailDrops(previousHp, this.hp);
+    for (let i = 0; i < drops; i++) this.popSegment();
   }
 
   popSegment() {
