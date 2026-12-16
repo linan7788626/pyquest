@@ -174,6 +174,35 @@ function makeParticle(scene) {
   });
 }
 
+function makeDioramaLights(scene) {
+  makePx(scene, 'fx_light_pool', 64, 64, (ctx) => {
+    ctx.fillStyle = rg(ctx, 32, 32, 32, [
+      [0, 'rgba(255,248,214,0.95)'],
+      [0.35, 'rgba(255,214,132,0.52)'],
+      [0.72, 'rgba(255,176,84,0.16)'],
+      [1, 'rgba(255,160,64,0)'],
+    ]);
+    ctx.fillRect(0, 0, 64, 64);
+  });
+  makePx(scene, 'fx_sunbeam', 96, 256, (ctx) => {
+    const hg = ctx.createLinearGradient(0, 0, 96, 0);
+    hg.addColorStop(0, 'rgba(255,248,212,0)');
+    hg.addColorStop(0.5, 'rgba(255,248,212,0.85)');
+    hg.addColorStop(1, 'rgba(255,248,212,0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 0, 96, 256);
+    const vg = ctx.createLinearGradient(0, 0, 0, 256);
+    vg.addColorStop(0, 'rgba(255,255,255,0)');
+    vg.addColorStop(0.2, 'rgba(255,255,255,1)');
+    vg.addColorStop(0.75, 'rgba(255,255,255,0.65)');
+    vg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, 96, 256);
+    ctx.globalCompositeOperation = 'source-over';
+  });
+}
+
 // ============================================================
 // Stone gate (closed/open) and torch (legacy scale template, displayed ×3 / ×3.5)
 // ============================================================
@@ -272,6 +301,7 @@ export function generateAllTextures(scene) {
   const smokeStub = typeof window === 'undefined' && !scene.sys && !scene.game;
   if (!smokeStub) {
     makeParticle(scene);
+    makeDioramaLights(scene);
     makePx(scene, 'chest_closed', 32, 28, (ctx) => drawChest(ctx, false));
     makePx(scene, 'chest_open', 32, 28, (ctx) => drawChest(ctx, true));
     return;
@@ -289,6 +319,7 @@ export function generateAllTextures(scene) {
 
   makeSlash(scene);
   makeParticle(scene);
+  makeDioramaLights(scene);
 }
 
 // ---------- 动画 ----------

@@ -39,6 +39,9 @@ import {
   decorateDioramaDungeon, attachRuneAura, attachPortalVortex, attachTorchHalo,
   spawnGroundImpact, spawnHitSparks, spawnSmokePoof,
 } from '../display/softVfx.js';
+import {
+  attachSunbeams, spawnOutdoorLife, attachFloorLightPool, attachToySway, WorldPromptBubble,
+} from '../display/dioramaVfx.js';
 
 // ---------- 交互判定半径（玩法冻结：数值即原字面量，勿改） ----------
 /** 符文石可交互/提示半径（px，世界坐标距离） */
@@ -190,6 +193,19 @@ export class WorldScene extends Phaser.Scene {
     this.minimap = new Minimap(this);
     this.compass = new RuneCompass(this);
     this.bossBar = new BossBar(this);
+    this.worldPrompt = new WorldPromptBubble(this);
+
+    // Link's Awakening tilt-shift lens mood + low-HP pulse (cleaned up on shutdown)
+    this._lensEl = document.getElementById('diorama-lens');
+    this._syncLens = () => {
+      if (!this._lensEl) return;
+      this._lensEl.classList.toggle('mood-outdoor', !def.ambient);
+      this._lensEl.classList.toggle('mood-indoor', !!def.ambient);
+      this._lensEl.classList.toggle('low-hp', G.hearts <= 1);
+    };
+    this._syncLens();
+    document.addEventListener('pyquest:hud', this._syncLens);
+    this.events.on('pause', () => this.worldPrompt?.hide());
     this.hud.bindActions({
       onToggleAudio: () => {
         const muted = sfx.toggleMute();
@@ -214,6 +230,14 @@ export class WorldScene extends Phaser.Scene {
       this.minimap && this.minimap.destroy();
       this.compass && this.compass.destroy();
       this.bossBar && this.bossBar.destroy();
+      this.worldPrompt && this.worldPrompt.destroy();
+      if (this._syncLens) {
+        document.removeEventListener('pyquest:hud', this._syncLens);
+        this._syncLens = null;
+      }
+      if (this._lensEl) {
+        this._lensEl.classList.remove('mood-outdoor', 'mood-indoor', 'low-hp');
+      }
       this._clearProjectiles();
     });
 
@@ -269,6 +293,7 @@ export class WorldScene extends Phaser.Scene {
     this.time.addEvent({ delay: 640, loop: true, callback: () => this.spawnAmbient() });
 
     if (!def.ambient) {
+      attachSunbeams(this, def);
       // Village/Forest: cloud shadows drift by
       const keys = ['cloud1', 'cloud2', 'cloud3', 'cloud4', 'cloud5'];
       for (let i = 0; i < 3; i++) {
@@ -330,6 +355,10 @@ export class WorldScene extends Phaser.Scene {
     const outdoorTint = layout === 'observatory'
       ? (Math.random() < 0.5 ? 0x9ceeff : 0xd6b8ff)
       : layout === 'sanctum' ? 0xffe699 : 0xfff0a8;
+    if (Math.random() < 0.62) {
+      spawnOutdoorLife(this, view, layout);
+      return;
+    }
     const p = this.add.image(view.x + Phaser.Math.Between(80, view.width - 80), view.y + Phaser.Math.Between(80, view.height - 80), 'particle')
       .setTint(outdoorTint).setAlpha(0.82).setScale(7.2).setDepth(fixedFxDepth(this, 1200));
     this.tweens.add({ targets: p, x: p.x + 56, y: p.y - 84, alpha: 0, duration: 2400, onComplete: () => p.destroy() });
@@ -431,6 +460,7 @@ export class WorldScene extends Phaser.Scene {
         const fire = this.add.sprite(p.x, p.y - 60, 'fire').setDisplaySize(144, 144).setDepth(p.y - 5);
         fire.play('ts_fire');
         attachTorchHalo(this, flame.x, flame.y, p.y - 5.5);
+        attachFloorLightPool(this, p.x, p.y + 44, { tint: 0xffc66e, size: 280, alpha: 0.30 });
         const glow = this.add.image(flame.x, flame.y, 'particle')
           .setScale(40).setAlpha(0.16).setTint(0xffb84d).setDepth(p.y - 7);
         this.tweens.add({ targets: glow, alpha: 0.26, scale: 48, duration: 520, yoyo: true, repeat: -1 });
@@ -440,6 +470,7 @@ export class WorldScene extends Phaser.Scene {
         // Bush (×2: 128×128, static first frame — slashable Zelda-style!)
         const tex = `bush${Phaser.Math.Between(1, 4)}`;
         const bush = this.add.image(p.x, p.y + 64, tex, 0).setOrigin(0.5, 0.92).setDisplaySize(128, 128).setDepth(p.y - 0.5);
+        attachToySway(this, bush, { amp: 0.032, dur: 2200 });
         this.breakables.push({ kind: 'bush', sprite: bush, x: p.x, y: p.y + 24, broken: false });
         break;
       }
@@ -459,6 +490,7 @@ export class WorldScene extends Phaser.Scene {
       case 'shroom': {
         const s = this.add.image(p.x, p.y, 'shroom').setOrigin(0.5, 0.9).setDisplaySize(112, 112).setDepth(p.y - 0.4);
         this.tweens.add({ targets: s, alpha: 0.72, duration: 1300, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        attachToySway(this, s, { amp: 0.04, dur: 1900 });
         break;
       }
       case 'door': {
@@ -489,6 +521,7 @@ export class WorldScene extends Phaser.Scene {
         const key = this.textures?.exists('sf_prop_lantern') ? 'sf_prop_lantern' : 'torch_0';
         const l = this.add.image(p.x, p.y + 44, key).setOrigin(0.5, 0.92).setDisplaySize(144, 144);
         l.setDepth(p.y);
+        if (this.def?.ambient) attachFloorLightPool(this, p.x, p.y + 26, { tint: 0xffe299, size: 240, alpha: 0.24 });
         const glow = this.add.image(p.x, p.y - 44, 'particle')
           .setScale(34).setAlpha(0.18).setTint(0xffd27a).setDepth(p.y - 0.5);
         this.tweens.add({ targets: glow, alpha: 0.28, scale: 42, duration: 860, yoyo: true, repeat: -1, ease: 'sine.inout' });
@@ -534,12 +567,16 @@ export class WorldScene extends Phaser.Scene {
         c.body.setSize(96, 56).setOffset(14, 48);
         this.add.image(p.x, p.y + 22, 'ts_shadow').setDisplaySize(136, 62).setAlpha(0.45).setDepth(p.y - 1);
         let glow = null;
+        let swayTween = null;
+        const baseScaleX = c.scaleX;
+        const baseScaleY = c.scaleY;
         if (!opened) {
           glow = this.add.image(p.x, p.y - 36, 'particle')
             .setScale(28).setAlpha(0.24).setTint(0xffd257).setDepth(p.y - 0.4);
           this.tweens.add({ targets: glow, alpha: 0.44, scale: 36, duration: 920, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          swayTween = attachToySway(this, c, { amp: 0.036, dur: 1750 });
         }
-        this.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow });
+        this.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, baseScaleX, baseScaleY });
         break;
       }
       default: break;
@@ -581,7 +618,11 @@ export class WorldScene extends Phaser.Scene {
     const chest = openSecretChest(G, it.id);
     if (!chest) return;
     it.alive = false;
-    if (it.sprite?.active) it.sprite.setTexture('chest_open');
+    if (it.swayTween) { it.swayTween.stop(); it.swayTween = null; }
+    if (it.sprite?.active) {
+      it.sprite.setTexture('chest_open');
+      if (it.baseScaleX && it.baseScaleY) it.sprite.setScale(it.baseScaleX, it.baseScaleY);
+    }
     if (it.glow?.active) { it.glow.destroy(); it.glow = null; }
     sfx.chestOpen();
     spawnGroundImpact(this, it.x, it.y + 12, { tint: 0xffd257, size: 320 });
@@ -984,29 +1025,40 @@ export class WorldScene extends Phaser.Scene {
     const px = this.player.x, py = this.player.y;
     const dist = (x, y) => Phaser.Math.Distance.Between(px, py, x, y);
     let hint = null;
+    let promptTarget = null;
 
     if (this.npc && dist(this.npc.x, this.npc.y) < 300) {
       hint = this.npc.id === 'elder' ? t('按 <kbd>E</kbd> 与长老对话', 'Press <kbd>E</kbd> to talk to the Elder') : t('按 <kbd>E</kbd> 阅读石碑', 'Press <kbd>E</kbd> to read the tablet');
+      promptTarget = { x: this.npc.x, y: this.npc.y - 235, label: 'E', key: `npc:${this.npc.id}` };
     } else {
       for (const it of this.interactables) {
         if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
           hint = t('按 <kbd>E</kbd> 开启隐藏宝箱', 'Press <kbd>E</kbd> to open treasure chest');
+          promptTarget = { x: it.x, y: it.y - 135, label: 'E', key: `chest:${it.id}` };
           break;
         }
         if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
           hint = it.alive ? t('按 <kbd>E</kbd> 解读符文石', 'Press <kbd>E</kbd> to read the rune stone') : null;
+          if (it.alive) promptTarget = { x: it.x, y: it.y - 235, label: 'E', key: `rune:${it.qid}` };
           break;
         }
         if (it.kind === 'doorlink' && it.locked && dist(it.x, it.y) < 280) {
           hint = t(`按 <kbd>E</kbd> 检查${localizeDoorLabel(it.prop, this.ch) || '封印之门'}`, `Press <kbd>E</kbd> to inspect the ${localizeDoorLabel(it.prop, this.ch) || 'Sealed Gate'}`);
+          promptTarget = { x: it.x, y: it.y - 230, label: 'E', key: `door:${it.x}` };
           break;
         }
       }
     }
     if (!hint && this.gate && !cp(this.ch.id).gateOpen && dist(this.gate.x, this.gate.y + 140) < INTERACT_GATE_RADIUS) {
       hint = t('按 <kbd>E</kbd> 检查石门', 'Press <kbd>E</kbd> to inspect the stone gate');
+      promptTarget = { x: this.gate.x, y: this.gate.y - 140, label: 'E', key: 'gate' };
     }
     this.hud.hint(hint);
+    if (this.worldPrompt) {
+      const blocked = this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.worldmap?.isOpen || this.spellbook?.isOpen || this.settling || this.transitioning;
+      if (promptTarget && !blocked) this.worldPrompt.show(promptTarget.x, promptTarget.y, promptTarget.label, promptTarget.key);
+      else this.worldPrompt.hide();
+    }
   }
 
   // ---------- 子类可覆写的钩子 ----------

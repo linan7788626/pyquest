@@ -60,6 +60,53 @@
     #stage > canvas { position: absolute; inset: 0; }
     #stage canvas { image-rendering: auto; }
 
+    /* Link's Awakening Miniature Tilt-Shift Lens (mounted strictly between #game and #ui) */
+    #diorama-lens {
+      position: absolute; inset: 0; z-index: 2;
+      pointer-events: none; overflow: hidden;
+      opacity: 0; transition: opacity .35s ease;
+    }
+    #diorama-lens.mood-outdoor, #diorama-lens.mood-indoor { opacity: 1; }
+    #diorama-lens .lens-blur {
+      position: absolute; left: 0; right: 0; height: 9.5%;
+      pointer-events: none;
+      backdrop-filter: blur(2.2px) saturate(1.06);
+      -webkit-backdrop-filter: blur(2.2px) saturate(1.06);
+    }
+    #diorama-lens .lens-top {
+      top: 0;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.92) 0%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.92) 0%, rgba(0,0,0,0) 100%);
+    }
+    #diorama-lens .lens-bot {
+      bottom: 0;
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,0) 100%);
+    }
+    #diorama-lens.mood-outdoor::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(110% 55% at 50% 0%, rgba(255, 240, 185, .17) 0%, rgba(255, 240, 185, 0) 68%),
+        radial-gradient(85% 85% at 50% 50%, rgba(255, 255, 255, 0) 64%, rgba(44, 34, 20, .18) 100%);
+    }
+    #diorama-lens.mood-indoor::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(82% 80% at 50% 48%, rgba(255, 224, 155, .04) 0%, rgba(20, 12, 32, .30) 100%);
+    }
+    #diorama-lens.low-hp::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 68px 18px rgba(214, 34, 58, .55);
+      animation: lowHpPulse 1.15s ease-in-out infinite;
+    }
+    @keyframes lowHpPulse {
+      0%, 100% { opacity: .35; }
+      50% { opacity: .92; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #diorama-lens.low-hp::before { animation: none; opacity: .65; }
+    }
+
     /* ---------- DOM UI 层（覆盖在画布上）· #12 移动端断裂修复 ----------
        两层分工：
        · #ui —— 视觉坐标系（不缩放，恒等于 stage 矩形）。碎片飞行 / 金光脉冲等
@@ -1522,6 +1569,10 @@
   <div id="wrap">
     <div id="stage">
       <div id="game"></div>
+      <div id="diorama-lens" aria-hidden="true">
+        <div class="lens-blur lens-top"></div>
+        <div class="lens-blur lens-bot"></div>
+      </div>
       <div id="ui">
         <div id="ui-scale">
         <div id="vignette"></div>
