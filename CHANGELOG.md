@@ -1,5 +1,13 @@
 # 项目变更记录
 
+## 织梦岛微缩盒景氛围打磨、连斩手感与极限观星模式（Milestone 10，2026-12-16）
+
+- **Milestone 10 · Link's Awakening 风格光影氛围、三连斩手感、BOSS 登场演出与 ★ 极限观星模式**（`src/display/dioramaVfx.js`、`src/core/combat.js`、`src/ui/BossIntro.js`、`src/audio/bgm.js`、`src/audio/sfx.js`、`src/entities/`、`src/scenes/`、`src/core/certificate.js`）：
+  - **织梦岛微缩盒景视效**：在画布与 UI 之间独立挂载 `#diorama-lens` 移轴景深微虚化边缘（仅虚化上下 9% 边缘，中央 82% 与全部 HUD/弹窗 100% 锐利），户外新增缓动斜照金色阳光光束、翩飞彩蝶/花瓣与草丛/蘑菇/宝箱轻摇微动，室内火把与灯柱投下暖金地面光晕，并在可交互符文/宝箱/石碑/NPC 头顶弹出世界坐标 `[E]` 气泡；残血 `1 ❤` 时边缘柔和红光脉动提示。
+  - **三连斩节奏与玩具感打击反馈**：连续挥剑触发 3 段塞尔达连斩（正斩 → 反手斩 → 宽幅金色终结技，终结技伤害 `+1`、范围 `1.32×`、击退 `1.45×` 且音效升调清鸣）；冲刺残影随当前勇者披风色系变色；敌人受击增加防变形弹性挤压回弹、击败弹跳彩星消散，全 5 大 BOSS 狂暴阶段持续喷发星火并提速配乐。
+  - **BOSS 登场名牌、车轮战 5 幕氛围与启动加载条**：进入巢穴与 BOSS 车轮战各关滑出非阻塞宽银幕 BOSS 登场名牌（附 11 章双语称号），车轮战 5 关分别切换熔金/翡翠/频域紫/深空蓝/星金斗技场光效，配乐新增和声垫音与胜利号角，启动阶段呈现星空加载进度条。
+  - **★ 极限观星模式（Hardcore Mode）**：标题页新增 `★ 极限观星：关 / 开` 开关，支持主线（4 ❤ 起步、敌人/BOSS 移速 `+22%`、60% 血量提前狂暴、封印祝福符文）与极限车轮战（独立纪录存于 `pyquest:bossrush`）；极限模式下导出 P4A@UCAS 结业证书 PNG 将自动加盖防篡改 **★ 极限观星挑战认证** 绯金绶带印记。
+
 ## 课堂实操深化与塞尔达探索/BOSS 车轮战升级（Milestone 8–9，2026-12-16）
 
 - **Milestone 9 · 隐藏宝箱、双晶共鸣、悬赏系统与 5 连 BOSS 车轮战**（`src/core/treasures.js`、`src/core/bounties.js`、`src/core/bossRush.js`、`src/scenes/BossRushScene.js`、`src/scenes/WorldScene.js`、`src/textures/pixelArt.js`、`src/ui/PauseMenu.js`、`src/ui/HUD.js`、`src/ui/Spellbook.js`）：
