@@ -1,5 +1,12 @@
 # 项目变更记录
 
+## 零后端助教核验台（?ta=1）与诺瓦村 60 秒新手演武场（Milestone 11，2026-12-17）
+
+- **Milestone 11 · 助教批量核验 / 成绩单 CSV 导出台 + 诺瓦村实操演武场**（`src/core/taGrader.js`、`src/ui/TaConsole.js`、`src/core/trainingDojo.js`、`src/textures/pixelArt.js`、`src/data/maps.js`、`src/scenes/WorldScene.js`、`tests/ta-grader.test.mjs`、`tests/training-dojo.test.mjs`）：
+  - **零后端助教核验与班级成绩导出台（`?ta=1`）**：支持直接通过 URL `?ta=1` / `?grader=1` 自动打开，也可从标题页 `📋 助教核验台` 或魔典学习报告 `🔎 助教核验` 唤出；支持批量粘贴中/英文 `P4A-XXXX-XXXX` 核验码（兼容标准模式与 `★ 极限观星认证` / `★ HARDCORE`，自动重算校验码并以红标拦截篡改项）、多选/拖入学生 `pyquest-save-v2.json` 存档（零改动当前运行状态，自动识别 `学号_姓名.json`），以及一键导出带 UTF-8 BOM 且防公式注入的 **UCAS 成绩单 CSV**。
+  - **诺瓦村 60 秒新手演武场（可选实操引导）**：在第 1 章诺瓦村出生点北侧新增程序化软绘 **演武草人（`training_dummy`）** 与 **演武木牌（`training_sign`）**，不触碰任何冻结村庄地图基线、不替换长老 NPC，零阻断引导新生亲手体验 **黄金三连斩（`J×3`）**、**幻影闪避（`Shift`/`K`）** 与 **开启 Python 魔典（`B`）**；草人受击呈现弹性摇摆与火花反馈，木牌实时显示 `⬜ / ✅` 演武清单与战斗秘诀，独立持久化于 `pyquest:dojo:v1`。
+  - **细节收口**：补齐 `Slime.js` 狂暴计时器可选链与 `BossSnake.js` 蓄力抖动/受击回弹互斥护栏，同步更新 `README.md` 单元测试计数（96 项）与课堂工具说明。
+
 ## 织梦岛微缩盒景氛围打磨、连斩手感与极限观星模式（Milestone 10，2026-12-16）
 
 - **Milestone 10 · Link's Awakening 风格光影氛围、三连斩手感、BOSS 登场演出与 ★ 极限观星模式**（`src/display/dioramaVfx.js`、`src/core/combat.js`、`src/ui/BossIntro.js`、`src/audio/bgm.js`、`src/audio/sfx.js`、`src/entities/`、`src/scenes/`、`src/core/certificate.js`）：

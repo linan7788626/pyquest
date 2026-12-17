@@ -16,7 +16,7 @@ npm run build      # 构建 dist/（约 15.1 MB，同时兼容根路径 / 与 /p
 npm run preview    # 本地预览生产构建
 ```
 
-> **🎓 课堂投影 / 按周直达**：在标题页点击底部的 **`🎓 课堂按周直达 (Week 1–11)`**，或直接打开带参数的链接（如 `http://localhost:5173/?week=7`），即可自动解锁前置章节并直达当周授课关卡。
+> **🎓 课堂投影 / 按周直达 & 助教核验台**：在标题页点击底部的 **`🎓 课堂按周直达 (Week 1–11)`** 或打开 `?week=7` 可直达当周授课关卡；助教/教师直接访问 **`?ta=1`**（或点击标题页 **`📋 助教核验台`** / 魔典学习报告 **`🔎 助教核验`**），即可批量校验学生提交的 `P4A-XXXX-XXXX` 核验码与多份 `pyquest-save-v2.json` 存档，自动识别篡改并一键导出 UTF-8 BOM **UCAS 成绩单 CSV**。
 
 ## 🕹️ 操作说明（笔记本键盘优化）
 
@@ -57,8 +57,10 @@ npm run preview    # 本地预览生产构建
   - 首次连续答对触发 `🔥 ×N` 连击徽章，每满 3 连击自动回复 `+1 ❤`；答错触发 1 秒读提示冷静期并自动记入错题本。
   - **Python 魔典（`B` 键）**：支持按章筛选与关键词搜索已学咒语、无损重练错题、一键发起 `⚡ 题库随机刷题`，以及包含 6 枚学术勋章、6 项动作探索悬赏与 **🎓 可核验 P4A@UCAS 结业证书 PNG（含 `P4A-XXXX-XXXX` 防篡改核验码及极限模式绯金认证绶带）** 的 **📊 学习报告**。
   - **S / A / B 章节评级 & 进度摘要**：结算页与世界地图展示章节评级，支持一键复制中/英文学习进度摘要用于课堂打卡。
+  - **零后端助教核验与班级 CSV 评分台（`?ta=1`）**：支持粘贴多行中/英文 `P4A-XXXX-XXXX` 核验码（含 `★ HARDCORE` 认证与防篡改红标检测），支持多选或拖入学生 `pyquest-save-v2.json`（自动从 `学号_姓名.json` 提取身份，零改动运行状态），一键导出 Excel 友好（UTF-8 BOM + 防公式注入）的 **UCAS 成绩单 CSV**。
   - **跨机便携存档**：自动保存至 `localStorage`（`pyquest:save:v2`，兼容旧 `v1` 与旧 8 章 `v2` 存档），并在暂停菜单提供严格的 JSON 文件 **导出 / 导入**，方便在机房与宿舍电脑间迁移进度。
-- **织梦岛微缩盒景氛围、三连斩手感与 ★ 极限观星挑战**：
+- **织梦岛微缩盒景氛围、新手演武场、三连斩手感与 ★ 极限观星挑战**：
+  - **诺瓦村 60 秒新手演武场（可选实操引导）**：第 1 章出生点北侧设「演武草人」与「演武木牌」，零阻断引导学生亲手完成 **黄金三连斩（`J×3`）**、**幻影闪避（`Shift`/`K`）** 与 **打开 Python 魔典（`B`）** 三项实操热身，进度独立存至 `pyquest:dojo:v1`。
   - 户外移轴微缩镜头边缘、斜照金色阳光光束、翩飞彩蝶/花瓣、草丛/宝箱轻摇与头顶 `[E]` 交互气泡；室内火把/灯柱地面暖光晕、非阻塞宽银幕 BOSS 登场名牌与全 5 关差异化光效的 **⚔️ 5 连 BOSS 车轮战**。
   - 连续挥剑触发 **3 段塞尔达连斩**（第 3 击宽幅金色终结技 `+1` 伤害与强击退）、披风色系冲刺残影、弹性受击回弹、全 5 类 BOSS 二阶段星火狂暴与提速和声配乐 + 胜利号角。
   - **5 座秘境隐藏宝箱**：Ch. 2/6 奖励永久 **💖 心之容器（最大生命 +1）**，Ch. 4/8/10 解锁 **星海青 / 暗物质紫 / 星金勇者披风**（可在暂停菜单切换）；达成 6 项探索动作悬赏实时弹出金色浮窗。
@@ -76,6 +78,7 @@ src/
 │   ├── combat.js                 # 3 连斩判定、披风残影色与 ★ 极限观星模式规则表
 │   ├── treasures.js / bounties.js# 隐藏宝箱（心之容器/披风色系）& 6 项探索动作悬赏
 │   ├── bossRush.js / certificate.js # 5 连 BOSS 车轮战计时评级 & 可核验结业证书 PNG
+│   ├── taGrader.js / trainingDojo.js # 助教批量核验与 CSV 导出（?ta=1）& 诺瓦村新手演武场
 │   ├── pyodideRunner.js          # 懒加载 Pyodide + NumPy Web Worker（5s 超时 + 离线回退）
 │   ├── i18n.js / phase.js / quiz.js / trail.js
 ├── data/                         # 关卡与题库权威数据
@@ -89,7 +92,7 @@ src/
 ├── audio/                        # Soft-Fantasy 拟音 SFX + 零字节程序化 BGM
 ├── entities/                     # Player / Slime（6 家族）/ BossSlime / BossSnake / BossCaster / BossTitan / BossMirror
 ├── scenes/                       # BootScene / WorldScene / ChapterScene / BossRushScene
-└── ui/                           # HUD / DialogueBox / QuizOverlay / Spellbook / WorldMap / PauseMenu / BossBar / RuneCompass / AreaBanner / Minimap / confirmModal
+└── ui/                           # HUD / DialogueBox / QuizOverlay / Spellbook / WorldMap / PauseMenu / BossBar / RuneCompass / AreaBanner / Minimap / BossIntro / TaConsole / confirmModal
 public/
 ├── nli-preview/                  # 已入库的软绘静态与地形运行时贴图
 ├── vfx/                          # 15 项软绘战斗/环境 VFX 贴图
@@ -99,7 +102,7 @@ public/
 ## 🧪 测试与发布校验
 
 ```bash
-npm test                               # 68 项单元测试 + 11 章地图/276 题库冒烟测试
+npm test                               # 96 项单元测试 + 11 章地图/276 题库冒烟测试
 node scripts/check-i18n-parity.mjs     # 276/276 中英双语齐备校验
 node scripts/verify-quiz.mjs           # 本机 python3 实跑 78 道确定输出题 + 11 道 BOSS 实操题
 npm run build                          # 生产构建 dist/

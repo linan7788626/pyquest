@@ -14,6 +14,8 @@ import { G, furthestChapter } from '../core/state.js';
 import { getChapter } from '../data/chapters.js';
 import { loadGame, beginNewGame, saveGame } from '../core/save.js';
 import { applyClassroomWeekUnlock } from '../core/classroom.js';
+import { isTaMode } from '../core/taGrader.js';
+import { initTaConsole, openTaConsole } from '../ui/TaConsole.js';
 import { bgm } from '../audio/bgm.js';
 
 export default class BootScene extends Phaser.Scene {
@@ -86,5 +88,10 @@ export default class BootScene extends Phaser.Scene {
         this.scene.start('BossRush', { returnScene: null, hardcore });
       },
     });
+
+    initTaConsole();
+    if (typeof window !== 'undefined' && isTaMode(window.location?.search)) {
+      openTaConsole();
+    }
   }
 }

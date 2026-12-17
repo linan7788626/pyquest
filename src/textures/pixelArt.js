@@ -293,6 +293,61 @@ function drawChest(ctx, open) {
   outline(ctx, w, h);
 }
 
+/** Charming Link's Awakening-style straw practice dummy (32×40) */
+function drawTrainingDummy(ctx) {
+  const w = 32, h = 40;
+  // Wooden base stand & center post
+  rect(ctx, 9, 34, 14, 4, '#633417');
+  hline(ctx, 10, 21, 34, '#8b4e24');
+  rect(ctx, 14, 24, 4, 11, '#7a4420');
+  rect(ctx, 15, 25, 1, 9, '#a8612f');
+  // Wooden crossbar arms
+  rect(ctx, 3, 15, 26, 4, '#9c5a2b');
+  hline(ctx, 4, 27, 15, '#c98245');
+  hline(ctx, 4, 27, 18, '#6e3d1c');
+  // Straw tunic torso + rope belt
+  rect(ctx, 9, 12, 14, 15, '#dfb15b');
+  rect(ctx, 10, 12, 12, 2, '#f3d082');
+  rect(ctx, 9, 24, 14, 3, '#b88437');
+  hline(ctx, 9, 22, 22, '#7d4b24');
+  hline(ctx, 9, 22, 23, '#a66a35');
+  // Painted crimson & cream bullseye target
+  edisc(ctx, 16, 17, 4, 4, '#d94c4c');
+  edisc(ctx, 16, 17, 2, 2, '#fff5d6');
+  px(ctx, 16, 17, '#d94c4c');
+  // Burlap head with red training headband & button eyes
+  edisc(ctx, 16, 7, 5, 5, '#e8c274');
+  hline(ctx, 12, 20, 5, '#c84b4b');
+  hline(ctx, 12, 20, 6, '#e26a5a');
+  px(ctx, 14, 8, '#3b2316');
+  px(ctx, 18, 8, '#3b2316');
+  outline(ctx, w, h);
+}
+
+/** Warm oak Village Tactics Signpost with parchment checklist & red seal (28×32) */
+function drawTrainingSign(ctx) {
+  const w = 28, h = 32;
+  // Oak post & base
+  rect(ctx, 10, 28, 8, 2, '#5c3116');
+  rect(ctx, 12, 18, 4, 11, '#753f1c');
+  rect(ctx, 13, 19, 1, 9, '#a46231');
+  // Bevelled wooden notice board
+  rect(ctx, 3, 5, 22, 15, '#a8612f');
+  hline(ctx, 4, 23, 5, '#d19552');
+  hline(ctx, 4, 23, 19, '#633417');
+  // Golden corner nails
+  px(ctx, 5, 7, P.gold);
+  px(ctx, 22, 7, P.gold);
+  px(ctx, 5, 17, P.goldD);
+  px(ctx, 22, 17, P.goldD);
+  // Parchment scroll pinned onto board + wax seal
+  rect(ctx, 6, 8, 16, 9, '#fff3d1');
+  hline(ctx, 8, 19, 10, '#7d5228');
+  hline(ctx, 8, 16, 13, '#7d5228');
+  rect(ctx, 18, 13, 2, 3, '#d94c4c');
+  outline(ctx, w, h);
+}
+
 // ============================================================
 // 入口：生成全部程序化贴图
 // ============================================================
@@ -304,6 +359,8 @@ export function generateAllTextures(scene) {
     makeDioramaLights(scene);
     makePx(scene, 'chest_closed', 32, 28, (ctx) => drawChest(ctx, false));
     makePx(scene, 'chest_open', 32, 28, (ctx) => drawChest(ctx, true));
+    makePx(scene, 'training_dummy', 32, 40, drawTrainingDummy);
+    makePx(scene, 'training_sign', 28, 32, drawTrainingSign);
     return;
   }
   makePx(scene, 'shard', 20, 24, drawShard);
@@ -316,6 +373,8 @@ export function generateAllTextures(scene) {
   makePx(scene, 'torch_0', 16, 32, drawTorch);
   makePx(scene, 'chest_closed', 32, 28, (ctx) => drawChest(ctx, false));
   makePx(scene, 'chest_open', 32, 28, (ctx) => drawChest(ctx, true));
+  makePx(scene, 'training_dummy', 32, 40, drawTrainingDummy);
+  makePx(scene, 'training_sign', 28, 32, drawTrainingSign);
 
   makeSlash(scene);
   makeParticle(scene);

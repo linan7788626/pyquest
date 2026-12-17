@@ -138,7 +138,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.scene.floatText?.(this.x, this.y - 190, t('🔥 狂暴阶段！攻击加速！', '🔥 Phase 2 Enrage!'), '#ff8c6b');
       // Continuous crackling Phase-2 aura sparks across all 5 Boss classes
       this._stopEnrageAura();
-      this._enrageTimer = this.scene.time?.addEvent({
+      this._enrageTimer = this.scene.time?.addEvent?.({
         delay: 260,
         loop: true,
         callback: () => {

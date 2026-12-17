@@ -29,6 +29,7 @@ import { sfx } from '../audio/sfx.js';
 import { saveGame } from '../core/save.js';
 import { transitionRunning } from './wipe.js';
 import { isConfirmOpen } from './confirmModal.js';
+import { openTaConsole } from './TaConsole.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -104,6 +105,7 @@ export class Spellbook {
     }
     if (!this.isOpen) {
       this.isOpen = true;
+      s.notifyDojoAction?.('spellbook', s.player?.x, s.player?.y, { deferFx: true });
       s.scene.pause();
       this.backdrop.classList.add('show');
       sfx.talk();
@@ -116,6 +118,7 @@ export class Spellbook {
     this.isOpen = false;
     this.backdrop.classList.remove('show');
     this.scene.scene.resume();
+    this.scene.flushPendingDojoFx?.();
   }
 
   toggle() {
@@ -290,6 +293,7 @@ export class Spellbook {
             <input id="sb-student-id" type="text" maxlength="32" value="${esc(prof.id)}" placeholder="${t('学号（选填）', 'Student ID')}" />
             <button class="btn primary" id="sb-cert-png" type="button">📜 ${t('下载证书 PNG', 'Download PNG')}</button>
             <button class="btn" id="sb-cert-code" type="button">🔐 ${t('复制核验码', 'Copy Code')}</button>
+            <button class="btn" id="sb-ta-open" type="button">🔎 ${t('助教核验', 'TA Verify')}</button>
           </div>
         </div>
         <div class="sb-medals">${medalsHtml}</div>
@@ -339,6 +343,17 @@ export class Spellbook {
           this.copyFeedbackEl.textContent = t(`✓ 已复制核验码 ${cert.checkCode}`, `✓ Copied ${cert.checkCode}`);
           setTimeout(() => { if (this.copyFeedbackEl) this.copyFeedbackEl.textContent = ''; }, 2600);
         }
+      });
+      this.bodyEl.querySelector('#sb-ta-open')?.addEventListener('click', () => {
+        syncProf();
+        const cert = buildCertificateData(G, {
+          studentName: nameIn?.value || '',
+          studentId: idIn?.value || '',
+          chapters: CHAPTERS,
+          questions: QUESTIONS,
+          lang: getLang(),
+        });
+        openTaConsole({ prefillText: cert.checkInLine });
       });
     } else {
       if (this.filtersEl) this.filtersEl.innerHTML = '';

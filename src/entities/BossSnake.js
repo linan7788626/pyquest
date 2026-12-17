@@ -85,8 +85,10 @@ export class BossSnake extends Slime {
     } else if (now < this.teleUntil) {
       // 蓄力：短暂定身 + 抖动
       this.setVelocity(0, 0);
-      const sh = Math.sin(now / 24) * 0.06;
-      this.setScale(HEAD_SCALE * (1 + sh), HEAD_SCALE * (1 - sh));
+      if (!this._recoiling) {
+        const sh = Math.sin(now / 24) * 0.06;
+        this.setScale(HEAD_SCALE * (1 + sh), HEAD_SCALE * (1 - sh));
+      }
     } else if (now < this.dartUntil) {
       // 冲刺：保持触发时设置的速度
     } else if (p && !p.dying && dist < this.chaseRange) {

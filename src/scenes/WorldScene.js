@@ -8,6 +8,14 @@ import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires 
 import { openSecretChest } from '../core/treasures.js';
 import { unlockBounty } from '../core/bounties.js';
 import { hardcoreModifiers } from '../core/combat.js';
+import {
+  createDojoState,
+  loadDojoState,
+  saveDojoState,
+  recordDojoAction,
+  dojoStepToast,
+  buildDojoSignLines,
+} from '../core/trainingDojo.js';
 import { Player } from '../entities/Player.js';
 import { Slime } from '../entities/Slime.js';
 import { BossSlime } from '../entities/BossSlime.js';
@@ -26,6 +34,7 @@ import { Minimap } from '../ui/Minimap.js';
 import { RuneCompass } from '../ui/RuneCompass.js';
 import { BossBar } from '../ui/BossBar.js';
 import { isConfirmOpen } from '../ui/confirmModal.js';
+import { isTaConsoleOpen } from '../ui/TaConsole.js';
 import { pickQuestion } from '../data/quizData.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
@@ -34,7 +43,7 @@ import { T } from '../data/maps.js';
 import { makeGroundTexture } from '../textures/ground.js';
 import { renderCliffOverlay } from '../textures/nliCliffs.js';
 import { NLI_GROUND_PROFILES } from '../textures/nliGroundProfiles.js';
-import { t, L, localizeDoorLabel, localizeLockLines, localizeLockHint } from '../core/i18n.js';
+import { t, L, getLang, localizeDoorLabel, localizeLockLines, localizeLockHint } from '../core/i18n.js';
 import { initNliDisplay, fixedFxDepth, addVillageCastle, createDoorlinkImage, registerDoorOcclusion, framePoint, torchFlamePoint } from '../display/nliDisplay.js';
 import {
   decorateDioramaDungeon, attachRuneAura, attachPortalVortex, attachTorchHalo,
@@ -132,8 +141,11 @@ export class WorldScene extends Phaser.Scene {
     this.interactables = [];
     this.breakables = [];
     this.crystalSwitches = [];
+    this.trainingDummy = null;
     this.npc = null;
     this.gate = null;
+    this.dojoState = (this.ch?.id === 1 && !def.ambient) ? loadDojoState() : null;
+    this._pendingDojoFx = null;
     def.props.forEach((p) => this.spawnProp(p));
 
     // ---------- 史莱姆 ----------
@@ -256,7 +268,7 @@ export class WorldScene extends Phaser.Scene {
     });
     const modalBlocked = () => (
       this.quiz?.isOpen || this.dialogue?.isOpen || this.worldmap?.isOpen ||
-      this.pauseMenu?.isOpen || this.spellbook?.isOpen || isConfirmOpen()
+      this.pauseMenu?.isOpen || this.spellbook?.isOpen || isConfirmOpen() || isTaConsoleOpen()
     );
     this.input.keyboard.on('keydown-E', () => this.tryInteract());
     this.input.keyboard.on('keydown-J', () => { if (!modalBlocked()) this.player.tryAttack(); });
@@ -580,13 +592,40 @@ export class WorldScene extends Phaser.Scene {
         this.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, baseScaleX, baseScaleY });
         break;
       }
+      case 'training_sign': {
+        const sign = this.add.image(p.x, p.y + 18, 'training_sign').setOrigin(0.5, 0.92).setDisplaySize(112, 128);
+        sign.setDepth(p.y);
+        this.solids.add(sign);
+        sign.body.setSize(68, 40).setOffset(22, 82);
+        this.add.image(p.x, p.y + 22, 'ts_shadow').setDisplaySize(116, 54).setAlpha(0.45).setDepth(p.y - 1);
+        attachToySway(this, sign, { amp: 0.022, dur: 2400 });
+        this.interactables.push({ kind: 'signpost', x: p.x, y: p.y, sprite: sign, alive: true });
+        break;
+      }
+      case 'training_dummy': {
+        const d = this.add.image(p.x, p.y + 20, 'training_dummy').setOrigin(0.5, 0.92).setDisplaySize(128, 160);
+        d.setDepth(p.y);
+        this.solids.add(d);
+        d.body.setSize(76, 46).setOffset(26, 108);
+        this.add.image(p.x, p.y + 24, 'ts_shadow').setDisplaySize(132, 62).setAlpha(0.45).setDepth(p.y - 1);
+        this.trainingDummy = {
+          sprite: d,
+          x: p.x,
+          y: p.y,
+          baseScaleX: d.scaleX,
+          baseScaleY: d.scaleY,
+          wobbleTween: null,
+          hits: 0,
+        };
+        break;
+      }
       default: break;
     }
   }
 
   // ---------- 交互 ----------
   tryInteract() {
-    if (transitionRunning() || this.settling || this.quiz.isOpen || this.dialogue.isOpen || this.pauseMenu?.isOpen || this.worldmap?.isOpen || isConfirmOpen() || this.player.dying) return;
+    if (transitionRunning() || this.settling || this.quiz.isOpen || this.dialogue.isOpen || this.pauseMenu?.isOpen || this.worldmap?.isOpen || isConfirmOpen() || isTaConsoleOpen() || this.player.dying) return;
     const px = this.player.x, py = this.player.y;
     const dist = (x, y) => Phaser.Math.Distance.Between(px, py, x, y);
 
@@ -597,6 +636,13 @@ export class WorldScene extends Phaser.Scene {
     for (const it of this.interactables) {
       if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
         this.openChest(it);
+        return;
+      }
+      if (it.kind === 'signpost' && dist(it.x, it.y) < 210) {
+        this.dialogue.say({
+          name: t('🎯 诺瓦村演武木牌', '🎯 Village Training Post'),
+          lines: buildDojoSignLines(this.dojoState || createDojoState(), getLang()),
+        });
         return;
       }
       if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
@@ -1006,6 +1052,14 @@ export class WorldScene extends Phaser.Scene {
         this._shatterBreakable(b);
       }
     }
+    // Village Training Dummy (optional hands-on 3-hit combo target; safe under mock scenes)
+    if (this.trainingDummy?.sprite?.active && (!hitSet || !hitSet.has(this.trainingDummy))) {
+      if (Phaser.Geom.Intersects.RectangleToRectangle(rect, this.trainingDummy.sprite.getBounds())) {
+        if (hitSet) hitSet.add(this.trainingDummy);
+        this._hitTrainingDummy(dmg, opts);
+        landed = true;
+      }
+    }
     if (landed || parried) {
       this.hitstop(45);
       this.cameras.main.shake(70, parried ? 0.004 : 0.0024);
@@ -1015,6 +1069,93 @@ export class WorldScene extends Phaser.Scene {
   /** 供纯 JS 模块（如 skills.js）无 Phaser 依赖地触发矩形攻击 */
   applyAttackBox(x, y, w, h, dmg = 1, hitSet = null) {
     this.applyAttack(new Phaser.Geom.Rectangle(x, y, w, h), dmg, hitSet);
+  }
+
+  /** 演武木桩受击反馈（不扣血、不致死、弹性摇摆 + 三连斩教学检测） */
+  _hitTrainingDummy(dmg = 1, opts = {}) {
+    const d = this.trainingDummy;
+    if (!d?.sprite?.active) return;
+    const step = opts.comboStep || this.player?.comboStep || 1;
+    d.hits += 1;
+    sfx.hitEnemy();
+    spawnHitSparks(this, d.x, d.y - 54, {
+      tint: step === 3 ? 0xffe066 : 0xf3c66f,
+      size: step === 3 ? 250 : 175,
+      duration: 360,
+    });
+    if (step === 3) {
+      spawnGroundImpact(this, d.x, d.y + 10, { tint: 0xffe066, size: 250 });
+    }
+    if (this.tweens) {
+      if (d.wobbleTween) { d.wobbleTween.stop(); d.wobbleTween = null; }
+      const dirSign = (this.player?.x ?? d.x) <= d.x ? 1 : -1;
+      d.wobbleTween = this.tweens.add({
+        targets: d.sprite,
+        scaleX: { from: d.baseScaleX, to: d.baseScaleX * (step === 3 ? 1.2 : 1.12) },
+        scaleY: { from: d.baseScaleY, to: d.baseScaleY * (step === 3 ? 0.86 : 0.92) },
+        angle: { from: 0, to: dirSign * (step === 3 ? 12 : 7) },
+        duration: 72,
+        yoyo: true,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          d.wobbleTween = null;
+          if (d.sprite?.active) {
+            d.sprite.setScale(d.baseScaleX, d.baseScaleY);
+            d.sprite.setAngle(0);
+          }
+        },
+      });
+    }
+    this.floatDamage(d.x, d.y - 98, dmg);
+    if (step === 3) {
+      this.floatText(d.x, d.y - 155, t('✨ 黄金三连斩！', '✨ 3-Hit Finisher!'), '#ffe066');
+      this.notifyDojoAction('combo3', d.x, d.y);
+    }
+  }
+
+  /** 记录诺瓦村新手演武进度（仅第 1 章室外生效；可选引导不阻塞探索） */
+  notifyDojoAction(action, fxX = this.player?.x, fxY = this.player?.y, { deferFx = false } = {}) {
+    if (!this.dojoState) return;
+    const res = recordDojoAction(this.dojoState, action);
+    if (!res.changed) return;
+    saveDojoState(this.dojoState);
+    const payload = { action, ...res, fxX: fxX ?? this.player?.x ?? 0, fxY: fxY ?? this.player?.y ?? 0 };
+    if (deferFx) {
+      this._pendingDojoFx = payload;
+      return;
+    }
+    this._playDojoFx(payload);
+  }
+
+  flushPendingDojoFx() {
+    if (!this._pendingDojoFx) return;
+    const payload = this._pendingDojoFx;
+    this._pendingDojoFx = null;
+    this._playDojoFx({
+      ...payload,
+      fxX: this.player?.x ?? payload.fxX,
+      fxY: this.player?.y ?? payload.fxY,
+    });
+  }
+
+  _playDojoFx({ action, doneCount, justFinishedAll, fxX, fxY }) {
+    if (justFinishedAll) {
+      sfx.pickup();
+      spawnGroundImpact(this, fxX, fxY + 10, { tint: 0xffd257, size: 320 });
+      spawnHitSparks(this, fxX, fxY - 40, { tint: 0xfff0a8, size: 280, duration: 580 });
+      if (G.hearts < G.maxHearts) {
+        healHearts(1);
+        sfx.heal();
+      }
+      this.floatText(
+        fxX,
+        fxY - 190,
+        t('🎯 新手武艺圆满！向北方石门出发吧！', '🎯 Village Dojo Complete! Ready for adventure!'),
+        '#ffe066',
+      );
+      return;
+    }
+    this.floatText(fxX, fxY - 175, dojoStepToast(action, doneCount, getLang()), '#8cf5ff');
   }
 
   // ---------- 每帧 ----------
@@ -1043,6 +1184,11 @@ export class WorldScene extends Phaser.Scene {
           promptTarget = { x: it.x, y: it.y - 135, label: 'E', key: `chest:${it.id}` };
           break;
         }
+        if (it.kind === 'signpost' && dist(it.x, it.y) < 210) {
+          hint = t('按 <kbd>E</kbd> 查看新手演武木牌', 'Press <kbd>E</kbd> to read Training Post');
+          promptTarget = { x: it.x, y: it.y - 145, label: 'E', key: 'signpost:dojo' };
+          break;
+        }
         if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
           hint = it.alive ? t('按 <kbd>E</kbd> 解读符文石', 'Press <kbd>E</kbd> to read the rune stone') : null;
           if (it.alive) promptTarget = { x: it.x, y: it.y - 235, label: 'E', key: `rune:${it.qid}` };
@@ -1061,7 +1207,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.hud.hint(hint);
     if (this.worldPrompt) {
-      const blocked = this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.worldmap?.isOpen || this.spellbook?.isOpen || this.settling || this.transitioning;
+      const blocked = this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.worldmap?.isOpen || this.spellbook?.isOpen || isTaConsoleOpen() || this.settling || this.transitioning;
       if (promptTarget && !blocked) this.worldPrompt.show(promptTarget.x, promptTarget.y, promptTarget.label, promptTarget.key);
       else this.worldPrompt.hide();
     }

@@ -180,6 +180,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     sfx.dash();
     this._spawnDashGhost();
     spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, 165);
+    scene.notifyDojoAction?.('dash', this.x, this.y);
   }
 
   trySkill() {
@@ -267,7 +268,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const h = Math.round((wide ? 170 : 250) * spec.reachMult);
     const rect = new Phaser.Geom.Rectangle(this.x + ox - w / 2, this.y + oy - h / 2, w, h);
     const dmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus;
-    this.scene.applyAttack(rect, dmg, null, { knockMult: spec.knockMult });
+    this.scene.applyAttack(rect, dmg, null, { knockMult: spec.knockMult, comboStep: step });
   }
 
   takeDamage(amount, sx, sy) {

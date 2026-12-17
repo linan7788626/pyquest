@@ -1639,6 +1639,127 @@
     #boss-intro-sub {
       font-family: var(--font-kai); font-size: 13.5px; color: #e6d7ff; margin-top: 2px; letter-spacing: 1px;
     }
+
+    /* ---- Zero-Backend TA Verifier & Class CSV Grader (?ta=1) ---- */
+    .title-classroom-bar {
+      display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;
+    }
+    #btn-ta-open {
+      font-family: var(--font-kai); font-size: 12.5px; font-weight: 700;
+      padding: 4px 12px; border-radius: 999px;
+      border: 1.5px solid rgba(164, 224, 255, .52);
+      background: rgba(24, 34, 58, .58); color: #cdeeff; cursor: pointer;
+      transition: background .14s ease, border-color .14s ease, transform .14s ease;
+    }
+    #btn-ta-open:hover { background: rgba(38, 56, 92, .78); border-color: #8ce4ff; transform: translateY(-1px); }
+    #ta-backdrop {
+      position: absolute; inset: 0; z-index: 48;
+      background: rgba(16, 12, 28, .74);
+      display: none; align-items: center; justify-content: center;
+    }
+    #ta-backdrop.show { display: flex; }
+    #ta-modal {
+      width: min(880px, 95%); max-height: 92%;
+      display: flex; flex-direction: column; gap: 8px;
+      background: linear-gradient(180deg, #fff9ec 0%, #f5e6c8 100%);
+      border: 3px solid var(--panel-border); border-radius: var(--r-lg);
+      box-shadow: 0 12px 0 rgba(0, 0, 0, .36);
+      padding: 14px 18px; animation: pop .16s ease-out;
+    }
+    #ta-sub {
+      font-family: var(--font-kai); font-size: 12.5px; color: #6e522e;
+      text-align: center; line-height: 1.4; margin-top: -4px;
+    }
+    .ta-inputs {
+      display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 8px;
+    }
+    #ta-paste-input {
+      width: 100%; height: 84px; resize: none;
+      padding: 7px 9px; border-radius: 10px;
+      border: 2px solid #d4b686; background: #fffdf7; color: #3d2c1a;
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 11px; line-height: 1.45;
+      outline: none;
+    }
+    #ta-paste-input:focus { border-color: #b57b1f; }
+    #ta-dropzone {
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+      min-height: 84px; padding: 7px 10px; border-radius: 10px;
+      border: 2px dashed #b98a4e; background: #fffbf0; cursor: pointer;
+      text-align: center; transition: background .12s, border-color .12s;
+    }
+    #ta-dropzone:hover, #ta-dropzone.dragover { background: #fff2cf; border-color: #8f5c14; }
+    #ta-drop-label { font-family: var(--font-kai); font-size: 12px; color: #5b3f1e; line-height: 1.35; }
+    #ta-file-list {
+      display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-height: 36px; overflow-y: auto;
+    }
+    .ta-file-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 7px; border-radius: 999px;
+      background: #efe0bf; border: 1px solid #c9a774;
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 10.5px; color: #563914;
+    }
+    .ta-file-chip button {
+      border: none; background: transparent; color: #9c2424; font-weight: 700; cursor: pointer; line-height: 1;
+    }
+    .ta-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .ta-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ta-actions .btn { padding: 5px 11px; font-size: 13px; }
+    #ta-summary { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .ta-pill {
+      font-family: var(--font-kai); font-size: 12px; padding: 2px 9px; border-radius: 999px;
+      background: #fffdf7; border: 1.5px solid #d9c094; color: #5c4020;
+    }
+    .ta-pill--ok { background: #eaf7e6; border-color: #7cbd73; color: #1f5c23; }
+    .ta-pill--bad { background: #fdecec; border-color: #e07c7c; color: #9c1f1f; }
+    .ta-pill--hc { background: #fff0d1; border-color: #d4962a; color: #7a4200; }
+    #ta-results {
+      flex: 1; min-height: 140px; max-height: 245px; overflow: auto;
+      background: #fffdf7; border: 2px solid #dec99f; border-radius: 10px;
+    }
+    .ta-empty {
+      padding: 36px 16px; text-align: center;
+      font-family: var(--font-kai); font-size: 13.5px; color: #8c6d45;
+    }
+    .ta-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+      font-family: var(--font-kai); color: #402e1b;
+    }
+    .ta-table th {
+      position: sticky; top: 0; background: #f2e2c0; color: #5e3e17;
+      padding: 6px 7px; text-align: left; border-bottom: 2px solid #d4b582; white-space: nowrap;
+    }
+    .ta-table td {
+      padding: 5px 7px; border-bottom: 1px solid #efe2c6; vertical-align: middle;
+    }
+    .ta-row--tampered td, .ta-row--invalid_save td { background: #fff4f4; }
+    .ta-row--malformed td { background: #fff9ea; }
+    .ta-num { font-family: "JetBrains Mono", Consolas, monospace; white-space: nowrap; }
+    .ta-id { font-family: "JetBrains Mono", Consolas, monospace; font-size: 10.5px; color: #846a49; }
+    .ta-ranks { max-width: 210px; line-height: 1.45; }
+    .ta-ranks .mn-rank { margin: 1px 2px 1px 0; font-size: 9.5px; }
+    .ta-badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .ta-badge--ok { background: #dff4da; color: #1c5e20; }
+    .ta-badge--bad { background: #fad6d6; color: #9c1f1f; }
+    .ta-badge--warn { background: #fae7be; color: #7c4d00; }
+    .ta-hc-tag {
+      display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 700;
+      background: #9c1f2e; color: #ffe799; margin-left: 3px;
+    }
+    .ta-code-bad {
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 11px;
+      color: #a61e1e; text-decoration: line-through; font-weight: 700;
+    }
+    .ta-muted { font-size: 11.5px; color: #9a805c; }
+    .ta-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    #ta-feedback { font-family: var(--font-kai); font-size: 12.5px; font-weight: 700; color: #5b4328; }
+    #ta-feedback.ok { color: #246627; }
+    #ta-feedback.warn { color: #a34700; }
   </style>
 </head>
 <body>
@@ -1783,7 +1904,10 @@
             <button type="button" id="btn-hardcore-toggle" aria-pressed="false">★ 极限观星：关</button>
           </div>
           <div class="title-classroom">
-            <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
+            <div class="title-classroom-bar">
+              <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
+              <button type="button" id="btn-ta-open">📋 助教核验台 (TA Grader)</button>
+            </div>
             <div id="classroom-drawer" role="group" aria-label="Classroom Week Jump"></div>
           </div>
         </div>
@@ -1879,6 +2003,36 @@
             </div>
           </div>
         </div>
+        <!-- 助教核验与班级成绩导出台（?ta=1 自动打开 / 标题页与魔典入口） -->
+        <div id="ta-backdrop">
+          <div id="ta-modal" role="dialog" aria-modal="true" aria-labelledby="ta-title">
+            <div class="modal-title" id="ta-title">🎓 助教核验与班级成绩导出台 (免后端)</div>
+            <p id="ta-sub"></p>
+            <div class="ta-inputs">
+              <textarea id="ta-paste-input" spellcheck="false" autocomplete="off"></textarea>
+              <label id="ta-dropzone">
+                <span id="ta-drop-label"></span>
+                <input id="ta-file-input" type="file" accept=".json,application/json" multiple style="display:none" />
+                <div id="ta-file-list"></div>
+              </label>
+            </div>
+            <div class="ta-toolbar">
+              <div class="ta-actions">
+                <button class="btn primary" id="ta-btn-verify" type="button">🔍 批量核验</button>
+                <button class="btn" id="ta-btn-sample" type="button">🧪 填入示例</button>
+                <button class="btn" id="ta-btn-csv" type="button" disabled>📥 导出成绩单 CSV</button>
+                <button class="btn" id="ta-btn-clear" type="button">清空</button>
+              </div>
+              <div id="ta-summary" aria-live="polite"></div>
+            </div>
+            <div id="ta-results"></div>
+            <div class="ta-foot">
+              <span id="ta-feedback" aria-live="polite"></span>
+              <button class="btn primary" id="ta-close" type="button">关闭 (Esc)</button>
+            </div>
+          </div>
+        </div>
+
         <div id="confirm-backdrop">
           <div id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
             <div class="modal-title" id="confirm-title">确认操作</div>

@@ -100,6 +100,11 @@ function validateSaveData(d) {
   return true;
 }
 
+/** 纯存档结构校验（供助教批量评分台等只读工具复用，绝不触碰 localStorage 或全局 G） */
+export function isValidSavePayload(d) {
+  return validateSaveData(d);
+}
+
 /** 校验并导入便携 JSON 存档备份；非法数据绝不破坏当前进度或现有本地存档 */
 export function importSaveJson(rawJson) {
   try {

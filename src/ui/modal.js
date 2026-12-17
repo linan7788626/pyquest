@@ -12,6 +12,7 @@ import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { getLang, L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { showConfirm } from './confirmModal.js';
+import { openTaConsole } from './TaConsole.js';
 
 // 标题里的 emoji 前缀（chapters.js 的 victory.title 仍写着 🎉👑⚡…）
 // 在此剥掉，胜利封印页（#13）标题为纯文字 + 独立大金印
@@ -24,6 +25,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   const btnBossRush = document.getElementById('btn-boss-rush');
   const btnHardcore = document.getElementById('btn-hardcore-toggle');
   const btnClassToggle = document.getElementById('btn-classroom-toggle');
+  const btnTaOpen = document.getElementById('btn-ta-open');
   const classDrawer = document.getElementById('classroom-drawer');
   const urlWeek = typeof window !== 'undefined' ? parseClassroomWeek(window.location?.search) : null;
   // Title-local Hardcore preference (never mutates G.hardcore before New/Rush launch)
@@ -36,6 +38,9 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
       btnClassToggle.textContent = urlWeek
         ? t(`🎓 课堂直达 · 第 ${urlWeek} 周（切换周次）`, `🎓 Classroom Jump · Week ${urlWeek} (Pick Week)`)
         : t('🎓 课堂按周直达 (Week 1–11)', '🎓 Classroom Week Jump (W1–W11)');
+    }
+    if (btnTaOpen) {
+      btnTaOpen.textContent = t('📋 助教核验台 (TA Grader)', '📋 TA Grader (?ta=1)');
     }
     if (btnHardcore) {
       btnHardcore.classList.toggle('active', hardcoreSelected);
@@ -63,6 +68,10 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   };
   refreshTitle();
   document.addEventListener('pyquest:lang', refreshTitle);
+
+  if (btnTaOpen) {
+    btnTaOpen.addEventListener('click', () => openTaConsole());
+  }
 
   if (btnHardcore) {
     btnHardcore.addEventListener('click', () => {
