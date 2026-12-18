@@ -371,10 +371,39 @@ export function decorateDioramaDungeon(scene, def) {
     let rw = 3.2, rh = 4.4;
     if (!clearOfWalls(rw, rh)) { rw = 2.4; rh = 3.4; }
     if (clearOfWalls(rw, rh)) {
+      // Exact silhouette drop-shadow hugging the royal carpet & tassels
+      scene.add.image(cx + 5, cy + 9, 'diorama_rug')
+        .setDisplaySize(rw * 128, rh * 128)
+        .setTintFill(0x160e08)
+        .setAlpha(0.26)
+        .setDepth(-8.4);
       scene.add.image(cx, cy, 'diorama_rug')
         .setDisplaySize(rw * 128, rh * 128)
-        .setAlpha(0.95)
+        .setAlpha(0.96)
         .setDepth(-8);
+    }
+  }
+
+  // 1b. Symmetrical carved stone floor drainage grates in open dungeon alcoves
+  if (has(scene, 'sf_floor_grate')) {
+    const centerCol = def.boss ? Math.round(def.boss.x / 128) : Math.round(minFx + roomW * 0.5);
+    const midRow = Math.round(minFy + roomH * 0.55);
+    const candidates = [
+      [centerCol - 6, midRow],
+      [centerCol + 6, midRow],
+      [centerCol - 5, minFy + 2],
+      [centerCol + 5, minFy + 2],
+    ];
+    for (const [gx, gy] of candidates) {
+      if (def.grid[gy]?.[gx] !== T.DFLOOR) continue;
+      if (def.grid[gy - 1]?.[gx] !== T.DFLOOR || def.grid[gy + 1]?.[gx] !== T.DFLOOR) continue;
+      const wx = gx * 128 + 64, wy = gy * 128 + 64;
+      const nearProp = (def.props || []).some((p) => Math.hypot(p.x - wx, p.y - wy) < 170);
+      if (nearProp) continue;
+      scene.add.image(wx, wy, 'sf_floor_grate')
+        .setDisplaySize(108, 108)
+        .setAlpha(0.86)
+        .setDepth(-8.2);
     }
   }
 

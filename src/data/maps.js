@@ -108,6 +108,16 @@ export function buildVillage(ch) {
         lockLines: ch.nextLockLines || ['传送门上凝着一层薄薄的迷雾。', '（似乎要先完成本章试炼，迷雾才会散去）'] }] : []),
       { type: 'training_sign', x: pc(11.8), y: pc(19.1) },
       { type: 'training_dummy', x: pc(14.6), y: pc(19.1) },
+      // Mabe-style Village diorama set-dressing (zero rand/grid/spawn/rune changes; clear of all walk lanes)
+      { type: 'cottage', variant: 'blue', x: pc(19.5), y: pc(14.6) },
+      { type: 'cottage', variant: 'orange', x: pc(27.5), y: pc(14.4) },
+      { type: 'market_stall', x: pc(15.3), y: pc(10.2) },
+      { type: 'well', x: pc(10.1), y: pc(15.9) },
+      { type: 'flowers_crates', x: pc(10.1), y: pc(10.6) },
+      { type: 'flowers_crates', x: pc(21.3), y: pc(15.0) },
+      { type: 'bench', x: pc(21.5), y: pc(21.1) },
+      { type: 'fence', x: pc(18.5), y: pc(21.3) },
+      { type: 'fence', x: pc(24.0), y: pc(15.1) },
       ...[[16, 19], [19, 20], [15, 14], [22, 16], [10, 8], [26, 5]]
         .map(([tx, ty]) => ({ type: 'bush', x: pc(tx), y: pc(ty) })),
       ...trees.map((t) => ({ type: 'tree', x: pc(t.tx), y: pc(t.ty) })),
@@ -256,6 +266,10 @@ export function buildForest(ch) {
         lockLines: [ch.lairLockLine1 || '巢穴之门被一道封印锁住了。', `石碑低语：「收集 ${ch.shardsNeeded} 枚${ch.shardLabel}，封印自会瓦解。」`] },
       { type: 'door', x: px(8.5), y: px(26.9) },
       { type: 'chest', id: 'chest_ch2', x: pc(34), y: pc(23) },
+      { type: 'stump', x: pc(15), y: pc(21.5) },
+      { type: 'stump', x: pc(24), y: pc(12) },
+      { type: 'rock_cluster', x: pc(9), y: pc(10.5) },
+      { type: 'rock_cluster', x: pc(30.5), y: pc(22) },
       ...bushes,
       ...shrooms,
       ...trees.map((t) => ({ type: 'tree', x: pc(t.tx), y: pc(t.ty) })),
@@ -531,7 +545,29 @@ export function buildField(ch) {
     const chestSpot = scatterSlots(chestRand, w, h, 1, 4, new Set(forbidden))[0];
     if (chestSpot) {
       props.push({ type: 'chest', id: secretChest.id, x: pc(chestSpot.tx), y: pc(chestSpot.ty) });
+      forbidden.add(`${chestSpot.tx},${chestSpot.ty}`);
     }
+  }
+
+  // Independent seeded outdoor biome landmarks (ruins, mossy boulders, stumps, wells)
+  if (!dungeonStyle) {
+    const decorRand = lcg((th.seed || 1000 + ch.id * 77) + 2027);
+    const decorForbidden = new Set(forbidden);
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        if (grid[ty][tx] === T.PATH) decorForbidden.add(`${tx},${ty}`);
+      }
+    }
+    for (const s of slimeSpots) decorForbidden.add(`${s.tx},${s.ty}`);
+    const decorSpots = scatterSlots(decorRand, w, h, 3, 4, decorForbidden);
+    const landmarkCycle = layout === 'observatory'
+      ? ['ruins', 'well', 'rock_cluster']
+      : layout === 'sanctum'
+        ? ['ruins', 'bench', 'rock_cluster']
+        : ['rock_cluster', 'stump', 'ruins'];
+    decorSpots.forEach((s, idx) => {
+      props.push({ type: landmarkCycle[idx % landmarkCycle.length], x: pc(s.tx), y: pc(s.ty) });
+    });
   }
 
   const slimes = slimeSpots.map((s) => ({ x: pc(s.tx), y: pc(s.ty), variant: th.slimeVariant }));

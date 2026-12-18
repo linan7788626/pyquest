@@ -192,6 +192,13 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
     ctx.fillStyle = g;
     ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
   }
+  // Whole-map golden-hour directional sunlight wash (warm upper-left -> cool lower-right)
+  const sunGrade = ctx.createLinearGradient(0, 0, fullW, fullH);
+  sunGrade.addColorStop(0, 'rgba(255, 246, 188, 0.085)');
+  sunGrade.addColorStop(0.52, 'rgba(255, 255, 255, 0)');
+  sunGrade.addColorStop(1, 'rgba(22, 54, 42, 0.095)');
+  ctx.fillStyle = sunGrade;
+  ctx.fillRect(0, 0, fullW, fullH);
 
   // ---------- 2. Build Smooth Morphological Water & Path Fields (1/4 Res) ----------
   const { field: waterRaw, sw, sh } = buildOccupancy(def, isWater);
@@ -269,11 +276,11 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
           }
         }
         if (sAlpha > 0.004) {
-          // Warm earthy grass-to-dirt shadow shoulder
-          shImg.data[pi] = 92;
-          shImg.data[pi + 1] = 82;
-          shImg.data[pi + 2] = 44;
-          shImg.data[pi + 3] = Math.round(sAlpha * 95);
+          // Warm recessed grass-to-cobble rim bevel shadow
+          shImg.data[pi] = 68;
+          shImg.data[pi + 1] = 62;
+          shImg.data[pi + 2] = 32;
+          shImg.data[pi + 3] = Math.round(sAlpha * 138);
         }
       }
     }
@@ -287,7 +294,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
     compositeMaskedPattern(ctx, fullW, fullH, dirtPat, pathMaskC, 0.96);
 
     const cobblePat = makeScaledPattern(ctx, soft.cobble, 320);
-    compositeMaskedPattern(ctx, fullW, fullH, cobblePat, cobbleC, 0.46);
+    compositeMaskedPattern(ctx, fullW, fullH, cobblePat, cobbleC, 0.74);
   }
 
   // ---------- 4. Recessed Smooth Water Basin + Multi-Layer Shoreline ----------

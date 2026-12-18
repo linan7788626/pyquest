@@ -50,7 +50,8 @@ import {
   spawnGroundImpact, spawnHitSparks, spawnSmokePoof,
 } from '../display/softVfx.js';
 import {
-  attachSunbeams, spawnOutdoorLife, attachFloorLightPool, attachToySway, WorldPromptBubble,
+  attachSunbeams, spawnOutdoorLife, attachFloorLightPool, attachToySway,
+  attachDioramaShadow, attachLivingWater, WorldPromptBubble,
 } from '../display/dioramaVfx.js';
 
 // ---------- 交互判定半径（玩法冻结：数值即原字面量，勿改） ----------
@@ -307,6 +308,7 @@ export class WorldScene extends Phaser.Scene {
 
     if (!def.ambient) {
       attachSunbeams(this, def);
+      attachLivingWater(this, def);
       // Village/Forest: cloud shadows drift by
       const keys = ['cloud1', 'cloud2', 'cloud3', 'cloud4', 'cloud5'];
       for (let i = 0; i < 3; i++) {
@@ -381,16 +383,37 @@ export class WorldScene extends Phaser.Scene {
   spawnProp(p) {
     switch (p.type) {
       case 'tree': {
-        // Tree (×2: 256-wide frame → 256/192 display), static first frame
-        // (sway animation shifts ~65px between frames; dense placement looks jittery)
-        const variants = [
-          ['tree1', 256, 256], ['tree2', 256, 256], ['tree3', 256, 192], ['tree4', 256, 192],
-        ];
-        const [tex, w, h] = variants[Phaser.Math.Between(0, 3)];
-        const t = this.add.image(p.x, p.y + h * 0.32, tex, 0).setOrigin(0.5, 0.92).setDisplaySize(w, h);
-        this.solids.add(t);
-        t.body.setSize(104, 60).setOffset((w - 104) / 2, h - 72);
-        t.setDepth(p.y + 4);
+        // Biome-matched high-res Soft-Fantasy diorama trees (fallback to frozen TS tree1..4)
+        const chId = this.ch?.id || 1;
+        const sfTrees = [4, 7, 9, 11].includes(chId)
+          ? ['sf_tree_snow', 'sf_tree_canopy']
+          : [3, 6].includes(chId)
+            ? ['sf_tree_autumn', 'sf_tree_large']
+            : ['sf_tree_canopy', 'sf_tree_large'];
+        const useSf = this.textures?.exists(sfTrees[0]);
+        const isBorder = p.x < 192 || p.x > this.def.w * 128 - 192 || p.y < 192 || p.y > this.def.h * 128 - 192;
+        if (useSf) {
+          const tex = sfTrees[Math.abs(Math.round(p.x / 128) * 7 + Math.round(p.y / 128) * 13) % sfTrees.length];
+          const isLarge = tex === 'sf_tree_large';
+          const w = isLarge ? 276 : 256;
+          const h = isLarge ? 286 : 256;
+          const t = this.add.image(p.x, p.y + h * 0.30, tex).setOrigin(0.5, 0.92).setDisplaySize(w, h);
+          this.solids.add(t);
+          t.body.setSize(104, 60).setOffset((w - 104) / 2, h - 72);
+          t.setDepth(p.y + 4);
+          attachDioramaShadow(this, p.x, p.y + h * 0.24, w * 0.72, 74, { depth: p.y - 1.5, indoor: !!this.def?.ambient });
+          if (!isBorder) this.nliOccluders?.push({ image: t, footY: p.y + h * 0.22, faded: false });
+        } else {
+          const variants = [
+            ['tree1', 256, 256], ['tree2', 256, 256], ['tree3', 256, 192], ['tree4', 256, 192],
+          ];
+          const [tex, w, h] = variants[Phaser.Math.Between(0, 3)];
+          const t = this.add.image(p.x, p.y + h * 0.32, tex, 0).setOrigin(0.5, 0.92).setDisplaySize(w, h);
+          this.solids.add(t);
+          t.body.setSize(104, 60).setOffset((w - 104) / 2, h - 72);
+          t.setDepth(p.y + 4);
+          attachDioramaShadow(this, p.x, p.y + h * 0.24, w * 0.68, 70, { depth: p.y - 1.5, indoor: !!this.def?.ambient });
+        }
         break;
       }
       case 'house': {
@@ -419,11 +442,12 @@ export class WorldScene extends Phaser.Scene {
           this.tweens.add({ targets: wispB, x: p.x - 95, y: p.y - 185, duration: 2600, yoyo: true, repeat: -1, ease: 'sine.inout' });
           this.npc = { x: p.x, y: p.y, id: p.id, sprite: e };
         } else {
-          // Elder: NLI NPC Elder (×2: 192×192 → 384×384, origin at feet)
+          // Elder: NLI NPC Elder (preserve monk_idle texture key contract; add gentle breathing & diorama shadow)
           const e = this.add.sprite(p.x, p.y + 72, 'monk_idle').setOrigin(0.5, 136 / 192).setScale(2);
           e.play('ts_monk_idle');
           e.setDepth(p.y);
-          this.add.image(p.x, p.y + 76, 'ts_shadow').setDisplaySize(120, 60).setAlpha(0.5).setDepth(p.y - 1);
+          attachToySway(this, e, { amp: 0.018, dur: 2200 });
+          attachDioramaShadow(this, p.x, p.y + 76, 128, 62, { depth: p.y - 1, indoor: !!this.def?.ambient });
           this.npc = { x: p.x, y: p.y, id: p.id, sprite: e };
         }
         break;
@@ -454,35 +478,58 @@ export class WorldScene extends Phaser.Scene {
         break;
       }
       case 'gate': {
-        // Procedural gate (×3 = 192)
-        const g = this.add.image(p.x, p.y, cp(this.ch.id).gateOpen ? 'gate_open' : 'gate_closed').setDisplaySize(384, 384);
-        g.setDepth(p.y + 16);
-        this.gate = { x: p.x, y: p.y, sprite: g };
-        if (!cp(this.ch.id).gateOpen) {
-          this.solids.add(g);
-          g.body.setSize(360, 340).setOffset(12, 20);
+        const isOpen = !!cp(this.ch.id).gateOpen;
+        const useSfGate = this.textures?.exists('sf_stone_gate');
+        if (useSfGate) {
+          const g = this.add.image(p.x, p.y + 18, 'sf_stone_gate').setDisplaySize(392, 344);
+          g.setDepth(p.y + 16);
+          attachDioramaShadow(this, p.x, p.y + 168, 360, 82, { depth: p.y - 1.5, indoor: !!this.def?.ambient });
+          let barrierSprite = null;
+          if (!isOpen && this.textures?.exists('sf_door_closed')) {
+            barrierSprite = this.add.image(p.x, p.y + 52, 'sf_door_closed')
+              .setDisplaySize(188, 224)
+              .setDepth(p.y + 15);
+          }
+          this.gate = { x: p.x, y: p.y, sprite: g, barrierSprite, useSfGate: true };
+          if (!isOpen) {
+            this.solids.add(g);
+            g.body.setSize(360, 320).setOffset(16, 18);
+          }
+        } else {
+          const g = this.add.image(p.x, p.y, isOpen ? 'gate_open' : 'gate_closed').setDisplaySize(384, 384);
+          g.setDepth(p.y + 16);
+          this.gate = { x: p.x, y: p.y, sprite: g, barrierSprite: null, useSfGate: false };
+          if (!isOpen) {
+            this.solids.add(g);
+            g.body.setSize(360, 340).setOffset(12, 20);
+          }
         }
         break;
       }
       case 'torch': {
-        // 新图含完整火焰；fire保留透明单帧，光点注册到真实焰心。
-        const t = this.add.image(p.x, p.y + 80, 'torch_0').setOrigin(0.5, 0.9).setDisplaySize(112, 224);
+        const useSfTorch = this.textures?.exists('sf_wall_torch');
+        const t = useSfTorch
+          ? this.add.image(p.x, p.y + 72, 'sf_wall_torch').setOrigin(0.5, 0.88).setDisplaySize(86, 196)
+          : this.add.image(p.x, p.y + 80, 'torch_0').setOrigin(0.5, 0.9).setDisplaySize(112, 224);
         t.setDepth(p.y - 6);
-        const flame = torchFlamePoint(this, t);
+        const flame = useSfTorch ? { x: p.x, y: p.y - 78 } : torchFlamePoint(this, t);
         this.torches.push({ x: p.x, y: p.y, flameX: flame.x, flameY: flame.y });
         const fire = this.add.sprite(p.x, p.y - 60, 'fire').setDisplaySize(144, 144).setDepth(p.y - 5);
         fire.play('ts_fire');
         attachTorchHalo(this, flame.x, flame.y, p.y - 5.5);
-        attachFloorLightPool(this, p.x, p.y + 44, { tint: 0xffc66e, size: 280, alpha: 0.30 });
+        attachFloorLightPool(this, p.x, p.y + 44, { tint: 0xffc66e, size: 300, alpha: 0.32 });
         const glow = this.add.image(flame.x, flame.y, 'particle')
-          .setScale(40).setAlpha(0.16).setTint(0xffb84d).setDepth(p.y - 7);
-        this.tweens.add({ targets: glow, alpha: 0.26, scale: 48, duration: 520, yoyo: true, repeat: -1 });
+          .setScale(42).setAlpha(0.18).setTint(0xffb84d).setDepth(p.y - 7);
+        this.tweens.add({ targets: glow, alpha: 0.28, scale: 50, duration: 520, yoyo: true, repeat: -1 });
         break;
       }
       case 'bush': {
-        // Bush (×2: 128×128, static first frame — slashable Zelda-style!)
-        const tex = `bush${Phaser.Math.Between(1, 4)}`;
-        const bush = this.add.image(p.x, p.y + 64, tex, 0).setOrigin(0.5, 0.92).setDisplaySize(128, 128).setDepth(p.y - 0.5);
+        const useSfBush = this.textures?.exists('sf_moss_bush');
+        const tex = useSfBush ? 'sf_moss_bush' : `bush${Phaser.Math.Between(1, 4)}`;
+        const bush = useSfBush
+          ? this.add.image(p.x, p.y + 58, tex).setOrigin(0.5, 0.90).setDisplaySize(128, 92).setDepth(p.y - 0.5)
+          : this.add.image(p.x, p.y + 64, tex, 0).setOrigin(0.5, 0.92).setDisplaySize(128, 128).setDepth(p.y - 0.5);
+        attachDioramaShadow(this, p.x, p.y + 54, 114, 48, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
         attachToySway(this, bush, { amp: 0.032, dur: 2200 });
         this.breakables.push({ kind: 'bush', sprite: bush, x: p.x, y: p.y + 24, broken: false });
         break;
@@ -547,10 +594,11 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'barrel': {
         if (!this.textures?.exists('sf_prop_barrel')) break;
-        const b = this.add.image(p.x, p.y + 24, 'sf_prop_barrel').setOrigin(0.5, 0.88).setDisplaySize(104, 104);
+        const b = this.add.image(p.x, p.y + 24, 'sf_prop_barrel').setOrigin(0.5, 0.88).setDisplaySize(136, 136);
         b.setDepth(p.y);
         this.solids.add(b);
-        b.body.setSize(68, 42).setOffset(18, 52);
+        b.body.setSize(76, 46).setOffset(30, 74);
+        attachDioramaShadow(this, p.x, p.y + 24, 118, 48, { depth: p.y - 1, indoor: !!this.def?.ambient });
         this.breakables.push({ kind: 'barrel', sprite: b, x: p.x, y: p.y, broken: false });
         break;
       }
@@ -573,12 +621,15 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'chest': {
         const opened = !!G.chestsOpened?.has(p.id);
-        const key = opened ? 'chest_open' : 'chest_closed';
-        const c = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.9).setDisplaySize(124, 108);
+        const useSf = this.textures?.exists('sf_chest_closed') && this.textures?.exists('sf_chest_open');
+        const key = useSf
+          ? (opened ? 'sf_chest_open' : 'sf_chest_closed')
+          : (opened ? 'chest_open' : 'chest_closed');
+        const c = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.9).setDisplaySize(132, 118);
         c.setDepth(p.y);
         this.solids.add(c);
-        c.body.setSize(96, 56).setOffset(14, 48);
-        this.add.image(p.x, p.y + 22, 'ts_shadow').setDisplaySize(136, 62).setAlpha(0.45).setDepth(p.y - 1);
+        c.body.setSize(96, 56).setOffset(18, 54);
+        attachDioramaShadow(this, p.x, p.y + 22, 138, 62, { depth: p.y - 1, indoor: !!this.def?.ambient });
         let glow = null;
         let swayTween = null;
         const baseScaleX = c.scaleX;
@@ -593,21 +644,23 @@ export class WorldScene extends Phaser.Scene {
         break;
       }
       case 'training_sign': {
-        const sign = this.add.image(p.x, p.y + 18, 'training_sign').setOrigin(0.5, 0.92).setDisplaySize(112, 128);
+        const key = this.textures?.exists('sf_sign_wood') ? 'sf_sign_wood' : 'training_sign';
+        const sign = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.92).setDisplaySize(120, 136);
         sign.setDepth(p.y);
         this.solids.add(sign);
-        sign.body.setSize(68, 40).setOffset(22, 82);
-        this.add.image(p.x, p.y + 22, 'ts_shadow').setDisplaySize(116, 54).setAlpha(0.45).setDepth(p.y - 1);
-        attachToySway(this, sign, { amp: 0.022, dur: 2400 });
+        sign.body.setSize(68, 40).setOffset(26, 88);
+        attachDioramaShadow(this, p.x, p.y + 22, 118, 52, { depth: p.y - 1, indoor: !!this.def?.ambient });
+        attachToySway(this, sign, { amp: 0.020, dur: 2400 });
         this.interactables.push({ kind: 'signpost', x: p.x, y: p.y, sprite: sign, alive: true });
         break;
       }
       case 'training_dummy': {
-        const d = this.add.image(p.x, p.y + 20, 'training_dummy').setOrigin(0.5, 0.92).setDisplaySize(128, 160);
+        const key = this.textures?.exists('sf_training_dummy') ? 'sf_training_dummy' : 'training_dummy';
+        const d = this.add.image(p.x, p.y + 20, key).setOrigin(0.5, 0.92).setDisplaySize(142, 170);
         d.setDepth(p.y);
         this.solids.add(d);
-        d.body.setSize(76, 46).setOffset(26, 108);
-        this.add.image(p.x, p.y + 24, 'ts_shadow').setDisplaySize(132, 62).setAlpha(0.45).setDepth(p.y - 1);
+        d.body.setSize(76, 46).setOffset(33, 116);
+        attachDioramaShadow(this, p.x, p.y + 24, 136, 60, { depth: p.y - 1, indoor: !!this.def?.ambient });
         this.trainingDummy = {
           sprite: d,
           x: p.x,
@@ -617,6 +670,99 @@ export class WorldScene extends Phaser.Scene {
           wobbleTween: null,
           hits: 0,
         };
+        break;
+      }
+      case 'cottage': {
+        const tex = p.variant === 'blue' ? 'sf_house_blue' : p.variant === 'orange' ? 'sf_house_orange' : 'sf_cottage';
+        if (!this.textures?.exists(tex)) break;
+        const w = 360, h = 330;
+        const c = this.add.image(p.x, p.y + 36, tex).setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        c.setDepth(p.y + 20);
+        this.solids.add(c);
+        c.body.setSize(244, 128).setOffset((w - 244) / 2, h - 144);
+        attachDioramaShadow(this, p.x, p.y + 26, 340, 108, { depth: p.y - 1.5, indoor: false });
+        this.nliOccluders?.push({ image: c, footY: p.y + 20, faded: false });
+        break;
+      }
+      case 'market_stall': {
+        if (!this.textures?.exists('sf_market_stall')) break;
+        const w = 276, h = 258;
+        const m = this.add.image(p.x, p.y + 28, 'sf_market_stall').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        m.setDepth(p.y + 12);
+        this.solids.add(m);
+        m.body.setSize(192, 92).setOffset((w - 192) / 2, h - 108);
+        attachDioramaShadow(this, p.x, p.y + 22, 250, 84, { depth: p.y - 1.5, indoor: false });
+        this.nliOccluders?.push({ image: m, footY: p.y + 12, faded: false });
+        break;
+      }
+      case 'well': {
+        if (!this.textures?.exists('sf_well')) break;
+        const w = 176, h = 196;
+        const well = this.add.image(p.x, p.y + 20, 'sf_well').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        well.setDepth(p.y + 6);
+        this.solids.add(well);
+        well.body.setSize(112, 62).setOffset((w - 112) / 2, h - 76);
+        attachDioramaShadow(this, p.x, p.y + 18, 168, 66, { depth: p.y - 1.5, indoor: false });
+        break;
+      }
+      case 'bench': {
+        if (!this.textures?.exists('sf_bench')) break;
+        const w = 160, h = 132;
+        const b = this.add.image(p.x, p.y + 16, 'sf_bench').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        b.setDepth(p.y + 2);
+        this.solids.add(b);
+        b.body.setSize(118, 46).setOffset((w - 118) / 2, h - 60);
+        attachDioramaShadow(this, p.x, p.y + 16, 152, 54, { depth: p.y - 1.5, indoor: false });
+        break;
+      }
+      case 'fence': {
+        if (!this.textures?.exists('sf_fence')) break;
+        const w = 186, h = 76;
+        const f = this.add.image(p.x, p.y + 10, 'sf_fence').setOrigin(0.5, 0.88).setDisplaySize(w, h);
+        f.setDepth(p.y);
+        this.solids.add(f);
+        f.body.setSize(160, 34).setOffset((w - 160) / 2, h - 42);
+        attachDioramaShadow(this, p.x, p.y + 12, 174, 38, { depth: p.y - 1.5, indoor: false });
+        break;
+      }
+      case 'flowers_crates': {
+        if (!this.textures?.exists('sf_flowers_crates')) break;
+        const w = 152, h = 132;
+        const fc = this.add.image(p.x, p.y + 16, 'sf_flowers_crates').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        fc.setDepth(p.y + 2);
+        this.solids.add(fc);
+        fc.body.setSize(108, 52).setOffset((w - 108) / 2, h - 66);
+        attachDioramaShadow(this, p.x, p.y + 16, 146, 56, { depth: p.y - 1.5, indoor: false });
+        break;
+      }
+      case 'rock_cluster': {
+        if (!this.textures?.exists('sf_stone_cluster')) break;
+        const w = 148, h = 126;
+        const r = this.add.image(p.x, p.y + 16, 'sf_stone_cluster').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        r.setDepth(p.y);
+        this.solids.add(r);
+        r.body.setSize(106, 54).setOffset((w - 106) / 2, h - 66);
+        attachDioramaShadow(this, p.x, p.y + 16, 142, 58, { depth: p.y - 1.5, indoor: false });
+        break;
+      }
+      case 'stump': {
+        if (!this.textures?.exists('sf_stump')) break;
+        const w = 128, h = 144;
+        const st = this.add.image(p.x, p.y + 16, 'sf_stump').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        st.setDepth(p.y);
+        this.solids.add(st);
+        st.body.setSize(88, 50).setOffset((w - 88) / 2, h - 64);
+        attachDioramaShadow(this, p.x, p.y + 16, 122, 54, { depth: p.y - 1.5, indoor: false });
+        break;
+      }
+      case 'ruins': {
+        if (!this.textures?.exists('sf_ruins')) break;
+        const w = 216, h = 178;
+        const ru = this.add.image(p.x, p.y + 20, 'sf_ruins').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        ru.setDepth(p.y + 4);
+        this.solids.add(ru);
+        ru.body.setSize(166, 70).setOffset((w - 166) / 2, h - 84);
+        attachDioramaShadow(this, p.x, p.y + 20, 206, 72, { depth: p.y - 1.5, indoor: false });
         break;
       }
       default: break;
@@ -667,8 +813,9 @@ export class WorldScene extends Phaser.Scene {
     it.alive = false;
     if (it.swayTween) { it.swayTween.stop(); it.swayTween = null; }
     if (it.sprite?.active) {
-      it.sprite.setTexture('chest_open');
-      if (it.baseScaleX && it.baseScaleY) it.sprite.setScale(it.baseScaleX, it.baseScaleY);
+      const openKey = this.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
+      it.sprite.setTexture(openKey);
+      it.sprite.setDisplaySize(132, 118);
     }
     if (it.glow?.active) { it.glow.destroy(); it.glow = null; }
     sfx.chestOpen();
@@ -738,7 +885,15 @@ export class WorldScene extends Phaser.Scene {
     if (P.shards >= P.shardsNeeded) {
       P.gateOpen = true;
       sfx.openGate();
-      this.gate.sprite.setTexture('gate_open');
+      if (this.gate.useSfGate) {
+        if (this.gate.barrierSprite?.active) {
+          const b = this.gate.barrierSprite;
+          this.gate.barrierSprite = null;
+          this.tweens.add({ targets: b, alpha: 0, y: b.y - 40, duration: 360, onComplete: () => b.destroy() });
+        }
+      } else {
+        this.gate.sprite.setTexture('gate_open');
+      }
       if (this.gate.sprite.body) this.gate.sprite.body.enable = false;
       updateHud();
       this.cameras.main.shake(240, 0.004);

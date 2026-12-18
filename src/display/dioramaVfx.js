@@ -214,3 +214,111 @@ export class WorldPromptBubble {
     this.container = null;
   }
 }
+
+/**
+ * Dual-layer Link's Awakening grounding shadow:
+ *   1) Tight warm-dark contact AO crease right at the base of the miniature prop
+ *   2) Soft angled directional sun cast shadow (+24,+10, -16°) on sunlit outdoor ground
+ */
+export function attachDioramaShadow(scene, x, y, width, height, { depth = y - 1, indoor = false } = {}) {
+  if (!scene?.textures?.exists('ts_shadow')) return [];
+  const out = [];
+  if (!indoor) {
+    const cast = scene.add.image(x + Math.round(width * 0.14), y + Math.round(height * 0.16), 'ts_shadow')
+      .setDisplaySize(Math.round(width * 1.18), Math.round(height * 0.92))
+      .setAngle(-14)
+      .setTint(0x28301e)
+      .setAlpha(0.22)
+      .setDepth(Math.min(depth - 0.6, -6.5));
+    out.push(cast);
+  }
+  const contact = scene.add.image(x, y, 'ts_shadow')
+    .setDisplaySize(width, height)
+    .setTint(0x1f160e)
+    .setAlpha(indoor ? 0.48 : 0.42)
+    .setDepth(depth);
+  out.push(contact);
+  return out;
+}
+
+/**
+ * Mount gentle animated water ripples inside outdoor ponds (sf_vfx_shoreline)
+ * and a 3-frame cascading waterfall (sf_vfx_waterfall) on non-Village outdoor pond banks.
+ */
+export function attachLivingWater(scene, def) {
+  if (!scene || !def || def.ambient || !scene.waterTiles?.length) return [];
+  const handles = [];
+  // Group contiguous water tiles into pond bounding boxes
+  const tileSet = new Set(scene.waterTiles.map((t) => `${t.x},${t.y}`));
+  const visited = new Set();
+  const ponds = [];
+  for (const t of scene.waterTiles) {
+    const key = `${t.x},${t.y}`;
+    if (visited.has(key)) continue;
+    const queue = [t];
+    visited.add(key);
+    let minX = t.x, maxX = t.x, minY = t.y, maxY = t.y;
+    while (queue.length) {
+      const cur = queue.shift();
+      if (cur.x < minX) minX = cur.x;
+      if (cur.x > maxX) maxX = cur.x;
+      if (cur.y < minY) minY = cur.y;
+      if (cur.y > maxY) maxY = cur.y;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nk = `${cur.x + dx},${cur.y + dy}`;
+        if (tileSet.has(nk) && !visited.has(nk)) {
+          visited.add(nk);
+          queue.push({ x: cur.x + dx, y: cur.y + dy });
+        }
+      }
+    }
+    ponds.push({ minX, maxX, minY, maxY });
+  }
+
+  const hasFall = scene.textures?.exists('sf_vfx_waterfall') && scene.anims?.exists('sf_waterfall');
+  const hasParticle = scene.textures?.exists('particle');
+
+  for (const pond of ponds) {
+    const cx = ((pond.minX + pond.maxX + 1) / 2) * 128;
+    const cy = ((pond.minY + pond.maxY + 1) / 2) * 128;
+    const pw = (pond.maxX - pond.minX + 1) * 128;
+    const ph = (pond.maxY - pond.minY + 1) * 128;
+    // Gentle organic sunlit water-glint shimmer ribbons inside the pond (zero square-edge seams!)
+    if (hasParticle) {
+      const glintCount = Math.min(6, Math.max(2, Math.round((pw * ph) / 110000)));
+      for (let i = 0; i < glintCount; i++) {
+        const gx = pond.minX * 128 + 110 + ((i * 197 + 73) % Math.max(64, pw - 220));
+        const gy = pond.minY * 128 + 115 + ((i * 131 + 41) % Math.max(64, ph - 200));
+        const glint = scene.add.image(gx, gy, 'particle')
+          .setDisplaySize(54 + (i % 3) * 18, 12)
+          .setTint(0xe8fdff)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setAlpha(0.14)
+          .setDepth(-6);
+        scene.tweens.add({
+          targets: glint,
+          x: gx + 22,
+          scaleX: glint.scaleX * 1.35,
+          alpha: 0.42,
+          duration: 1500 + (i % 3) * 420,
+          delay: i * 310,
+          yoyo: true,
+          repeat: -1,
+          ease: 'sine.inout',
+        });
+        handles.push(glint);
+      }
+    }
+    // Keep Village's frozen cliffOverlay bank untouched; add animated waterfall on Ch. 2-11 ponds!
+    if (hasFall && def.key !== 'Village' && pw >= 384 && pond.minY >= 2) {
+      const fall = scene.add.sprite(cx, pond.minY * 128 + 64, 'sf_vfx_waterfall')
+        .setOrigin(0.5, 0.85)
+        .setDisplaySize(116, 152)
+        .setAlpha(0.92)
+        .setDepth(-5.5);
+      fall.play('sf_waterfall');
+      handles.push(fall);
+    }
+  }
+  return handles;
+}

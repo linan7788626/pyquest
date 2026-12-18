@@ -31,7 +31,10 @@ export class BossMirror extends Slime {
       this.setOrigin(0.5, 136 / 192);
       this.body.setSize(145, 65).setOffset(165, 330);
     }
-    this.anims.stop();
+    this.hasGolemAnim = hasGolem && !!scene.anims?.exists('sf_boss_golem_idle');
+    this.hurtAnimUntil = 0;
+    if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
+    else this.anims.stop();
 
     this.hp = 10;
     this.maxHp = 10;
@@ -81,6 +84,7 @@ export class BossMirror extends Slime {
     for (const [cx, cy] of spots.slice(1)) {
       const clone = new Slime(scene, cx, cy, 'skeleton');
       clone.setTexture(this.texture.key);
+      if (this.hasGolemAnim) clone.play('sf_boss_golem_idle', true);
       clone.setScale(this.scaleX, this.scaleY);
       clone.setOrigin(this.originX, this.originY);
       clone.setAlpha(0.76);
@@ -115,8 +119,10 @@ export class BossMirror extends Slime {
     const shielded = G.progress[this.scene.ch.id].bossShielded;
     if (shielded) {
       this.setVelocity(0, 0);
+      if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
     } else if (p && !p.dying) {
       this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
+      if (this.hasGolemAnim && now >= this.hurtAnimUntil) this.play('sf_boss_golem_walk', true);
       if (now > this.nextCloneAt) {
         this.nextCloneAt = now + (this.enraged ? 4400 : 6200);
         this._spawnHallucinations();
@@ -143,7 +149,13 @@ export class BossMirror extends Slime {
       return;
     }
     super.hurt(dmg, fromX, fromY, opts);
-    if (!this.dead) this.scene.time.delayedCall(80, () => !this.dead && this.setTint(0xa799ff));
+    if (!this.dead) {
+      if (this.hasGolemAnim && this.scene.anims?.exists('sf_boss_golem_hurt')) {
+        this.hurtAnimUntil = this.scene.time.now + 280;
+        this.play('sf_boss_golem_hurt', true);
+      }
+      this.scene.time.delayedCall(80, () => !this.dead && this.setTint(0xa799ff));
+    }
     emitBossHp();
   }
 

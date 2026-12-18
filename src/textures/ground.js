@@ -195,11 +195,15 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     const mood = INDOOR_BIOME_TINT[def.key] || {
       floor: profile.base, floorAlpha: 0.36, wall: profile.wall, wallAlpha: 0.36, faceAlpha: 0.24,
     };
-    // Sculpted 6×6 carved diorama limestone floor (1 carved tile == 128px map tile)
-    const floorTile = canvasOf(TILE * 6, TILE * 6);
-    floorTile.getContext('2d').drawImage(diorama.floor, 0, 0, TILE * 6, TILE * 6);
+    const isWall = (tx, ty) => def.grid[ty]?.[tx] === T.DWALL;
+    const isFloor = (tx, ty) => def.grid[ty]?.[tx] === T.DFLOOR;
+
+    // 1. Crisp 4×4 carved diorama travertine slabs (512px repeat) + subtle per-cell tonal variation
+    const floorTile = canvasOf(TILE * 4, TILE * 4);
+    floorTile.getContext('2d').drawImage(diorama.floor, 0, 0, TILE * 4, TILE * 4);
     ctx.fillStyle = ctx.createPattern(floorTile, 'repeat');
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
     // Rich chapter biome mood wash so each boss lair/forge/core has distinct atmosphere
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
@@ -208,12 +212,57 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.restore();
 
-    // Sculpted 2.5D cutaway walls: slate cap on top + dentil-molded limestone face on south-exposed edges
+    // Subtle deterministic warm/cool stone micro-variation so large rooms never look like flat wallpaper
+    for (let y = 0; y < def.h; y++) {
+      for (let x = 0; x < def.w; x++) {
+        if (!isFloor(x, y)) continue;
+        const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+        const m = h % 7;
+        if (m === 0) {
+          ctx.fillStyle = 'rgba(255, 246, 224, 0.055)';
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        } else if (m === 1) {
+          ctx.fillStyle = 'rgba(26, 18, 34, 0.065)';
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        }
+      }
+    }
+
+    // 2. Shadow-Box Room Perimeter Ambient Occlusion + Doorway Threshold Shading
+    const fillGrad = (gx, gy, gw, gh, x1, y1, x2, y2, stops) => {
+      const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+      for (const [stop, color] of stops) grad.addColorStop(stop, color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(gx, gy, gw, gh);
+    };
+    const aoNorth = [[0, 'rgba(16, 10, 22, 0.48)'], [0.42, 'rgba(16, 10, 22, 0.18)'], [1, 'rgba(16, 10, 22, 0)']];
+    const aoSide = [[0, 'rgba(16, 10, 22, 0.36)'], [0.48, 'rgba(16, 10, 22, 0.13)'], [1, 'rgba(16, 10, 22, 0)']];
+    const aoSouth = [[0, 'rgba(16, 10, 22, 0.28)'], [1, 'rgba(16, 10, 22, 0)']];
+
+    for (let y = 0; y < def.h; y++) {
+      for (let x = 0; x < def.w; x++) {
+        if (!isFloor(x, y)) continue;
+        const dx = x * TILE, dy = y * TILE;
+        const wN = isWall(x, y - 1), wS = isWall(x, y + 1);
+        const wW = isWall(x - 1, y), wE = isWall(x + 1, y);
+        if (wN) fillGrad(dx, dy, TILE, 58, 0, dy, 0, dy + 58, aoNorth);
+        if (wW) fillGrad(dx, dy, 38, TILE, dx, 0, dx + 38, 0, aoSide);
+        if (wE) fillGrad(dx + TILE - 38, dy, 38, TILE, dx + TILE, 0, dx + TILE - 38, 0, aoSide);
+        if (wS) fillGrad(dx, dy + TILE - 28, TILE, 28, 0, dy + TILE, 0, dy + TILE - 28, aoSouth);
+        // Arched partition doorway threshold shadow (passage tile flanked east or west by partition wall)
+        if (!wN && !wS && (wW || wE) && (isWall(x - 1, y) || isWall(x + 1, y))) {
+          ctx.fillStyle = 'rgba(20, 14, 28, 0.14)';
+          ctx.fillRect(dx, dy, TILE, TILE);
+        }
+      }
+    }
+
+    // 3. Sculpted 2.5D Cutaway Diorama Walls (rounded beveled slate caps + full ashlar south faces)
     const capTile = canvasOf(TILE * 4, TILE * 4);
     capTile.getContext('2d').drawImage(diorama.wallCap, 0, 0, TILE * 4, TILE * 4);
     const capPat = ctx.createPattern(capTile, 'repeat');
 
-    const faceTile = canvasOf(TILE * 2, Math.round(TILE * 0.62));
+    const faceTile = canvasOf(TILE * 2, Math.round(TILE * 0.68));
     const fCtx = faceTile.getContext('2d');
     fCtx.drawImage(diorama.wallFace, 0, 0, faceTile.width, faceTile.height);
     fCtx.save();
@@ -223,21 +272,41 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     fCtx.fillRect(0, 0, faceTile.width, faceTile.height);
     fCtx.restore();
 
+    const roundPath = (x, y, w, h, rTL, rTR, rBR, rBL) => {
+      ctx.beginPath();
+      ctx.moveTo(x + rTL, y);
+      ctx.lineTo(x + w - rTR, y);
+      if (rTR) ctx.quadraticCurveTo(x + w, y, x + w, y + rTR);
+      ctx.lineTo(x + w, y + h - rBR);
+      if (rBR) ctx.quadraticCurveTo(x + w, y + h, x + w - rBR, y + h);
+      ctx.lineTo(x + rBL, y + h);
+      if (rBL) ctx.quadraticCurveTo(x, y + h, x, y + h - rBL);
+      ctx.lineTo(x, y + rTL);
+      if (rTL) ctx.quadraticCurveTo(x, y, x + rTL, y);
+      ctx.closePath();
+    };
+
     def.grid.forEach((row, y) => row.forEach((v, x) => {
       const dx = x * TILE, dy = y * TILE;
       if (v === T.VOID) {
-        ctx.fillStyle = '#1b1d2b';
+        ctx.fillStyle = '#171426';
         ctx.fillRect(dx, dy, TILE, TILE);
         return;
       }
       if (v !== T.DWALL) return;
-      const south = def.grid[y + 1]?.[x];
-      const hasFrontFace = south === T.DFLOOR;
+      const hasFrontFace = isFloor(x, y + 1);
+      const wN = isWall(x, y - 1), wS = isWall(x, y + 1);
+      const wW = isWall(x - 1, y), wE = isWall(x + 1, y);
+      const capH = hasFrontFace ? Math.round(TILE * 0.36) : TILE;
+      const rad = 16;
+      const rTL = (!wN && !wW) ? rad : 0;
+      const rTR = (!wN && !wE) ? rad : 0;
+      const rBL = (!wS && !wW && !hasFrontFace) ? rad : 0;
+      const rBR = (!wS && !wE && !hasFrontFace) ? rad : 0;
 
-      // Wall cap (beveled slate stone)
+      // Wall cap (beveled rounded slate stone)
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(dx, dy, TILE, hasFrontFace ? Math.round(TILE * 0.42) : TILE);
+      roundPath(dx, dy, TILE, capH, rTL, rTR, rBR, rBL);
       ctx.clip();
       ctx.fillStyle = capPat;
       ctx.fillRect(dx, dy, TILE, TILE);
@@ -247,20 +316,46 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
       ctx.fillRect(dx, dy, TILE, TILE);
       ctx.restore();
 
+      // Dual-bevel cap rim strokes along exposed edges (PhaserDungeon Link's Awakening style)
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (!wN && y > 0) {
+        ctx.fillStyle = 'rgba(255, 246, 224, 0.34)';
+        ctx.fillRect(dx, dy, TILE, 3);
+      }
+      if (!wW && x > 0) {
+        ctx.fillStyle = 'rgba(255, 246, 224, 0.24)';
+        ctx.fillRect(dx, dy, 3, capH);
+      }
+      if (!wE && x < def.w - 1) {
+        ctx.fillStyle = 'rgba(18, 14, 24, 0.44)';
+        ctx.fillRect(dx + TILE - 3, dy, 3, capH);
+      }
+      if (!wS && !hasFrontFace && y < def.h - 1) {
+        ctx.fillStyle = 'rgba(18, 14, 24, 0.52)';
+        ctx.fillRect(dx, dy + capH - 4, TILE, 4);
+      }
+      ctx.restore();
+
       if (hasFrontFace) {
-        // Dentil-molded carved limestone wall face along the lower 58% of south-facing walls
-        const faceY = dy + Math.round(TILE * 0.40);
-        const faceH = TILE - Math.round(TILE * 0.40);
+        // Dentil-molded carved limestone wall face along the lower 64% of south-facing walls
+        const faceY = dy + Math.round(TILE * 0.36);
+        const faceH = TILE - Math.round(TILE * 0.36);
         const srcX = (x % 2) * TILE;
         ctx.drawImage(faceTile, srcX, 0, TILE, faceTile.height, dx, faceY, TILE, faceH);
-        // Subtle top lip highlight & wall-base contact shadow onto the floor tile below
-        ctx.fillStyle = 'rgba(255, 248, 232, 0.22)';
+        // Cornice top lip specular highlight + cornice drop overhang shadow
+        ctx.fillStyle = 'rgba(255, 248, 228, 0.44)';
         ctx.fillRect(dx, faceY, TILE, 3);
-        const grad = ctx.createLinearGradient(0, dy + TILE, 0, dy + TILE + 26);
-        grad.addColorStop(0, 'rgba(18, 14, 24, 0.36)');
-        grad.addColorStop(1, 'rgba(18, 14, 24, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(dx, dy + TILE, TILE, 26);
+        fillGrad(dx, faceY + 3, TILE, 18, 0, faceY + 3, 0, faceY + 21, [
+          [0, 'rgba(22, 16, 18, 0.42)'],
+          [1, 'rgba(22, 16, 18, 0)'],
+        ]);
+        // Base plinth grounding crease where stone wall meets the floor
+        fillGrad(dx, dy + TILE - 11, TILE, 11, 0, dy + TILE - 11, 0, dy + TILE, [
+          [0, 'rgba(20, 14, 14, 0)'],
+          [1, 'rgba(20, 14, 14, 0.32)'],
+        ]);
       }
     }));
     return;

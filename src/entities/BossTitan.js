@@ -38,7 +38,11 @@ export class BossTitan extends Slime {
       this.setOrigin(0.5, 136 / 192);
       this.body.setSize(150, 65).setOffset(165, 330);
     }
-    this.anims.stop();
+    this.hasGolemAnim = hasGolem && !!scene.anims?.exists('sf_boss_golem_idle');
+    this.slamAnimUntil = 0;
+    this.hurtAnimUntil = 0;
+    if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
+    else this.anims.stop();
 
     this.hp = 10;
     this.maxHp = 10;
@@ -67,6 +71,9 @@ export class BossTitan extends Slime {
     const now = scene.time.now;
     this.teleUntil = now + 700;
     this.nextSlamAt = now + (this.enraged ? 3200 : 4200);
+    if (this.hasGolemAnim && scene.anims?.exists('sf_boss_golem_windup')) {
+      this.play('sf_boss_golem_windup', true);
+    }
     if (this.hasGravity) {
       this.gravityUntil = now + 1100;
       const bname = L(scene.ch)?.bossName || scene.ch?.bossName || 'NFW';
@@ -86,6 +93,10 @@ export class BossTitan extends Slime {
       if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
       if (this.dead || scene.time.now < this.knockUntil) return;
       sfx.openGate();
+      if (this.hasGolemAnim && scene.anims?.exists('sf_boss_golem_slam')) {
+        this.slamAnimUntil = scene.time.now + 360;
+        this.play('sf_boss_golem_slam', true);
+      }
       scene.cameras.main.shake(220, 0.006);
       spawnGroundImpact(scene, this.x, this.y, { tint: this.accentTint, size: 460 });
       const p = scene.player;
@@ -117,6 +128,7 @@ export class BossTitan extends Slime {
 
     if (shielded) {
       this.setVelocity(0, 0);
+      if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
     } else if (now < this.teleUntil) {
       this.setVelocity(0, 0);
       const sh = 1 + Math.sin(now / 28) * 0.05;
@@ -125,6 +137,9 @@ export class BossTitan extends Slime {
       if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
       const speed = this.enraged ? this.chaseSpeed * 1.35 : this.chaseSpeed;
       this.scene.physics.moveTo(this, p.x, p.y, speed);
+      if (this.hasGolemAnim && now >= this.slamAnimUntil && now >= this.hurtAnimUntil) {
+        this.play('sf_boss_golem_walk', true);
+      }
       const dist = Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y);
       if (dist < 540 && now > this.nextSlamAt) this._startSlam();
     }
@@ -146,7 +161,13 @@ export class BossTitan extends Slime {
       return;
     }
     super.hurt(dmg, fromX, fromY, opts);
-    if (!this.dead) this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
+    if (!this.dead) {
+      if (this.hasGolemAnim && this.scene.anims?.exists('sf_boss_golem_hurt')) {
+        this.hurtAnimUntil = this.scene.time.now + 280;
+        this.play('sf_boss_golem_hurt', true);
+      }
+      this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
+    }
     emitBossHp();
   }
 

@@ -1,5 +1,13 @@
 # 项目变更记录
 
+## 2D 织梦岛微缩盒景高画质全彩重制（Milestone 12，2026-12-18）
+
+- **Milestone 12 · 全彩 32-bit RGBA 软绘素材重制、圆角盒景地牢、双重投影与动态水体/BOSS 动画**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/ground.js`、`src/textures/softTerrain.js`、`src/display/dioramaVfx.js`、`src/display/softVfx.js`、`src/scenes/WorldScene.js`、`src/entities/BossTitan.js`、`src/entities/BossMirror.js`、`src/entities/Player.js`、`src/data/maps.js`、`index.html`）：
+  - **51 组全彩 32-bit RGBA 素材无损导出（零 256 色量化色带）**：直接基于 `soft-fantasy-arpg-assets` (`v0.17.0-curated-diorama-pack`) `sprite-catalog.json` 导出全彩角色/怪物/BOSS 精灵表与 25 项高分辨率软绘场景道具，全面替换旧 `32×40` 像素风宝箱、木牌、石门、火把与演武草人，同时严守 `dist/ < 20 MB`（实测 `17.57 MiB`）。
+  - **2.5D 圆角盒景地牢（Shadow-Box Cutaway）**：升级 `drawIndoor()` 为 4×4 精细浮雕石板 + 逐格微色调变化、四周墙壁深色环境光遮蔽（AO）渐变与门洞门槛投影、圆角倒角顶盖高光/暗边与完整石墙立面，并在地牢空隙铺设软绘地面石格栅与带投影的皇家地毯。
+  - **梅贝村式诺瓦村造景 & 全 11 章生物群落树种/遗迹**：在不改动冻结村庄网格基线与 `monk_idle` 长老契约的前提下，为诺瓦村添置蓝顶/橙顶民居、村口石井、集市摊位、花箱、木长椅与花园木栅栏，为 Ch. 2–11 室外群落按章节搭配盛夏/金秋/雪松乔木与古迹石簇；所有建筑与树木配备 **接触 AO + 斜向日光双重投影** 与角色走至屋后/树后的平滑遮挡半透明。
+  - **更鲜活的动态世界与实体动画**：升级主角为 **4 向 2 帧呼吸待机 + 3 帧战败倒地**，洞穴蝙蝠升级为 4 帧振翅循环，Ch. 5/8/10/11 石像鬼 BOSS（`BossTitan` / `BossMirror`）升级为 **11 帧全套动画**（待机/迈步/蓄力/震地/受击/崩解），室外水潭新增 3 帧动态水波纹与非村庄池塘 3 帧动态瀑布，并微调移轴镜头 `#diorama-lens` 呈现暖金日光微缩景深。
+
 ## 零后端助教核验台（?ta=1）与诺瓦村 60 秒新手演武场（Milestone 11，2026-12-17）
 
 - **Milestone 11 · 助教批量核验 / 成绩单 CSV 导出台 + 诺瓦村实操演武场**（`src/core/taGrader.js`、`src/ui/TaConsole.js`、`src/core/trainingDojo.js`、`src/textures/pixelArt.js`、`src/data/maps.js`、`src/scenes/WorldScene.js`、`tests/ta-grader.test.mjs`、`tests/training-dojo.test.mjs`）：

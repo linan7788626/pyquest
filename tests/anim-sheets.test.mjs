@@ -61,10 +61,12 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
   createAnimSheetAnims(scene);
   for (const dir of Object.values(HERO_DIR_MAP)) {
     assert.ok(created.has(`sf_hero_idle_${dir}`), `missing idle ${dir}`);
+    assert.equal(created.get(`sf_hero_idle_${dir}`).frames.length, 2, `idle ${dir} should be 2-frame breathing`);
     assert.ok(created.has(`sf_hero_walk_${dir}`), `missing walk ${dir}`);
     assert.ok(created.has(`sf_hero_attack_${dir}`), `missing attack ${dir}`);
     assert.ok(created.has(`sf_hero_hurt_${dir}`), `missing hurt ${dir}`);
   }
+  assert.ok(created.has('sf_hero_defeat'), 'missing hero defeat anim');
   for (const enemy of ['mushroom', 'slime', 'bat', 'goblin', 'boar', 'skeleton']) {
     assert.ok(created.has(`sf_enemy_${enemy}_idle`), `missing ${enemy} idle`);
     assert.ok(created.has(`sf_enemy_${enemy}_move`), `missing ${enemy} move`);
@@ -73,4 +75,11 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
   assert.ok(created.has('sf_boss_knight_idle'));
   assert.ok(created.has('sf_boss_knight_guard'));
   assert.ok(created.has('sf_boss_knight_slash'));
+  for (const k of [
+    'sf_boss_golem_idle', 'sf_boss_golem_walk', 'sf_boss_golem_windup',
+    'sf_boss_golem_slam', 'sf_boss_golem_hurt', 'sf_boss_golem_crumble',
+    'sf_waterfall', 'sf_shoreline',
+  ]) {
+    assert.ok(created.has(k), `missing anim ${k}`);
+  }
 });

@@ -313,7 +313,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.dying = true;
     this.setVelocity(0, 0);
     sfx.die();
-    this.anims.stop();
+    if (this.scene.anims?.exists('sf_hero_defeat')) {
+      this.anims.play('sf_hero_defeat', true);
+    } else {
+      this.anims.stop();
+    }
     this.setTint(0x888888);
     const scene = this.scene;
     if (scene.onPlayerDeath) {
