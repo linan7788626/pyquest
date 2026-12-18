@@ -118,8 +118,8 @@ export function buildVillage(ch) {
       { type: 'bench', x: pc(21.5), y: pc(21.1) },
       { type: 'fence', x: pc(18.5), y: pc(21.3) },
       { type: 'fence', x: pc(24.0), y: pc(15.1) },
-      // M13 2.5D sculptural elevation & pond overlook (zero rand/grid/spawn/rune changes)
-      { type: 'wood_bridge', x: pc(6.5), y: pc(18.35), w: 230, h: 112 },
+      // M13/M14 2.5D sculptural elevation & lakeside wooden dock (zero rand/grid/spawn/rune changes)
+      { type: 'wood_bridge', x: pc(8.2), y: pc(18.92), w: 196, h: 98 },
       { type: 'cliff_plateau', x: pc(2.4), y: pc(8.5), w: 280, h: 224, stairs: true },
       ...[[16, 19], [19, 20], [15, 14], [22, 16], [10, 8], [26, 5]]
         .map(([tx, ty]) => ({ type: 'bush', x: pc(tx), y: pc(ty) })),

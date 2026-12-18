@@ -10,24 +10,24 @@ const LM_W = 320;
 const LM_H = 214;
 const BLEND_MULTIPLY = 2; // Phaser.BlendModes.MULTIPLY === 2 (verified in Phaser 3.90)
 
-/** Biome-calibrated ambient shadow tones (rich contrast while 100% classroom-readable) */
+/** Biome-calibrated ambient shadow tones (harmonized ceramic warmth + classroom readability) */
 export const INDOOR_AMBIENT_RGB = Object.freeze({
-  Dungeon:  [158, 146, 178],
-  Cave:     [134, 160, 152],
-  SciLair:  [144, 134, 178],
-  C4L:      [130, 152, 182],
-  C5F:      [172, 130, 114],
-  C5L:      [164, 120, 108],
-  C6F:      [142, 164, 150],
-  C6L:      [132, 158, 148],
-  C7L:      [138, 126, 178],
-  C8F:      [124, 134, 176],
-  C8L:      [118, 128, 176],
-  C9L:      [136, 144, 180],
-  C10F:     [140, 132, 176],
-  C10L:     [132, 124, 174],
-  C11L:     [168, 158, 182],
-  BossRush: [146, 132, 178],
+  Dungeon:  [178, 168, 194],
+  Cave:     [158, 180, 174],
+  SciLair:  [166, 158, 194],
+  C4L:      [154, 174, 198],
+  C5F:      [190, 154, 138],
+  C5L:      [182, 146, 132],
+  C6F:      [164, 184, 172],
+  C6L:      [156, 178, 170],
+  C7L:      [162, 152, 196],
+  C8F:      [150, 158, 194],
+  C8L:      [146, 154, 194],
+  C9L:      [160, 168, 198],
+  C10F:     [164, 156, 194],
+  C10L:     [158, 150, 192],
+  C11L:     [186, 178, 198],
+  BossRush: [168, 156, 196],
 });
 
 /** Pure coordinate mapper from world coordinates to lightmap pixel space (unit-tested) */
@@ -125,14 +125,14 @@ export class DioramaLighting {
     const pl = this.scene.player;
     if (pl?.active && !pl.dying) {
       const emp = now < (pl.empowerUntil || 0);
-      this._drawGlow(ctx, view, pl.x, pl.y - 24, emp ? 420 : 320, emp ? 148 : 112, emp ? 136 : 104, emp ? 78 : 88, 0.96);
+      this._drawGlow(ctx, view, pl.x, pl.y - 24, emp ? 460 : 370, emp ? 156 : 124, emp ? 144 : 114, emp ? 88 : 96, 0.96);
     }
 
     // 2. Flickering wall torches
     for (let i = 0; i < (this.scene.torches?.length || 0); i++) {
       const t = this.scene.torches[i];
       const flick = Math.sin(now * 0.008 + i * 2.1) * 22 + Math.cos(now * 0.015 + i * 1.3) * 12;
-      this._drawGlow(ctx, view, t.flameX ?? t.x, (t.flameY ?? t.y) + 28, 430 + flick, 148, 110, 56, 0.94);
+      this._drawGlow(ctx, view, t.flameX ?? t.x, (t.flameY ?? t.y) + 28, 460 + flick, 156, 118, 64, 0.95);
     }
 
     // 3. Floor lanterns

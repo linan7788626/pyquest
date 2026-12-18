@@ -27,13 +27,40 @@ const ILLUSTRATIONS = [
   ['map_halo', 770, 4, 72, 72],
 ];
 const ART = () => `
-  <rect width="1000" height="600" fill="#f3e7cc"/>
-  <g opacity=".9">${ILLUSTRATIONS.map(([key, x, y, w, h]) =>
+  <defs>
+    <radialGradient id="wm-parchment" cx="50%" cy="48%" r="65%">
+      <stop offset="0%" stop-color="#fbf2dc"/>
+      <stop offset="72%" stop-color="#f2e4c4"/>
+      <stop offset="100%" stop-color="#e4cf9f"/>
+    </radialGradient>
+    <filter id="wm-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#5a3c16" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="1000" height="600" fill="url(#wm-parchment)"/>
+  <g fill="none" stroke="#c8ab72" stroke-width="1.4" opacity=".32">
+    <path d="M-20 490 Q 230 410 470 465 T 1020 430"/>
+    <path d="M-20 270 Q 260 215 530 250 T 1020 190"/>
+    <ellipse cx="215" cy="465" rx="165" ry="92"/>
+    <ellipse cx="640" cy="285" rx="220" ry="125"/>
+  </g>
+  <g transform="translate(916,522)" opacity=".24" stroke="#7d5c2b" fill="none">
+    <circle cx="0" cy="0" r="34" stroke-width="1.4"/>
+    <circle cx="0" cy="0" r="24" stroke-width="1" stroke-dasharray="3 3"/>
+    <polygon points="0,-30 6,-6 0,-10 -6,-6" fill="#7d5c2b"/>
+    <polygon points="0,30 6,6 0,10 -6,6" fill="#7d5c2b" opacity=".55"/>
+    <polygon points="-30,0 -6,-6 -10,0 -6,6" fill="#7d5c2b" opacity=".55"/>
+    <polygon points="30,0 6,-6 10,0 6,6" fill="#7d5c2b" opacity=".55"/>
+    <text x="0" y="-38" text-anchor="middle" font-size="11" font-weight="700" fill="#7d5c2b" stroke="none">N</text>
+  </g>
+  <rect x="10" y="10" width="980" height="580" rx="14" fill="none" stroke="#b99352" stroke-width="2" opacity=".45"/>
+  <rect x="16" y="16" width="968" height="568" rx="10" fill="none" stroke="#b99352" stroke-width="1" stroke-dasharray="5 4" opacity=".32"/>
+  <g opacity=".92" filter="url(#wm-shadow)">${ILLUSTRATIONS.map(([key, x, y, w, h]) =>
     `<image href="${assetUrl(`nli-preview/${key}.png`)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" style="image-rendering:auto"/>`).join('')}</g>
   <g class="map-notes" fill="#7d5c2b" font-family="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif">
-    <text x="176" y="448" font-size="12" letter-spacing="1" opacity=".55">${t('低语草原', 'Whispering Meadow')}</text>
-    <text x="612" y="192" font-size="12" letter-spacing="1" opacity=".5">${t('星陨原野', 'Starfall Fields')}</text>
-    <text x="466" y="566" font-size="11" letter-spacing="1" opacity=".45">${t('风蚀台地', 'Windworn Terrace')}</text>
+    <text x="176" y="448" font-size="12" letter-spacing="1" opacity=".58">${t('低语草原', 'Whispering Meadow')}</text>
+    <text x="612" y="192" font-size="12" letter-spacing="1" opacity=".54">${t('星陨原野', 'Starfall Fields')}</text>
+    <text x="466" y="566" font-size="11" letter-spacing="1" opacity=".50">${t('风蚀台地', 'Windworn Terrace')}</text>
   </g>`;
 
 export class WorldMap {

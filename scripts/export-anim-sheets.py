@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Export full-color 32-bit RGBA Soft-Fantasy actor animations, certified v0.17.0
-overworld terrain tiles, 9-slice autotiles, painted VFX/HUD icons & diorama props.
+"""Export full-color 32-bit RGBA Soft-Fantasy actor animations (P1 + P2.1),
+certified v0.17.0 overworld/dungeon terrain tiles, 9-slice autotiles, P0.3
+dungeon extensions, painted VFX/HUD icons & harmonized diorama props.
 
 Reads strictly read-only from the external `soft-fantasy-arpg-assets` repo
-(override via PYQUEST_ASSET_ROOT env var) and optional M13 walk strips in
-`scripts/m13-sources/`. Never writes outside this repo.
+(override via PYQUEST_ASSET_ROOT env var). Never writes outside this repo.
 Keeps frozen TS / NLI_REQUIRED_KEYS contracts in public/nli-preview/ untouched.
 """
 
 from __future__ import annotations
 
-from collections import deque
 import json
 import math
 import os
@@ -25,7 +24,6 @@ ASSET_ROOT = Path(os.environ.get(
 ))
 KIT_ROOT = ASSET_ROOT / "Assets" / "NLI_Prototype_Kit"
 SF_SPRITES = ASSET_ROOT / "Assets" / "NLI_SoftFantasy_ARPG" / "Sprites"
-M13_SRC = REPO_ROOT / "scripts" / "m13-sources"
 OUT_DIR = REPO_ROOT / "public" / "anim"
 VFX_DIR = REPO_ROOT / "public" / "vfx"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -81,6 +79,7 @@ def place_catalog_frame(
     anchor_y: int,
     max_w_ratio: float = 0.88,
     center_vertical: bool = False,
+    y_lift: int = 0,
 ) -> Image.Image:
     x, y, w, h = rect
     crop = src_img.convert("RGBA").crop((x, y, x + w, y + h))
@@ -93,12 +92,12 @@ def place_catalog_frame(
     frame = Image.new("RGBA", (cell_w, cell_h), (0, 0, 0, 0))
     if center_vertical:
         dx = anchor_x - tw // 2
-        dy = (cell_h - th) // 2
+        dy = (cell_h - th) // 2 - y_lift
     else:
         px = round(pivot[0] * tw)
         py = round(pivot[1] * th)
         dx = anchor_x - px
-        dy = anchor_y - py
+        dy = anchor_y - py - y_lift
     frame.paste(resized, (dx, dy), resized)
     return frame
 
@@ -143,182 +142,56 @@ def normalize_pose_frame(
     foot_y: int,
     center_vertical: bool = False,
     flip_x: bool = False,
+    max_w_ratio: float = 0.86,
+    y_lift: int = 0,
 ) -> Image.Image:
     with Image.open(path) as im:
-        return normalize_rgba_image(im, cell, target_h, foot_x, foot_y, center_vertical, flip_x)
+        return normalize_rgba_image(
+            im, cell, target_h, foot_x, foot_y,
+            center_vertical=center_vertical, flip_x=flip_x,
+            max_w_ratio=max_w_ratio, y_lift=y_lift,
+        )
 
 
-def key_white_background_bfs(im: Image.Image, bg_tol: int = 34, fringe_tol: int = 62) -> Image.Image:
-    """Remove exterior near-white background via border-connected BFS flood-fill.
-
-    Preserves 100% of interior bright/white pixels (mushroom spots, eyes, bones,
-    armor highlights) while softening 1.5px exterior anti-aliased fringe cleanly.
-    """
-    rgba = im.convert("RGBA")
-    w, h = rgba.size
-    pix = rgba.load()
-
-    # Sample corner average as background color (near pure white)
-    corners = [pix[0, 0], pix[w - 1, 0], pix[0, h - 1], pix[w - 1, h - 1]]
-    br = sum(c[0] for c in corners) / 4.0
-    bg = sum(c[1] for c in corners) / 4.0
-    bb = sum(c[2] for c in corners) / 4.0
-
-    def color_dist(r: int, g: int, b: int) -> float:
-        return max(abs(r - br), abs(g - bg), abs(b - bb))
-
-    visited = bytearray(w * h)
-    bg_mask = bytearray(w * h)
-    q: deque[tuple[int, int]] = deque()
-
-    def try_seed(x: int, y: int) -> None:
-        idx = y * w + x
-        if visited[idx]:
-            return
-        r, g, b, a = pix[x, y]
-        if a < 16 or color_dist(r, g, b) <= bg_tol:
-            visited[idx] = 1
-            bg_mask[idx] = 1
-            q.append((x, y))
-
-    for x in range(w):
-        try_seed(x, 0)
-        try_seed(x, h - 1)
-    for y in range(h):
-        try_seed(0, y)
-        try_seed(w - 1, y)
-
-    while q:
-        cx, cy = q.popleft()
-        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
-            if 0 <= nx < w and 0 <= ny < h:
-                idx = ny * w + nx
-                if not visited[idx]:
-                    r, g, b, a = pix[nx, ny]
-                    if a < 16 or color_dist(r, g, b) <= bg_tol:
-                        visited[idx] = 1
-                        bg_mask[idx] = 1
-                        q.append((nx, ny))
-
-    # Clear background pixels & apply gentle anti-alias ramp on 2px exterior boundary
-    for y in range(h):
-        row = y * w
-        for x in range(w):
-            if bg_mask[row + x]:
-                pix[x, y] = (0, 0, 0, 0)
-
-    # 1-pass fringe softening only on foreground pixels directly touching background
-    fringe_updates: list[tuple[int, int, tuple[int, int, int, int]]] = []
-    for y in range(1, h - 1):
-        row = y * w
-        for x in range(1, w - 1):
-            if bg_mask[row + x]:
-                continue
-            if (
-                bg_mask[row + x - 1]
-                or bg_mask[row + x + 1]
-                or bg_mask[row - w + x]
-                or bg_mask[row + w + x]
-            ):
-                r, g, b, a = pix[x, y]
-                d = color_dist(r, g, b)
-                if d < fringe_tol:
-                    new_a = int(a * max(0.0, min(1.0, (d - bg_tol * 0.65) / max(1.0, fringe_tol - bg_tol * 0.65))))
-                    # Decontaminate white halo slightly
-                    fringe_updates.append((x, y, (max(0, r - 18), max(0, g - 18), max(0, b - 18), new_a)))
-    for x, y, val in fringe_updates:
-        pix[x, y] = val
-
-    return rgba
-
-
-def segment_horizontal_strip(im: Image.Image, expected_frames: int = 4) -> list[Image.Image]:
-    """Split a clean RGBA horizontal sprite strip into `expected_frames` cleanly isolated crops."""
-    rgba = im.convert("RGBA")
-    w, h = rgba.size
-    alpha = rgba.getchannel("A")
-    px = alpha.load()
-
-    # Column alpha sum for valley detection & span splitting
-    col_sum = [0] * w
-    for x in range(w):
-        s = 0
-        for y in range(h):
-            if px[x, y] > 28:
-                s += 1
-        col_sum[x] = s
-
-    # Find contiguous non-empty horizontal spans (columns with >= 3 solid pixels)
-    spans: list[tuple[int, int]] = []
-    in_span = False
-    start = 0
-    for x, cnt in enumerate(col_sum):
-        if cnt >= 3 and not in_span:
-            start = x
-            in_span = True
-        elif cnt < 3 and in_span:
-            if x - start >= max(12, w // (expected_frames * 8)):
-                spans.append((start, x))
-            in_span = False
-    if in_span and w - start >= max(12, w // (expected_frames * 8)):
-        spans.append((start, w))
-
-    # Merge tiny sub-gaps until <= expected_frames
-    while len(spans) > expected_frames:
-        min_gap = 10**9
-        merge_idx = 0
-        for i in range(len(spans) - 1):
-            gap = spans[i + 1][0] - spans[i][1]
-            if gap < min_gap:
-                min_gap = gap
-                merge_idx = i
-        spans[merge_idx] = (spans[merge_idx][0], spans[merge_idx + 1][1])
-        spans.pop(merge_idx + 1)
-
-    if len(spans) != expected_frames:
-        # Valley-guided split: find lowest-occupancy cut column within +/-56px of each ideal divider
-        cuts = [0]
-        step = w / expected_frames
-        for i in range(1, expected_frames):
-            center = round(i * step)
-            lo = max(cuts[-1] + 24, center - 56)
-            hi = min(w - 24, center + 56)
-            best_x = min(range(lo, hi + 1), key=lambda cx: col_sum[cx])
-            cuts.append(best_x)
-        cuts.append(w)
-        spans = [(cuts[i], cuts[i + 1]) for i in range(expected_frames)]
-
-    crops: list[Image.Image] = []
-    for x0, x1 in spans:
-        sub = rgba.crop((x0, 0, x1, h))
-        solid = sub.getchannel("A").point(lambda a: 255 if a > 24 else 0)
-        bb = solid.getbbox()
-        crops.append(sub.crop(bb) if bb else sub)
-    return crops
-
-
-def load_m13_walk_frames(
-    raw_name: str,
+def load_catalog_sheet_frames(
+    sheets_by_id: dict,
+    sheet_id: str,
     cell: int,
     target_h: int,
     foot_x: int,
     foot_y: int,
     max_w_ratio: float = 0.86,
     lifts: list[int] | None = None,
-) -> list[Image.Image] | None:
-    p = M13_SRC / raw_name
-    if not p.exists():
-        return None
-    with Image.open(p) as im:
-        matted = key_white_background_bfs(im)
-    crops = segment_horizontal_strip(matted, expected_frames=4)
-    return [
-        normalize_rgba_image(
-            c, cell, target_h, foot_x, foot_y, False, False, max_w_ratio,
-            y_lift=(lifts[i] if lifts and i < len(lifts) else 0),
-        )
-        for i, c in enumerate(crops)
-    ]
+    center_vertical: bool = False,
+    uniform_scale: float | None = None,
+) -> list[Image.Image]:
+    """Load calibrated RGBA frames directly from official soft-fantasy-arpg-assets animSheets.
+
+    When `uniform_scale` is provided, every frame in the sheet uses that exact scale
+    (derived from `sprite-catalog.json` `pixelScale`), preventing extended weapons/limbs
+    from shrinking the character's head/body on attack frames!
+    """
+    sh = sheets_by_id[sheet_id]
+    with Image.open(ASSET_ROOT / sh["file"]) as im:
+        if uniform_scale is not None:
+            out: list[Image.Image] = []
+            for i, fr in enumerate(sh["frames"]):
+                lift = lifts[i] if lifts and i < len(lifts) else 0
+                out.append(place_calibrated_frame(
+                    im, fr["rect"], fr["pivot"], uniform_scale,
+                    cell, foot_x, foot_y - lift,
+                ))
+            return out
+        return [
+            place_catalog_frame(
+                im, fr["rect"], fr["pivot"],
+                cell, cell, target_h, foot_x, foot_y,
+                max_w_ratio=max_w_ratio,
+                center_vertical=center_vertical,
+                y_lift=(lifts[i] if lifts and i < len(lifts) else 0),
+            )
+            for i, fr in enumerate(sh["frames"])
+        ]
 
 
 def save_sheet(frames: list[Image.Image], dst_name: str, quantize_colors: int = 0) -> Path:
@@ -329,9 +202,9 @@ def save_sheet(frames: list[Image.Image], dst_name: str, quantize_colors: int = 
     dst = OUT_DIR / dst_name
     if quantize_colors:
         q = strip.quantize(colors=quantize_colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
-        q.save(dst, "PNG", optimize=True)
+        q.save(dst, "PNG", optimize=True, compress_level=9)
     else:
-        strip.save(dst, "PNG", optimize=True)
+        strip.save(dst, "PNG", optimize=True, compress_level=9)
     return dst
 
 
@@ -623,115 +496,230 @@ def export_hero_sheets(manifest: dict, sheets_by_id: dict) -> list[Path]:
     return saved
 
 
+def export_m14_harmony_props(assets_by_id: dict) -> list[Path]:
+    """Export M14 P0.3 & harmony environment props (crystal cluster, dungeon doors,
+    cracked wall, abyssal pit, outdoor/indoor rune shrines, scholar lectern)."""
+    saved: list[Path] = []
+
+    def load_trimmed(path: Path, target_h: int, max_w: int = 9999) -> Image.Image:
+        with Image.open(path) as im:
+            rgba = im.convert("RGBA")
+            solid = rgba.getchannel("A").point(lambda a: 255 if a > 24 else 0)
+            bb = solid.getbbox()
+            if bb:
+                rgba = rgba.crop(bb)
+            w, h = rgba.size
+            s = min(target_h / max(1, h), max_w / max(1, w))
+            return rgba.resize((max(1, round(w * s)), max(1, round(h * s))), Image.Resampling.LANCZOS)
+
+    def load_catalog_crop(aid: str, target_h: int, max_w: int = 9999) -> Image.Image:
+        a = assets_by_id[aid]
+        x, y, w, h = a["rect"]
+        with Image.open(ASSET_ROOT / a["file"]) as im:
+            crop = im.convert("RGBA").crop((x, y, x + w, y + h))
+            s = min(target_h / max(1, h), max_w / max(1, w))
+            return crop.resize((max(1, round(w * s)), max(1, round(h * s))), Image.Resampling.LANCZOS)
+
+    # 1. Grounded 3/4 crystal spire cluster (replaces blurry 40x45 tilted loot gem!)
+    crys = load_trimmed(SF_SPRITES / "VFX" / "Static_Elements" / "Ice_Crystal_01.png", 176, 176)
+    dst_crys = OUT_DIR / "sf_crystal_cluster.png"
+    crys.save(dst_crys, "PNG", optimize=True, compress_level=9)
+    saved.append(dst_crys)
+
+    # 2. P0.3 Seamless Abyssal Dungeon Pit tile (256x256 crisp JPEG)
+    pit_src = ASSET_ROOT / assets_by_id["tile_dungeon_pit"]["file"]
+    with Image.open(pit_src) as pim:
+        dst_pit = OUT_DIR / "sf_dungeon_pit.jpg"
+        pim.convert("RGB").resize((256, 256), Image.Resampling.LANCZOS).save(
+            dst_pit, "JPEG", quality=86, subsampling=0, optimize=True,
+        )
+        saved.append(dst_pit)
+
+    # 3. Crisp Outdoor Rune Shrine (full-res Standing_Rock + glowing inlaid golden rune gem)
+    ro = Image.new("RGBA", (320, 432), (0, 0, 0, 0))
+    rock = load_catalog_crop("nature_standing_rock", 344, 290)
+    ro.paste(rock, ((320 - rock.width) // 2, 416 - rock.height), rock)
+    glow_ro = Image.new("RGBA", (320, 432), (0, 0, 0, 0))
+    ImageDraw.Draw(glow_ro).ellipse([92, 42, 228, 178], fill=(255, 228, 128, 130))
+    glow_ro = glow_ro.filter(ImageFilter.GaussianBlur(18))
+    ro = Image.alpha_composite(ro, glow_ro)
+    gem = load_catalog_crop("loot_gem_gold", 112, 112)
+    ro.paste(gem, ((320 - gem.width) // 2, 68), gem)
+    dst_ro = OUT_DIR / "sf_rune_outdoor.png"
+    ro.resize((160, 216), Image.Resampling.LANCZOS).save(dst_ro, "PNG", optimize=True, compress_level=9)
+    saved.append(dst_ro)
+
+    # 4. Crisp Indoor Dungeon Rune Pedestal (travertine Pillar_Connector_v2 + floating golden rune gem, ZERO ferns!)
+    ri = Image.new("RGBA", (320, 416), (0, 0, 0, 0))
+    ped = load_trimmed(KIT_ROOT / "Sprites" / "Pillar_Connector_v2.png", 268, 232)
+    ri.paste(ped, ((320 - ped.width) // 2, 404 - ped.height), ped)
+    glow_ri = Image.new("RGBA", (320, 416), (0, 0, 0, 0))
+    ImageDraw.Draw(glow_ri).ellipse([86, 26, 234, 174], fill=(255, 226, 122, 145))
+    glow_ri = glow_ri.filter(ImageFilter.GaussianBlur(20))
+    ri = Image.alpha_composite(ri, glow_ri)
+    gem_i = load_catalog_crop("loot_gem_gold", 122, 122)
+    ri.paste(gem_i, ((320 - gem_i.width) // 2, 44), gem_i)
+    dst_ri = OUT_DIR / "sf_rune_indoor.png"
+    ri.resize((160, 208), Image.Resampling.LANCZOS).save(dst_ri, "PNG", optimize=True, compress_level=9)
+    saved.append(dst_ri)
+
+    # 5. Crisp Indoor Scholar Lectern (travertine Pillar_Connector_v2 + unfurled golden Scroll, ZERO ferns!)
+    lec = Image.new("RGBA", (320, 416), (0, 0, 0, 0))
+    lec_ped = load_trimmed(KIT_ROOT / "Sprites" / "Pillar_Connector_v2.png", 284, 240)
+    lec.paste(lec_ped, ((320 - lec_ped.width) // 2, 406 - lec_ped.height), lec_ped)
+    glow_l = Image.new("RGBA", (320, 416), (0, 0, 0, 0))
+    ImageDraw.Draw(glow_l).ellipse([80, 36, 240, 172], fill=(138, 236, 255, 118))
+    glow_l = glow_l.filter(ImageFilter.GaussianBlur(18))
+    lec = Image.alpha_composite(lec, glow_l)
+    scroll = load_trimmed(SF_SPRITES / "Items" / "Consumables" / "Scroll.png", 132, 156)
+    lec.paste(scroll, ((320 - scroll.width) // 2, 46), scroll)
+    dst_lec = OUT_DIR / "sf_scholar_lectern.png"
+    lec.resize((160, 208), Image.Resampling.LANCZOS).save(dst_lec, "PNG", optimize=True, compress_level=9)
+    saved.append(dst_lec)
+
+    return saved
+
+
 def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
     saved: list[Path] = []
 
-    # --- 1. Slime (6 hand-painted frames from Soft-Fantasy Slimes) ---
+    # --- 1. Slime (6 frames calibrated to canonical 66px width in 192px cell -> 1.03x tile) ---
     slime_paths = sorted((SF_SPRITES / "Enemies" / "Slimes").glob("Slime_Pose*.png"))
-    slime_frames = [normalize_pose_frame(p, ENEMY_CELL, 78, ENEMY_FOOT_X, ENEMY_FOOT_Y) for p in slime_paths]
+    slime_frames = [
+        normalize_pose_frame(p, ENEMY_CELL, 60, ENEMY_FOOT_X, ENEMY_FOOT_Y, max_w_ratio=0.35)
+        for p in slime_paths
+    ]
     saved.append(save_sheet(slime_frames, "enemy_slime.png"))
 
-    # --- 2. Mushroom (9 frames: 0..1 idle, 2..5 4f hop walk w/ airborne apex lift, 6 lunge, 7..8 hurt) ---
-    mp = sorted((SF_SPRITES / "Enemies" / "Mushrooms").glob("Mushroom_Pose*.png"))
-    m_walk = load_m13_walk_frames(
-        "mushroom_walk_4f_raw.png", ENEMY_CELL, 76, ENEMY_FOOT_X, ENEMY_FOOT_Y,
-        lifts=[0, 4, 12, 0],
+    # --- 2. Mushroom (9 frames 100% from official P2.1 Enemy_Mushroom_Anim_4f, uniform pixelScale!) ---
+    m_ps = float(sheets_by_id["enemy_mushroom_anim"]["pixelScale"]) * 1.04
+    m_anim = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_mushroom_anim", ENEMY_CELL, 60, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=m_ps,
     )
-    if m_walk:
-        m_frames = [
-            normalize_pose_frame(mp[0], ENEMY_CELL, 74, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(mp[1], ENEMY_CELL, 72, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            *m_walk,
-            normalize_pose_frame(mp[2], ENEMY_CELL, 78, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(mp[3], ENEMY_CELL, 76, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(mp[4], ENEMY_CELL, 76, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-        ]
-    else:
-        m_frames = [normalize_pose_frame(p, ENEMY_CELL, 74, ENEMY_FOOT_X, ENEMY_FOOT_Y) for p in mp]
+    m_hop_lo = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_mushroom_anim", ENEMY_CELL, 60, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=m_ps,
+        lifts=[0, 5, 0, 0],
+    )[1]
+    m_hop_hi = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_mushroom_anim", ENEMY_CELL, 60, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=m_ps,
+        lifts=[0, 10, 0, 0],
+    )[1]
+    m_frames = [
+        m_anim[0],  # 0: plump idle A
+        m_anim[1],  # 1: bouncy idle B
+        m_anim[0],  # 2: 4f hop squash
+        m_hop_lo,   # 3: 4f hop launch
+        m_hop_hi,   # 4: 4f hop apex
+        m_anim[0],  # 5: 4f hop land
+        m_anim[2],  # 6: spore-puff cheek swell attack
+        m_anim[3],  # 7: official hurt wince A
+        m_anim[3],  # 8: official hurt wince B
+    ]
     saved.append(save_sheet(m_frames, "enemy_mushroom.png"))
 
-    # --- 3. Goblin (8 frames: 0..1 alert idle [Pose04 mirrored RIGHT!], 2..5 4f run, 6..7 throw) ---
-    gp = sorted((SF_SPRITES / "Enemies" / "Goblins").glob("Goblin_Pose*.png"))
-    g_walk = load_m13_walk_frames("goblin_walk_4f_raw.png", ENEMY_CELL, 86, ENEMY_FOOT_X, ENEMY_FOOT_Y)
-    g_idle0 = normalize_pose_frame(gp[0], ENEMY_CELL, 86, ENEMY_FOOT_X, ENEMY_FOOT_Y)
-    g_idle1 = normalize_pose_frame(gp[3], ENEMY_CELL, 84, ENEMY_FOOT_X, ENEMY_FOOT_Y, flip_x=True)
-    g_atk0 = normalize_pose_frame(gp[1], ENEMY_CELL, 86, ENEMY_FOOT_X, ENEMY_FOOT_Y)
-    g_atk1 = normalize_pose_frame(gp[2], ENEMY_CELL, 86, ENEMY_FOOT_X, ENEMY_FOOT_Y)
-    if g_walk:
-        g_frames = [g_idle0, g_idle1, *g_walk, g_atk0, g_atk1]
-    else:
-        g_frames = [g_idle0, g_atk0, g_atk1, g_idle1]
+    # --- 3. Goblin (9 frames 100% from official P2.1 Enemy_Goblin_Anim_4f, uniform pixelScale!) ---
+    g_ps = float(sheets_by_id["enemy_goblin_anim"]["pixelScale"]) * 1.08
+    g_anim = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_goblin_anim", ENEMY_CELL, 74, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=g_ps,
+    )
+    g_bob = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_goblin_anim", ENEMY_CELL, 74, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=g_ps,
+        lifts=[2, 0, 0, 0],
+    )[0]
+    g_frames = [
+        g_anim[0],  # 0: alert idle A
+        g_bob,      # 1: alert idle B
+        g_anim[0],  # 2: patrol stride A
+        g_anim[1],  # 3: patrol stride B
+        g_bob,      # 4: patrol stride C
+        g_anim[1],  # 5: patrol stride D
+        g_anim[1],  # 6: windup / throw prep
+        g_anim[2],  # 7: chipped-iron axe slash
+        g_anim[3],  # 8: expressive official hurt wince
+    ]
     saved.append(save_sheet(g_frames, "enemy_goblin.png"))
 
-    # --- 4. Boar (9 frames: 0..1 snort idle, 2..5 4f trot, 6 telegraph, 7 charge, 8 dust-skid hurt) ---
+    # --- 4. Boar (9 frames from official P2.1 Enemy_Boar_Anim_4f, uniform pixelScale!) ---
     bp = sorted((SF_SPRITES / "Enemies" / "Boars").glob("Boar_Pose*.png"))
-    b_walk = load_m13_walk_frames("boar_walk_4f_raw.png", ENEMY_CELL, 80, ENEMY_FOOT_X, ENEMY_FOOT_Y)
-    if b_walk:
-        b_frames = [
-            normalize_pose_frame(bp[0], ENEMY_CELL, 80, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(bp[1], ENEMY_CELL, 78, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            *b_walk,
-            normalize_pose_frame(bp[1], ENEMY_CELL, 80, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(bp[2], ENEMY_CELL, 82, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(bp[3], ENEMY_CELL, 80, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-        ]
-    else:
-        b_frames = [normalize_pose_frame(p, ENEMY_CELL, 80, ENEMY_FOOT_X, ENEMY_FOOT_Y) for p in bp]
+    b_ps = float(sheets_by_id["enemy_boar_anim"]["pixelScale"]) * 1.06
+    b_anim = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_boar_anim", ENEMY_CELL, 70, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=b_ps,
+    )
+    b_trot_hi = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_boar_anim", ENEMY_CELL, 70, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=b_ps,
+        lifts=[0, 3, 0, 0],
+    )[1]
+    b_frames = [
+        b_anim[0],  # 0: idle A
+        b_anim[1],  # 1: idle B
+        b_anim[0],  # 2: trot A
+        b_trot_hi,  # 3: trot B
+        b_anim[0],  # 4: trot C
+        b_anim[1],  # 5: trot D
+        b_anim[2],  # 6: lowered-tusk snort charge windup
+        b_anim[3],  # 7: upward tusk strike charge
+        normalize_pose_frame(bp[3], ENEMY_CELL, 68, ENEMY_FOOT_X, ENEMY_FOOT_Y, max_w_ratio=0.44),
+    ]
     saved.append(save_sheet(b_frames, "enemy_boar.png"))
 
-    # --- 5. Skeleton (9 frames: 0..1 guard idle [no cape], 2..5 4f march [no cape], 6 lunge cleave, 7..8 hurt) ---
-    sp = sorted((SF_SPRITES / "Enemies" / "Skeletons").glob("Skeleton_Pose*.png"))
-    s_walk = load_m13_walk_frames("skeleton_walk_4f_raw.png", ENEMY_CELL, 92, ENEMY_FOOT_X, ENEMY_FOOT_Y)
-    if s_walk:
-        s_frames = [
-            normalize_pose_frame(sp[0], ENEMY_CELL, 92, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(sp[1], ENEMY_CELL, 90, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            *s_walk,
-            normalize_pose_frame(sp[2], ENEMY_CELL, 94, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(sp[3], ENEMY_CELL, 92, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-            normalize_pose_frame(sp[4], ENEMY_CELL, 88, ENEMY_FOOT_X, ENEMY_FOOT_Y),
-        ]
-    else:
-        s_frames = [normalize_pose_frame(p, ENEMY_CELL, 92, ENEMY_FOOT_X, ENEMY_FOOT_Y) for p in sp]
+    # --- 5. Skeleton (9 frames 100% from official P2.1 Enemy_Skeleton_Anim_4f, uniform pixelScale!) ---
+    s_ps = float(sheets_by_id["enemy_skeleton_anim"]["pixelScale"]) * 1.12
+    s_anim = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_skeleton_anim", ENEMY_CELL, 80, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=s_ps,
+    )
+    s_bob = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_skeleton_anim", ENEMY_CELL, 80, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=s_ps,
+        lifts=[2, 0, 0, 0],
+    )[0]
+    s_frames = [
+        s_anim[0],  # 0: guard idle A
+        s_bob,      # 1: guard idle B
+        s_anim[0],  # 2: rattle march A
+        s_anim[1],  # 3: rattle march B
+        s_bob,      # 4: rattle march C
+        s_anim[1],  # 5: rattle march D
+        s_anim[2],  # 6: forward blade slash (zero body shrink!)
+        s_anim[3],  # 7: kneeling collapse hurt A
+        s_anim[3],  # 8: kneeling collapse hurt B
+    ]
     saved.append(save_sheet(s_frames, "enemy_skeleton.png"))
 
-    # --- 6. Cave Bat (4f calibrated wing-flap + hurt) ---
+    # --- 6. Cave Bat (4f calibrated wing-flap + hurt, canonical 61px wingspan -> 0.95x tile) ---
     bat_sheet = sheets_by_id["enemy_bat_flap"]
     with Image.open(ASSET_ROOT / bat_sheet["file"]) as bat_im:
         bat_frames = [
             place_catalog_frame(
                 bat_im, fr["rect"], fr["pivot"],
-                ENEMY_CELL, ENEMY_CELL, 84, ENEMY_FOOT_X, ENEMY_CELL // 2,
-                max_w_ratio=0.62, center_vertical=True,
+                ENEMY_CELL, ENEMY_CELL, 56, ENEMY_FOOT_X, ENEMY_CELL // 2,
+                max_w_ratio=0.32, center_vertical=True,
             )
             for fr in bat_sheet["frames"]
         ]
     bat_hurt_path = SF_SPRITES / "Enemies" / "Bats" / "Bat_Pose04.png"
-    bat_frames.append(normalize_pose_frame(bat_hurt_path, ENEMY_CELL, 82, ENEMY_FOOT_X, ENEMY_FOOT_Y, True))
+    bat_frames.append(normalize_pose_frame(bat_hurt_path, ENEMY_CELL, 54, ENEMY_FOOT_X, ENEMY_FOOT_Y, True, max_w_ratio=0.32))
     saved.append(save_sheet(bat_frames, "enemy_bat.png"))
 
-    # --- 7. Crimson Knight Boss (9 frames: 0..1 breathing idle, 2..5 4f armored stride, 6 guard, 7 slash, 8 stagger) ---
-    knight_large = SF_SPRITES / "Boss" / "Crimson_Knight_Large_Pose.png"
-    knight_guard = SF_SPRITES / "Boss" / "Crimson_Knight_Guard_Pose.png"
-    knight_slash = SF_SPRITES / "Boss" / "Crimson_Knight_Slash_Pose.png"
-    knight_stagger = SF_SPRITES / "Boss" / "Crimson_Knight_Small_Pose.png"
-    k_walk = load_m13_walk_frames("crimson_knight_walk_4f_raw.png", BOSS_CELL, 174, BOSS_FOOT_X, BOSS_FOOT_Y, 0.90)
-    if k_walk:
-        k_idle0 = normalize_pose_frame(knight_large, BOSS_CELL, 176, BOSS_FOOT_X, BOSS_FOOT_Y)
-        k_idle1 = k_walk[1].copy()
-        knight_frames = [
-            k_idle0,
-            k_idle1,
-            *k_walk,
-            normalize_pose_frame(knight_guard, BOSS_CELL, 174, BOSS_FOOT_X, BOSS_FOOT_Y),
-            normalize_pose_frame(knight_slash, BOSS_CELL, 186, BOSS_FOOT_X, BOSS_FOOT_Y),
-            normalize_pose_frame(knight_stagger, BOSS_CELL, 166, BOSS_FOOT_X, BOSS_FOOT_Y),
-        ]
-    else:
-        knight_frames = [
-            normalize_pose_frame(p, BOSS_CELL, 176, BOSS_FOOT_X, BOSS_FOOT_Y)
-            for p in (knight_large, knight_guard, knight_slash, knight_stagger)
-        ]
+    # --- 7. Crimson Knight Boss (10 frames 100% from official P2.1 Idle_4f + Attack_4f, uniform pixelScale!) ---
+    k_idle_ps = float(sheets_by_id["boss_crimson_knight_idle"]["pixelScale"]) * 1.18
+    k_atk_ps = float(sheets_by_id["boss_crimson_knight_attack"]["pixelScale"]) * 1.18
+    k_idle = load_catalog_sheet_frames(
+        sheets_by_id, "boss_crimson_knight_idle", BOSS_CELL, 172, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=k_idle_ps,
+    )
+    k_atk = load_catalog_sheet_frames(
+        sheets_by_id, "boss_crimson_knight_attack", BOSS_CELL, 178, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=k_atk_ps,
+    )
+    knight_frames = [
+        k_idle[0],  # 0: armored idle A
+        k_idle[1],  # 1: armored idle B
+        k_idle[0],  # 2: 4-frame stride A
+        k_idle[1],  # 3: 4-frame stride B
+        k_idle[2],  # 4: 4-frame stride C
+        k_idle[1],  # 5: 4-frame stride D
+        k_idle[3],  # 6: frontal kite-shield guard
+        k_atk[0],   # 7: overhead windup (exact matching body scale!)
+        k_atk[1],   # 8: wide sweeping cleave
+        k_atk[3],   # 9: kneeling stagger / hurt
+    ]
     saved.append(save_sheet(knight_frames, "boss_knight.png"))
 
     # --- 8. 11-frame Animated Boss Golem ---
@@ -821,6 +809,11 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
         ("prop_cliff_stairs", "sf_cliff_stairs.png", 192),
         ("nature_wood_bridge", "sf_wood_bridge.png", 264),
         ("nature_plant_small", "sf_grass_tuft.png", 112),
+        # M14 P0.3 Modular Dungeon Doors, Cracked Wall & Outdoor Scholar Banner
+        ("prop_door_boss", "sf_door_boss.png", 176),
+        ("prop_door_locked", "sf_door_locked.png", 176),
+        ("prop_wall_cracked", "sf_wall_cracked.png", 160),
+        ("prop_banner_tower", "sf_banner_tower.png", 216),
     ]
     for aid, dst_name, max_dim in diorama_props:
         saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim))
@@ -831,6 +824,7 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
 
     saved.append(export_soft_training_dummy(assets_by_id))
     saved.extend(export_painted_motes_and_projectiles(assets_by_id))
+    saved.extend(export_m14_harmony_props(assets_by_id))
     return saved
 
 
@@ -860,8 +854,8 @@ def main() -> None:
         with Image.open(p) as im:
             print(f"  {p.name:<28s} {im.size[0]:4d}x{im.size[1]:<4d} {im.mode:<4s} {sz/1024:6.1f} KB")
     print(f"TOTAL exported to {OUT_DIR}: {total/1024:.1f} KB ({total/1024/1024:.2f} MB, {len(outputs)} files)")
-    if total > 4.9 * 1024 * 1024:
-        print(f"ERROR: anim bundle exceeds 4.9 MB budget ({total/1024/1024:.2f} MB)", file=sys.stderr)
+    if total > 5.1 * 1024 * 1024:
+        print(f"ERROR: anim bundle exceeds 5.1 MB budget ({total/1024/1024:.2f} MB)", file=sys.stderr)
         sys.exit(2)
 
 

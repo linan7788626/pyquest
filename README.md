@@ -12,7 +12,7 @@
 ```bash
 npm install
 npm run dev        # 启动本地开发服务器 http://localhost:5173
-npm run build      # 构建 dist/（约 19.2 MiB，同时兼容根路径 / 与 /pyquest/ 子目录部署）
+npm run build      # 构建 dist/（约 19.0 MiB，同时兼容根路径 / 与 /pyquest/ 子目录部署）
 npm run preview    # 本地预览生产构建
 ```
 
@@ -60,6 +60,10 @@ npm run preview    # 本地预览生产构建
   - **零后端助教核验与班级 CSV 评分台（`?ta=1`）**：支持粘贴多行中/英文 `P4A-XXXX-XXXX` 核验码（含 `★ HARDCORE` 认证与防篡改红标检测），支持多选或拖入学生 `pyquest-save-v2.json`（自动从 `学号_姓名.json` 提取身份，零改动运行状态），一键导出 Excel 友好（UTF-8 BOM + 防公式注入）的 **UCAS 成绩单 CSV**。
   - **跨机便携存档**：自动保存至 `localStorage`（`pyquest:save:v2`，兼容旧 `v1` 与旧 8 章 `v2` 存档），并在暂停菜单提供严格的 JSON 文件 **导出 / 导入**，方便在机房与宿舍电脑间迁移进度。
 - **织梦岛微缩盒景氛围、全彩软绘重制、新手演武场、三连斩手感与 ★ 极限观星挑战**：
+  - **全场景视觉和谐升级（Milestone 14）**：
+    - **官方 P0.3 / P2.1 软绘资产全量入库与比例校准**：基于 `soft-fantasy-arpg-assets`（`P0.3` 扩展集 + `P2.1` 全新多帧角色表）与统一 `pixelScale` 校准重新导出全部 6 类小怪与深红骑士王（`10f` 迈步/举盾/蓄力/劈斩/跪地硬直），消除所有动作帧头身缩放跳变并移除临时生成源图（`public/anim/` 共 `75` 项仅 `4.42 MB`，构建总包反而缩减至 `18.97 MiB`）。
+    - **室内/室外道具、符文与传送门 100% 风格统一**：全量以高精立面 `sf_crystal_cluster` 替换倾斜模糊宝石贴图；室内符文石升级为无丛林蕨叶的石灰岩柱座 `sf_rune_indoor`、室内石碑升级为卷轴石讲台 `sf_scholar_lectern`、室外符文升级为嵌金立石 `sf_rune_outdoor`；接入 P0.3 雕刻 BOSS 封印门（`sf_door_boss`）、锁门（`sf_door_locked`）、风化裂墙（`sf_wall_cracked`）与深渊石坑（`sf_dungeon_pit`），并以 `sf_stairs_down` / `portal_blue_gold` 与手绘野花替换残余低清传送门/蘑菇贴图。
+    - **无缝 2.5D 地牢墙帽与暖调平衡光影**：重写 `buildUnifiedWallCapMask()` 消除水平隔墙 `128px` 内部竖缝并统一内外圆角倒角；抬升室内环境光并柔化各章地牢洗色，升级火把光晕为平滑径向光池、修复透明云影为程序化柔云 `fx_cloud_dapple`、补齐灯柱/水晶/石柱接触投影、修正诺瓦村湖畔木栈桥位置，并为 11 章世界地图增添羊皮纸等高线与罗盘水印。
   - **任天堂级 2D 视觉工艺全面升级（Milestone 13）**：
     - **1:1 物理石缘自动拼接与 2.5D 景深**：彻底告别 1/4 分辨率高斯羽化模糊边缘，启用全分辨率 1:1 物理路缘 9-slice 贴图与凹角野花/草簇点缀、清晰双层水沫池岸与木栈桥、高台崖壁，以及室内地牢 2.5D 前景墙帽与石拱门过梁遮挡（角色穿门时自然被石拱与南墙帽遮挡）。
     - **实时动态乘算光照与微交互生态**：新增独立 `DioramaLighting` 实时世界空间乘算光图（火把、灯柱、符文、传送门、水晶柱、主角光环与技能/挥剑瞬时闪光动态照亮昏暗地牢）、室外柔云树影与收紧的顶部微缩景深（`5.5%`）；新增 `WorldReactivity` 交互草丛（踩踏弯折、挥剑割草与敲树落叶、步态同步脚步尘/水纹）；全量以手绘精灵替换所有残余方块粒子、敌方血条、投石/星弹与陶瓷红心/碎片 HUD。
@@ -102,13 +106,13 @@ src/
 public/
 ├── nli-preview/                  # 已入库的软绘静态与地形运行时贴图
 ├── vfx/                          # 15 项软绘战斗/环境 VFX 贴图
-└── anim/                         # 66 组全彩 32-bit RGBA 角色/怪物/BOSS/9-slice 地形与软绘 VFX/UI 素材（4.61 MB）
+└── anim/                         # 75 组全彩 32-bit RGBA 官方 P0.3/P2.1 角色/怪物/BOSS/9-slice 地形与软绘 VFX/UI 素材（4.42 MB）
 ```
 
 ## 🧪 测试与发布校验
 
 ```bash
-npm test                               # 101 项单元测试 + 11 章地图/276 题库冒烟测试
+npm test                               # 102 项单元测试 + 11 章地图/276 题库冒烟测试
 node scripts/check-i18n-parity.mjs     # 276/276 中英双语齐备校验
 node scripts/verify-quiz.mjs           # 本机 python3 实跑 78 道确定输出题 + 11 道 BOSS 实操题
 npm run build                          # 生产构建 dist/

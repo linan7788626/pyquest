@@ -71,6 +71,13 @@ export function createDoorlinkImage(scene, p) {
     scene.nliOccluders.push({ image, footY: image.y, faded: false });
     return image;
   }
+  if (scene.textures?.exists('portal_blue_gold')) {
+    const image = scene.add.image(p.x, p.y + 38, 'portal_blue_gold')
+      .setOrigin(0.5, 0.92).setDisplaySize(284, 284).setDepth(p.y + 4);
+    landmarkShadow(scene, p.x, p.y + 38, 224, 58);
+    scene.nliOccluders.push({ image, footY: image.y, faded: false });
+    return image;
+  }
   const image = scene.add.image(p.x, p.y + 48, 'portal_door')
     .setOrigin(0.5, 1).setDisplaySize(300, 300).setDepth(p.y + 4);
   registerDoorOcclusion(scene, image);

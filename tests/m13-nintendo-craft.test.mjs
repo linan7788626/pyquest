@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { T, buildDungeon, buildCave } from '../src/data/maps.js';
 import { CHAPTERS } from '../src/data/chapters.js';
+import { ANIM_IMAGES } from '../src/assets/animSheets.js';
 import { classifyCellEdges } from '../src/textures/softTerrain.js';
 import { findIndoorDoorwaySpans } from '../src/textures/ground.js';
 import { worldToLightmap, INDOOR_AMBIENT_RGB } from '../src/display/dioramaLighting.js';
@@ -87,4 +90,24 @@ test('isNearWaterTile detects pond edges cleanly without false positives on open
   };
   assert.equal(isNearWaterTile(def, 230, 192), true);
   assert.equal(isNearWaterTile(def, 64, 64), false);
+});
+
+test('Milestone 14 harmony assets exist on disk, official P2.1 strips match canonical frame counts, and m13-sources is retired', () => {
+  const m14Keys = [
+    'sf_crystal_cluster', 'sf_door_boss', 'sf_door_locked', 'sf_wall_cracked',
+    'sf_banner_tower', 'sf_dungeon_pit', 'sf_rune_outdoor', 'sf_rune_indoor',
+    'sf_scholar_lectern',
+  ];
+  for (const k of m14Keys) {
+    assert.ok(k in ANIM_IMAGES, `missing M14 ANIM_IMAGES key: ${k}`);
+    const rel = ANIM_IMAGES[k].replace(/^\.\//, '');
+    const abs = resolve(process.cwd(), 'public', rel);
+    assert.ok(existsSync(abs), `missing exported asset file: ${abs}`);
+    assert.ok(statSync(abs).size > 1000, `exported asset file suspiciously small: ${abs}`);
+  }
+  assert.equal(
+    existsSync(resolve(process.cwd(), 'scripts/m13-sources')),
+    false,
+    'scripts/m13-sources should be removed after graduating to official soft-fantasy-arpg-assets P2.1 sheets',
+  );
 });

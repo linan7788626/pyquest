@@ -327,18 +327,18 @@ export class WorldScene extends Phaser.Scene {
       attachSunbeams(this, def);
       attachLivingWater(this, def);
       // Village/Forest: soft multiplicative cloud & canopy dapple shadows drifting over turf & actors
-      const keys = ['cloud1', 'cloud2', 'cloud3', 'cloud4', 'cloud5'];
+      const cloudKey = this.textures?.exists('fx_cloud_dapple') ? 'fx_cloud_dapple' : 'cloud1';
       for (let i = 0; i < 3; i++) {
         const c = this.add.image(
           Phaser.Math.Between(400, def.w * 128 - 400),
           Phaser.Math.Between(400, def.h * 128 - 400),
-          keys[i % keys.length],
+          cloudKey,
         )
-          .setTint(0x4b6648)
+          .setTint(0x3f5e3d)
           .setBlendMode(Phaser.BlendModes.MULTIPLY)
-          .setAlpha(0.14)
+          .setAlpha(0.10)
           .setDepth(fixedFxDepth(this, 1380))
-          .setDisplaySize(1240, 560);
+          .setDisplaySize(1240, 620);
         this.tweens.add({
           targets: c,
           x: c.x + Phaser.Math.Between(-1000, 1000),
@@ -455,27 +455,35 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'npc': {
         if (p.id === 'tablet') {
-          // Guidance tablet → carved obelisk + smooth radial aura + painted starlight wisps + animated 4f Scholar Mentor
-          const e = this.add.image(p.x, p.y + 24, 'tower').setOrigin(0.5, 0.94).setScale(2);
+          // Guidance tablet -> indoor travertine Scholar Lectern (zero ferns!) or outdoor Royal Banner Spire
+          const isIndoor = !!this.def?.ambient;
+          const useLectern = isIndoor && this.textures?.exists('sf_scholar_lectern');
+          const useBanner = !isIndoor && this.textures?.exists('sf_banner_tower');
+          const e = useLectern
+            ? this.add.image(p.x, p.y + 22, 'sf_scholar_lectern').setOrigin(0.5, 0.92).setDisplaySize(138, 180)
+            : useBanner
+              ? this.add.image(p.x, p.y + 24, 'sf_banner_tower').setOrigin(0.5, 0.94).setDisplaySize(148, 228)
+              : this.add.image(p.x, p.y + 24, 'tower').setOrigin(0.5, 0.94).setScale(2);
           e.setDepth(p.y);
-          attachPlantedGrounding(this, p.x, p.y + 20, 74, { depth: p.y + 0.4, def: this.def, size: 44 });
+          attachDioramaShadow(this, p.x, p.y + 22, 136, 56, { depth: p.y - 1, indoor: isIndoor });
+          attachPlantedGrounding(this, p.x, p.y + 20, 62, { depth: p.y + 0.4, def: this.def, size: 42 });
           const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
-          const aura = this.add.image(p.x, p.y - 110, glowKey)
-            .setTint(0x3ddad7).setAlpha(0.22).setDisplaySize(290, 290).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.5);
-          this.tweens.add({ targets: aura, alpha: 0.34, scaleX: aura.scaleX * 1.15, scaleY: aura.scaleY * 1.15, duration: 1000, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          const aura = this.add.image(p.x, p.y - 102, glowKey)
+            .setTint(0x3ddad7).setAlpha(0.20).setDisplaySize(260, 260).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.5);
+          this.tweens.add({ targets: aura, alpha: 0.32, scaleX: aura.scaleX * 1.14, scaleY: aura.scaleY * 1.14, duration: 1000, yoyo: true, repeat: -1, ease: 'sine.inout' });
           const wispKey = this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
-          const wispA = this.add.image(p.x - 95, p.y - 170, wispKey)
-            .setTint(0xffe066).setAlpha(0.86).setDisplaySize(54, 54).setDepth(p.y + 4);
-          const wispB = this.add.image(p.x + 95, p.y - 130, wispKey)
-            .setTint(0x7af2ff).setAlpha(0.82).setDisplaySize(48, 48).setDepth(p.y + 4);
-          this.tweens.add({ targets: wispA, x: p.x + 95, y: p.y - 115, angle: 120, duration: 2400, yoyo: true, repeat: -1, ease: 'sine.inout' });
-          this.tweens.add({ targets: wispB, x: p.x - 95, y: p.y - 185, angle: -120, duration: 2600, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          const wispA = this.add.image(p.x - 86, p.y - 154, wispKey)
+            .setTint(0xffe066).setAlpha(0.84).setDisplaySize(48, 48).setDepth(p.y + 4);
+          const wispB = this.add.image(p.x + 86, p.y - 120, wispKey)
+            .setTint(0x7af2ff).setAlpha(0.80).setDisplaySize(44, 44).setDepth(p.y + 4);
+          this.tweens.add({ targets: wispA, x: p.x + 86, y: p.y - 105, angle: 120, duration: 2400, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          this.tweens.add({ targets: wispB, x: p.x - 86, y: p.y - 170, angle: -120, duration: 2600, yoyo: true, repeat: -1, ease: 'sine.inout' });
           // Companion animated 4-frame Astral Scholar beside the field tablet (Village monk_idle stays 100% untouched!)
           if (this.textures?.exists('sf_npc_elder_4f') && this.anims?.exists('sf_elder_idle')) {
-            const sch = this.add.sprite(p.x + 114, p.y + 46, 'sf_npc_elder_4f')
-              .setOrigin(0.5, 136 / 192).setScale(1.85).setDepth(p.y + 8);
+            const sch = this.add.sprite(p.x + 108, p.y + 38, 'sf_npc_elder_4f')
+              .setOrigin(0.5, 136 / 192).setScale(1.82).setDepth(p.y + 8);
             sch.play('sf_elder_idle');
-            attachDioramaShadow(this, p.x + 114, p.y + 50, 118, 56, { depth: p.y + 6.5, indoor: !!this.def?.ambient });
+            attachDioramaShadow(this, p.x + 108, p.y + 42, 110, 50, { depth: p.y + 6.5, indoor: isIndoor });
             this.mentorScholar = sch;
           }
           this.npc = { x: p.x, y: p.y, id: p.id, sprite: e };
@@ -485,24 +493,30 @@ export class WorldScene extends Phaser.Scene {
           e.play('ts_monk_idle');
           e.setDepth(p.y);
           attachToySway(this, e, { amp: 0.018, dur: 2200 });
-          attachDioramaShadow(this, p.x, p.y + 76, 128, 62, { depth: p.y - 1, indoor: !!this.def?.ambient });
+          attachDioramaShadow(this, p.x, p.y + 76, 120, 56, { depth: p.y - 1, indoor: !!this.def?.ambient });
           this.npc = { x: p.x, y: p.y, id: p.id, sprite: e };
         }
         break;
       }
       case 'rune': {
-        // Rune icon → tower (128×256 native; greyed out after solving)
-        const s = this.add.image(p.x, p.y + 16, 'tower').setOrigin(0.5, 0.94);
+        // Environment-harmonized Rune Shrine: travertine pedestal indoors (zero ferns!), crisp mossy runestone outdoors
+        const isIndoor = !!this.def?.ambient;
+        const runeKey = isIndoor
+          ? (this.textures?.exists('sf_rune_indoor') ? 'sf_rune_indoor' : 'tower')
+          : (this.textures?.exists('sf_rune_outdoor') ? 'sf_rune_outdoor' : 'tower');
+        const s = runeKey === 'tower'
+          ? this.add.image(p.x, p.y + 16, 'tower').setOrigin(0.5, 0.94)
+          : this.add.image(p.x, p.y + 18, runeKey).setOrigin(0.5, 0.92).setDisplaySize(isIndoor ? 124 : 128, isIndoor ? 162 : 172);
         s.setDepth(p.y);
-        attachDioramaShadow(this, p.x, p.y + 8, 124, 58, { depth: p.y - 1, indoor: !!this.def?.ambient });
-        attachPlantedGrounding(this, p.x, p.y + 12, 54, { depth: p.y + 0.3, def: this.def, size: 38 });
+        attachDioramaShadow(this, p.x, p.y + 14, 118, 52, { depth: p.y - 1, indoor: isIndoor });
+        attachPlantedGrounding(this, p.x, p.y + 14, 52, { depth: p.y + 0.3, def: this.def, size: 38 });
         const it = {
           kind: 'rune', x: p.x, y: p.y, qid: p.qid,
           bossRune: !!p.bossRune, healRune: !!p.healRune, sprite: s, alive: true,
         };
         if (G.answered.has(p.qid)) {
           it.alive = false;
-          s.setTint(0x8a8496); // 已破解：整体变灰
+          s.setTint(0x928ca0); // 已破解：柔和石色
         } else {
           // 软绘魔法光环与浮空星芒（答对后随符文破解清除）
           it.auraHandles = attachRuneAura(this, p.x, p.y, {
@@ -524,9 +538,12 @@ export class WorldScene extends Phaser.Scene {
           g.setDepth(p.y + 16);
           attachDioramaShadow(this, p.x, p.y + 168, 360, 82, { depth: p.y - 1.5, indoor: !!this.def?.ambient });
           let barrierSprite = null;
-          if (!isOpen && this.textures?.exists('sf_door_closed')) {
-            barrierSprite = this.add.image(p.x, p.y + 52, 'sf_door_closed')
-              .setDisplaySize(188, 224)
+          const doorLeafKey = this.textures?.exists('sf_door_boss')
+            ? 'sf_door_boss'
+            : (this.textures?.exists('sf_door_closed') ? 'sf_door_closed' : null);
+          if (!isOpen && doorLeafKey) {
+            barrierSprite = this.add.image(p.x, p.y + 52, doorLeafKey)
+              .setDisplaySize(180, 220)
               .setDepth(p.y + 15);
           }
           this.gate = { x: p.x, y: p.y, sprite: g, barrierSprite, useSfGate: true };
@@ -553,60 +570,114 @@ export class WorldScene extends Phaser.Scene {
         t.setDepth(p.y - 6);
         const flame = useSfTorch ? { x: p.x, y: p.y - 78 } : torchFlamePoint(this, t);
         this.torches.push({ x: p.x, y: p.y, flameX: flame.x, flameY: flame.y });
-        const fire = this.add.sprite(p.x, p.y - 60, 'fire').setDisplaySize(144, 144).setDepth(p.y - 5);
-        fire.play('ts_fire');
+        if (!useSfTorch) {
+          const fire = this.add.sprite(p.x, p.y - 60, 'fire').setDisplaySize(144, 144).setDepth(p.y - 5);
+          fire.play('ts_fire');
+        }
         attachTorchHalo(this, flame.x, flame.y, p.y - 5.5);
-        attachFloorLightPool(this, p.x, p.y + 44, { tint: 0xffc66e, size: 300, alpha: 0.30 });
+        attachFloorLightPool(this, p.x, p.y + 44, { tint: 0xffc66e, size: 300, alpha: 0.28 });
         const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
         const glow = this.add.image(flame.x, flame.y, glowKey)
-          .setDisplaySize(230, 230).setAlpha(0.24).setTint(0xffb84d).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 7);
-        this.tweens.add({ targets: glow, alpha: 0.36, scaleX: glow.scaleX * 1.14, scaleY: glow.scaleY * 1.14, duration: 520, yoyo: true, repeat: -1 });
+          .setDisplaySize(220, 220).setAlpha(0.22).setTint(0xffb84d).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 7);
+        this.tweens.add({ targets: glow, alpha: 0.34, scaleX: glow.scaleX * 1.14, scaleY: glow.scaleY * 1.14, duration: 520, yoyo: true, repeat: -1 });
         break;
       }
       case 'bush': {
         const useSfBush = this.textures?.exists('sf_moss_bush');
         const tex = useSfBush ? 'sf_moss_bush' : `bush${Phaser.Math.Between(1, 4)}`;
         const bush = useSfBush
-          ? this.add.image(p.x, p.y + 58, tex).setOrigin(0.5, 0.90).setDisplaySize(128, 92).setDepth(p.y - 0.5)
+          ? this.add.image(p.x, p.y + 54, tex).setOrigin(0.5, 0.90).setDisplaySize(108, 80).setDepth(p.y - 0.5)
           : this.add.image(p.x, p.y + 64, tex, 0).setOrigin(0.5, 0.92).setDisplaySize(128, 128).setDepth(p.y - 0.5);
-        attachDioramaShadow(this, p.x, p.y + 54, 114, 48, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
+        attachDioramaShadow(this, p.x, p.y + 52, 98, 42, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
         attachToySway(this, bush, { amp: 0.032, dur: 2200 });
         this.breakables.push({ kind: 'bush', sprite: bush, x: p.x, y: p.y + 24, broken: false });
         break;
       }
       case 'crystal': {
-        const c = this.add.image(p.x, p.y, 'crystal').setOrigin(0.5, 0.95).setDisplaySize(176, 198);
-        c.setDepth(p.y);
-        this.solids.add(c);
-        c.body.setSize(120, 68).setOffset(28, 116); // 底座（显示 176×198）
-        const foot = framePoint(c, 20, 37);
-        this.add.image(foot.x, foot.y + 4, 'ts_shadow').setDisplaySize(160, 80).setAlpha(0.45).setDepth(p.y - 1);
-        const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
-        const glow = this.add.image(p.x, p.y - 68, glowKey)
-          .setDisplaySize(210, 210).setAlpha(0.20).setTint(0x57d9d0).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.6);
-        this.tweens.add({ targets: glow, alpha: 0.32, scaleX: glow.scaleX * 1.12, scaleY: glow.scaleY * 1.12, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        const useSfCrystal = this.textures?.exists('sf_crystal_cluster');
+        if (useSfCrystal) {
+          const k = this.def?.key || '';
+          const crysTint = (k === 'C5F' || k === 'C5L') ? 0xffb48a
+            : (k === 'Cave' || k === 'C6F' || k === 'C6L') ? 0x92ffe6
+              : (k === 'C8F' || k === 'C8L') ? 0xa6bcff
+                : k === 'C11L' ? 0xffe7a0 : 0xffffff;
+          const c = this.add.image(p.x, p.y + 14, 'sf_crystal_cluster').setOrigin(0.5, 0.90).setDisplaySize(156, 134);
+          if (crysTint !== 0xffffff) c.setTint(crysTint);
+          c.setDepth(p.y);
+          this.solids.add(c);
+          c.body.setSize(112, 62).setOffset((156 - 112) / 2, 134 - 72);
+          attachDioramaShadow(this, p.x, p.y + 14, 144, 56, { depth: p.y - 1, indoor: !!this.def?.ambient });
+          const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+          const glow = this.add.image(p.x, p.y - 36, glowKey)
+            .setDisplaySize(196, 176).setAlpha(0.22).setTint(crysTint === 0xffffff ? 0x57d9d0 : crysTint)
+            .setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.6);
+          this.tweens.add({ targets: glow, alpha: 0.34, scaleX: glow.scaleX * 1.12, scaleY: glow.scaleY * 1.12, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        } else {
+          const c = this.add.image(p.x, p.y, 'crystal').setOrigin(0.5, 0.95).setDisplaySize(176, 198);
+          c.setDepth(p.y);
+          this.solids.add(c);
+          c.body.setSize(120, 68).setOffset(28, 116);
+          const foot = framePoint(c, 20, 37);
+          this.add.image(foot.x, foot.y + 4, 'ts_shadow').setDisplaySize(160, 80).setAlpha(0.45).setDepth(p.y - 1);
+          const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+          const glow = this.add.image(p.x, p.y - 68, glowKey)
+            .setDisplaySize(210, 210).setAlpha(0.20).setTint(0x57d9d0).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.6);
+          this.tweens.add({ targets: glow, alpha: 0.32, scaleX: glow.scaleX * 1.12, scaleY: glow.scaleY * 1.12, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        }
         break;
       }
       case 'shroom': {
-        const s = this.add.image(p.x, p.y, 'shroom').setOrigin(0.5, 0.9).setDisplaySize(112, 112).setDepth(p.y - 0.4);
-        this.tweens.add({ targets: s, alpha: 0.72, duration: 1300, yoyo: true, repeat: -1, ease: 'sine.inout' });
-        attachToySway(this, s, { amp: 0.04, dur: 1900 });
+        const isIndoor = !!this.def?.ambient;
+        if (isIndoor && this.textures?.exists('sf_crystal_cluster')) {
+          const s = this.add.image(p.x, p.y + 8, 'sf_crystal_cluster')
+            .setOrigin(0.5, 0.90).setDisplaySize(78, 66).setTint(0x8af7e4).setDepth(p.y - 0.4);
+          this.tweens.add({ targets: s, alpha: 0.78, duration: 1300, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          attachToySway(this, s, { amp: 0.036, dur: 1900 });
+        } else {
+          const flowerKeys = ['sf_flower_pink', 'sf_flower_yellow', 'sf_flower_white'].filter((k) => this.textures?.exists(k));
+          const key = flowerKeys.length
+            ? flowerKeys[Math.abs(Math.round(p.x / 64) * 5 + Math.round(p.y / 64) * 11) % flowerKeys.length]
+            : 'shroom';
+          const sz = key === 'shroom' ? 112 : 78;
+          const s = this.add.image(p.x, p.y, key).setOrigin(0.5, 0.9).setDisplaySize(sz, sz).setDepth(p.y - 0.4);
+          attachToySway(this, s, { amp: 0.04, dur: 1900 });
+        }
         break;
       }
       case 'door': {
-        const d = this.add.image(p.x, p.y + 48, 'portal_door').setOrigin(0.5, 1).setDisplaySize(300, 300);
-        d.setDepth(p.y - 1);
-        registerDoorOcclusion(this, d);
-        attachPortalVortex(this, p.x, p.y, p.y - 1);
+        const isIndoor = !!this.def?.ambient;
+        if (isIndoor && this.textures?.exists('sf_stairs_down')) {
+          const d = this.add.image(p.x, p.y - 18, 'sf_stairs_down').setOrigin(0.5, 0.5).setDisplaySize(168, 168);
+          d.setDepth(-6.5);
+          attachPortalVortex(this, p.x, p.y - 10, -6);
+        } else if (this.textures?.exists('portal_blue_gold')) {
+          const d = this.add.image(p.x, p.y + 38, 'portal_blue_gold').setOrigin(0.5, 0.92).setDisplaySize(268, 268);
+          d.setDepth(p.y - 1);
+          attachDioramaShadow(this, p.x, p.y + 36, 212, 58, { depth: p.y - 1.5, indoor: isIndoor });
+          this.nliOccluders?.push({ image: d, footY: d.y, faded: false });
+          attachPortalVortex(this, p.x, p.y - 8, p.y - 1);
+        } else {
+          const d = this.add.image(p.x, p.y + 48, 'portal_door').setOrigin(0.5, 1).setDisplaySize(300, 300);
+          d.setDepth(p.y - 1);
+          registerDoorOcclusion(this, d);
+          attachPortalVortex(this, p.x, p.y, p.y - 1);
+        }
         break;
       }
       case 'doorlink': {
-        // 带封印状态的传送门：locked 时有实体阻挡 + 可按 E 检查（子类可覆写 onDoorLocked 解锁）
+        // 带封印状态的传送门：locked 时叠加 P0.3 封印门板 + 实体阻挡，解锁后淡出并点亮传送漩涡
         const locked = !meetsRequires(p.requires);
         const d = createDoorlinkImage(this, p);
-        const it = { kind: 'doorlink', x: p.x, y: p.y, locked, prop: p, sprite: d, alive: true };
+        const it = { kind: 'doorlink', x: p.x, y: p.y, locked, prop: p, sprite: d, sealSprite: null, alive: true };
         if (locked) {
-          d.setTint(0x8a8496);
+          d.setTint(0xb8b2c8);
+          const sealKey = p.unlockOnShards
+            ? (this.textures?.exists('sf_door_boss') ? 'sf_door_boss' : null)
+            : (this.textures?.exists('sf_door_locked') ? 'sf_door_locked' : null);
+          if (sealKey && !(this.def.key === 'Village' && p.x === 4288 && p.y === 1344)) {
+            it.sealSprite = this.add.image(p.x, p.y - 72, sealKey)
+              .setOrigin(0.5, 0.5).setDisplaySize(116, 146).setDepth(p.y + 5);
+          }
           const body = this.add.rectangle(p.x, p.y - 80, 220, 160).setVisible(false);
           this.physics.add.existing(body, true);
           this.tileBodies.push(body);
@@ -619,8 +690,9 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'lantern': {
         const key = this.textures?.exists('sf_prop_lantern') ? 'sf_prop_lantern' : 'torch_0';
-        const l = this.add.image(p.x, p.y + 44, key).setOrigin(0.5, 0.92).setDisplaySize(144, 144);
+        const l = this.add.image(p.x, p.y + 40, key).setOrigin(0.5, 0.92).setDisplaySize(116, 132);
         l.setDepth(p.y);
+        attachDioramaShadow(this, p.x, p.y + 40, 96, 42, { depth: p.y - 1, indoor: !!this.def?.ambient });
         this.dioramaLighting?.registerLantern(p.x, p.y, 0xffe299);
         if (this.def?.ambient) attachFloorLightPool(this, p.x, p.y + 26, { tint: 0xffe299, size: 240, alpha: 0.24 });
         const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
@@ -636,27 +708,28 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'barrel': {
         if (!this.textures?.exists('sf_prop_barrel')) break;
-        const b = this.add.image(p.x, p.y + 24, 'sf_prop_barrel').setOrigin(0.5, 0.88).setDisplaySize(136, 136);
+        const b = this.add.image(p.x, p.y + 22, 'sf_prop_barrel').setOrigin(0.5, 0.88).setDisplaySize(102, 108);
         b.setDepth(p.y);
         this.solids.add(b);
-        b.body.setSize(76, 46).setOffset(30, 74);
-        attachDioramaShadow(this, p.x, p.y + 24, 118, 48, { depth: p.y - 1, indoor: !!this.def?.ambient });
+        b.body.setSize(68, 42).setOffset(17, 56);
+        attachDioramaShadow(this, p.x, p.y + 22, 96, 42, { depth: p.y - 1, indoor: !!this.def?.ambient });
         this.breakables.push({ kind: 'barrel', sprite: b, x: p.x, y: p.y, broken: false });
         break;
       }
       case 'pillar': {
         const key = this.textures?.exists('sf_prop_pillar') ? 'sf_prop_pillar' : 'crystal';
-        const col = this.add.image(p.x, p.y + 30, key).setOrigin(0.5, 0.92).setDisplaySize(148, 168);
+        const col = this.add.image(p.x, p.y + 28, key).setOrigin(0.5, 0.92).setDisplaySize(134, 154);
         col.setDepth(p.y);
         this.solids.add(col);
-        col.body.setSize(88, 58).setOffset(30, 96);
-        this.add.image(p.x, p.y + 34, 'ts_shadow').setDisplaySize(144, 72).setAlpha(0.45).setDepth(p.y - 1);
+        col.body.setSize(82, 54).setOffset(26, 88);
+        attachDioramaShadow(this, p.x, p.y + 28, 126, 54, { depth: p.y - 1, indoor: !!this.def?.ambient });
         break;
       }
       case 'crystal_switch': {
         const key = this.textures?.exists('sf_prop_crystal_switch') ? 'sf_prop_crystal_switch' : 'crystal';
-        const sw = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.9).setDisplaySize(112, 112);
+        const sw = this.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.9).setDisplaySize(108, 108);
         sw.setDepth(p.y - 0.2);
+        attachDioramaShadow(this, p.x, p.y + 18, 98, 42, { depth: p.y - 1, indoor: !!this.def?.ambient });
         this.tweens.add({ targets: sw, alpha: 0.78, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
         this.crystalSwitches.push({ sprite: sw, x: p.x, y: p.y, cdUntil: 0, activatedAt: 0 });
         break;
@@ -743,13 +816,13 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'well': {
         if (!this.textures?.exists('sf_well')) break;
-        const w = 176, h = 196;
+        const w = 164, h = 184;
         const well = this.add.image(p.x, p.y + 20, 'sf_well').setOrigin(0.5, 0.92).setDisplaySize(w, h);
         well.setDepth(p.y + 6);
         this.solids.add(well);
-        well.body.setSize(112, 62).setOffset((w - 112) / 2, h - 76);
-        attachDioramaShadow(this, p.x, p.y + 18, 168, 66, { depth: p.y - 1.5, indoor: false });
-        attachPlantedGrounding(this, p.x, p.y + 18, 68, { depth: p.y + 6.5, def: this.def, size: 42 });
+        well.body.setSize(108, 60).setOffset((w - 108) / 2, h - 74);
+        attachDioramaShadow(this, p.x, p.y + 18, 156, 62, { depth: p.y - 1.5, indoor: false });
+        attachPlantedGrounding(this, p.x, p.y + 18, 64, { depth: p.y + 6.5, def: this.def, size: 40 });
         break;
       }
       case 'bench': {
@@ -921,7 +994,7 @@ export class WorldScene extends Phaser.Scene {
       onCorrect: () => {
         markRuneSolved(it.qid, q.id); // 槽位破解 + 题目记为已用
         it.alive = false;
-        it.sprite.setTint(0x8a8496); // 符文塔变灰表示已领悟
+        it.sprite.setTint(0x928ca0); // 符文石柔和置灰表示已领悟
         if (it.auraHandles) { it.auraHandles.forEach((o) => o.destroy()); it.auraHandles = null; }
         sfx.pickup();
         if (it.bossRune) {

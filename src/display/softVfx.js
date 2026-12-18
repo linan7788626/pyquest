@@ -314,19 +314,21 @@ export function attachPortalVortex(scene, x, y, depth) {
   return handles;
 }
 
-/** Flickering painterly fire halo on dungeon torches */
+/** Smooth flickering warm radial amber halo on dungeon wall torches (keeps painted flame sharp!) */
 export function attachTorchHalo(scene, x, y, depth) {
-  if (!has(scene, 'vfx_fire_burst')) return null;
-  const glow = scene.add.image(x, y - 14, 'vfx_fire_burst')
-    .setDisplaySize(108, 108)
+  const key = has(scene, 'fx_light_pool') ? 'fx_light_pool' : (has(scene, 'vfx_fire_burst') ? 'vfx_fire_burst' : null);
+  if (!key) return null;
+  const glow = scene.add.image(x, y - 6, key)
+    .setDisplaySize(148, 148)
+    .setTint(0xffbe5c)
     .setBlendMode(Phaser.BlendModes.ADD)
-    .setAlpha(0.62)
+    .setAlpha(0.46)
     .setDepth(depth);
   scene.tweens.add({
     targets: glow,
-    scaleX: glow.scaleX * 1.16,
-    scaleY: glow.scaleY * 1.18,
-    alpha: 0.88,
+    scaleX: glow.scaleX * 1.14,
+    scaleY: glow.scaleY * 1.16,
+    alpha: 0.64,
     duration: 460,
     yoyo: true,
     repeat: -1,
@@ -413,6 +415,7 @@ export function decorateDioramaDungeon(scene, def) {
   }
 
   // 2. Twin royal crescent banners framing the north interior wall
+  const bannerCols = [];
   if (has(scene, 'diorama_banner')) {
     const bannerY = Math.max(0, minFy - 1);
     const centerCol = def.boss ? Math.round(def.boss.x / 128) : Math.round(minFx + roomW * 0.5);
@@ -421,6 +424,42 @@ export function decorateDioramaDungeon(scene, def) {
         scene.add.image((bx + 0.5) * 128, (bannerY + 0.68) * 128, 'diorama_banner')
           .setDisplaySize(112, 124)
           .setDepth(-7);
+        bannerCols.push([bx, bannerY]);
+      }
+    }
+  }
+
+  // 3. P0.3 weathered cracked-masonry storytelling accents on long unbroken south-facing dungeon walls
+  if (has(scene, 'sf_wall_cracked')) {
+    const crackCandidates = [];
+    for (let y = 0; y < def.h - 1; y++) {
+      for (let x = 2; x < def.w - 2; x++) {
+        if (def.grid[y][x] !== T.DWALL || def.grid[y + 1][x] !== T.DFLOOR) continue;
+        // Require uninterrupted wall span to left & right so cracks never touch doorway corners
+        if (def.grid[y][x - 1] !== T.DWALL || def.grid[y][x + 1] !== T.DWALL) continue;
+        const wx = (x + 0.5) * 128;
+        const wy = (y + 0.68) * 128;
+        const nearBanner = bannerCols.some(([bx, by]) => Math.abs(bx - x) <= 2 && by === y);
+        const nearProp = (def.props || []).some((p) => Math.hypot(p.x - wx, p.y - wy) < 230);
+        if (nearBanner || nearProp) continue;
+        crackCandidates.push([x, y, wx, wy]);
+      }
+    }
+    if (crackCandidates.length) {
+      const picks = [
+        crackCandidates[Math.floor(crackCandidates.length * 0.28)],
+        crackCandidates[Math.floor(crackCandidates.length * 0.76)],
+      ];
+      const placed = new Set();
+      for (const pick of picks) {
+        if (!pick) continue;
+        const tag = `${pick[0]},${pick[1]}`;
+        if (placed.has(tag)) continue;
+        placed.add(tag);
+        scene.add.image(pick[2], pick[3] - 4, 'sf_wall_cracked')
+          .setDisplaySize(116, 98)
+          .setAlpha(0.76)
+          .setDepth(-7.4);
       }
     }
   }

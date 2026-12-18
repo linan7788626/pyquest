@@ -22,13 +22,13 @@ const SCALE = 2;
 const FOOT_Y = 134;
 
 const VARIANT_SPECS = {
-  red:      { family: 'mushroom', hp: 2, chaseRange: 840, chaseSpeed: 420, wanderSpeed: 240, knockMult: 1.0, shadow: 112 },
-  slime:    { family: 'slime',    hp: 2, chaseRange: 820, chaseSpeed: 440, wanderSpeed: 240, knockMult: 1.05, shadow: 110 },
-  crimson:  { family: 'goblin',   hp: 3, chaseRange: 880, chaseSpeed: 490, wanderSpeed: 280, knockMult: 0.95, shadow: 124 },
-  goblin:   { family: 'goblin',   hp: 3, chaseRange: 920, chaseSpeed: 470, wanderSpeed: 270, knockMult: 0.95, shadow: 124, ranged: true },
-  bat:      { family: 'bat',      hp: 2, chaseRange: 940, chaseSpeed: 540, wanderSpeed: 320, knockMult: 1.15, shadow: 96, flying: true },
-  boar:     { family: 'boar',     hp: 3, chaseRange: 900, chaseSpeed: 430, wanderSpeed: 260, knockMult: 0.72, shadow: 138, charger: true },
-  skeleton: { family: 'skeleton', hp: 4, chaseRange: 860, chaseSpeed: 410, wanderSpeed: 220, knockMult: 0.55, shadow: 128 },
+  red:      { family: 'mushroom', hp: 2, chaseRange: 840, chaseSpeed: 420, wanderSpeed: 240, knockMult: 1.0, shadow: 94 },
+  slime:    { family: 'slime',    hp: 2, chaseRange: 820, chaseSpeed: 440, wanderSpeed: 240, knockMult: 1.05, shadow: 102 },
+  crimson:  { family: 'goblin',   hp: 3, chaseRange: 880, chaseSpeed: 490, wanderSpeed: 280, knockMult: 0.95, shadow: 108 },
+  goblin:   { family: 'goblin',   hp: 3, chaseRange: 920, chaseSpeed: 470, wanderSpeed: 270, knockMult: 0.95, shadow: 108, ranged: true },
+  bat:      { family: 'bat',      hp: 2, chaseRange: 940, chaseSpeed: 540, wanderSpeed: 320, knockMult: 1.15, shadow: 82, flying: true },
+  boar:     { family: 'boar',     hp: 3, chaseRange: 900, chaseSpeed: 430, wanderSpeed: 260, knockMult: 0.72, shadow: 126, charger: true },
+  skeleton: { family: 'skeleton', hp: 4, chaseRange: 860, chaseSpeed: 410, wanderSpeed: 220, knockMult: 0.55, shadow: 112 },
 };
 
 export class Slime extends Phaser.Physics.Arcade.Sprite {
@@ -120,9 +120,9 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (!this.hpBar) this.hpBar = this.scene.add.graphics();
-    const w = 90, h = 12;
+    const w = 82, h = 11;
     const x = this.x - w / 2;
-    const y = this.y - 168;
+    const y = this.y - 148;
     const ratio = Math.max(0, Math.min(1, this.hp / this.maxHp));
     const fillW = Math.max(6, Math.round(w * ratio));
     this.hpBar.clear();

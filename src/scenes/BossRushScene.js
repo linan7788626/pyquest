@@ -185,16 +185,21 @@ export default class BossRushScene extends WorldScene {
   spawnAmbient() {
     const view = this.cameras?.main?.worldView;
     const stage = BOSS_RUSH_STAGES[this.stageIdx] || BOSS_RUSH_STAGES[0];
-    if (!view || !this.textures?.exists('particle')) return;
+    const tex = this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks'
+      : (this.textures?.exists('particle') ? 'particle' : null);
+    if (!view || !tex) return;
     const p = this.add.image(
       view.x + Phaser.Math.Between(80, Math.max(120, view.width - 80)),
       view.y + Phaser.Math.Between(80, Math.max(120, view.height - 80)),
-      'particle',
-    ).setTint(stage.particleTint).setAlpha(0.78).setScale(7.4).setDepth(fixedFxDepth(this, 1200));
+      tex,
+    ).setTint(stage.particleTint).setAlpha(0.76).setDepth(fixedFxDepth(this, 1200));
+    if (tex === 'particle') p.setScale(7.4);
+    else p.setDisplaySize(28, 28).setAngle(Phaser.Math.Between(-35, 35));
     this.tweens.add({
       targets: p,
       y: p.y - Phaser.Math.Between(110, 210),
       x: p.x + Phaser.Math.Between(-45, 45),
+      angle: p.angle + 55,
       alpha: 0,
       duration: 1600,
       onComplete: () => p.destroy(),

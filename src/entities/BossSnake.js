@@ -30,7 +30,7 @@ export class BossSnake extends Slime {
     this.hasSfSlime = hasSfSlime;
     if (hasSfSlime) {
       this.setTexture('sf_enemy_slime', 0);
-      this.baseScale = 2.65;
+      this.baseScale = 2.95;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 134 / 192);
       this.body.setSize(60, 26).setOffset(66, 132);
@@ -64,7 +64,7 @@ export class BossSnake extends Slime {
     const segTints = [0x88ffb8, 0x9cf8a4, 0xb8f28e, 0xd4eb7c, 0xede06e, 0xffd264];
     for (let i = 0; i < SNAKE_SEG_COUNT; i++) {
       if (hasSfSlime) {
-        const sc = Math.max(1.06, 1.56 - i * 0.085);
+        const sc = Math.max(1.18, 1.72 - i * 0.09);
         const s = scene.add.sprite(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y, 'sf_enemy_slime', i % 4)
           .setScale(sc).setOrigin(0.5, 134 / 192).setTint(segTints[i % segTints.length]);
         s.play({ key: 'sf_enemy_slime_move', startFrame: i % 4 });

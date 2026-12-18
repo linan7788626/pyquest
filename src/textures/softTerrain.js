@@ -358,14 +358,25 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
     const PATH_OUTER_R = 34;
     const PATH_INNER_R = 22;
 
-    // 2a. Crisp outer recessed earth contact lip (4px outside road edge — grounds road into turf)
+    // 2a. Soft outer turf contact shadow + recessed earth lip (seats 9-slice curb organically into meadow)
+    const turfShadowMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET - 11, PATH_OUTER_R + 10, PATH_INNER_R);
+    ctx.save();
+    const turfLayer = canvasOf(fullW, fullH);
+    const tg = turfLayer.getContext('2d');
+    tg.drawImage(turfShadowMask, 0, 0);
+    tg.globalCompositeOperation = 'source-in';
+    tg.fillStyle = 'rgba(32, 54, 24, 0.14)';
+    tg.fillRect(0, 0, fullW, fullH);
+    ctx.drawImage(turfLayer, 0, 0);
+    ctx.restore();
+
     const outerGrooveMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET - 4, PATH_OUTER_R + 4, PATH_INNER_R);
     ctx.save();
     const grooveLayer = canvasOf(fullW, fullH);
     const gg = grooveLayer.getContext('2d');
     gg.drawImage(outerGrooveMask, 0, 0);
     gg.globalCompositeOperation = 'source-in';
-    gg.fillStyle = 'rgba(58, 38, 18, 0.44)';
+    gg.fillStyle = 'rgba(58, 38, 18, 0.42)';
     gg.fillRect(0, 0, fullW, fullH);
     ctx.drawImage(grooveLayer, 0, 0);
     ctx.restore();
@@ -449,8 +460,8 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       rg.fillRect(0, 0, fullW, fullH);
       ctx.drawImage(ring, 0, 0);
     };
-    drawWaterRimRing(W_INSET + 2, 'rgba(242, 253, 255, 0.80)');
-    drawWaterRimRing(W_INSET + 12, 'rgba(190, 246, 255, 0.44)');
+    drawWaterRimRing(W_INSET + 2, 'rgba(224, 250, 244, 0.72)');
+    drawWaterRimRing(W_INSET + 12, 'rgba(176, 240, 246, 0.36)');
 
     // 3d. Crisp 2.5D overhanging grassy-rock NORTH cliff bank along exposed north pond rims
     const bankImg = soft.cliffBank;

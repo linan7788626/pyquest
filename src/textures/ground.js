@@ -1,7 +1,7 @@
 // NLI产品地面：只组合已导出的平面Q材质；最终grid是唯一边界依据。
 import { T } from '../data/maps.js';
 import { MATERIAL_ALPHA, NLI_GROUND_PROFILES, NLI_GROUND_RECIPE, NLI_TERRAIN_ASSETS, VILLAGE_GROUND_PADS } from './nliGroundProfiles.js';
-import { gatherSoftTerrainAssets, drawSoftFantasyOutdoor } from './softTerrain.js';
+import { gatherSoftTerrainAssets, drawSoftFantasyOutdoor, classifyCellEdges } from './softTerrain.js';
 
 const TILE = 128;
 const KEYS = ['grass', 'forest', 'path', 'water', 'floor', 'wall', 'ground_flowers'];
@@ -168,27 +168,90 @@ function drawOutdoor(ctx, def, patterns, profile, images, nativePatterns) {
   }));
 }
 
-// Rich per-biome atmospheric mood tints for carved 2.5D diorama interiors
-// (keeps warm temple limestone in Ch. 1 Dungeon while making Forge, Cave,
-// Signal Sanctum, Dark Matter Core, and Graduation Sanctum unmistakable)
+// Harmonized per-biome atmospheric mood tints for carved 2.5D diorama interiors:
+// preserves warm NL-ARPG-SOFT-766DF2B7 travertine grain & character readability
+// while giving every dungeon, cave, forge, core & sanctum a cohesive palette.
 const INDOOR_BIOME_TINT = Object.freeze({
-  Dungeon: { floor: '#e2c9a2', floorAlpha: 0.24, wall: '#5e5870', wallAlpha: 0.26, faceAlpha: 0.14 },
-  Cave:    { floor: '#6ca385', floorAlpha: 0.42, wall: '#315749', wallAlpha: 0.42, faceAlpha: 0.28 },
-  SciLair: { floor: '#8e74b8', floorAlpha: 0.40, wall: '#4a356e', wallAlpha: 0.40, faceAlpha: 0.26 },
-  C4L:     { floor: '#5f9bc9', floorAlpha: 0.44, wall: '#2a5178', wallAlpha: 0.44, faceAlpha: 0.30 },
-  C5F:     { floor: '#bf6d43', floorAlpha: 0.46, wall: '#6e2e1d', wallAlpha: 0.48, faceAlpha: 0.34 },
-  C5L:     { floor: '#b05d38', floorAlpha: 0.50, wall: '#5c2418', wallAlpha: 0.50, faceAlpha: 0.36 },
-  C6F:     { floor: '#6ba382', floorAlpha: 0.40, wall: '#2f5741', wallAlpha: 0.40, faceAlpha: 0.28 },
-  C6L:     { floor: '#589477', floorAlpha: 0.46, wall: '#244a3a', wallAlpha: 0.46, faceAlpha: 0.32 },
-  C7L:     { floor: '#8669c4', floorAlpha: 0.48, wall: '#3e2c73', wallAlpha: 0.48, faceAlpha: 0.34 },
-  C8F:     { floor: '#4f62b5', floorAlpha: 0.50, wall: '#222d66', wallAlpha: 0.52, faceAlpha: 0.38 },
-  C8L:     { floor: '#4453a8', floorAlpha: 0.54, wall: '#1b2357', wallAlpha: 0.56, faceAlpha: 0.42 },
-  C9L:     { floor: '#5d76b8', floorAlpha: 0.46, wall: '#2d3f73', wallAlpha: 0.46, faceAlpha: 0.32 },
-  C10F:    { floor: '#7464b8', floorAlpha: 0.46, wall: '#382d6b', wallAlpha: 0.48, faceAlpha: 0.34 },
-  C10L:    { floor: '#6554ad', floorAlpha: 0.50, wall: '#2c225c', wallAlpha: 0.52, faceAlpha: 0.36 },
-  C11L:    { floor: '#c9b073', floorAlpha: 0.34, wall: '#4c4673', wallAlpha: 0.36, faceAlpha: 0.22 },
-  BossRush:{ floor: '#8264bf', floorAlpha: 0.44, wall: '#31235c', wallAlpha: 0.48, faceAlpha: 0.30 },
+  Dungeon: { floor: '#ead6b4', floorAlpha: 0.16, wall: '#6e6884', wallAlpha: 0.20, faceAlpha: 0.10 },
+  Cave:    { floor: '#8cc0a4', floorAlpha: 0.26, wall: '#4a7264', wallAlpha: 0.28, faceAlpha: 0.18 },
+  SciLair: { floor: '#a892cc', floorAlpha: 0.24, wall: '#634f88', wallAlpha: 0.26, faceAlpha: 0.16 },
+  C4L:     { floor: '#84b4d8', floorAlpha: 0.26, wall: '#466c92', wallAlpha: 0.28, faceAlpha: 0.18 },
+  C5F:     { floor: '#d48d66', floorAlpha: 0.28, wall: '#864836', wallAlpha: 0.30, faceAlpha: 0.20 },
+  C5L:     { floor: '#c87e5a', floorAlpha: 0.30, wall: '#783c2c', wallAlpha: 0.32, faceAlpha: 0.22 },
+  C6F:     { floor: '#8abf9e', floorAlpha: 0.24, wall: '#486e58', wallAlpha: 0.26, faceAlpha: 0.16 },
+  C6L:     { floor: '#7bb296', floorAlpha: 0.28, wall: '#3e6252', wallAlpha: 0.30, faceAlpha: 0.18 },
+  C7L:     { floor: '#a28bd6', floorAlpha: 0.28, wall: '#59488c', wallAlpha: 0.30, faceAlpha: 0.20 },
+  C8F:     { floor: '#7a8cd0', floorAlpha: 0.28, wall: '#3c4884', wallAlpha: 0.30, faceAlpha: 0.20 },
+  C8L:     { floor: '#6e7ec8', floorAlpha: 0.30, wall: '#344078', wallAlpha: 0.32, faceAlpha: 0.22 },
+  C9L:     { floor: '#8298d0', floorAlpha: 0.26, wall: '#485a8c', wallAlpha: 0.28, faceAlpha: 0.18 },
+  C10F:    { floor: '#9486cc', floorAlpha: 0.26, wall: '#524784', wallAlpha: 0.28, faceAlpha: 0.18 },
+  C10L:    { floor: '#8678c4', floorAlpha: 0.28, wall: '#463b78', wallAlpha: 0.30, faceAlpha: 0.20 },
+  C11L:    { floor: '#dbc692', floorAlpha: 0.22, wall: '#66608a', wallAlpha: 0.24, faceAlpha: 0.14 },
+  BossRush:{ floor: '#9c86cc', floorAlpha: 0.26, wall: '#4d3e78', wallAlpha: 0.28, faceAlpha: 0.18 },
 });
+
+/**
+ * Trace a unified, zero-seam wall-cap mask canvas for connected T.DWALL cells,
+ * rounding exposed convex outer corners (r=16) and adding concave inner fillets (r=12)
+ * where horizontal partitions meet East/West perimeter walls.
+ */
+function buildUnifiedWallCapMask(def, isWall, isFloor, { foregroundOnly = false } = {}) {
+  const maskC = canvasOf(def.w * TILE, def.h * TILE);
+  const g = maskC.getContext('2d');
+  g.fillStyle = '#ffffff';
+
+  const roundRect = (x, y, w, h, rTL, rTR, rBR, rBL) => {
+    g.beginPath();
+    g.moveTo(x + rTL, y);
+    g.lineTo(x + w - rTR, y);
+    if (rTR) g.quadraticCurveTo(x + w, y, x + w, y + rTR);
+    g.lineTo(x + w, y + h - rBR);
+    if (rBR) g.quadraticCurveTo(x + w, y + h, x + w - rBR, y + h);
+    g.lineTo(x + rBL, y + h);
+    if (rBL) g.quadraticCurveTo(x, y + h, x, y + h - rBL);
+    g.lineTo(x, y + rTL);
+    if (rTL) g.quadraticCurveTo(x, y, x + rTL, y);
+    g.closePath();
+    g.fill();
+  };
+
+  for (let y = 0; y < def.h; y++) {
+    for (let x = 0; x < def.w; x++) {
+      if (!isWall(x, y)) continue;
+      if (foregroundOnly && (y === 0 || !isFloor(x, y - 1))) continue;
+      const dx = x * TILE, dy = y * TILE;
+      const hasFrontFace = isFloor(x, y + 1);
+      const info = classifyCellEdges(def.grid, x, y, (v) => v === T.DWALL);
+      const capH = foregroundOnly
+        ? (hasFrontFace ? Math.round(TILE * 0.36) : Math.round(TILE * 0.44))
+        : (hasFrontFace ? Math.round(TILE * 0.36) : TILE);
+      const rad = 16;
+      const rTL = (!info.n && !info.w) ? rad : 0;
+      const rTR = (!info.n && !info.e) ? rad : 0;
+      const rBL = (!foregroundOnly && !info.s && !info.w && !hasFrontFace) ? rad : 0;
+      const rBR = (!foregroundOnly && !info.s && !info.e && !hasFrontFace) ? rad : 0;
+      roundRect(dx, dy, TILE, capH, rTL, rTR, rBR, rBL);
+
+      // Concave inner fillets at L/T wall junctions (smooth continuous stone cap joins)
+      if (!foregroundOnly) {
+        const fr = 12;
+        const fillet = (cx, cy, sx, sy) => {
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(cx + sx * fr, cy);
+          g.quadraticCurveTo(cx, cy, cx, cy + sy * fr);
+          g.closePath();
+          g.fill();
+        };
+        if (info.innerTL && !isFloor(x - 1, y - 1)) fillet(dx, dy, -1, -1);
+        if (info.innerTR && !isFloor(x + 1, y - 1)) fillet(dx + TILE, dy, 1, -1);
+        if (!hasFrontFace && info.innerBL && !isFloor(x - 1, y + 1)) fillet(dx, dy + capH, -1, 1);
+        if (!hasFrontFace && info.innerBR && !isFloor(x + 1, y + 1)) fillet(dx + TILE, dy + capH, 1, 1);
+      }
+    }
+  }
+  return maskC;
+}
 
 function drawIndoor(ctx, def, patterns, profile, diorama) {
   if (diorama?.floor && diorama?.wallFace && diorama?.wallCap) {
@@ -257,10 +320,16 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
       }
     }
 
-    // 3. Sculpted 2.5D Cutaway Diorama Walls (rounded beveled slate caps + full ashlar south faces)
+    // 3. Sculpted 2.5D Cutaway Diorama Walls (single-pass unified slate caps + full ashlar south faces + P0.3 abyssal pits)
     const capTile = canvasOf(TILE * 4, TILE * 4);
     capTile.getContext('2d').drawImage(diorama.wallCap, 0, 0, TILE * 4, TILE * 4);
     const capPat = ctx.createPattern(capTile, 'repeat');
+
+    const pitPat = diorama.pit ? (() => {
+      const pt = canvasOf(TILE * 2, TILE * 2);
+      pt.getContext('2d').drawImage(diorama.pit, 0, 0, TILE * 2, TILE * 2);
+      return ctx.createPattern(pt, 'repeat');
+    })() : null;
 
     const faceTile = canvasOf(TILE * 2, Math.round(TILE * 0.68));
     const fCtx = faceTile.getContext('2d');
@@ -272,86 +341,86 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     fCtx.fillRect(0, 0, faceTile.width, faceTile.height);
     fCtx.restore();
 
-    const roundPath = (x, y, w, h, rTL, rTR, rBR, rBL) => {
-      ctx.beginPath();
-      ctx.moveTo(x + rTL, y);
-      ctx.lineTo(x + w - rTR, y);
-      if (rTR) ctx.quadraticCurveTo(x + w, y, x + w, y + rTR);
-      ctx.lineTo(x + w, y + h - rBR);
-      if (rBR) ctx.quadraticCurveTo(x + w, y + h, x + w - rBR, y + h);
-      ctx.lineTo(x + rBL, y + h);
-      if (rBL) ctx.quadraticCurveTo(x, y + h, x, y + h - rBL);
-      ctx.lineTo(x, y + rTL);
-      if (rTL) ctx.quadraticCurveTo(x, y, x + rTL, y);
-      ctx.closePath();
-    };
-
-    def.grid.forEach((row, y) => row.forEach((v, x) => {
-      const dx = x * TILE, dy = y * TILE;
-      if (v === T.VOID) {
-        ctx.fillStyle = '#171426';
+    // 3a. Fill VOID abyssal chasms with P0.3 seamless Tile_Dungeon_Abyss_Pit + recessed stone chasm rim
+    for (let y = 0; y < def.h; y++) {
+      for (let x = 0; x < def.w; x++) {
+        if (def.grid[y][x] !== T.VOID) continue;
+        const dx = x * TILE, dy = y * TILE;
+        ctx.fillStyle = pitPat || '#171426';
         ctx.fillRect(dx, dy, TILE, TILE);
-        return;
+        fillGrad(dx, dy, TILE, 22, 0, dy, 0, dy + 22, [
+          [0, 'rgba(6, 8, 16, 0.72)'],
+          [1, 'rgba(6, 8, 16, 0)'],
+        ]);
       }
+    }
+
+    // 3b. Fill ALL connected wall caps in ONE continuous masked pass (zero 128px internal seams!)
+    const capMask = buildUnifiedWallCapMask(def, isWall, isFloor, { foregroundOnly: false });
+    const capLayer = canvasOf(ctx.canvas.width, ctx.canvas.height);
+    const cg = capLayer.getContext('2d');
+    cg.drawImage(capMask, 0, 0);
+    cg.globalCompositeOperation = 'source-in';
+    cg.fillStyle = capPat;
+    cg.fillRect(0, 0, capLayer.width, capLayer.height);
+    cg.globalCompositeOperation = 'source-atop';
+    cg.save();
+    cg.globalCompositeOperation = 'multiply';
+    cg.globalAlpha = mood.wallAlpha;
+    cg.fillStyle = mood.wall;
+    cg.fillRect(0, 0, capLayer.width, capLayer.height);
+    cg.restore();
+    // Re-mask alpha cleanly after multiply so exterior stays 100% transparent
+    cg.globalCompositeOperation = 'destination-in';
+    cg.drawImage(capMask, 0, 0);
+    ctx.drawImage(capLayer, 0, 0);
+
+    // 3c. Continuous beveled rim strokes on exposed edges + sculpted dentil-molded ashlar south faces
+    def.grid.forEach((row, y) => row.forEach((v, x) => {
       if (v !== T.DWALL) return;
+      const dx = x * TILE, dy = y * TILE;
       const hasFrontFace = isFloor(x, y + 1);
       const wN = isWall(x, y - 1), wS = isWall(x, y + 1);
       const wW = isWall(x - 1, y), wE = isWall(x + 1, y);
       const capH = hasFrontFace ? Math.round(TILE * 0.36) : TILE;
-      const rad = 16;
-      const rTL = (!wN && !wW) ? rad : 0;
-      const rTR = (!wN && !wE) ? rad : 0;
-      const rBL = (!wS && !wW && !hasFrontFace) ? rad : 0;
-      const rBR = (!wS && !wE && !hasFrontFace) ? rad : 0;
 
-      // Wall cap (beveled rounded slate stone)
-      ctx.save();
-      roundPath(dx, dy, TILE, capH, rTL, rTR, rBR, rBL);
-      ctx.clip();
-      ctx.fillStyle = capPat;
-      ctx.fillRect(dx, dy, TILE, TILE);
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.globalAlpha = mood.wallAlpha;
-      ctx.fillStyle = mood.wall;
-      ctx.fillRect(dx, dy, TILE, TILE);
-      ctx.restore();
-
-      // Dual-bevel cap rim strokes along exposed edges (PhaserDungeon Link's Awakening style)
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      // Dual-bevel cap rim strokes strictly on exposed boundaries (Link's Awakening diorama style)
       if (!wN && y > 0) {
-        ctx.fillStyle = 'rgba(255, 246, 224, 0.34)';
-        ctx.fillRect(dx, dy, TILE, 3);
+        const lPad = !wW ? 12 : 0;
+        const rPad = !wE ? 12 : 0;
+        ctx.fillStyle = 'rgba(255, 248, 228, 0.42)';
+        ctx.fillRect(dx + lPad, dy, TILE - lPad - rPad, 3);
       }
       if (!wW && x > 0) {
-        ctx.fillStyle = 'rgba(255, 246, 224, 0.24)';
-        ctx.fillRect(dx, dy, 3, capH);
+        const tPad = !wN ? 12 : 0;
+        const bPad = (!wS && !hasFrontFace) ? 12 : 0;
+        ctx.fillStyle = 'rgba(255, 248, 228, 0.26)';
+        ctx.fillRect(dx, dy + tPad, 3, Math.max(0, capH - tPad - bPad));
       }
       if (!wE && x < def.w - 1) {
-        ctx.fillStyle = 'rgba(18, 14, 24, 0.44)';
-        ctx.fillRect(dx + TILE - 3, dy, 3, capH);
+        const tPad = !wN ? 12 : 0;
+        const bPad = (!wS && !hasFrontFace) ? 12 : 0;
+        ctx.fillStyle = 'rgba(20, 14, 24, 0.46)';
+        ctx.fillRect(dx + TILE - 3, dy + tPad, 3, Math.max(0, capH - tPad - bPad));
       }
       if (!wS && !hasFrontFace && y < def.h - 1) {
-        ctx.fillStyle = 'rgba(18, 14, 24, 0.52)';
-        ctx.fillRect(dx, dy + capH - 4, TILE, 4);
+        const lPad = !wW ? 12 : 0;
+        const rPad = !wE ? 12 : 0;
+        ctx.fillStyle = 'rgba(20, 14, 24, 0.52)';
+        ctx.fillRect(dx + lPad, dy + capH - 4, TILE - lPad - rPad, 4);
       }
-      ctx.restore();
 
       if (hasFrontFace) {
-        // Dentil-molded carved limestone wall face along the lower 64% of south-facing walls
         const faceY = dy + Math.round(TILE * 0.36);
         const faceH = TILE - Math.round(TILE * 0.36);
         const srcX = (x % 2) * TILE;
         ctx.drawImage(faceTile, srcX, 0, TILE, faceTile.height, dx, faceY, TILE, faceH);
-        // Cornice top lip specular highlight + cornice drop overhang shadow
         ctx.fillStyle = 'rgba(255, 248, 228, 0.44)';
         ctx.fillRect(dx, faceY, TILE, 3);
         fillGrad(dx, faceY + 3, TILE, 18, 0, faceY + 3, 0, faceY + 21, [
           [0, 'rgba(22, 16, 18, 0.42)'],
           [1, 'rgba(22, 16, 18, 0)'],
         ]);
-        // Base plinth grounding crease where stone wall meets the floor
         fillGrad(dx, dy + TILE - 11, TILE, 11, 0, dy + TILE - 11, 0, dy + TILE, [
           [0, 'rgba(20, 14, 14, 0)'],
           [1, 'rgba(20, 14, 14, 0.32)'],
@@ -437,6 +506,7 @@ export function makeGroundTexture(scene, def) {
       floor: sourceImage(scene, 'diorama_floor'),
       wallFace: sourceImage(scene, 'diorama_wall_face'),
       wallCap: sourceImage(scene, 'diorama_wall_cap'),
+      pit: sourceImage(scene, 'sf_dungeon_pit'),
     } : null;
     if (indoor) {
       drawIndoor(ctx, def, patterns, profile, diorama);
@@ -529,7 +599,24 @@ export function makeIndoorForegroundTexture(scene, def) {
     ctx.closePath();
   };
 
-  // 1. Foreground wall caps for any wall row immediately south of a walkable floor tile
+  // 1. Unified seamless foreground wall caps for any wall row immediately south of a walkable floor tile
+  const fgMask = buildUnifiedWallCapMask(def, isWall, isFloor, { foregroundOnly: true });
+  const fgLayer = canvasOf(canvas.width, canvas.height);
+  const fgCtx = fgLayer.getContext('2d');
+  fgCtx.drawImage(fgMask, 0, 0);
+  fgCtx.globalCompositeOperation = 'source-in';
+  fgCtx.fillStyle = capPat;
+  fgCtx.fillRect(0, 0, fgLayer.width, fgLayer.height);
+  fgCtx.save();
+  fgCtx.globalCompositeOperation = 'multiply';
+  fgCtx.globalAlpha = mood.wallAlpha;
+  fgCtx.fillStyle = mood.wall;
+  fgCtx.fillRect(0, 0, fgLayer.width, fgLayer.height);
+  fgCtx.restore();
+  fgCtx.globalCompositeOperation = 'destination-in';
+  fgCtx.drawImage(fgMask, 0, 0);
+  ctx.drawImage(fgLayer, 0, 0);
+
   for (let y = 1; y < def.h; y++) {
     for (let x = 0; x < def.w; x++) {
       if (!isWall(x, y) || !isFloor(x, y - 1)) continue;
@@ -539,25 +626,11 @@ export function makeIndoorForegroundTexture(scene, def) {
       const wW = isWall(x - 1, y);
       const wE = isWall(x + 1, y);
       const capH = hasFrontFace ? Math.round(TILE * 0.36) : Math.round(TILE * 0.44);
-      const rad = 16;
-      const rTL = !wW ? rad : 0;
-      const rTR = !wE ? rad : 0;
-
-      ctx.save();
-      roundPath(dx, dy, TILE, capH, rTL, rTR, 0, 0);
-      ctx.clip();
-      ctx.fillStyle = capPat;
-      ctx.fillRect(dx, dy, TILE, capH);
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.globalAlpha = mood.wallAlpha;
-      ctx.fillStyle = mood.wall;
-      ctx.fillRect(dx, dy, TILE, capH);
-      ctx.restore();
-
-      // Specular top-left bevel highlight + dark bottom lip
-      ctx.fillStyle = 'rgba(255, 246, 224, 0.36)';
-      ctx.fillRect(dx, dy, TILE, 3);
-      ctx.fillStyle = 'rgba(18, 14, 24, 0.42)';
+      const lPad = !wW ? 12 : 0;
+      const rPad = !wE ? 12 : 0;
+      ctx.fillStyle = 'rgba(255, 248, 228, 0.40)';
+      ctx.fillRect(dx + lPad, dy, TILE - lPad - rPad, 3);
+      ctx.fillStyle = 'rgba(20, 14, 24, 0.42)';
       ctx.fillRect(dx, dy + capH - 3, TILE, 3);
     }
   }

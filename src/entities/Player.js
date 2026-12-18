@@ -54,9 +54,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(this.y);
     this.play(use4Dir ? 'sf_hero_idle_south' : 'ts_warrior_idle');
 
-    // Foot soft shadow (synthetic ellipse shadow)
+    // Foot soft shadow (tightened to canonical chibi knight boot footprint)
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
-      .setDisplaySize(152, 76).setAlpha(0.55).setDepth(this.y - 0.5);
+      .setDisplaySize(124, 58).setAlpha(0.50).setDepth(this.y - 0.5);
     this.applyBaseTint();
     this._onCloak = () => { if (this.active && !this.dying) this.applyBaseTint(); };
     if (typeof document !== 'undefined') document.addEventListener('pyquest:cloak', this._onCloak);

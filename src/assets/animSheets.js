@@ -88,6 +88,16 @@ export const ANIM_IMAGES = Object.freeze({
   sf_hud_heart_full: anim('sf_hud_heart_full.png'),
   sf_hud_heart_empty: anim('sf_hud_heart_empty.png'),
   sf_hud_shard: anim('sf_hud_shard.png'),
+  // M14: Official P0.3 Dungeon Doors, Cracked Wall, Abyssal Pit & Environment-Harmonized Runes/Crystals
+  sf_crystal_cluster: anim('sf_crystal_cluster.png'),
+  sf_door_boss: anim('sf_door_boss.png'),
+  sf_door_locked: anim('sf_door_locked.png'),
+  sf_wall_cracked: anim('sf_wall_cracked.png'),
+  sf_banner_tower: anim('sf_banner_tower.png'),
+  sf_dungeon_pit: anim('sf_dungeon_pit.jpg'),
+  sf_rune_outdoor: anim('sf_rune_outdoor.png'),
+  sf_rune_indoor: anim('sf_rune_indoor.png'),
+  sf_scholar_lectern: anim('sf_scholar_lectern.png'),
 });
 
 export const ANIM_KEYS = Object.freeze([
@@ -155,7 +165,7 @@ export function createAnimSheetAnims(scene) {
   reg('sf_enemy_goblin_idle', 'sf_enemy_goblin', gobN >= 8 ? [0, 1] : [0, 3], 3, -1);
   reg('sf_enemy_goblin_move', 'sf_enemy_goblin', gobN >= 8 ? [2, 3, 4, 5] : [0, 1, 2, 1], 9, -1);
   reg('sf_enemy_goblin_attack', 'sf_enemy_goblin', gobN >= 8 ? [6, 7, 0] : [1, 2, 0], 10, 0);
-  reg('sf_enemy_goblin_hurt', 'sf_enemy_goblin', gobN >= 8 ? [1] : [3], 8, 0);
+  reg('sf_enemy_goblin_hurt', 'sf_enemy_goblin', gobN >= 9 ? [8] : (gobN >= 8 ? [1] : [3]), 8, 0);
 
   const boarN = frameCount('sf_enemy_boar');
   reg('sf_enemy_boar_idle', 'sf_enemy_boar', [0, 1], 3, -1);
@@ -170,13 +180,13 @@ export function createAnimSheetAnims(scene) {
   reg('sf_enemy_skeleton_attack', 'sf_enemy_skeleton', skelN >= 9 ? [1, 6, 0] : [1, 2, 0], 10, 0);
   reg('sf_enemy_skeleton_hurt', 'sf_enemy_skeleton', skelN >= 9 ? [7, 8] : [3, 4], 8, 0);
 
-  // Boss Crimson Knight (9 frames: 0..1 breathing idle, 2..5 4f armored stride walk, 6 guard, 7 slash, 8 stagger)
+  // Boss Crimson Knight (10 frames from official P2.1 Idle_4f + Attack_4f: 0..1 idle, 2..5 4f stride, 6 guard, 7..8 windup/cleave, 9 stagger)
   const knN = frameCount('sf_boss_knight');
   reg('sf_boss_knight_idle', 'sf_boss_knight', knN >= 9 ? [0, 1] : [0], 2.5, -1);
   reg('sf_boss_knight_walk', 'sf_boss_knight', knN >= 9 ? [2, 3, 4, 5] : [0], 7, -1);
   reg('sf_boss_knight_guard', 'sf_boss_knight', knN >= 9 ? [6] : [1], 2, -1);
-  reg('sf_boss_knight_slash', 'sf_boss_knight', knN >= 9 ? [6, 7, 0] : [0, 2, 0], 9, 0);
-  reg('sf_boss_knight_stagger', 'sf_boss_knight', knN >= 9 ? [8] : [3], 4, 0);
+  reg('sf_boss_knight_slash', 'sf_boss_knight', knN >= 10 ? [7, 8, 0] : (knN >= 9 ? [6, 7, 0] : [0, 2, 0]), 9, 0);
+  reg('sf_boss_knight_stagger', 'sf_boss_knight', knN >= 10 ? [9] : (knN >= 9 ? [8] : [3]), 4, 0);
 
   // 11-frame Animated Boss Golem (0..3 idle/walk, 4..5 windup, 6..7 slam, 8..10 hurt/crumble)
   reg('sf_boss_golem_idle', 'sf_boss_golem', [0, 1, 2, 3], 4, -1);

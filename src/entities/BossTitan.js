@@ -59,7 +59,8 @@ export class BossTitan extends Slime {
     else this.setTint(this.accentTint);
     this.shadow.setDisplaySize(260, 128);
 
-    this.crest = scene.add.image(x, y - 270, 'shard')
+    const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
+    this.crest = scene.add.image(x, y - 270, shardKey)
       .setDisplaySize(78, 78).setTint(this.accentTint).setDepth(this.y + 1);
     scene.events?.once('shutdown', () => {
       if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }

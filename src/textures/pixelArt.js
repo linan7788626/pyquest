@@ -207,6 +207,31 @@ function makeDioramaLights(scene) {
     ctx.fillRect(0, 0, 96, 256);
     ctx.globalCompositeOperation = 'source-over';
   });
+  if (!scene.textures.exists('fx_cloud_dapple')) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 160;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    const lobes = [
+      [128, 86, 86],
+      [74, 92, 62],
+      [182, 92, 62],
+      [104, 64, 58],
+      [152, 68, 54],
+    ];
+    for (const [lx, ly, lr] of lobes) {
+      ctx.fillStyle = rg(ctx, lx, ly, lr, [
+        [0, 'rgba(255,255,255,0.68)'],
+        [0.52, 'rgba(255,255,255,0.34)'],
+        [1, 'rgba(255,255,255,0)'],
+      ]);
+      ctx.beginPath();
+      ctx.arc(lx, ly, lr, 0, TAU);
+      ctx.fill();
+    }
+    scene.textures.addCanvas('fx_cloud_dapple', c);
+  }
 }
 
 // ============================================================

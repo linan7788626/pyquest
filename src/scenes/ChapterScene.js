@@ -45,6 +45,19 @@ export class FieldScene extends WorldScene {
       sfx.openGate();
       it.locked = false;
       it.sprite.clearTint();
+      if (it.sealSprite?.active) {
+        const seal = it.sealSprite;
+        it.sealSprite = null;
+        this.tweens?.add({
+          targets: seal,
+          alpha: 0,
+          scaleX: seal.scaleX * 1.15,
+          scaleY: seal.scaleY * 1.15,
+          duration: 320,
+          ease: 'Cubic.easeOut',
+          onComplete: () => seal.destroy(),
+        });
+      }
       if (it.body) it.body.body.enable = false;
       attachPortalVortex(this, it.x, it.y, it.y - 1);
       spawnGroundImpact(this, it.x, it.y + 24, { tint: 0x52f0e8, size: 320 });

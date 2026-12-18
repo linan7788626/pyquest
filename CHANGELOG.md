@@ -1,5 +1,12 @@
 # 项目变更记录
 
+## 全场景视觉和谐与官方 P0.3/P2.1 资产升级（Milestone 14，2026-12-18）
+
+- **Milestone 14 · 官方 P0.3/P2.1 多帧精灵与比例校准、无缝 2.5D 地牢墙帽、室内/室外全道具风格统一与平衡光影**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/ground.js`、`src/textures/softTerrain.js`、`src/textures/pixelArt.js`、`src/display/dioramaLighting.js`、`src/display/softVfx.js`、`src/display/nliDisplay.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/scenes/BossRushScene.js`、`src/entities/`、`src/data/maps.js`、`src/ui/WorldMap.js`、`tests/m13-nintendo-craft.test.mjs`）：
+  - **官方 P2.1 多帧精灵与 `pixelScale` 统一比例校准**：移除 `scripts/m13-sources/` 临时图源，改由 `soft-fantasy-arpg-assets` 官方 `sprite-catalog.json` 直接按统一 `pixelScale` 导出 `enemy_mushroom`（紧凑小于主角）、`enemy_goblin`（9f，含官方受击帧）、`enemy_boar`（9f）、`enemy_skeleton`（9f，攻击伸剑头身零缩小）、`enemy_slime`（6f）、`enemy_bat`（5f）与 `boss_knight`（10f，官方深红骑士王迈步/持盾/蓄力/劈斩/跪地硬直）；同步校准 `BossSnake` 蛇头与 6 节蛇身缩放、收紧主角与小怪接触阴影、将 `BossTitan` 冠冕与 `BossRushScene` 环境微粒升级为手绘精灵。
+  - **P0.3 地牢扩展与无缝 2.5D 墙帽轮廓**：新增 `buildUnifiedWallCapMask()` 单通道连续绘制连通 `T.DWALL` 墙帽（彻底消除水平隔墙 `128px` 竖向接缝，外角 `r=16`、内凹 L/T 角 `r=12`）；`T.VOID` 接入 P0.3 无缝深渊石坑 `sf_dungeon_pit`；南向墙面点缀风化裂墙 `sf_wall_cracked`；抬升室内基础环境光（`INDOOR_AMBIENT_RGB`）并柔化生物群落洗色，火把光晕升级为平滑径向 `fx_light_pool`。
+  - **室内/室外道具、符文、封印门与世界地图 100% 和谐统一**：新增 9 项 P0.3/和谐道具（`sf_crystal_cluster`、`sf_door_boss`、`sf_door_locked`、`sf_wall_cracked`、`sf_banner_tower`、`sf_dungeon_pit`、`sf_rune_outdoor`、`sf_rune_indoor`、`sf_scholar_lectern`），彻底替换低清倾斜水晶、带丛林蕨叶的室内符文与石碑、模糊 `72×72` 传送门与透明 `cloud1..5`/`fire` 贴图；为灯柱/水晶/石柱补齐接地阴影，微调诺瓦村湖畔木栈桥脱离池塘 L 拐角，为 11 章世界地图增添羊皮纸渐变、等高线与罗盘水印；全量保留 `monk_idle` 长老、`7/7` 视觉不变量、`102/102` 单元测试、`62/62` 演示校验与 `dist/ = 18.97 MiB < 20.00 MiB`（`public/anim/` `75` 项仅 `4.42 MB`）。
+
 ## 任天堂级 2D 视觉工艺全面升级（Milestone 13，2026-12-18）
 
 - **Milestone 13 · Phase 1–3 全序列：1:1 物理路缘自动拼接、2.5D 地牢前景遮挡、实时动态乘算光照、交互生态与全敌人多帧动画**（`scripts/export-anim-sheets.py`、`scripts/m13-sources/`、`src/assets/animSheets.js`、`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/display/dioramaLighting.js`、`src/display/worldReactivity.js`、`src/display/dioramaVfx.js`、`src/display/softVfx.js`、`src/ui/HUD.js`、`src/entities/`、`src/scenes/WorldScene.js`、`index.html`、`tests/m13-nintendo-craft.test.mjs`）：
