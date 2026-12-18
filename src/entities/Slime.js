@@ -68,6 +68,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.knockUntil = 0;
     this.hurtCdUntil = 0;
     this.hurtAnimUntil = 0;
+    this.attackAnimUntil = 0;
     this.wanderUntil = 0;
     this.actionCdUntil = scene.time.now + Phaser.Math.Between(1400, 2600);
     this.teleUntil = 0;
@@ -78,10 +79,16 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.animIdle = `${sfKey}_idle`;
       this.animRun = `${sfKey}_move`;
       this.animHurt = `${sfKey}_hurt`;
+      this.animAttack = scene.anims?.exists(`${sfKey}_attack`) ? `${sfKey}_attack` : null;
+      this.animTelegraph = scene.anims?.exists(`${sfKey}_telegraph`) ? `${sfKey}_telegraph` : null;
+      this.animCharge = scene.anims?.exists(`${sfKey}_charge`) ? `${sfKey}_charge` : null;
     } else {
       this.animIdle = variant === 'crimson' ? 'ts_warrior_black_idle' : 'ts_pawn_red_idle';
       this.animRun = variant === 'crimson' ? 'ts_warrior_black_run' : 'ts_pawn_red_run';
       this.animHurt = null;
+      this.animAttack = null;
+      this.animTelegraph = null;
+      this.animCharge = null;
     }
     this.play(this.animIdle);
     this.setDepth(this.y);
@@ -113,16 +120,24 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (!this.hpBar) this.hpBar = this.scene.add.graphics();
-    const w = 86, h = 11;
+    const w = 90, h = 12;
     const x = this.x - w / 2;
     const y = this.y - 168;
     const ratio = Math.max(0, Math.min(1, this.hp / this.maxHp));
+    const fillW = Math.max(6, Math.round(w * ratio));
     this.hpBar.clear();
     this.hpBar.setDepth(this.y + 4);
-    this.hpBar.fillStyle(0x181224, 0.84);
-    this.hpBar.fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 4);
-    this.hpBar.fillStyle(ratio > 0.45 ? 0xf07842 : 0xe54646, 1);
-    this.hpBar.fillRoundedRect(x, y, Math.max(4, Math.round(w * ratio)), h, 3);
+    // Miniature gilded-enamel diorama HP capsule (shadow + warm gold rim + ruby enamel + top gloss)
+    this.hpBar.fillStyle(0x140d1e, 0.45);
+    this.hpBar.fillRoundedRect(x - 3, y - 1, w + 6, h + 6, 5);
+    this.hpBar.fillStyle(0xd8a84e, 0.96);
+    this.hpBar.fillRoundedRect(x - 3, y - 3, w + 6, h + 6, 5);
+    this.hpBar.fillStyle(0x1b1326, 0.94);
+    this.hpBar.fillRoundedRect(x - 1, y - 1, w + 2, h + 2, 4);
+    this.hpBar.fillStyle(ratio > 0.45 ? 0xe85a4f : 0xd93644, 1);
+    this.hpBar.fillRoundedRect(x, y, fillW, h, 3);
+    this.hpBar.fillStyle(0xffffff, 0.36);
+    this.hpBar.fillRoundedRect(x + 1, y + 1, Math.max(4, fillW - 2), 3, 2);
   }
 
   checkPhaseTwoEnrage() {
@@ -142,19 +157,23 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
         delay: 260,
         loop: true,
         callback: () => {
-          if (this.dead || !this.active || !this.scene?.textures?.exists('particle')) {
+          const tex = this.scene?.textures?.exists('vfx_fire_burst') ? 'vfx_fire_burst'
+            : (this.scene?.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle');
+          if (this.dead || !this.active || !this.scene?.textures?.exists(tex)) {
             this._stopEnrageAura();
             return;
           }
           const ox = Phaser.Math.Between(-95, 95);
           const oy = Phaser.Math.Between(-130, 10);
-          const sp = this.scene.add.image(this.x + ox, this.y + oy, 'particle')
+          const sp = this.scene.add.image(this.x + ox, this.y + oy, tex)
             .setTint(Math.random() < 0.5 ? 0xff704d : 0xffe066)
-            .setScale(5.5)
-            .setAlpha(0.92)
+            .setAlpha(0.9)
             .setDepth(this.depth + 2);
+          if (tex === 'particle') sp.setScale(5.5);
+          else sp.setDisplaySize(46, 46).setAngle(Phaser.Math.Between(-35, 35));
           this.scene.tweens?.add({
-            targets: sp, y: sp.y - 95, alpha: 0, scale: 1.5, duration: 520,
+            targets: sp, y: sp.y - 95, angle: sp.angle + 65, alpha: 0,
+            scaleX: sp.scaleX * 0.45, scaleY: sp.scaleY * 0.45, duration: 520,
             onComplete: () => sp.destroy(),
           });
         },
@@ -199,16 +218,22 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
           spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 155);
         });
       } else if (this.spec.ranged && dist > 360 && dist < 780 && now > this.actionCdUntil && this.scene.spawnEnemyProjectile) {
-        // Goblin tosses a slow dodgeable stone/bolt
+        // Goblin tosses a hand-painted stone projectile + plays dedicated throw animation!
         this.actionCdUntil = now + 2600;
+        this.attackAnimUntil = now + 380;
         const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
         this.setVelocity(Math.cos(a) * 120, Math.sin(a) * 120);
-        this.scene.spawnEnemyProjectile(this.x, this.y - 26, a, { speed: 620, tint: 0xffc86b, radius: 22, lifeMs: 1600 });
+        this.scene.spawnEnemyProjectile(this.x, this.y - 26, a, { speed: 620, tint: 0xffd28a, radius: 22, lifeMs: 1600, kind: 'rock' });
       } else if (this.spec.flying) {
         // Bat swoops with a sinusoidal weave
         const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y) + Math.sin(now / 260 + this.phaseOffset) * 0.45;
         this.setVelocity(Math.cos(a) * this.chaseSpeed, Math.sin(a) * this.chaseSpeed);
       } else {
+        // Close-range melee lunge strike animation for Skeleton / Mushroom
+        if (this.animAttack && !this.spec.ranged && !this.spec.charger && dist < 175 && now > this.actionCdUntil) {
+          this.actionCdUntil = now + 1900;
+          this.attackAnimUntil = now + 320;
+        }
         this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
       }
     } else if (now > this.wanderUntil) {
@@ -225,6 +250,9 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
     this.setFlipX(this.body.velocity.x < 0);
     if (this.animHurt && now < this.hurtAnimUntil) this.anims.play(this.animHurt, true);
+    else if (this.animTelegraph && now < this.teleUntil) this.anims.play(this.animTelegraph, true);
+    else if (this.animCharge && now < this.chargeUntil) this.anims.play(this.animCharge, true);
+    else if (this.animAttack && now < this.attackAnimUntil) this.anims.play(this.animAttack, true);
     else this.anims.play(moving ? this.animRun : this.animIdle, true);
 
     this.setDepth(this.y);
@@ -278,14 +306,19 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
   }
 
   burst(colors, count = 10) {
-    for (let i = 0; i < count; i++) {
-      const p = this.scene.add.image(this.x, this.y - 20, 'particle')
-        .setTint(colors[i % colors.length]).setScale(2.5).setDepth(fixedFxDepth(this.scene, 1800));
+    const tex = this.scene?.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
+    const n = tex === 'particle' ? count : Math.min(8, Math.max(4, Math.ceil(count * 0.6)));
+    for (let i = 0; i < n; i++) {
+      const p = this.scene.add.image(this.x, this.y - 20, tex)
+        .setTint(colors[i % colors.length]).setDepth(fixedFxDepth(this.scene, 1800));
+      if (tex === 'particle') p.setScale(2.5);
+      else p.setDisplaySize(34, 34).setAngle(Phaser.Math.Between(-35, 35));
       const a = Math.random() * Math.PI * 2;
       const sp = 120 + Math.random() * 200;
       this.scene.tweens.add({
         targets: p,
         x: this.x + Math.cos(a) * sp, y: this.y + Math.sin(a) * sp - 30,
+        angle: p.angle + 90,
         alpha: 0, duration: 550,
         onComplete: () => p.destroy(),
       });

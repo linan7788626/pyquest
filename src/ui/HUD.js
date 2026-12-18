@@ -15,12 +15,12 @@ import { assetUrl } from '../assets/urls.js';
 
 const SVG_HEART = (state) => `
   <svg viewBox="0 0 64 64" aria-hidden="true">
-    <image href="${assetUrl(`nli-preview/ui_heart_${state}.png`)}" width="64" height="64"/>
+    <image href="${assetUrl(`anim/sf_hud_heart_${state}.png`)}" width="64" height="64"/>
   </svg>`;
 
 export const SVG_SHARD = `
   <svg viewBox="0 0 64 64" aria-hidden="true">
-    <image href="${assetUrl('nli-preview/ui_shard.png')}" width="64" height="64"/>
+    <image href="${assetUrl('anim/sf_hud_shard.png')}" width="64" height="64"/>
   </svg>`;
 
 function heartState(i) {

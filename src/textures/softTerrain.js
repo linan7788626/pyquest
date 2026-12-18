@@ -1,24 +1,19 @@
 // ============================================================
-// Soft-Fantasy Overworld Ground, Rounded Paths & Smooth Shoreline Renderer
-// Replaces blocky 128px grid clips and rigid cliff strips with:
-//   1. Seamless painterly grass/forest/dirt/cobble/water materials
-//   2. Morphological smooth rounded paths (with cobblestone plazas)
-//   3. Smooth curved water basins with pixel-accurate 2.5D grassy-rock
-//      north cliff banks, mossy embankments, depth gradient & seafoam
-//   4. Deterministic meadow wildflower & shoreline mossy boulder decals
+// Nintendo-Grade 1:1 Crisp Autotile Overworld Terrain Renderer
+// Replaces 1/4-res alpha-feathered blurs with full-resolution physical curbs:
+//   1. Certified v0.17.0 seamless grass/woodland/dirt/cobble/water at 1:1 res
+//   2. Sharp rounded-union Path2D road shapes (alpha=1.0, zero ghost stones!)
+//   3. 1:1 9-slice curb stones, recessed soil groove & overlapping grass/daisy
+//      tufts stamped strictly along exposed road edges & corners (never across
+//      L/T/+ intersections!)
+//   4. 1:1 crisp rounded pond basins with dual vector seafoam contours,
+//      north grassy-rock cliff walls & sculpted east/west/south turf rims
 // ============================================================
 import { T } from '../data/maps.js';
 
 const TILE = 128;
-const SUB = 4; // 1/4 resolution field (32px per tile) -> fast (<10ms) & silky smooth
-const SUB_TILE = TILE / SUB; // 32
 
 const isWater = (v) => v === T.WATER || v === T.WATER2 || v === T.WATER3;
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smoothstep = (e0, e1, x) => {
-  const t = clamp01((x - e0) / (e1 - e0));
-  return t * t * (3 - 2 * t);
-};
 
 function canvasOf(w, h) {
   const c = document.createElement('canvas');
@@ -43,86 +38,109 @@ function hash2(x, y, seed = 1337) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Smooth 2D value noise in [-1, 1] for subtle organic edge wobble */
-function valueNoise2D(x, y, seed = 7) {
-  const xi = Math.floor(x), yi = Math.floor(y);
-  const xf = x - xi, yf = y - yi;
-  const u = xf * xf * (3 - 2 * xf);
-  const v = yf * yf * (3 - 2 * yf);
-  const a = hash2(xi, yi, seed);
-  const b = hash2(xi + 1, yi, seed);
-  const c = hash2(xi, yi + 1, seed);
-  const d = hash2(xi + 1, yi + 1, seed);
-  return ((a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * v) * 2 - 1;
+/**
+ * Pure autotile neighbor classification for a grid cell (exportable for unit tests).
+ * Returns exposed cardinal edges, convex outer corners, and concave inner elbows.
+ */
+export function classifyCellEdges(grid, tx, ty, pred) {
+  const h = grid.length;
+  const w = grid[0]?.length || 0;
+  const has = (x, y) => x >= 0 && y >= 0 && x < w && y < h && pred(grid[y][x], x, y);
+  const n = has(tx, ty - 1);
+  const s = has(tx, ty + 1);
+  const e = has(tx + 1, ty);
+  const wSide = has(tx - 1, ty);
+  const nw = has(tx - 1, ty - 1);
+  const ne = has(tx + 1, ty - 1);
+  const sw = has(tx - 1, ty + 1);
+  const se = has(tx + 1, ty + 1);
+  return {
+    n, s, e, w: wSide,
+    outerTL: !n && !wSide,
+    outerTR: !n && !e,
+    outerBL: !s && !wSide,
+    outerBR: !s && !e,
+    innerTL: n && wSide && !nw,
+    innerTR: n && e && !ne,
+    innerBL: s && wSide && !sw,
+    innerBR: s && e && !se,
+  };
 }
 
-/** Fast separable 1D box blur (O(W*H) independent of radius) */
-function boxBlurH(src, dst, w, h, r) {
-  const inv = 1 / (2 * r + 1);
-  for (let y = 0; y < h; y++) {
-    const row = y * w;
-    let sum = src[row] * (r + 1);
-    for (let i = 1; i <= r; i++) sum += src[row + Math.min(w - 1, i)];
-    for (let x = 0; x < w; x++) {
-      dst[row + x] = sum * inv;
-      const addIdx = Math.min(w - 1, x + r + 1);
-      const subIdx = Math.max(0, x - r);
-      sum += src[row + addIdx] - src[row + subIdx];
-    }
-  }
+/**
+ * Add a single cell's crisp rounded rectangle segment to a Path2D/context path.
+ * Connected edges extend flush to the tile boundary (0px inset); exposed edges
+ * sit inset by `inset` px with `outerR` rounded convex corners.
+ */
+function traceRoundedCell(path, x0, y0, size, info, inset, outerR) {
+  const l = x0 + (info.w ? 0 : inset);
+  const r = x0 + size - (info.e ? 0 : inset);
+  const t = y0 + (info.n ? 0 : inset);
+  const b = y0 + size - (info.s ? 0 : inset);
+  const maxR = Math.min(outerR, (r - l) * 0.45, (b - t) * 0.45);
+  const rTL = info.outerTL ? maxR : 0;
+  const rTR = info.outerTR ? maxR : 0;
+  const rBR = info.outerBR ? maxR : 0;
+  const rBL = info.outerBL ? maxR : 0;
+
+  path.moveTo(l + rTL, t);
+  path.lineTo(r - rTR, t);
+  if (rTR) path.quadraticCurveTo(r, t, r, t + rTR);
+  path.lineTo(r, b - rBR);
+  if (rBR) path.quadraticCurveTo(r, b, r - rBR, b);
+  path.lineTo(l + rBL, b);
+  if (rBL) path.quadraticCurveTo(l, b, l, b - rBL);
+  path.lineTo(l, t + rTL);
+  if (rTL) path.quadraticCurveTo(l, t, l + rTL, t);
+  path.closePath();
 }
 
-function boxBlurV(src, dst, w, h, r) {
-  const inv = 1 / (2 * r + 1);
-  for (let x = 0; x < w; x++) {
-    let sum = src[x] * (r + 1);
-    for (let i = 1; i <= r; i++) sum += src[Math.min(h - 1, i) * w + x];
-    for (let y = 0; y < h; y++) {
-      dst[y * w + x] = sum * inv;
-      const addY = Math.min(h - 1, y + r + 1);
-      const subY = Math.max(0, y - r);
-      sum += src[addY * w + x] - src[subY * w + x];
-    }
-  }
-}
+/**
+ * Trace an exact 1:1 full-resolution rounded union of all cells matching `pred`,
+ * including smooth concave fillets at L/T/+ inner bends.
+ */
+function buildUnionCanvasMask(w, h, grid, pred, inset, outerR, innerR) {
+  const fullW = w * TILE;
+  const fullH = h * TILE;
+  const maskC = canvasOf(fullW, fullH);
+  const g = maskC.getContext('2d');
+  g.fillStyle = '#ffffff';
 
-/** 3-pass separable box blur ≈ Gaussian blur (smooth morphological rounding!) */
-function smoothField(field, w, h, radius) {
-  const tmp = new Float32Array(w * h);
-  const out = new Float32Array(field);
-  for (let pass = 0; pass < 3; pass++) {
-    boxBlurH(out, tmp, w, h, radius);
-    boxBlurV(tmp, out, w, h, radius);
-  }
-  return out;
-}
+  for (let ty = 0; ty < h; ty++) {
+    for (let tx = 0; tx < w; tx++) {
+      if (!pred(grid[ty][tx], tx, ty)) continue;
+      const info = classifyCellEdges(grid, tx, ty, pred);
+      const x0 = tx * TILE;
+      const y0 = ty * TILE;
+      g.beginPath();
+      traceRoundedCell(g, x0, y0, TILE, info, inset, outerR);
+      g.fill();
 
-/** Build a binary occupancy field at 1/4 resolution from `def.grid` */
-function buildOccupancy(def, predicate) {
-  const sw = def.w * SUB_TILE;
-  const sh = def.h * SUB_TILE;
-  const field = new Float32Array(sw * sh);
-  for (let ty = 0; ty < def.h; ty++) {
-    const row = def.grid[ty];
-    for (let tx = 0; tx < def.w; tx++) {
-      if (!predicate(row[tx])) continue;
-      const y0 = ty * SUB_TILE;
-      const x0 = tx * SUB_TILE;
-      for (let py = 0; py < SUB_TILE; py++) {
-        field.fill(1, (y0 + py) * sw + x0, (y0 + py) * sw + x0 + SUB_TILE);
+      // Add smooth concave inner fillets at L/T/+ elbows so turns feel organic & continuous
+      if (innerR > 0) {
+        const drawFillet = (cx, cy, sx, sy) => {
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(cx + sx * innerR, cy);
+          g.quadraticCurveTo(cx, cy, cx, cy + sy * innerR);
+          g.closePath();
+          g.fill();
+        };
+        if (info.innerTL) drawFillet(x0 + inset, y0 + inset, -1, -1);
+        if (info.innerTR) drawFillet(x0 + TILE - inset, y0 + inset, 1, -1);
+        if (info.innerBL) drawFillet(x0 + inset, y0 + TILE - inset, -1, 1);
+        if (info.innerBR) drawFillet(x0 + TILE - inset, y0 + TILE - inset, 1, 1);
       }
     }
   }
-  return { field, sw, sh };
+  return maskC;
 }
 
-/** Paint a masked pattern layer cleanly from a 1/4-res alpha canvas */
-function compositeMaskedPattern(ctx, fullW, fullH, pattern, maskSmallCanvas, alpha = 1) {
+/** Paint a 1:1 full-resolution pattern strictly inside an opaque binary/AA mask canvas */
+function paintThroughMask(ctx, fullW, fullH, pattern, maskCanvas, alpha = 1) {
   const layer = canvasOf(fullW, fullH);
   const lg = layer.getContext('2d');
-  lg.imageSmoothingEnabled = true;
-  lg.imageSmoothingQuality = 'high';
-  lg.drawImage(maskSmallCanvas, 0, 0, fullW, fullH);
+  lg.drawImage(maskCanvas, 0, 0);
   lg.globalCompositeOperation = 'source-in';
   lg.fillStyle = pattern;
   lg.fillRect(0, 0, fullW, fullH);
@@ -130,6 +148,134 @@ function compositeMaskedPattern(ctx, fullW, fullH, pattern, maskSmallCanvas, alp
   ctx.globalAlpha = alpha;
   ctx.drawImage(layer, 0, 0);
   ctx.restore();
+}
+
+/**
+ * Stamp 1:1 crisp hand-painted 9-slice curb stones & overlapping grass/daisy tufts
+ * strictly along exposed perimeter edges & corners (never across T/+ road intersections!).
+ */
+function stampPathCurbBorders(ctx, def, isPath, autotilePath, grassTuft, rockSmall, seedBase) {
+  if (!autotilePath) return;
+  const sw = autotilePath.width;   // 384
+  const sh = autotilePath.height;  // 384
+  // Calibrated outer rim slices of Autotile_Overworld_Path_9Slice (cropped to exact content rect):
+  // Outer 66px holds the crisp grass/daisy tufts + soil rim + outer border curb stones.
+  const CORNER_SRC = Math.round(sw * 0.25); // 96
+  const EDGE_SRC_D = Math.round(sw * 0.20); // 77 (depth from outer edge into border stones)
+  const EDGE_SRC_L = sw - CORNER_SRC * 2;   // 192 (middle straight span)
+
+  // World dimensions for stamped curb pieces:
+  // Path interior edge sits at `INSET = 10px` from tile boundary.
+  // Curb straddles the boundary: extends 14px outside into grass (daisy tufts) and 38px inward (curb stones).
+  const INSET = 10;
+  const OUT_EXT = 14;
+  const IN_EXT = 36;
+  const BAND = OUT_EXT + IN_EXT; // 50px crisp curb band
+  const CORNER_W = 84;           // 84x84 crisp rounded corner patch
+  const CORNER_TRIM = 46;
+
+  // Build an offscreen curb-only canvas so we can punch out adjacent road interiors cleanly
+  // (guarantees zero curb overlap across any L/T/+ junction!).
+  const fullW = def.w * TILE;
+  const fullH = def.h * TILE;
+  const curbC = canvasOf(fullW, fullH);
+  const cg = curbC.getContext('2d');
+  cg.imageSmoothingEnabled = true;
+  cg.imageSmoothingQuality = 'high';
+
+  const drawEdgeStrip = (srcX, srcY, srcW, srcH, dx, dy, dw, dh) => {
+    if (dw <= 2 || dh <= 2) return;
+    cg.drawImage(autotilePath, srcX, srcY, srcW, srcH, dx, dy, dw, dh);
+  };
+
+  for (let ty = 0; ty < def.h; ty++) {
+    for (let tx = 0; tx < def.w; tx++) {
+      if (!isPath(def.grid[ty][tx], tx, ty)) continue;
+      const info = classifyCellEdges(def.grid, tx, ty, isPath);
+      const x0 = tx * TILE;
+      const y0 = ty * TILE;
+
+      // 1. Straight exposed perimeter curbs (trimmed where convex corners take over)
+      if (!info.n) {
+        const sx0 = x0 + (info.outerTL ? CORNER_TRIM : 0);
+        const sx1 = x0 + TILE - (info.outerTR ? CORNER_TRIM : 0);
+        drawEdgeStrip(CORNER_SRC, 0, EDGE_SRC_L, EDGE_SRC_D, sx0, y0 + INSET - OUT_EXT, sx1 - sx0, BAND);
+      }
+      if (!info.s) {
+        const sx0 = x0 + (info.outerBL ? CORNER_TRIM : 0);
+        const sx1 = x0 + TILE - (info.outerBR ? CORNER_TRIM : 0);
+        drawEdgeStrip(CORNER_SRC, sh - EDGE_SRC_D, EDGE_SRC_L, EDGE_SRC_D, sx0, y0 + TILE - INSET - IN_EXT, sx1 - sx0, BAND);
+      }
+      if (!info.w) {
+        const sy0 = y0 + (info.outerTL ? CORNER_TRIM : 0);
+        const sy1 = y0 + TILE - (info.outerBL ? CORNER_TRIM : 0);
+        drawEdgeStrip(0, CORNER_SRC, EDGE_SRC_D, EDGE_SRC_L, x0 + INSET - OUT_EXT, sy0, BAND, sy1 - sy0);
+      }
+      if (!info.e) {
+        const sy0 = y0 + (info.outerTR ? CORNER_TRIM : 0);
+        const sy1 = y0 + TILE - (info.outerBR ? CORNER_TRIM : 0);
+        drawEdgeStrip(sw - EDGE_SRC_D, CORNER_SRC, EDGE_SRC_D, EDGE_SRC_L, x0 + TILE - INSET - IN_EXT, sy0, BAND, sy1 - sy0);
+      }
+
+      // 2. Convex outer rounded corners (96x96 hand-inked corner stones + daisy tufts)
+      if (info.outerTL) {
+        cg.drawImage(autotilePath, 0, 0, CORNER_SRC, CORNER_SRC, x0 + INSET - OUT_EXT, y0 + INSET - OUT_EXT, CORNER_W, CORNER_W);
+      }
+      if (info.outerTR) {
+        cg.drawImage(autotilePath, sw - CORNER_SRC, 0, CORNER_SRC, CORNER_SRC, x0 + TILE - INSET + OUT_EXT - CORNER_W, y0 + INSET - OUT_EXT, CORNER_W, CORNER_W);
+      }
+      if (info.outerBL) {
+        cg.drawImage(autotilePath, 0, sh - CORNER_SRC, CORNER_SRC, CORNER_SRC, x0 + INSET - OUT_EXT, y0 + TILE - INSET + OUT_EXT - CORNER_W, CORNER_W, CORNER_W);
+      }
+      if (info.outerBR) {
+        cg.drawImage(autotilePath, sw - CORNER_SRC, sh - CORNER_SRC, CORNER_SRC, CORNER_SRC, x0 + TILE - INSET + OUT_EXT - CORNER_W, y0 + TILE - INSET + OUT_EXT - CORNER_W, CORNER_W, CORNER_W);
+      }
+    }
+  }
+
+  // Punch out the deep interior core of connected roads so inner road junctions stay 100% seamless
+  // (leaves the outer 34px curb ring untouched while guaranteeing zero curb bars across T/+ roads!)
+  cg.save();
+  cg.globalCompositeOperation = 'destination-out';
+  const coreMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, INSET + 32, 22, 16);
+  cg.drawImage(coreMask, 0, 0);
+  // Also clip away any curb pixels that would spill into water cells
+  for (let ty = 0; ty < def.h; ty++) {
+    for (let tx = 0; tx < def.w; tx++) {
+      if (isWater(def.grid[ty][tx])) cg.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+    }
+  }
+  cg.restore();
+
+  ctx.drawImage(curbC, 0, 0);
+
+  // 3. Concave inner-bend keystones (crisp grass tuft + accent pebble tucked right into L/T/+ elbows)
+  for (let ty = 0; ty < def.h; ty++) {
+    for (let tx = 0; tx < def.w; tx++) {
+      if (!isPath(def.grid[ty][tx], tx, ty)) continue;
+      const info = classifyCellEdges(def.grid, tx, ty, isPath);
+      const x0 = tx * TILE;
+      const y0 = ty * TILE;
+      const elbows = [
+        [info.innerTL, x0 - 4, y0 - 4],
+        [info.innerTR, x0 + TILE + 4, y0 - 4],
+        [info.innerBL, x0 - 4, y0 + TILE + 4],
+        [info.innerBR, x0 + TILE + 4, y0 + TILE + 4],
+      ];
+      for (const [hasElbow, ex, ey] of elbows) {
+        if (!hasElbow) continue;
+        const gtx = Math.floor(ex / TILE);
+        const gty = Math.floor(ey / TILE);
+        if (isWater(def.grid[gty]?.[gtx])) continue;
+        if (rockSmall && hash2(tx, ty, seedBase + 19) < 0.65) {
+          ctx.drawImage(rockSmall, ex - 22, ey - 18, 44, 36);
+        }
+        if (grassTuft) {
+          ctx.drawImage(grassTuft, ex - 28, ey - 26, 56, 48);
+        }
+      }
+    }
+  }
 }
 
 /** Check if all required Soft-Fantasy terrain assets are loaded on the scene */
@@ -149,6 +295,9 @@ export function gatherSoftTerrainAssets(scene) {
     cobble,
     water,
     cliffBank,
+    autotilePath: get('sf_autotile_path'),
+    autotileCliff: get('sf_autotile_cliff'),
+    grassTuft: get('sf_grass_tuft'),
     flowers: [get('sf_flower_yellow'), get('sf_flower_pink'), get('sf_flower_white')].filter(Boolean),
     rockMoss: get('sf_rock_moss'),
     rockSmall: get('sf_rock_small'),
@@ -156,311 +305,251 @@ export function gatherSoftTerrainAssets(scene) {
 }
 
 /**
- * Render rich Soft-Fantasy outdoor ground, organic rounded dirt/cobble paths,
- * smoothly rounded ponds with curved 2.5D grassy-rock cliff banks, seafoam, and decals.
+ * Render Nintendo-grade 1:1 full-resolution Soft-Fantasy outdoor ground:
+ * crisp grass/woodland, 100%-opaque physical curb-stoned roads with grass/daisy rims,
+ * crisp sculpted water basins with dual seafoam contours & north cliff banks, and decals.
  */
 export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   const fullW = def.w * TILE;
   const fullH = def.h * TILE;
   const isWoodland = profile.material === 'forest';
   const isVillage = def.key === 'Village';
+  const seedBase = def.key.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 17);
 
-  // ---------- 1. Rich Painterly Meadow / Woodland Base ----------
+  // ---------- 1. Crisp 1:1 Painterly Meadow / Woodland Base ----------
   const baseImg = isWoodland ? soft.forest : soft.meadow;
-  const basePat = makeScaledPattern(ctx, baseImg, 384);
+  const basePat = makeScaledPattern(ctx, baseImg, 512);
   ctx.fillStyle = basePat;
   ctx.fillRect(0, 0, fullW, fullH);
 
-  // Subtle chapter biome harmonization (Village stays sunlit lush green; later chapters get mood tint)
+  // Subtle chapter mood harmonization (keeps Village grass vibrant & razor-crisp)
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
-  ctx.globalAlpha = isVillage ? 0.14 : isWoodland ? 0.24 : 0.28;
+  ctx.globalAlpha = isVillage ? 0.06 : isWoodland ? 0.22 : 0.18;
   ctx.fillStyle = profile.base;
   ctx.fillRect(0, 0, fullW, fullH);
   ctx.restore();
 
-  // Large-scale organic sunlit meadow patches & cool dappled shade (eliminates any tile rhythm)
-  const seedBase = def.key.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 17);
-  for (let i = 0; i < Math.round(def.w * def.h * 0.14); i++) {
+  // Gentle large-scale sunlit dapple variation + golden-hour sunlight wash
+  for (let i = 0; i < Math.round(def.w * def.h * 0.10); i++) {
     const cx = hash2(i, 1, seedBase) * fullW;
     const cy = hash2(i, 2, seedBase) * fullH;
-    const rad = 220 + hash2(i, 3, seedBase) * 320;
+    const rad = 240 + hash2(i, 3, seedBase) * 320;
     const warm = i % 2 === 0;
-    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, rad);
-    g.addColorStop(0, warm ? 'rgba(244, 250, 152, 0.12)' : 'rgba(42, 76, 36, 0.10)');
+    const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, rad);
+    g.addColorStop(0, warm ? 'rgba(255, 252, 178, 0.085)' : 'rgba(36, 72, 34, 0.075)');
     g.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
   }
-  // Whole-map golden-hour directional sunlight wash (warm upper-left -> cool lower-right)
   const sunGrade = ctx.createLinearGradient(0, 0, fullW, fullH);
-  sunGrade.addColorStop(0, 'rgba(255, 246, 188, 0.085)');
-  sunGrade.addColorStop(0.52, 'rgba(255, 255, 255, 0)');
-  sunGrade.addColorStop(1, 'rgba(22, 54, 42, 0.095)');
+  sunGrade.addColorStop(0, 'rgba(255, 246, 196, 0.07)');
+  sunGrade.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+  sunGrade.addColorStop(1, 'rgba(20, 52, 40, 0.08)');
   ctx.fillStyle = sunGrade;
   ctx.fillRect(0, 0, fullW, fullH);
 
-  // ---------- 2. Build Smooth Morphological Water & Path Fields (1/4 Res) ----------
-  const { field: waterRaw, sw, sh } = buildOccupancy(def, isWater);
-  const hasWater = waterRaw.some((v) => v > 0);
-  const waterBlur = hasWater ? smoothField(waterRaw, sw, sh, 9) : waterRaw;
+  // ---------- 2. 1:1 Crisp Physical Dirt Paths & Cobblestone Avenues (ZERO Blur!) ----------
+  const isPath = (v) => v === T.PATH;
+  const hasPath = def.grid.some((row) => row.some(isPath));
 
-  const { field: pathRaw } = buildOccupancy(def, (v) => v === T.PATH);
-  const hasPath = pathRaw.some((v) => v > 0);
-  const pathBlur = hasPath ? smoothField(pathRaw, sw, sh, 7) : pathRaw;
-
-  // Main avenues (2-tile-wide roads & plazas, detected by any 2x2 PATH quad) get continuous
-  // hand-painted cobblestones including outer bends; narrow 1-tile footpaths stay warm sandy dirt!
-  const { field: plazaRaw } = buildOccupancy(def, () => false);
   if (hasPath) {
+    const PATH_INSET = 10;
+    const PATH_OUTER_R = 34;
+    const PATH_INNER_R = 22;
+
+    // 2a. Crisp outer recessed earth contact lip (4px outside road edge — grounds road into turf)
+    const outerGrooveMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET - 4, PATH_OUTER_R + 4, PATH_INNER_R);
+    ctx.save();
+    const grooveLayer = canvasOf(fullW, fullH);
+    const gg = grooveLayer.getContext('2d');
+    gg.drawImage(outerGrooveMask, 0, 0);
+    gg.globalCompositeOperation = 'source-in';
+    gg.fillStyle = 'rgba(58, 38, 18, 0.44)';
+    gg.fillRect(0, 0, fullW, fullH);
+    ctx.drawImage(grooveLayer, 0, 0);
+    ctx.restore();
+
+    // 2b. 100%-opaque crisp stepping-stone dirt road interior (narrow footpaths & plaza underlay)
+    const pathMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET, PATH_OUTER_R, PATH_INNER_R);
+    const dirtPat = makeScaledPattern(ctx, soft.dirt, 384);
+    paintThroughMask(ctx, fullW, fullH, dirtPat, pathMask, 1.0);
+
+    // 2c. 100%-opaque crisp cobblestones on 2-tile-wide main avenues & plazas
     const isP = (x, y) => def.grid[y]?.[x] === T.PATH;
-    for (let ty = 0; ty < def.h; ty++) {
-      for (let tx = 0; tx < def.w; tx++) {
-        if (!isP(tx, ty)) continue;
-        const in2x2 =
-          (isP(tx + 1, ty) && isP(tx, ty + 1) && isP(tx + 1, ty + 1)) ||
-          (isP(tx - 1, ty) && isP(tx, ty + 1) && isP(tx - 1, ty + 1)) ||
-          (isP(tx + 1, ty) && isP(tx, ty - 1) && isP(tx + 1, ty - 1)) ||
-          (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1));
-        if (in2x2) {
-          const y0 = ty * SUB_TILE, x0 = tx * SUB_TILE;
-          for (let py = 0; py < SUB_TILE; py++) {
-            plazaRaw.fill(1, (y0 + py) * sw + x0, (y0 + py) * sw + x0 + SUB_TILE);
-          }
-        }
-      }
-    }
-  }
-  const plazaBlur = hasPath ? smoothField(plazaRaw, sw, sh, 7) : plazaRaw;
+    const isPlaza = (v, tx, ty) => {
+      if (v !== T.PATH) return false;
+      return (
+        (isP(tx + 1, ty) && isP(tx, ty + 1) && isP(tx + 1, ty + 1)) ||
+        (isP(tx - 1, ty) && isP(tx, ty + 1) && isP(tx - 1, ty + 1)) ||
+        (isP(tx + 1, ty) && isP(tx, ty - 1) && isP(tx + 1, ty - 1)) ||
+        (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
+      );
+    };
+    const plazaMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPlaza, PATH_INSET + 2, PATH_OUTER_R - 2, PATH_INNER_R);
+    const cobblePat = makeScaledPattern(ctx, soft.cobble, 384);
+    paintThroughMask(ctx, fullW, fullH, cobblePat, plazaMask, 1.0);
 
-  // ---------- 3. Organic Rounded Sandy-Dirt Paths & Cobblestone Plazas ----------
-  if (hasPath) {
-    const pathMaskC = canvasOf(sw, sh);
-    const pmCtx = pathMaskC.getContext('2d');
-    const pmImg = pmCtx.createImageData(sw, sh);
-
-    const shoulderC = canvasOf(sw, sh);
-    const shCtx = shoulderC.getContext('2d');
-    const shImg = shCtx.createImageData(sw, sh);
-
-    const cobbleC = canvasOf(sw, sh);
-    const cbCtx = cobbleC.getContext('2d');
-    const cbImg = cbCtx.createImageData(sw, sh);
-
-    for (let y = 0; y < sh; y++) {
-      for (let x = 0; x < sw; x++) {
-        const idx = y * sw + x;
-        const wb = waterBlur[idx];
-        // Keep path cleanly away from recessed pond & shoreline
-        const dryKeep = 1 - smoothstep(0.24, 0.42, wb);
-        if (dryKeep <= 0.001) continue;
-
-        const wobble = valueNoise2D(x * 0.08, y * 0.08, seedBase + 11) * 0.065;
-        const pv = pathBlur[idx] + wobble;
-        const pAlpha = smoothstep(0.42, 0.56, pv) * dryKeep;
-        const sAlpha = smoothstep(0.26, 0.46, pv) * (1 - pAlpha * 0.85) * dryKeep;
-        const pi = idx * 4;
-
-        if (pAlpha > 0.004) {
-          pmImg.data[pi] = 255;
-          pmImg.data[pi + 1] = 255;
-          pmImg.data[pi + 2] = 255;
-          pmImg.data[pi + 3] = Math.round(pAlpha * 255);
-
-          const cv = smoothstep(0.32, 0.62, plazaBlur[idx]) * pAlpha;
-          if (cv > 0.01) {
-            cbImg.data[pi] = 255;
-            cbImg.data[pi + 1] = 255;
-            cbImg.data[pi + 2] = 255;
-            cbImg.data[pi + 3] = Math.round(cv * 255);
-          }
-        }
-        if (sAlpha > 0.004) {
-          // Warm recessed grass-to-cobble rim bevel shadow
-          shImg.data[pi] = 68;
-          shImg.data[pi + 1] = 62;
-          shImg.data[pi + 2] = 32;
-          shImg.data[pi + 3] = Math.round(sAlpha * 138);
-        }
-      }
-    }
-    pmCtx.putImageData(pmImg, 0, 0);
-    shCtx.putImageData(shImg, 0, 0);
-    cbCtx.putImageData(cbImg, 0, 0);
-
-    // Draw warm path shoulder first, then seamless pebble dirt, then subtle flagstone plazas
-    ctx.drawImage(shoulderC, 0, 0, fullW, fullH);
-    const dirtPat = makeScaledPattern(ctx, soft.dirt, 360);
-    compositeMaskedPattern(ctx, fullW, fullH, dirtPat, pathMaskC, 0.96);
-
-    const cobblePat = makeScaledPattern(ctx, soft.cobble, 320);
-    compositeMaskedPattern(ctx, fullW, fullH, cobblePat, cobbleC, 0.74);
+    // 2d. 1:1 Hand-inked 9-slice curb stones & overlapping grass/daisy tufts along ONLY exposed edges!
+    stampPathCurbBorders(ctx, def, isPath, soft.autotilePath, soft.grassTuft, soft.rockSmall, seedBase);
   }
 
-  // ---------- 4. Recessed Smooth Water Basin + Multi-Layer Shoreline ----------
+  // ---------- 3. 1:1 Crisp Sculpted Water Basins, Dual Seafoam & North Cliff Banks ----------
+  const hasWater = def.grid.some((row) => row.some(isWater));
   if (hasWater) {
-    const waterMaskC = canvasOf(sw, sh);
-    const wmCtx = waterMaskC.getContext('2d');
-    const wmImg = wmCtx.createImageData(sw, sh);
+    const W_INSET = 8;
+    const W_OUTER_R = 44;
+    const W_INNER_R = 26;
 
-    const shoreFxC = canvasOf(sw, sh);
-    const sfCtx = shoreFxC.getContext('2d');
-    const sfImg = sfCtx.createImageData(sw, sh);
+    // 3a. Crisp 8px sculpted stone-earth outer bank curb (replaces blurry 1/4-res brown halo)
+    const bankOuter = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, W_INSET - 8, W_OUTER_R + 7, W_INNER_R);
+    const bankCurb = canvasOf(fullW, fullH);
+    const bcg = bankCurb.getContext('2d');
+    bcg.drawImage(bankOuter, 0, 0);
+    bcg.globalCompositeOperation = 'source-in';
+    bcg.fillStyle = '#5c4b30';
+    bcg.fillRect(0, 0, fullW, fullH);
+    ctx.drawImage(bankCurb, 0, 0);
 
-    const bankRimC = canvasOf(sw, sh);
-    const brCtx = bankRimC.getContext('2d');
-    const brImg = brCtx.createImageData(sw, sh);
+    const bankLip = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, W_INSET - 4, W_OUTER_R + 3, W_INNER_R);
+    const lipLayer = canvasOf(fullW, fullH);
+    const lpg = lipLayer.getContext('2d');
+    lpg.drawImage(bankLip, 0, 0);
+    lpg.globalCompositeOperation = 'source-in';
+    lpg.fillStyle = '#927950';
+    lpg.fillRect(0, 0, fullW, fullH);
+    ctx.drawImage(lipLayer, 0, 0);
 
-    for (let y = 0; y < sh; y++) {
-      for (let x = 0; x < sw; x++) {
-        const idx = y * sw + x;
-        const wob = valueNoise2D(x * 0.065, y * 0.065, seedBase + 29) * 0.045;
-        const v = waterBlur[idx] + wob;
-        const pi = idx * 4;
-
-        // Outer grassy-earth bank lip just outside water (0.28..0.52)
-        if (v > 0.24 && v < 0.56) {
-          const outer = smoothstep(0.24, 0.44, v) * (1 - smoothstep(0.47, 0.54, v));
-          const innerEdge = smoothstep(0.44, 0.50, v) * (1 - smoothstep(0.50, 0.55, v));
-          // Rich warm earth-moss bevel + soft hand-inked shoreline contour
-          const r = Math.round(98 * (1 - innerEdge) + 52 * innerEdge);
-          const g = Math.round(86 * (1 - innerEdge) + 64 * innerEdge);
-          const b = Math.round(52 * (1 - innerEdge) + 46 * innerEdge);
-          const a = Math.min(1, outer * 0.58 + innerEdge * 0.65);
-          brImg.data[pi] = r;
-          brImg.data[pi + 1] = g;
-          brImg.data[pi + 2] = b;
-          brImg.data[pi + 3] = Math.round(a * 255);
-        }
-
-        // Smooth rounded water basin mask
-        const wAlpha = smoothstep(0.46, 0.53, v);
-        if (wAlpha > 0.004) {
-          wmImg.data[pi] = 255;
-          wmImg.data[pi + 1] = 255;
-          wmImg.data[pi + 2] = 255;
-          wmImg.data[pi + 3] = Math.round(wAlpha * 255);
-
-          // Water depth shading (bright aqua shallows -> rich deep cerulean center) + white seafoam rim
-          const deep = smoothstep(0.60, 0.96, v);
-          const ripple = valueNoise2D(x * 0.18, y * 0.18, seedBase + 43) * 0.04;
-          const foam = smoothstep(0.47, 0.53, v) * (1 - smoothstep(0.58 + ripple, 0.70 + ripple, v));
-          const shallow = (1 - deep) * wAlpha;
-
-          if (foam > 0.05) {
-            sfImg.data[pi] = 236;
-            sfImg.data[pi + 1] = 252;
-            sfImg.data[pi + 2] = 255;
-            sfImg.data[pi + 3] = Math.round(foam * 165);
-          } else if (deep > 0.02) {
-            sfImg.data[pi] = 16;
-            sfImg.data[pi + 1] = 88;
-            sfImg.data[pi + 2] = 148;
-            sfImg.data[pi + 3] = Math.round(deep * 68);
-          } else if (shallow > 0.02) {
-            sfImg.data[pi] = 142;
-            sfImg.data[pi + 1] = 242;
-            sfImg.data[pi + 2] = 255;
-            sfImg.data[pi + 3] = Math.round(shallow * 42);
-          }
-        }
-      }
-    }
-    wmCtx.putImageData(wmImg, 0, 0);
-    sfCtx.putImageData(sfImg, 0, 0);
-    brCtx.putImageData(brImg, 0, 0);
-
-    // 4a. Recessed water fill using seamless sparkling turquoise Soft-Fantasy water caustics
+    // 3b. 100%-opaque sunlit turquoise water caustics inside crisp rounded pond contour
+    const waterMask = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, W_INSET, W_OUTER_R, W_INNER_R);
     const waterPat = makeScaledPattern(ctx, soft.water, 384);
-    compositeMaskedPattern(ctx, fullW, fullH, waterPat, waterMaskC, 1.0);
-    // 4b. Depth gradient, turquoise shallows & foaming shoreline rim
-    ctx.drawImage(shoreFxC, 0, 0, fullW, fullH);
-    // 4c. Outer mossy-earth bank lip around all sides of the rounded pond
-    ctx.drawImage(bankRimC, 0, 0, fullW, fullH);
+    paintThroughMask(ctx, fullW, fullH, waterPat, waterMask, 1.0);
 
-    // 4d. Pixel-accurate curved 2.5D overhanging grassy-rock NORTH cliff bank!
-    // Scans every 4px column for smooth land->water crossings; follows every curve & L-bend
-    // cleanly and tapers gracefully into the side banks with ZERO rectangular corners!
+    // 3c. Crisp layered depth shading: aqua shallow shelf + deep cerulean center + dual seafoam contour
+    const deepMask = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, W_INSET + 26, Math.max(12, W_OUTER_R - 18), Math.max(10, W_INNER_R - 8));
+    const deepLayer = canvasOf(fullW, fullH);
+    const dg = deepLayer.getContext('2d');
+    dg.drawImage(deepMask, 0, 0);
+    dg.globalCompositeOperation = 'source-in';
+    dg.fillStyle = 'rgba(12, 82, 144, 0.24)';
+    dg.fillRect(0, 0, fullW, fullH);
+    ctx.drawImage(deepLayer, 0, 0);
+
+    // Crisp outer + inner hand-inked seafoam waterline contours (clipped strictly inside pond)
+    const drawWaterRimRing = (insetPx, color) => {
+      const outerM = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, insetPx, Math.max(8, W_OUTER_R - (insetPx - W_INSET)), Math.max(8, W_INNER_R - (insetPx - W_INSET)));
+      const innerM = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, insetPx + 4, Math.max(6, W_OUTER_R - (insetPx + 4 - W_INSET)), Math.max(6, W_INNER_R - (insetPx + 4 - W_INSET)));
+      const ring = canvasOf(fullW, fullH);
+      const rg = ring.getContext('2d');
+      rg.drawImage(outerM, 0, 0);
+      rg.globalCompositeOperation = 'destination-out';
+      rg.drawImage(innerM, 0, 0);
+      rg.globalCompositeOperation = 'source-in';
+      rg.fillStyle = color;
+      rg.fillRect(0, 0, fullW, fullH);
+      ctx.drawImage(ring, 0, 0);
+    };
+    drawWaterRimRing(W_INSET + 2, 'rgba(242, 253, 255, 0.80)');
+    drawWaterRimRing(W_INSET + 12, 'rgba(190, 246, 255, 0.44)');
+
+    // 3d. Crisp 2.5D overhanging grassy-rock NORTH cliff bank along exposed north pond rims
     const bankImg = soft.cliffBank;
     const bankW = bankImg.width;
     const bankH = bankImg.height;
-    const drawBankH = 108; // Lush grass overhang (~30px) + warm rock ledge (~78px into pond)
-
-    for (let sx = 0; sx < sw; sx++) {
-      for (let sy = 2; sy < sh - 2; sy++) {
-        const prev = waterBlur[(sy - 1) * sw + sx];
-        const cur = waterBlur[sy * sw + sx];
-        if (!(prev < 0.50 && cur >= 0.50)) continue;
-
-        // Local gradient for bank orientation (1.0 on flat north shore, tapers to 0 around E/W bends)
-        const gx = waterBlur[sy * sw + Math.min(sw - 1, sx + 2)] - waterBlur[sy * sw + Math.max(0, sx - 2)];
-        const gy = waterBlur[Math.min(sh - 1, sy + 2) * sw + sx] - waterBlur[Math.max(0, sy - 2) * sw + sx];
-        const gLen = Math.hypot(gx, gy) + 1e-5;
-        const horiz = clamp01(gy / gLen);
-        const weight = smoothstep(0.28, 0.78, horiz);
-        if (weight <= 0.02) continue;
-
-        const frac = (0.50 - prev) / Math.max(1e-4, cur - prev);
-        const shoreY = (sy - 1 + frac) * SUB;
-        const worldX = sx * SUB;
-        const hScaled = drawBankH * (0.56 + 0.44 * weight);
-        const topY = shoreY - hScaled * 0.28;
+    const drawBankH = 104;
+    for (let ty = 0; ty < def.h; ty++) {
+      for (let tx = 0; tx < def.w; tx++) {
+        if (!isWater(def.grid[ty][tx])) continue;
+        const info = classifyCellEdges(def.grid, tx, ty, isWater);
+        if (info.n) continue; // Only exposed north shoreline gets the front-facing cliff wall
+        const x0 = tx * TILE;
+        const y0 = ty * TILE;
+        const leftTrim = info.outerTL ? 24 : 0;
+        const rightTrim = info.outerTR ? 24 : 0;
+        const segX = x0 + leftTrim;
+        const segW = TILE - leftTrim - rightTrim;
+        const topY = y0 - 22;
 
         ctx.save();
-        ctx.globalAlpha = weight * 0.98;
-        ctx.drawImage(
-          bankImg,
-          worldX % bankW, 0, SUB, bankH,
-          worldX, topY, SUB + 0.8, hScaled,
-        );
-        // Foaming white splash line hugging the submerged rock waterline
-        const foamY = topY + hScaled * 0.88;
-        ctx.fillStyle = `rgba(232, 252, 255, ${(weight * 0.58).toFixed(3)})`;
-        ctx.fillRect(worldX, foamY, SUB + 0.8, 7);
-        ctx.fillStyle = `rgba(175, 240, 255, ${(weight * 0.34).toFixed(3)})`;
-        ctx.fillRect(worldX, foamY + 7, SUB + 0.8, 9);
+        // Clip cleanly inside rounded north bank width
+        ctx.beginPath();
+        ctx.rect(segX, topY, segW, drawBankH + 14);
+        ctx.clip();
+        const srcX = (segX % bankW + bankW) % bankW;
+        const firstW = Math.min(segW, bankW - srcX);
+        ctx.drawImage(bankImg, srcX, 0, firstW, bankH, segX, topY, firstW, drawBankH);
+        if (firstW < segW) {
+          ctx.drawImage(bankImg, 0, 0, segW - firstW, bankH, segX + firstW, topY, segW - firstW, drawBankH);
+        }
+        // Crisp foaming white splash line hugging the submerged cliff waterline
+        const foamY = topY + drawBankH - 12;
+        ctx.fillStyle = 'rgba(238, 253, 255, 0.72)';
+        ctx.fillRect(segX, foamY, segW, 5);
+        ctx.fillStyle = 'rgba(176, 242, 255, 0.42)';
+        ctx.fillRect(segX, foamY + 5, segW, 6);
         ctx.restore();
+      }
+    }
+
+    // 3e. Crisp overhanging turf tufts along East/West/South pond banks (from sf_grass_tuft)
+    if (soft.grassTuft) {
+      for (let ty = 0; ty < def.h; ty++) {
+        for (let tx = 0; tx < def.w; tx++) {
+          if (!isWater(def.grid[ty][tx])) continue;
+          const info = classifyCellEdges(def.grid, tx, ty, isWater);
+          const x0 = tx * TILE;
+          const y0 = ty * TILE;
+          if (!info.w && !isPath(def.grid[ty]?.[tx - 1])) {
+            ctx.drawImage(soft.grassTuft, x0 - 16, y0 + 28, 38, 34);
+          }
+          if (!info.e && !isPath(def.grid[ty]?.[tx + 1])) {
+            ctx.drawImage(soft.grassTuft, x0 + TILE - 22, y0 + 36, 38, 34);
+          }
+          if (!info.s && !isPath(def.grid[ty + 1]?.[tx])) {
+            ctx.drawImage(soft.grassTuft, x0 + 38, y0 + TILE - 18, 44, 34);
+          }
+        }
       }
     }
   }
 
-  // ---------- 5. Hand-Painted Meadow Wildflowers & Shoreline Mossy Boulders ----------
-  // Build keep-clear list from props (houses, runes, NPCs, gates, portals) so decals never clash
+  // ---------- 4. Hand-Painted Meadow Wildflowers & Shoreline Mossy Boulders ----------
   const keepClear = (def.props || []).map((p) => ({
     x: p.x,
     y: p.y,
-    r: p.type === 'house' ? 300 : p.type === 'gate' || p.type === 'door' || p.type === 'doorlink' ? 210 : 125,
+    r: p.type === 'house' || p.type === 'cottage' || p.type === 'cliff_plateau' ? 280
+      : p.type === 'gate' || p.type === 'door' || p.type === 'doorlink' ? 210 : 125,
   }));
   const isClearOfProps = (wx, wy) => !keepClear.some((k) => Math.hypot(wx - k.x, wy - k.y) < k.r);
 
-  // 5a. Meadow wildflowers on T.FLOWER tiles & sparse open grass tiles
   if (soft.flowers.length) {
     for (let ty = 1; ty < def.h - 1; ty++) {
       for (let tx = 1; tx < def.w - 1; tx++) {
         const v = def.grid[ty][tx];
         if (isWater(v) || v === T.PATH || def.colliding.includes(v)) continue;
+        // Skip cells immediately hugging a path/water edge so curb daisies stay clean & uncluttered
+        const adjRoadOrWater =
+          def.grid[ty - 1]?.[tx] === T.PATH || def.grid[ty + 1]?.[tx] === T.PATH ||
+          def.grid[ty]?.[tx - 1] === T.PATH || def.grid[ty]?.[tx + 1] === T.PATH ||
+          isWater(def.grid[ty - 1]?.[tx]) || isWater(def.grid[ty + 1]?.[tx]);
         const isFlowerCell = v === T.FLOWER;
         const h = hash2(tx, ty, seedBase + 71);
-        if (!isFlowerCell && h > 0.14) continue;
+        if (!isFlowerCell && (adjRoadOrWater || h > 0.12)) continue;
 
-        const wx = tx * TILE + 26 + hash2(tx, ty, seedBase + 73) * 76;
-        const wy = ty * TILE + 26 + hash2(tx, ty, seedBase + 79) * 76;
-        const sx = Math.min(sw - 1, Math.floor(wx / SUB));
-        const sy = Math.min(sh - 1, Math.floor(wy / SUB));
-        if (waterBlur[sy * sw + sx] > 0.15 || pathBlur[sy * sw + sx] > 0.18) continue;
+        const wx = tx * TILE + 30 + hash2(tx, ty, seedBase + 73) * 68;
+        const wy = ty * TILE + 30 + hash2(tx, ty, seedBase + 79) * 68;
         if (!isClearOfProps(wx, wy)) continue;
 
         const img = soft.flowers[Math.floor(hash2(tx, ty, seedBase + 83) * soft.flowers.length)];
-        const sz = (isFlowerCell ? 56 : 44) + hash2(tx, ty, seedBase + 89) * 18;
+        const sz = (isFlowerCell ? 54 : 42) + hash2(tx, ty, seedBase + 89) * 16;
         ctx.save();
-        ctx.globalAlpha = 0.94;
+        ctx.globalAlpha = 0.96;
         ctx.drawImage(img, wx - sz / 2, wy - sz / 2, sz, sz);
         ctx.restore();
       }
     }
   }
 
-  // 5b. Shoreline mossy boulders & accent reeds tucked organically along pond banks
   if (hasWater && (soft.rockMoss || soft.rockSmall)) {
     for (let ty = 1; ty < def.h - 1; ty++) {
       for (let tx = 1; tx < def.w - 1; tx++) {
@@ -468,21 +557,17 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         if (isWater(v) || v === T.PATH || def.colliding.includes(v)) continue;
         const adjW = isWater(def.grid[ty - 1]?.[tx]) || isWater(def.grid[ty + 1]?.[tx]) ||
           isWater(def.grid[ty]?.[tx - 1]) || isWater(def.grid[ty]?.[tx + 1]);
-        if (!adjW) continue;
-        if (hash2(tx, ty, seedBase + 97) > 0.28) continue;
+        if (!adjW || hash2(tx, ty, seedBase + 97) > 0.28) continue;
 
-        const wx = tx * TILE + 64 + (hash2(tx, ty, seedBase + 101) - 0.5) * 44;
-        const wy = ty * TILE + 64 + (hash2(tx, ty, seedBase + 103) - 0.5) * 44;
-        const sx = Math.min(sw - 1, Math.floor(wx / SUB));
-        const sy = Math.min(sh - 1, Math.floor(wy / SUB));
-        if (pathBlur[sy * sw + sx] > 0.12) continue;
+        const wx = tx * TILE + 64 + (hash2(tx, ty, seedBase + 101) - 0.5) * 38;
+        const wy = ty * TILE + 64 + (hash2(tx, ty, seedBase + 103) - 0.5) * 38;
         if (!isClearOfProps(wx, wy)) continue;
 
         const useBig = hash2(tx, ty, seedBase + 107) > 0.45 && soft.rockMoss;
         const img = useBig ? soft.rockMoss : (soft.rockSmall || soft.rockMoss);
-        const sz = useBig ? 74 : 54;
+        const sz = useBig ? 72 : 52;
         ctx.save();
-        ctx.globalAlpha = 0.94;
+        ctx.globalAlpha = 0.96;
         ctx.drawImage(img, wx - sz / 2, wy - sz / 2, sz, sz);
         ctx.restore();
       }

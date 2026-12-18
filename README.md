@@ -12,7 +12,7 @@
 ```bash
 npm install
 npm run dev        # 启动本地开发服务器 http://localhost:5173
-npm run build      # 构建 dist/（约 15.1 MB，同时兼容根路径 / 与 /pyquest/ 子目录部署）
+npm run build      # 构建 dist/（约 19.2 MiB，同时兼容根路径 / 与 /pyquest/ 子目录部署）
 npm run preview    # 本地预览生产构建
 ```
 
@@ -60,6 +60,10 @@ npm run preview    # 本地预览生产构建
   - **零后端助教核验与班级 CSV 评分台（`?ta=1`）**：支持粘贴多行中/英文 `P4A-XXXX-XXXX` 核验码（含 `★ HARDCORE` 认证与防篡改红标检测），支持多选或拖入学生 `pyquest-save-v2.json`（自动从 `学号_姓名.json` 提取身份，零改动运行状态），一键导出 Excel 友好（UTF-8 BOM + 防公式注入）的 **UCAS 成绩单 CSV**。
   - **跨机便携存档**：自动保存至 `localStorage`（`pyquest:save:v2`，兼容旧 `v1` 与旧 8 章 `v2` 存档），并在暂停菜单提供严格的 JSON 文件 **导出 / 导入**，方便在机房与宿舍电脑间迁移进度。
 - **织梦岛微缩盒景氛围、全彩软绘重制、新手演武场、三连斩手感与 ★ 极限观星挑战**：
+  - **任天堂级 2D 视觉工艺全面升级（Milestone 13）**：
+    - **1:1 物理石缘自动拼接与 2.5D 景深**：彻底告别 1/4 分辨率高斯羽化模糊边缘，启用全分辨率 1:1 物理路缘 9-slice 贴图与凹角野花/草簇点缀、清晰双层水沫池岸与木栈桥、高台崖壁，以及室内地牢 2.5D 前景墙帽与石拱门过梁遮挡（角色穿门时自然被石拱与南墙帽遮挡）。
+    - **实时动态乘算光照与微交互生态**：新增独立 `DioramaLighting` 实时世界空间乘算光图（火把、灯柱、符文、传送门、水晶柱、主角光环与技能/挥剑瞬时闪光动态照亮昏暗地牢）、室外柔云树影与收紧的顶部微缩景深（`5.5%`）；新增 `WorldReactivity` 交互草丛（踩踏弯折、挥剑割草与敲树落叶、步态同步脚步尘/水纹）；全量以手绘精灵替换所有残余方块粒子、敌方血条、投石/星弹与陶瓷红心/碎片 HUD。
+    - **全怪物与 BOSS 多帧动画齐备**：补齐蘑菇、哥布林、野猪、骷髅与深红骑士王全部 5 大家族的 4 帧行走/奔跑动画与完整攻击/受击帧序列，巨蟒 BOSS 升级为多帧游动蛇头 + 6 节相位起伏蛇身，Ch. 2–11 石碑旁新增 4 帧动态野外学者导师。
   - **2D 织梦岛高画质全彩重制（Milestone 12）**：从 `soft-fantasy-arpg-assets` (`v0.17.0-curated-diorama-pack`) 无损导出 **51 组 32 位全彩 RGBA 动画表与场景素材**（零 256 色量化色带），全量替换低像素箱子/木牌/石门/草人/火把；为诺瓦村庄与野外群落布置蓝顶/暖橙民居、村口石井、集市摊位、木栅栏、长椅与古迹，配备接触 AO + 斜向日光双重投影及树冠/屋顶遮挡淡出；地牢升级为 **2.5D 圆角倒角石墙 + 房间四周深色盒景环境光遮蔽（AO）+ 地面石格栅**；并接入 4 向主角呼吸待机、3 帧倒地、11 帧动画石像鬼 BOSS（蓄力/震地/受击）及 3 帧动态瀑布/水波。
   - **诺瓦村 60 秒新手演武场（可选实操引导）**：第 1 章出生点北侧设「演武草人」与「演武木牌」，零阻断引导学生亲手完成 **黄金三连斩（`J×3`）**、**幻影闪避（`Shift`/`K`）** 与 **打开 Python 魔典（`B`）** 三项实操热身，进度独立存至 `pyquest:dojo:v1`。
   - 户外移轴微缩镜头边缘、斜照金色阳光光束、翩飞彩蝶/花瓣、草丛/宝箱轻摇与头顶 `[E]` 交互气泡；室内火把/灯柱地面暖光晕、非阻塞宽银幕 BOSS 登场名牌与全 5 关差异化光效的 **⚔️ 5 连 BOSS 车轮战**。
@@ -89,7 +93,8 @@ src/
 │   └── bossCodingChallenges.js   # 11 章 BOSS 实操编程题与隐藏断言
 ├── assets/                       # 运行时资源清单（全部经 urls.js 相对基座解析）
 │   ├── ts.js / vfx.js / animSheets.js / urls.js
-├── textures/                     # 地面画布、2.5D 剖面地牢与生物群落氛围调色
+├── display/                      # 软绘 VFX、盒景微缩氛围、实时动态乘算光图与交互生态草丛
+├── textures/                     # 1:1 物理路缘自动拼接、2.5D 剖面与前景墙帽/拱门地牢
 ├── audio/                        # Soft-Fantasy 拟音 SFX + 零字节程序化 BGM
 ├── entities/                     # Player / Slime（6 家族）/ BossSlime / BossSnake / BossCaster / BossTitan / BossMirror
 ├── scenes/                       # BootScene / WorldScene / ChapterScene / BossRushScene
@@ -97,13 +102,13 @@ src/
 public/
 ├── nli-preview/                  # 已入库的软绘静态与地形运行时贴图
 ├── vfx/                          # 15 项软绘战斗/环境 VFX 贴图
-└── anim/                         # 51 组全彩 32-bit RGBA 角色/怪物/BOSS/动态水体与软绘场景素材（3.29 MB）
+└── anim/                         # 66 组全彩 32-bit RGBA 角色/怪物/BOSS/9-slice 地形与软绘 VFX/UI 素材（4.61 MB）
 ```
 
 ## 🧪 测试与发布校验
 
 ```bash
-npm test                               # 96 项单元测试 + 11 章地图/276 题库冒烟测试
+npm test                               # 101 项单元测试 + 11 章地图/276 题库冒烟测试
 node scripts/check-i18n-parity.mjs     # 276/276 中英双语齐备校验
 node scripts/verify-quiz.mjs           # 本机 python3 实跑 78 道确定输出题 + 11 道 BOSS 实操题
 npm run build                          # 生产构建 dist/
@@ -114,7 +119,7 @@ npm run check:release                  # 一键运行完整发布门禁
 
 ## 🚀 部署（GitHub Pages / 任意静态托管）
 
-- **静态托管**：`npm run build` 产出的 `dist/` 约 **17.6 MiB**（`< 20 MB` 门禁），所有资源 URL 均经 `src/assets/urls.js` 按相对路径 `./` 解析，直接上传至根路径 `/` 或子路径 `/pyquest/` 均零 404。
+- **静态托管**：`npm run build` 产出的 `dist/` 约 **19.2 MiB**（`< 20 MB` 门禁），所有资源 URL 均经 `src/assets/urls.js` 按相对路径 `./` 解析，直接上传至根路径 `/` 或子路径 `/pyquest/` 均零 404。
 - **GitHub Pages**：已内置 `.github/workflows/pages.yml`。在 GitHub 仓库 `Settings → Pages → Build and deployment → Source` 选择 **GitHub Actions**，每次推送到 `main` 即可自动构建并发布。
 
 ## 🎨 素材来源与许可证

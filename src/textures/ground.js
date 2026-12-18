@@ -451,3 +451,150 @@ export function makeGroundTexture(scene, def) {
   scene.textures.addCanvas(key, canvas);
   return key;
 }
+
+/**
+ * Pure helper identifying horizontal partition doorway spans flanked by T.DWALL
+ * (exported for unit tests). Returns [{ y, xStart, xEnd }].
+ */
+export function findIndoorDoorwaySpans(grid) {
+  const h = grid.length;
+  const w = grid[0]?.length || 0;
+  const spans = [];
+  for (let y = 1; y < h - 1; y++) {
+    let x = 1;
+    while (x < w - 1) {
+      if (grid[y][x] === T.DFLOOR && grid[y][x - 1] === T.DWALL) {
+        const xStart = x;
+        while (x < w - 1 && grid[y][x] === T.DFLOOR) x++;
+        const xEnd = x - 1;
+        const len = xEnd - xStart + 1;
+        if (len >= 1 && len <= 4 && grid[y][xEnd + 1] === T.DWALL) {
+          spans.push({ y, xStart, xEnd });
+        }
+      } else {
+        x++;
+      }
+    }
+  }
+  return spans;
+}
+
+/**
+ * Build a 2.5D foreground occlusion overlay for indoor dungeons:
+ *   1. South-facing & bottom-perimeter wall caps so actors walking directly
+ *      north of a partition or south wall tuck cleanly BEHIND the beveled stone cap.
+ *   2. Overhead carved stone archway lintel beams across horizontal partition
+ *      doorways so the hero genuinely walks UNDERNEATH dungeon archways!
+ * Returns null for outdoor maps or headless smoke stubs.
+ */
+export function makeIndoorForegroundTexture(scene, def) {
+  if (!scene?.textures || typeof document === 'undefined') return null;
+  const indoor = def.grid.some((row) => row.includes(T.DFLOOR) || row.includes(T.DWALL));
+  if (!indoor) return null;
+  const wallCap = sourceImage(scene, 'diorama_wall_cap');
+  if (!wallCap) return null;
+
+  const manifest = scene.cache?.json?.get('nli_manifest');
+  const revision = manifest ? KEYS.map((key) => manifest.entries.find((e) => e.key === key).sha256.slice(0, 8)).join('-') : 'stub';
+  const key = `ground_fg_${def.key}_${NLI_GROUND_RECIPE}_${revision}`;
+  if (scene.textures.exists(key)) return key;
+
+  const canvas = canvasOf(def.w * TILE, def.h * TILE);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const profile = NLI_GROUND_PROFILES[def.key] || { base: '#77717d', wall: '#42404b' };
+  const mood = INDOOR_BIOME_TINT[def.key] || {
+    floor: profile.base, floorAlpha: 0.36, wall: profile.wall, wallAlpha: 0.36, faceAlpha: 0.24,
+  };
+  const isWall = (tx, ty) => def.grid[ty]?.[tx] === T.DWALL;
+  const isFloor = (tx, ty) => def.grid[ty]?.[tx] === T.DFLOOR;
+
+  const capTile = canvasOf(TILE * 4, TILE * 4);
+  capTile.getContext('2d').drawImage(wallCap, 0, 0, TILE * 4, TILE * 4);
+  const capPat = ctx.createPattern(capTile, 'repeat');
+
+  const roundPath = (x, y, w, h, rTL, rTR, rBR, rBL) => {
+    ctx.beginPath();
+    ctx.moveTo(x + rTL, y);
+    ctx.lineTo(x + w - rTR, y);
+    if (rTR) ctx.quadraticCurveTo(x + w, y, x + w, y + rTR);
+    ctx.lineTo(x + w, y + h - rBR);
+    if (rBR) ctx.quadraticCurveTo(x + w, y + h, x + w - rBR, y + h);
+    ctx.lineTo(x + rBL, y + h);
+    if (rBL) ctx.quadraticCurveTo(x, y + h, x, y + h - rBL);
+    ctx.lineTo(x, y + rTL);
+    if (rTL) ctx.quadraticCurveTo(x, y, x + rTL, y);
+    ctx.closePath();
+  };
+
+  // 1. Foreground wall caps for any wall row immediately south of a walkable floor tile
+  for (let y = 1; y < def.h; y++) {
+    for (let x = 0; x < def.w; x++) {
+      if (!isWall(x, y) || !isFloor(x, y - 1)) continue;
+      const dx = x * TILE;
+      const dy = y * TILE;
+      const hasFrontFace = isFloor(x, y + 1);
+      const wW = isWall(x - 1, y);
+      const wE = isWall(x + 1, y);
+      const capH = hasFrontFace ? Math.round(TILE * 0.36) : Math.round(TILE * 0.44);
+      const rad = 16;
+      const rTL = !wW ? rad : 0;
+      const rTR = !wE ? rad : 0;
+
+      ctx.save();
+      roundPath(dx, dy, TILE, capH, rTL, rTR, 0, 0);
+      ctx.clip();
+      ctx.fillStyle = capPat;
+      ctx.fillRect(dx, dy, TILE, capH);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = mood.wallAlpha;
+      ctx.fillStyle = mood.wall;
+      ctx.fillRect(dx, dy, TILE, capH);
+      ctx.restore();
+
+      // Specular top-left bevel highlight + dark bottom lip
+      ctx.fillStyle = 'rgba(255, 246, 224, 0.36)';
+      ctx.fillRect(dx, dy, TILE, 3);
+      ctx.fillStyle = 'rgba(18, 14, 24, 0.42)';
+      ctx.fillRect(dx, dy + capH - 3, TILE, 3);
+    }
+  }
+
+  // 2. Overhead carved stone archway lintel beams across horizontal partition doorways
+  const doorways = findIndoorDoorwaySpans(def.grid);
+  for (const { y, xStart, xEnd } of doorways) {
+    const lx = xStart * TILE - 10;
+    const ly = y * TILE;
+    const lw = (xEnd - xStart + 1) * TILE + 20;
+    const lh = 34;
+
+    ctx.save();
+    roundPath(lx, ly, lw, lh, 6, 6, 8, 8);
+    ctx.clip();
+    ctx.fillStyle = capPat;
+    ctx.fillRect(lx, ly, lw, lh);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = mood.wallAlpha + 0.06;
+    ctx.fillStyle = mood.wall;
+    ctx.fillRect(lx, ly, lw, lh);
+    ctx.restore();
+
+    // Carved lintel cornice highlight, underside soffit shadow & side stone corbels
+    ctx.fillStyle = 'rgba(255, 248, 226, 0.46)';
+    ctx.fillRect(lx + 4, ly, lw - 8, 3);
+    ctx.fillStyle = 'rgba(16, 10, 22, 0.56)';
+    ctx.fillRect(lx + 2, ly + lh - 5, lw - 4, 5);
+    // Decorative keystone accent at archway center
+    const midX = lx + lw / 2;
+    ctx.fillStyle = 'rgba(255, 236, 186, 0.28)';
+    ctx.fillRect(midX - 18, ly + 4, 36, lh - 10);
+    ctx.strokeStyle = 'rgba(24, 18, 30, 0.50)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(midX - 18, ly + 4, 36, lh - 10);
+  }
+
+  scene.textures.addCanvas(key, canvas);
+  return key;
+}

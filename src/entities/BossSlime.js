@@ -24,9 +24,10 @@ export class BossSlime extends Slime {
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(90, 42).setOffset(83, 180);
       this.animIdle = 'sf_boss_knight_idle';
-      this.animRun = 'sf_boss_knight_idle';
+      this.animRun = scene.anims?.exists('sf_boss_knight_walk') ? 'sf_boss_knight_walk' : 'sf_boss_knight_idle';
       this.animGuard = 'sf_boss_knight_guard';
       this.animSlash = 'sf_boss_knight_slash';
+      this.animStagger = scene.anims?.exists('sf_boss_knight_stagger') ? 'sf_boss_knight_stagger' : null;
     } else {
       this.setTexture('warrior_purple_idle');
       this.baseScale = 1.28;
@@ -47,11 +48,14 @@ export class BossSlime extends Slime {
     this.chaseSpeed = Math.round(330 * spdMult);
     this.wanderSpeed = Math.round(160 * spdMult);
     this.slashUntil = 0;
+    this.staggerUntil = 0;
+    this.nextMeleeAt = scene.time.now + 1800;
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
     this.shadow.setDisplaySize(230, 115);
 
-    this.crown = scene.add.image(x, y - 310, 'shard')
+    const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
+    this.crown = scene.add.image(x, y - 310, shardKey)
       .setDisplaySize(88, 88).setDepth(this.y + 1);
   }
 
@@ -72,18 +76,24 @@ export class BossSlime extends Slime {
     if (p && !p.dying && dist < this.chaseRange) {
       const speed = shielded ? 140 : (this.enraged ? this.chaseSpeed * 1.3 : this.chaseSpeed);
       this.scene.physics.moveTo(this, p.x, p.y, speed);
+      if (!shielded && dist < 245 && now > this.nextMeleeAt) {
+        this.nextMeleeAt = now + (this.enraged ? 1800 : 2400);
+        this.slashUntil = now + 420;
+        spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff887a, size: 220 });
+      }
     } else if (now > this.wanderUntil) {
       this.wanderUntil = now + Phaser.Math.Between(800, 1600);
       const a = Math.random() * Math.PI * 2;
       this.setVelocity(Math.cos(a) * this.wanderSpeed, Math.sin(a) * this.wanderSpeed);
     }
+    const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
     this.setFlipX(this.body.velocity.x < 0);
     if (this.hasKnight) {
-      if (now < this.slashUntil) this.anims.play(this.animSlash, true);
+      if (this.animStagger && now < this.staggerUntil) this.anims.play(this.animStagger, true);
+      else if (now < this.slashUntil) this.anims.play(this.animSlash, true);
       else if (shielded) this.anims.play(this.animGuard, true);
-      else this.anims.play(this.animIdle, true);
+      else this.anims.play(moving ? this.animRun : this.animIdle, true);
     } else {
-      const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
       this.anims.play(moving ? this.animRun : this.animIdle, true);
     }
 
@@ -106,6 +116,7 @@ export class BossSlime extends Slime {
       return;
     }
     super.hurt(dmg, fromX, fromY, opts);
+    if (!this.dead) this.staggerUntil = this.scene.time.now + 240;
     emitBossHp();
     if (this.dead) return;
 

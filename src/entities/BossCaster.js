@@ -24,6 +24,7 @@ export class BossCaster extends Slime {
   constructor(scene, x, y) {
     super(scene, x, y);
     const hasKnight = !!scene.textures?.exists('sf_boss_knight');
+    this.hasKnight = hasKnight;
     if (hasKnight) {
       this.setTexture('sf_boss_knight', 0);
       this.baseScale = 2.05;
@@ -31,7 +32,10 @@ export class BossCaster extends Slime {
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(88, 42).setOffset(84, 180);
       this.animIdle = 'sf_boss_knight_idle';
-      this.animRun = 'sf_boss_knight_idle';
+      this.animRun = scene.anims?.exists('sf_boss_knight_walk') ? 'sf_boss_knight_walk' : 'sf_boss_knight_idle';
+      this.animGuard = 'sf_boss_knight_guard';
+      this.animSlash = 'sf_boss_knight_slash';
+      this.animStagger = scene.anims?.exists('sf_boss_knight_stagger') ? 'sf_boss_knight_stagger' : null;
     } else {
       this.setTexture('warrior_purple_idle');
       this.baseScale = 1.25;
@@ -53,12 +57,14 @@ export class BossCaster extends Slime {
     this.nextCastAt = scene.time.now + 2200;
     this.nextBlinkAt = scene.time.now + 4400;
     this.teleUntil = 0;
+    this.staggerUntil = 0;
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
     else this.setTint(this.accentTint);
     this.shadow.setDisplaySize(210, 105);
 
-    this.aura = scene.add.image(x, y - 280, 'shard')
+    const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
+    this.aura = scene.add.image(x, y - 280, shardKey)
       .setDisplaySize(84, 84).setTint(this.accentTint).setDepth(this.y + 1);
   }
 
@@ -144,7 +150,14 @@ export class BossCaster extends Slime {
       }
     }
 
+    const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
     this.setFlipX(p ? p.x < this.x : false);
+    if (this.hasKnight) {
+      if (this.animStagger && now < this.staggerUntil) this.anims.play(this.animStagger, true);
+      else if (now < this.teleUntil) this.anims.play(this.animSlash, true);
+      else if (shielded) this.anims.play(this.animGuard, true);
+      else this.anims.play(moving ? this.animRun : this.animIdle, true);
+    }
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
     if (this.aura) this.aura.setPosition(this.x, this.y - 280 + Math.sin(now / 360) * 14).setDepth(this.y + 1);
@@ -161,7 +174,10 @@ export class BossCaster extends Slime {
       return;
     }
     super.hurt(dmg, fromX, fromY, opts);
-    if (!this.dead) this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
+    if (!this.dead) {
+      this.staggerUntil = this.scene.time.now + 240;
+      this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
+    }
     emitBossHp();
   }
 

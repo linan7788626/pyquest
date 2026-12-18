@@ -14,6 +14,8 @@ import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact } from '../display/softVfx.js';
+import { spawnPaintedLeafBurst, spawnWaterRipple, isNearWaterTile } from '../display/worldReactivity.js';
+import { T } from '../data/maps.js';
 
 const SCALE = 2;      // 192×192 帧 → 384×384 显示
 const FOOT_Y = 136;   // 角色脚底在帧内的 y 坐标
@@ -45,6 +47,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.nextDust = 0;
     this.nextGhost = 0;
     this.nextStepSfx = 0;
+    this._lastFootFrame = -1;
     this.comboStep = 0;
     this.lastAttackAt = 0;
     this._squashTween = null;
@@ -146,13 +149,32 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
 
-    if (moving && now > this.nextDust) {
-      this.nextDust = now + 220;
-      spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 136);
-    }
-    if (moving && now > this.nextStepSfx) {
-      this.nextStepSfx = now + 260;
-      sfx.step?.(!!this.scene.def?.ambient);
+    // Walk-cycle-synced terrain-aware footfalls (frames 1 & 4 plant feet -> dust on paths/stone, leaf on turf, ripple by ponds!)
+    if (moving) {
+      const frameIdx = Number(this.anims?.currentFrame?.index ?? -1);
+      const footPlant = this.use4Dir && (frameIdx === 2 || frameIdx === 5) && frameIdx !== this._lastFootFrame;
+      if (footPlant || (!this.use4Dir && now > this.nextDust)) {
+        this._lastFootFrame = frameIdx;
+        this.nextDust = now + 220;
+        const def = this.scene.def;
+        const tx = Math.floor(this.x / 128);
+        const ty = Math.floor((this.y + 6) / 128);
+        const tile = def?.grid?.[ty]?.[tx];
+        if (!def?.ambient && isNearWaterTile(def, this.x, this.y + 8)) {
+          spawnWaterRipple(this.scene, this.x, this.y + 10, this.y - 0.6);
+        } else if (!def?.ambient && (tile === T.GRASS || tile === T.GRASS2 || tile === T.GRASS3 || tile === T.GRASS4 || tile === T.FLOWER)) {
+          if (Math.random() < 0.55) spawnPaintedLeafBurst(this.scene, this.x, this.y + 6, { count: 1, spread: 42 });
+          spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 96);
+        } else {
+          spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 132);
+        }
+      }
+      if (now > this.nextStepSfx) {
+        this.nextStepSfx = now + 260;
+        sfx.step?.(!!this.scene.def?.ambient);
+      }
+    } else {
+      this._lastFootFrame = -1;
     }
   }
 

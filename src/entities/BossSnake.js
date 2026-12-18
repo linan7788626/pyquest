@@ -26,15 +26,28 @@ const SEG_SCALE = 1.24;
 export class BossSnake extends Slime {
   constructor(scene, x, y) {
     super(scene, x, y);
-    this.setTexture('warrior_black_idle');
-    this.baseScale = HEAD_SCALE;
-    this.setScale(this.baseScale);
-    this.setOrigin(0.5, 136 / 192);
-    this.body.setSize(60, 26).setOffset(66, 132);
+    const hasSfSlime = !!scene.textures?.exists('sf_enemy_slime') && !!scene.anims?.exists('sf_enemy_slime_move');
+    this.hasSfSlime = hasSfSlime;
+    if (hasSfSlime) {
+      this.setTexture('sf_enemy_slime', 0);
+      this.baseScale = 2.65;
+      this.setScale(this.baseScale);
+      this.setOrigin(0.5, 134 / 192);
+      this.body.setSize(60, 26).setOffset(66, 132);
+      this.animIdle = 'sf_enemy_slime_idle';
+      this.animRun = 'sf_enemy_slime_move';
+      this.animHurt = 'sf_enemy_slime_hurt';
+    } else {
+      this.setTexture('warrior_black_idle');
+      this.baseScale = HEAD_SCALE;
+      this.setScale(this.baseScale);
+      this.setOrigin(0.5, 136 / 192);
+      this.body.setSize(60, 26).setOffset(66, 132);
+      this.animIdle = 'ts_warrior_black_idle';
+      this.animRun = 'ts_warrior_black_run';
+    }
     this.anims.stop();
-    this.play('ts_warrior_black_idle');
-    this.animIdle = 'ts_warrior_black_idle';
-    this.animRun = 'ts_warrior_black_run';
+    this.play(this.animIdle);
 
     const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
     this.hp = 12;
@@ -45,21 +58,39 @@ export class BossSnake extends Slime {
     this.wanderSpeed = Math.round(170 * spdMult);
     this.lost = 0; // 已断掉的体节数（决定提速）
 
-    // 体节（无物理体的跟随精灵）
+    // 体节（Moldorm-style phase-staggered multi-frame undulating serpent segments）
     this.segs = [];
+    this.segShadows = [];
+    const segTints = [0x88ffb8, 0x9cf8a4, 0xb8f28e, 0xd4eb7c, 0xede06e, 0xffd264];
     for (let i = 0; i < SNAKE_SEG_COUNT; i++) {
-      const s = scene.add.sprite(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y, 'pawn_black_idle')
-        .setScale(SEG_SCALE).setOrigin(0.5, 134 / 192);
-      s.play('ts_pawn_black_idle');
-      this.segs.push(s);
+      if (hasSfSlime) {
+        const sc = Math.max(1.06, 1.56 - i * 0.085);
+        const s = scene.add.sprite(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y, 'sf_enemy_slime', i % 4)
+          .setScale(sc).setOrigin(0.5, 134 / 192).setTint(segTints[i % segTints.length]);
+        s.play({ key: 'sf_enemy_slime_move', startFrame: i % 4 });
+        this.segs.push(s);
+        const sh = scene.textures?.exists('ts_shadow')
+          ? scene.add.image(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y + 4, 'ts_shadow')
+            .setDisplaySize(Math.round(96 * sc * 0.65), Math.round(48 * sc * 0.65)).setAlpha(0.42)
+          : null;
+        this.segShadows.push(sh);
+      } else {
+        const s = scene.add.sprite(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y, 'pawn_black_idle')
+          .setScale(SEG_SCALE).setOrigin(0.5, 134 / 192);
+        s.play('ts_pawn_black_idle');
+        this.segs.push(s);
+        this.segShadows.push(null);
+      }
     }
     this.trail = buildInitialSnakeTrail(scene.def, x, y);
     this.segs.forEach((seg, i) => {
       const t = pointAlongTrail(this.trail, (i + 1) * SEG_GAP);
       seg.setPosition(t.x, t.y);
+      if (this.segShadows[i]) this.segShadows[i].setPosition(t.x, t.y + 4).setDepth(t.y - 0.5);
     });
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x7f9dff);
+    else if (hasSfSlime) this.setTint(0x88ffb8);
     this.shadow.setDisplaySize(180, 90);
 
     this.nextDartAt = scene.time.now + 3000;
@@ -119,7 +150,11 @@ export class BossSnake extends Slime {
 
     const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
     this.setFlipX(this.body.velocity.x < 0);
-    this.anims.play(moving ? this.animRun : this.animIdle, true);
+    if (this.hasSfSlime && (now < this.teleUntil || now < this.hurtAnimUntil)) {
+      this.anims.play(this.animHurt, true);
+    } else {
+      this.anims.play(moving ? this.animRun : this.animIdle, true);
+    }
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
 
@@ -130,6 +165,8 @@ export class BossSnake extends Slime {
       if (t) s.setPosition(t.x, t.y);
       s.setFlipX(this.body.velocity.x < 0);
       s.setDepth(s.y);
+      const sh = this.segShadows?.[i];
+      if (sh?.active) sh.setPosition(s.x, s.y + 4).setDepth(s.y - 0.5);
       // 体节接触伤害（头部走 slimeGroup 的 overlap）
       if (p && !p.dying && Phaser.Math.Distance.Between(s.x, s.y, p.x, p.y) < 208) {
         p.takeDamage(1, s.x, s.y);
@@ -161,18 +198,23 @@ export class BossSnake extends Slime {
 
   popSegment() {
     const s = this.segs.pop();
+    const sh = this.segShadows?.pop();
+    if (sh?.active) sh.destroy();
     if (!s) return;
     this.lost++;
     sfx.enemyDie();
     spawnBossExplosion(this.scene, s.x, s.y, 0.72);
-    for (let i = 0; i < 8; i++) {
-      const p = this.scene.add.image(s.x, s.y, 'particle')
-        .setTint([0x6fce5e, 0xb5e48c, 0xffffff][i % 3]).setScale(4).setDepth(fixedFxDepth(this.scene, 1800));
+    const sparkTex = this.scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
+    for (let i = 0; i < 6; i++) {
+      const p = this.scene.add.image(s.x, s.y, sparkTex)
+        .setTint([0x6fce5e, 0xb5e48c, 0xffffff][i % 3]).setDepth(fixedFxDepth(this.scene, 1800));
+      if (sparkTex === 'particle') p.setScale(4);
+      else p.setDisplaySize(38, 38).setAngle(Phaser.Math.Between(-30, 30));
       const a = Math.random() * Math.PI * 2;
       const sp = 120 + Math.random() * 190;
       this.scene.tweens.add({
         targets: p, x: s.x + Math.cos(a) * sp, y: s.y + Math.sin(a) * sp - 20,
-        alpha: 0, duration: 480, onComplete: () => p.destroy(),
+        angle: p.angle + 80, alpha: 0, duration: 480, onComplete: () => p.destroy(),
       });
     }
     s.destroy();
@@ -188,12 +230,17 @@ export class BossSnake extends Slime {
     spawnBossExplosion(scene, this.x, this.y, 1.25);
     scene.cameras.main.flash(400);
     // 剩余体节依次爆裂
+    const sparkTex = scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
     this.segs.forEach((s, i) => {
+      const sh = this.segShadows?.[i];
+      if (sh?.active) sh.destroy();
       scene.time.delayedCall(i * 90, () => {
         if (!s.active) return;
-        for (let j = 0; j < 6; j++) {
-          const p = scene.add.image(s.x, s.y, 'particle')
-            .setTint([0x6fce5e, 0xffffff, 0xffd257][j % 3]).setScale(4).setDepth(fixedFxDepth(scene, 1800));
+        for (let j = 0; j < 5; j++) {
+          const p = scene.add.image(s.x, s.y, sparkTex)
+            .setTint([0x6fce5e, 0xffffff, 0xffd257][j % 3]).setDepth(fixedFxDepth(scene, 1800));
+          if (sparkTex === 'particle') p.setScale(4);
+          else p.setDisplaySize(34, 34);
           const a = Math.random() * Math.PI * 2;
           scene.tweens.add({
             targets: p, x: s.x + Math.cos(a) * 150, y: s.y + Math.sin(a) * 150 - 40,
@@ -203,6 +250,7 @@ export class BossSnake extends Slime {
         s.destroy();
       });
     });
+    this.segShadows = [];
     if (this.shadow) this.shadow.destroy();
     this.destroy();
     emitBossHp();

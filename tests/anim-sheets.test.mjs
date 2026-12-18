@@ -73,12 +73,19 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     assert.ok(created.has(`sf_enemy_${enemy}_hurt`), `missing ${enemy} hurt`);
   }
   assert.ok(created.has('sf_boss_knight_idle'));
+  assert.ok(created.has('sf_boss_knight_walk'));
+  assert.equal(created.get('sf_boss_knight_walk').frames.length, 4, 'boss knight walk should be 4-frame stride');
   assert.ok(created.has('sf_boss_knight_guard'));
   assert.ok(created.has('sf_boss_knight_slash'));
+  assert.ok(created.has('sf_boss_knight_stagger'));
   for (const k of [
+    'sf_enemy_mushroom_attack', 'sf_enemy_goblin_attack',
+    'sf_enemy_boar_telegraph', 'sf_enemy_boar_charge',
+    'sf_enemy_skeleton_attack',
     'sf_boss_golem_idle', 'sf_boss_golem_walk', 'sf_boss_golem_windup',
     'sf_boss_golem_slam', 'sf_boss_golem_hurt', 'sf_boss_golem_crumble',
-    'sf_waterfall', 'sf_shoreline',
+    'sf_elder_idle', 'sf_elder_talk',
+    'sf_waterfall', 'sf_shoreline', 'sf_butterfly_flap',
   ]) {
     assert.ok(created.has(k), `missing anim ${k}`);
   }

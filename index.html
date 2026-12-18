@@ -68,20 +68,22 @@
     }
     #diorama-lens.mood-outdoor, #diorama-lens.mood-indoor { opacity: 1; }
     #diorama-lens .lens-blur {
-      position: absolute; left: 0; right: 0; height: 11.5%;
+      position: absolute; left: 0; right: 0;
       pointer-events: none;
-      backdrop-filter: blur(3px) saturate(1.09);
-      -webkit-backdrop-filter: blur(3px) saturate(1.09);
     }
     #diorama-lens .lens-top {
-      top: 0;
-      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.92) 0%, rgba(0,0,0,0) 100%);
-      mask-image: linear-gradient(to bottom, rgba(0,0,0,.92) 0%, rgba(0,0,0,0) 100%);
+      top: 0; height: 5.5%;
+      backdrop-filter: blur(2.2px) saturate(1.06);
+      -webkit-backdrop-filter: blur(2.2px) saturate(1.06);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.88) 0%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.88) 0%, rgba(0,0,0,0) 100%);
     }
     #diorama-lens .lens-bot {
-      bottom: 0;
-      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,0) 100%);
-      mask-image: linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,0) 100%);
+      bottom: 0; height: 8.2%;
+      backdrop-filter: blur(2.6px) saturate(1.08);
+      -webkit-backdrop-filter: blur(2.6px) saturate(1.08);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.90) 0%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to top, rgba(0,0,0,.90) 0%, rgba(0,0,0,0) 100%);
     }
     #diorama-lens.mood-outdoor::after {
       content: ''; position: absolute; inset: 0; pointer-events: none;

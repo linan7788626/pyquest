@@ -40,7 +40,7 @@ import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { wipeTransition, transitionRunning, transitionPhase, currentTransitionId, cancelTransition } from '../ui/wipe.js';
 import { T } from '../data/maps.js';
-import { makeGroundTexture } from '../textures/ground.js';
+import { makeGroundTexture, makeIndoorForegroundTexture } from '../textures/ground.js';
 import { renderCliffOverlay } from '../textures/nliCliffs.js';
 import { NLI_GROUND_PROFILES } from '../textures/nliGroundProfiles.js';
 import { t, L, getLang, localizeDoorLabel, localizeLockLines, localizeLockHint } from '../core/i18n.js';
@@ -51,8 +51,12 @@ import {
 } from '../display/softVfx.js';
 import {
   attachSunbeams, spawnOutdoorLife, attachFloorLightPool, attachToySway,
-  attachDioramaShadow, attachLivingWater, WorldPromptBubble,
+  attachDioramaShadow, attachPlantedGrounding, attachLivingWater, WorldPromptBubble,
 } from '../display/dioramaVfx.js';
+import { DioramaLighting } from '../display/dioramaLighting.js';
+import {
+  initReactiveFoliage, updateReactiveFoliage, reactFoliageToAttack, spawnPaintedLeafBurst,
+} from '../display/worldReactivity.js';
 
 // ---------- 交互判定半径（玩法冻结：数值即原字面量，勿改） ----------
 /** 符文石可交互/提示半径（px，世界坐标距离） */
@@ -110,10 +114,17 @@ export class WorldScene extends Phaser.Scene {
     const P = cp(this.ch.id); // 本章进度
     G.current = this.ch.id;   // 跟踪玩家所在章节（HUD / 碎片计数用）
 
-    // ---------- Ground (NLI terrain canvas) + collision bodies ----------
+    // ---------- Ground (NLI terrain canvas) + 2.5D foreground occlusion + dynamic lighting ----------
     const groundKey = makeGroundTexture(this, def);
     this.add.image(0, 0, groundKey).setOrigin(0, 0).setDepth(-10);
     decorateDioramaDungeon(this, def);
+    const indoorFgKey = makeIndoorForegroundTexture(this, def);
+    this.indoorWallFg = indoorFgKey
+      ? this.add.image(0, 0, indoorFgKey).setOrigin(0, 0).setDepth(def.h * 128 + 2)
+      : null;
+    this.dioramaLighting = new DioramaLighting(this, def);
+    this.treeProps = [];
+    this.mentorScholar = null;
 
     this.physics.world.setBounds(0, 0, def.w * 128, def.h * 128);
     this.solids = this.physics.add.staticGroup();
@@ -148,6 +159,7 @@ export class WorldScene extends Phaser.Scene {
     this.dojoState = (this.ch?.id === 1 && !def.ambient) ? loadDojoState() : null;
     this._pendingDojoFx = null;
     def.props.forEach((p) => this.spawnProp(p));
+    this.reactiveTufts = initReactiveFoliage(this, def);
 
     // ---------- 史莱姆 ----------
     this.slimeGroup = this.physics.add.group();
@@ -245,6 +257,11 @@ export class WorldScene extends Phaser.Scene {
       this.compass && this.compass.destroy();
       this.bossBar && this.bossBar.destroy();
       this.worldPrompt && this.worldPrompt.destroy();
+      this.dioramaLighting && this.dioramaLighting.destroy();
+      this.dioramaLighting = null;
+      this.reactiveTufts = [];
+      this.treeProps = [];
+      this.mentorScholar = null;
       if (this._syncLens) {
         document.removeEventListener('pyquest:hud', this._syncLens);
         this._syncLens = null;
@@ -309,14 +326,19 @@ export class WorldScene extends Phaser.Scene {
     if (!def.ambient) {
       attachSunbeams(this, def);
       attachLivingWater(this, def);
-      // Village/Forest: cloud shadows drift by
+      // Village/Forest: soft multiplicative cloud & canopy dapple shadows drifting over turf & actors
       const keys = ['cloud1', 'cloud2', 'cloud3', 'cloud4', 'cloud5'];
       for (let i = 0; i < 3; i++) {
         const c = this.add.image(
           Phaser.Math.Between(400, def.w * 128 - 400),
           Phaser.Math.Between(400, def.h * 128 - 400),
           keys[i % keys.length],
-        ).setAlpha(0.32).setDepth(fixedFxDepth(this, 1500)).setDisplaySize(1120, 496);
+        )
+          .setTint(0x4b6648)
+          .setBlendMode(Phaser.BlendModes.MULTIPLY)
+          .setAlpha(0.14)
+          .setDepth(fixedFxDepth(this, 1380))
+          .setDisplaySize(1240, 560);
         this.tweens.add({
           targets: c,
           x: c.x + Phaser.Math.Between(-1000, 1000),
@@ -332,51 +354,53 @@ export class WorldScene extends Phaser.Scene {
     const def = this.def;
     const view = this.cameras.main.worldView;
     const layout = this.ch?.theme?.layout || 'crossroad';
+    const sparkKey = this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
+    const fireKey = this.textures?.exists('vfx_fire_burst') ? 'vfx_fire_burst' : 'particle';
     if (def.ambient) {
-      // Biome-specific indoor atmosphere: Forge rising embers / Sanctum aurora motes / Dungeon torch ash
+      // Biome-specific indoor atmosphere: painted Forge embers / Sanctum starlight / Dungeon torch sparks
       if (layout === 'forge') {
         const p = this.add.image(
           view.x + Phaser.Math.Between(60, view.width - 60),
           view.y + view.height - Phaser.Math.Between(20, 180),
-          'particle',
-        ).setTint(Math.random() < 0.5 ? 0xff7b36 : 0xffd257).setAlpha(0.9).setScale(7.5).setDepth(fixedFxDepth(this, 1200));
-        this.tweens.add({ targets: p, y: p.y - 260, x: p.x + Phaser.Math.Between(-50, 50), alpha: 0, duration: 1350, onComplete: () => p.destroy() });
+          fireKey,
+        ).setTint(Math.random() < 0.5 ? 0xff7b36 : 0xffd257).setAlpha(0.86).setDisplaySize(28, 28).setDepth(fixedFxDepth(this, 1200));
+        this.tweens.add({ targets: p, y: p.y - 260, x: p.x + Phaser.Math.Between(-50, 50), angle: 90, alpha: 0, duration: 1350, onComplete: () => p.destroy() });
         return;
       }
       if (layout === 'sanctum' && Math.random() < 0.55) {
         const p = this.add.image(
           view.x + Phaser.Math.Between(80, view.width - 80),
           view.y + Phaser.Math.Between(80, view.height - 80),
-          'particle',
-        ).setTint(Math.random() < 0.5 ? 0x8fa8ff : 0x70f0ff).setAlpha(0.75).setScale(7).setDepth(fixedFxDepth(this, 1200));
-        this.tweens.add({ targets: p, y: p.y - 120, x: p.x + Phaser.Math.Between(-40, 40), alpha: 0, duration: 1900, onComplete: () => p.destroy() });
+          sparkKey,
+        ).setTint(Math.random() < 0.5 ? 0x8fa8ff : 0x70f0ff).setAlpha(0.74).setDisplaySize(32, 32).setDepth(fixedFxDepth(this, 1200));
+        this.tweens.add({ targets: p, y: p.y - 120, x: p.x + Phaser.Math.Between(-40, 40), angle: 65, alpha: 0, duration: 1900, onComplete: () => p.destroy() });
         return;
       }
       if (!this.torches.length) return;
-      const t = Phaser.Utils.Array.GetRandom(this.torches);
-      const p = this.add.image(t.flameX + Phaser.Math.Between(-16, 16), t.flameY, 'particle')
-        .setTint(0xffb84d).setAlpha(0.85).setScale(7.2).setDepth(fixedFxDepth(this, 1200));
-      this.tweens.add({ targets: p, y: p.y - 128, x: p.x + Phaser.Math.Between(-32, 32), alpha: 0, duration: 950, onComplete: () => p.destroy() });
+      const tr = Phaser.Utils.Array.GetRandom(this.torches);
+      const p = this.add.image(tr.flameX + Phaser.Math.Between(-16, 16), tr.flameY, fireKey)
+        .setTint(0xffc052).setAlpha(0.82).setDisplaySize(24, 24).setDepth(fixedFxDepth(this, 1200));
+      this.tweens.add({ targets: p, y: p.y - 128, x: p.x + Phaser.Math.Between(-32, 32), angle: 70, alpha: 0, duration: 950, onComplete: () => p.destroy() });
       return;
     }
-    // 室外：水面波光 + 按 biome 区分花粉 / 星光尘埃
-    if (this.waterTiles && Math.random() < 0.35) {
+    // Outdoor: painted water glints + butterflies / blossom petals / sunlit motes
+    if (this.waterTiles?.length && Math.random() < 0.35) {
       const w = Phaser.Utils.Array.GetRandom(this.waterTiles);
-      const p = this.add.image(w.x * 128 + Phaser.Math.Between(16, 112), w.y * 128 + Phaser.Math.Between(16, 112), 'particle')
-        .setTint(0xeafcff).setAlpha(0.95).setScale(6.6).setDepth(-5);
-      this.tweens.add({ targets: p, y: p.y - 16, alpha: 0, scale: 1.2, duration: 620, onComplete: () => p.destroy() });
+      const p = this.add.image(w.x * 128 + Phaser.Math.Between(22, 106), w.y * 128 + Phaser.Math.Between(22, 106), sparkKey)
+        .setTint(0xeafcff).setAlpha(0.88).setDisplaySize(28, 28).setDepth(-5);
+      this.tweens.add({ targets: p, y: p.y - 14, angle: 40, alpha: 0, scaleX: p.scaleX * 0.4, scaleY: p.scaleY * 0.4, duration: 640, onComplete: () => p.destroy() });
+      return;
+    }
+    if (Math.random() < 0.72) {
+      spawnOutdoorLife(this, view, layout);
       return;
     }
     const outdoorTint = layout === 'observatory'
       ? (Math.random() < 0.5 ? 0x9ceeff : 0xd6b8ff)
       : layout === 'sanctum' ? 0xffe699 : 0xfff0a8;
-    if (Math.random() < 0.62) {
-      spawnOutdoorLife(this, view, layout);
-      return;
-    }
-    const p = this.add.image(view.x + Phaser.Math.Between(80, view.width - 80), view.y + Phaser.Math.Between(80, view.height - 80), 'particle')
-      .setTint(outdoorTint).setAlpha(0.82).setScale(7.2).setDepth(fixedFxDepth(this, 1200));
-    this.tweens.add({ targets: p, x: p.x + 56, y: p.y - 84, alpha: 0, duration: 2400, onComplete: () => p.destroy() });
+    const p = this.add.image(view.x + Phaser.Math.Between(80, view.width - 80), view.y + Phaser.Math.Between(80, view.height - 80), sparkKey)
+      .setTint(outdoorTint).setAlpha(0.76).setDisplaySize(28, 28).setDepth(fixedFxDepth(this, 1200));
+    this.tweens.add({ targets: p, x: p.x + 56, y: p.y - 84, angle: 55, alpha: 0, duration: 2400, onComplete: () => p.destroy() });
   }
 
   // ---------- 道具生成 ----------
@@ -402,7 +426,11 @@ export class WorldScene extends Phaser.Scene {
           t.body.setSize(104, 60).setOffset((w - 104) / 2, h - 72);
           t.setDepth(p.y + 4);
           attachDioramaShadow(this, p.x, p.y + h * 0.24, w * 0.72, 74, { depth: p.y - 1.5, indoor: !!this.def?.ambient });
-          if (!isBorder) this.nliOccluders?.push({ image: t, footY: p.y + h * 0.22, faded: false });
+          if (!isBorder) {
+            attachPlantedGrounding(this, p.x, p.y + h * 0.26, 62, { depth: p.y + 4.4, def: this.def, size: 42 });
+            this.nliOccluders?.push({ image: t, footY: p.y + h * 0.22, faded: false });
+            this.treeProps?.push({ sprite: t, x: p.x, y: p.y + h * 0.16, tex, rustleCd: 0 });
+          }
         } else {
           const variants = [
             ['tree1', 256, 256], ['tree2', 256, 256], ['tree3', 256, 192], ['tree4', 256, 192],
@@ -427,19 +455,29 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'npc': {
         if (p.id === 'tablet') {
-          // Guidance tablet → tower (128×256, ×2 → 256×512) + rune glow + orbiting astral mentor wisps
+          // Guidance tablet → carved obelisk + smooth radial aura + painted starlight wisps + animated 4f Scholar Mentor
           const e = this.add.image(p.x, p.y + 24, 'tower').setOrigin(0.5, 0.94).setScale(2);
           e.setDepth(p.y);
-          const aura = this.add.image(p.x, p.y - 120, 'particle')
-            .setTint(0x3ddad7).setAlpha(0.14).setScale(40).setDepth(p.y - 0.5);
-          this.tweens.add({ targets: aura, alpha: 0.24, scale: 52, duration: 900, yoyo: true, repeat: -1, ease: 'sine.inout' });
-          // Two gentle floating astral guide wisps (Ch.2-11 mentors; Village monk_idle untouched)
-          const wispA = this.add.image(p.x - 95, p.y - 170, 'particle')
-            .setTint(0xffe066).setAlpha(0.82).setScale(10).setDepth(p.y + 4);
-          const wispB = this.add.image(p.x + 95, p.y - 130, 'particle')
-            .setTint(0x7af2ff).setAlpha(0.78).setScale(9).setDepth(p.y + 4);
-          this.tweens.add({ targets: wispA, x: p.x + 95, y: p.y - 115, duration: 2400, yoyo: true, repeat: -1, ease: 'sine.inout' });
-          this.tweens.add({ targets: wispB, x: p.x - 95, y: p.y - 185, duration: 2600, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          attachPlantedGrounding(this, p.x, p.y + 20, 74, { depth: p.y + 0.4, def: this.def, size: 44 });
+          const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+          const aura = this.add.image(p.x, p.y - 110, glowKey)
+            .setTint(0x3ddad7).setAlpha(0.22).setDisplaySize(290, 290).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.5);
+          this.tweens.add({ targets: aura, alpha: 0.34, scaleX: aura.scaleX * 1.15, scaleY: aura.scaleY * 1.15, duration: 1000, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          const wispKey = this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
+          const wispA = this.add.image(p.x - 95, p.y - 170, wispKey)
+            .setTint(0xffe066).setAlpha(0.86).setDisplaySize(54, 54).setDepth(p.y + 4);
+          const wispB = this.add.image(p.x + 95, p.y - 130, wispKey)
+            .setTint(0x7af2ff).setAlpha(0.82).setDisplaySize(48, 48).setDepth(p.y + 4);
+          this.tweens.add({ targets: wispA, x: p.x + 95, y: p.y - 115, angle: 120, duration: 2400, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          this.tweens.add({ targets: wispB, x: p.x - 95, y: p.y - 185, angle: -120, duration: 2600, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          // Companion animated 4-frame Astral Scholar beside the field tablet (Village monk_idle stays 100% untouched!)
+          if (this.textures?.exists('sf_npc_elder_4f') && this.anims?.exists('sf_elder_idle')) {
+            const sch = this.add.sprite(p.x + 114, p.y + 46, 'sf_npc_elder_4f')
+              .setOrigin(0.5, 136 / 192).setScale(1.85).setDepth(p.y + 8);
+            sch.play('sf_elder_idle');
+            attachDioramaShadow(this, p.x + 114, p.y + 50, 118, 56, { depth: p.y + 6.5, indoor: !!this.def?.ambient });
+            this.mentorScholar = sch;
+          }
           this.npc = { x: p.x, y: p.y, id: p.id, sprite: e };
         } else {
           // Elder: NLI NPC Elder (preserve monk_idle texture key contract; add gentle breathing & diorama shadow)
@@ -456,7 +494,8 @@ export class WorldScene extends Phaser.Scene {
         // Rune icon → tower (128×256 native; greyed out after solving)
         const s = this.add.image(p.x, p.y + 16, 'tower').setOrigin(0.5, 0.94);
         s.setDepth(p.y);
-        this.add.image(p.x, p.y + 4, 'ts_shadow').setDisplaySize(120, 60).setAlpha(0.5).setDepth(p.y - 1);
+        attachDioramaShadow(this, p.x, p.y + 8, 124, 58, { depth: p.y - 1, indoor: !!this.def?.ambient });
+        attachPlantedGrounding(this, p.x, p.y + 12, 54, { depth: p.y + 0.3, def: this.def, size: 38 });
         const it = {
           kind: 'rune', x: p.x, y: p.y, qid: p.qid,
           bossRune: !!p.bossRune, healRune: !!p.healRune, sprite: s, alive: true,
@@ -517,10 +556,11 @@ export class WorldScene extends Phaser.Scene {
         const fire = this.add.sprite(p.x, p.y - 60, 'fire').setDisplaySize(144, 144).setDepth(p.y - 5);
         fire.play('ts_fire');
         attachTorchHalo(this, flame.x, flame.y, p.y - 5.5);
-        attachFloorLightPool(this, p.x, p.y + 44, { tint: 0xffc66e, size: 300, alpha: 0.32 });
-        const glow = this.add.image(flame.x, flame.y, 'particle')
-          .setScale(42).setAlpha(0.18).setTint(0xffb84d).setDepth(p.y - 7);
-        this.tweens.add({ targets: glow, alpha: 0.28, scale: 50, duration: 520, yoyo: true, repeat: -1 });
+        attachFloorLightPool(this, p.x, p.y + 44, { tint: 0xffc66e, size: 300, alpha: 0.30 });
+        const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        const glow = this.add.image(flame.x, flame.y, glowKey)
+          .setDisplaySize(230, 230).setAlpha(0.24).setTint(0xffb84d).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 7);
+        this.tweens.add({ targets: glow, alpha: 0.36, scaleX: glow.scaleX * 1.14, scaleY: glow.scaleY * 1.14, duration: 520, yoyo: true, repeat: -1 });
         break;
       }
       case 'bush': {
@@ -541,10 +581,10 @@ export class WorldScene extends Phaser.Scene {
         c.body.setSize(120, 68).setOffset(28, 116); // 底座（显示 176×198）
         const foot = framePoint(c, 20, 37);
         this.add.image(foot.x, foot.y + 4, 'ts_shadow').setDisplaySize(160, 80).setAlpha(0.45).setDepth(p.y - 1);
-        // 晶体微光
-        const glow = this.add.image(p.x, p.y - 68, 'particle')
-          .setScale(30).setAlpha(0.1).setTint(0x57d9d0).setDepth(p.y - 0.6);
-        this.tweens.add({ targets: glow, alpha: 0.2, scale: 34, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        const glow = this.add.image(p.x, p.y - 68, glowKey)
+          .setDisplaySize(210, 210).setAlpha(0.20).setTint(0x57d9d0).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.6);
+        this.tweens.add({ targets: glow, alpha: 0.32, scaleX: glow.scaleX * 1.12, scaleY: glow.scaleY * 1.12, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
         break;
       }
       case 'shroom': {
@@ -581,10 +621,12 @@ export class WorldScene extends Phaser.Scene {
         const key = this.textures?.exists('sf_prop_lantern') ? 'sf_prop_lantern' : 'torch_0';
         const l = this.add.image(p.x, p.y + 44, key).setOrigin(0.5, 0.92).setDisplaySize(144, 144);
         l.setDepth(p.y);
+        this.dioramaLighting?.registerLantern(p.x, p.y, 0xffe299);
         if (this.def?.ambient) attachFloorLightPool(this, p.x, p.y + 26, { tint: 0xffe299, size: 240, alpha: 0.24 });
-        const glow = this.add.image(p.x, p.y - 44, 'particle')
-          .setScale(34).setAlpha(0.18).setTint(0xffd27a).setDepth(p.y - 0.5);
-        this.tweens.add({ targets: glow, alpha: 0.28, scale: 42, duration: 860, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        const glow = this.add.image(p.x, p.y - 44, glowKey)
+          .setDisplaySize(210, 210).setAlpha(0.24).setTint(0xffd27a).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.5);
+        this.tweens.add({ targets: glow, alpha: 0.36, scaleX: glow.scaleX * 1.14, scaleY: glow.scaleY * 1.14, duration: 860, yoyo: true, repeat: -1, ease: 'sine.inout' });
         break;
       }
       case 'banner_red': {
@@ -635,9 +677,10 @@ export class WorldScene extends Phaser.Scene {
         const baseScaleX = c.scaleX;
         const baseScaleY = c.scaleY;
         if (!opened) {
-          glow = this.add.image(p.x, p.y - 36, 'particle')
-            .setScale(28).setAlpha(0.24).setTint(0xffd257).setDepth(p.y - 0.4);
-          this.tweens.add({ targets: glow, alpha: 0.44, scale: 36, duration: 920, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+          glow = this.add.image(p.x, p.y - 36, glowKey)
+            .setDisplaySize(190, 190).setAlpha(0.28).setTint(0xffd257).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.4);
+          this.tweens.add({ targets: glow, alpha: 0.46, scaleX: glow.scaleX * 1.18, scaleY: glow.scaleY * 1.18, duration: 920, yoyo: true, repeat: -1, ease: 'sine.inout' });
           swayTween = attachToySway(this, c, { amp: 0.036, dur: 1750 });
         }
         this.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, baseScaleX, baseScaleY });
@@ -650,6 +693,7 @@ export class WorldScene extends Phaser.Scene {
         this.solids.add(sign);
         sign.body.setSize(68, 40).setOffset(26, 88);
         attachDioramaShadow(this, p.x, p.y + 22, 118, 52, { depth: p.y - 1, indoor: !!this.def?.ambient });
+        attachPlantedGrounding(this, p.x, p.y + 20, 44, { depth: p.y + 0.4, def: this.def, size: 36 });
         attachToySway(this, sign, { amp: 0.020, dur: 2400 });
         this.interactables.push({ kind: 'signpost', x: p.x, y: p.y, sprite: sign, alive: true });
         break;
@@ -681,6 +725,7 @@ export class WorldScene extends Phaser.Scene {
         this.solids.add(c);
         c.body.setSize(244, 128).setOffset((w - 244) / 2, h - 144);
         attachDioramaShadow(this, p.x, p.y + 26, 340, 108, { depth: p.y - 1.5, indoor: false });
+        attachPlantedGrounding(this, p.x, p.y + 26, 152, { depth: p.y + 20.5, def: this.def, size: 54 });
         this.nliOccluders?.push({ image: c, footY: p.y + 20, faded: false });
         break;
       }
@@ -692,6 +737,7 @@ export class WorldScene extends Phaser.Scene {
         this.solids.add(m);
         m.body.setSize(192, 92).setOffset((w - 192) / 2, h - 108);
         attachDioramaShadow(this, p.x, p.y + 22, 250, 84, { depth: p.y - 1.5, indoor: false });
+        attachPlantedGrounding(this, p.x, p.y + 22, 118, { depth: p.y + 12.5, def: this.def, size: 46 });
         this.nliOccluders?.push({ image: m, footY: p.y + 12, faded: false });
         break;
       }
@@ -703,6 +749,7 @@ export class WorldScene extends Phaser.Scene {
         this.solids.add(well);
         well.body.setSize(112, 62).setOffset((w - 112) / 2, h - 76);
         attachDioramaShadow(this, p.x, p.y + 18, 168, 66, { depth: p.y - 1.5, indoor: false });
+        attachPlantedGrounding(this, p.x, p.y + 18, 68, { depth: p.y + 6.5, def: this.def, size: 42 });
         break;
       }
       case 'bench': {
@@ -763,6 +810,35 @@ export class WorldScene extends Phaser.Scene {
         this.solids.add(ru);
         ru.body.setSize(166, 70).setOffset((w - 166) / 2, h - 84);
         attachDioramaShadow(this, p.x, p.y + 20, 206, 72, { depth: p.y - 1.5, indoor: false });
+        attachPlantedGrounding(this, p.x, p.y + 18, 92, { depth: p.y + 4.5, def: this.def, size: 46 });
+        break;
+      }
+      case 'cliff_plateau': {
+        if (!this.textures?.exists('sf_autotile_cliff')) break;
+        const w = p.w || 310;
+        const h = p.h || 256;
+        const cl = this.add.image(p.x, p.y + 26, 'sf_autotile_cliff').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        cl.setDepth(p.y + 10);
+        this.solids.add(cl);
+        cl.body.setSize(Math.round(w * 0.84), Math.round(h * 0.68)).setOffset(Math.round(w * 0.08), Math.round(h * 0.24));
+        attachDioramaShadow(this, p.x, p.y + 26, Math.round(w * 0.98), 86, { depth: p.y - 2, indoor: false });
+        attachPlantedGrounding(this, p.x, p.y + 24, Math.round(w * 0.44), { depth: p.y + 10.6, def: this.def, size: 52 });
+        if (p.stairs && this.textures?.exists('sf_cliff_stairs')) {
+          this.add.image(p.x, p.y + 22, 'sf_cliff_stairs')
+            .setOrigin(0.5, 0.90)
+            .setDisplaySize(128, 122)
+            .setDepth(p.y + 10.4);
+        }
+        break;
+      }
+      case 'wood_bridge': {
+        if (!this.textures?.exists('sf_wood_bridge')) break;
+        const w = p.w || 224;
+        const h = p.h || 116;
+        const br = this.add.image(p.x, p.y, 'sf_wood_bridge').setOrigin(0.5, 0.5).setDisplaySize(w, h);
+        br.setDepth(-4.2);
+        this.add.image(p.x + 4, p.y + 24, 'ts_shadow')
+          .setDisplaySize(w * 0.94, 48).setTint(0x0b2c3d).setAlpha(0.32).setDepth(-4.6);
         break;
       }
       default: break;
@@ -868,12 +944,16 @@ export class WorldScene extends Phaser.Scene {
   spawnShardFx(x, y, tint = 0xffd257) {
     spawnGroundImpact(this, x, y + 60, { tint, size: 260 });
     spawnHitSparks(this, x, y - 20, { tint, size: 240, duration: 520 });
-    for (let i = 0; i < 10; i++) {
-      const p = this.add.image(x, y, 'particle').setTint(tint).setDepth(fixedFxDepth(this, 1900)).setScale(10);
+    const sparkKey = this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
+    for (let i = 0; i < 8; i++) {
+      const p = this.add.image(x, y, sparkKey).setTint(tint).setDepth(fixedFxDepth(this, 1900));
+      if (sparkKey === 'particle') p.setScale(10);
+      else p.setDisplaySize(38, 38).setAngle(Phaser.Math.Between(-30, 30));
       this.tweens.add({
         targets: p,
         x: x + Phaser.Math.Between(-280, 280),
         y: y - Phaser.Math.Between(80, 400),
+        angle: p.angle + Phaser.Math.Between(-90, 90),
         alpha: 0, duration: 650,
         onComplete: () => p.destroy(),
       });
@@ -952,10 +1032,11 @@ export class WorldScene extends Phaser.Scene {
 
   spawnHeartDrop(x, y) {
     // 先以旧15×13尺寸建立静态拾取体，再独立放大显示；禁止refreshBody随浮动刷新。
-    const h = this.add.image(x, y, 'heart_full').setDisplaySize(15, 13);
+    const key = this.textures?.exists('sf_hud_heart_full') ? 'sf_hud_heart_full' : 'heart_full';
+    const h = this.add.image(x, y, key).setDisplaySize(15, 13);
     this.physics.add.existing(h, true);
-    h.setDisplaySize(116, 100).setDepth(fixedFxDepth(this, 1500));
-    this.tweens.add({ targets: h, y: h.y - 32, duration: 520, yoyo: true, repeat: -1 });
+    h.setDisplaySize(94, 94).setDepth(fixedFxDepth(this, 1500));
+    this.tweens.add({ targets: h, y: h.y - 30, duration: 520, yoyo: true, repeat: -1 });
     this.physics.add.overlap(this.player, h, () => {
       if (G.hearts >= G.maxHearts) {
         // overlap 每帧触发，满血提示加冷却（约 1.2 秒一条），避免刷屏
@@ -976,13 +1057,17 @@ export class WorldScene extends Phaser.Scene {
     this.slimeGroup.add(new Slime(this, x, y, variant));
   }
 
-  /** 生成可闪避的敌方投射物（Goblin 石子 / BossCaster 弹幕） */
-  spawnEnemyProjectile(x, y, angle, { speed = 540, tint = 0xb78fff, radius = 24, lifeMs = 2000, waveAmp = 0 } = {}) {
+  /** 生成可闪避的敌方投射物（Goblin 石子 sf_proj_rock / BossCaster 弹幕 sf_proj_orb） */
+  spawnEnemyProjectile(x, y, angle, { speed = 540, tint = 0xb78fff, radius = 24, lifeMs = 2000, waveAmp = 0, kind = 'orb' } = {}) {
     if (!this.enemyProjectiles || this.settling) return;
-    const orb = this.add.image(x, y, this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle')
-      .setDisplaySize(radius * 3.4, radius * 3.4)
-      .setTint(tint)
+    const isRock = kind === 'rock';
+    const texKey = isRock
+      ? (this.textures?.exists('sf_proj_rock') ? 'sf_proj_rock' : (this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'))
+      : (this.textures?.exists('sf_proj_orb') ? 'sf_proj_orb' : (this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'));
+    const orb = this.add.image(x, y, texKey)
+      .setDisplaySize(radius * (isRock ? 2.7 : 3.2), radius * (isRock ? 2.7 : 3.2))
       .setDepth(fixedFxDepth(this, 1820));
+    if (!isRock || texKey !== 'sf_proj_rock') orb.setTint(tint);
     this.enemyProjectiles.push({
       sprite: orb,
       x, y,
@@ -1096,16 +1181,10 @@ export class WorldScene extends Phaser.Scene {
     b.broken = true;
     sfx.hitEnemy();
     spawnSmokePoof(this, b.x, b.y - 12, b.kind === 'barrel' ? 185 : 150);
-    const colors = b.kind === 'barrel' ? [0xc88a4b, 0x8f562b, 0xffe08a] : [0x67b854, 0x99dc70, 0xffe08a];
-    for (let i = 0; i < 7; i++) {
-      const p = this.add.image(b.x, b.y - 16, 'particle')
-        .setTint(colors[i % colors.length]).setScale(3.2).setDepth(fixedFxDepth(this, 1800));
-      const a = Math.random() * Math.PI * 2;
-      const sp = 90 + Math.random() * 140;
-      this.tweens.add({
-        targets: p, x: b.x + Math.cos(a) * sp, y: b.y + Math.sin(a) * sp - 24,
-        alpha: 0, duration: 420, onComplete: () => p.destroy(),
-      });
+    if (b.kind === 'bush') {
+      spawnPaintedLeafBurst(this, b.x, b.y - 16, { count: 6, key: 'sf_leaf_mote', spread: 135 });
+    } else {
+      spawnPaintedLeafBurst(this, b.x, b.y - 16, { count: 5, key: 'sf_petal_mote', tint: 0xc88a4b, spread: 130 });
     }
     if (b.sprite?.body) b.sprite.body.enable = false;
     if (b.kind === 'barrel' && this.solids && b.sprite) this.solids.remove(b.sprite, true, true);
@@ -1206,6 +1285,10 @@ export class WorldScene extends Phaser.Scene {
       if (Phaser.Geom.Intersects.RectangleToRectangle(rect, b.sprite.getBounds())) {
         this._shatterBreakable(b);
       }
+    }
+    // Reactive meadow tufts & nearby tree canopies (optional-chained for invariant mockWorld safety!)
+    if (this.reactiveTufts?.length || this.treeProps?.length) {
+      reactFoliageToAttack(this, rect);
     }
     // Village Training Dummy (optional hands-on 3-hit combo target; safe under mock scenes)
     if (this.trainingDummy?.sprite?.active && (!hitSet || !hitSet.has(this.trainingDummy))) {
@@ -1318,6 +1401,15 @@ export class WorldScene extends Phaser.Scene {
     this.player.update(this.keys);
     this.slimeGroup.children.iterate((s) => { if (s && s.update && s.active) s.update(); });
     this._updateProjectiles(delta);
+    const now = this.time?.now || 0;
+    if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
+    if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);
+    if (this.mentorScholar?.active) {
+      const want = this.dialogue?.isOpen ? 'sf_elder_talk' : 'sf_elder_idle';
+      if (this.anims?.exists(want) && this.mentorScholar.anims?.currentAnim?.key !== want) {
+        this.mentorScholar.play(want, true);
+      }
+    }
     this.updateInteractHint();
     this.compass && this.compass.update();
     this.minimap && this.minimap.update();

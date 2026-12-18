@@ -1,0 +1,204 @@
+// ============================================================
+// Real-Time Multiplicative Dynamic Lightmap for Indoor Dungeons & Boss Lairs
+// - Renders a compact 320x214 CanvasTexture mounted in WORLD coordinates
+//   (covers 100% of cam.worldView cleanly at any camera zoom, incl. 0.7x!)
+// - Blended via Phaser MULTIPLY (BlendModes.MULTIPLY = 2) below floating prompts/VFX
+// - Pure-ESM import safe in headless Node tests (no import-time Phaser/DOM dependency)
+// ============================================================
+
+const LM_W = 320;
+const LM_H = 214;
+const BLEND_MULTIPLY = 2; // Phaser.BlendModes.MULTIPLY === 2 (verified in Phaser 3.90)
+
+/** Biome-calibrated ambient shadow tones (rich contrast while 100% classroom-readable) */
+export const INDOOR_AMBIENT_RGB = Object.freeze({
+  Dungeon:  [158, 146, 178],
+  Cave:     [134, 160, 152],
+  SciLair:  [144, 134, 178],
+  C4L:      [130, 152, 182],
+  C5F:      [172, 130, 114],
+  C5L:      [164, 120, 108],
+  C6F:      [142, 164, 150],
+  C6L:      [132, 158, 148],
+  C7L:      [138, 126, 178],
+  C8F:      [124, 134, 176],
+  C8L:      [118, 128, 176],
+  C9L:      [136, 144, 180],
+  C10F:     [140, 132, 176],
+  C10L:     [132, 124, 174],
+  C11L:     [168, 158, 182],
+  BossRush: [146, 132, 178],
+});
+
+/** Pure coordinate mapper from world coordinates to lightmap pixel space (unit-tested) */
+export function worldToLightmap(wx, wy, radius, view, lmW = LM_W, lmH = LM_H) {
+  const vw = Math.max(1, view.width || 1);
+  const vh = Math.max(1, view.height || 1);
+  return {
+    x: ((wx - view.x) / vw) * lmW,
+    y: ((wy - view.y) / vh) * lmH,
+    r: (radius / vw) * lmW,
+  };
+}
+
+function hexToRgb(hex) {
+  if (typeof hex !== 'number') return [150, 124, 72];
+  return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+}
+
+export class DioramaLighting {
+  constructor(scene, def) {
+    this.scene = scene;
+    this.def = def;
+    this.pulses = [];
+    this.lanterns = [];
+    this.enabled = false;
+    this.texKey = null;
+    this.canvasTex = null;
+    this.sprite = null;
+
+    if (!def?.ambient || !scene?.textures?.createCanvas || typeof document === 'undefined') return;
+
+    this.texKey = `__pyquest_lm_${scene.scene?.key || def.key || 'room'}`;
+    if (scene.textures.exists(this.texKey)) {
+      scene.textures.remove(this.texKey);
+    }
+    this.canvasTex = scene.textures.createCanvas(this.texKey, LM_W, LM_H);
+    this.ctx = this.canvasTex.getContext();
+    this.ambient = INDOOR_AMBIENT_RGB[def.key] || [150, 142, 176];
+
+    this.sprite = scene.add.image(0, 0, this.texKey)
+      .setOrigin(0, 0)
+      .setBlendMode(BLEND_MULTIPLY)
+      .setDepth(def.h * 128 + 16);
+    this.enabled = true;
+  }
+
+  registerLantern(x, y, tint = 0xffe299) {
+    this.lanterns.push({ x, y, tint });
+  }
+
+  /** Add a transient dynamic light flash (3-hit sword finisher, Q Python skills, rune solve, Boss slam) */
+  pulse(x, y, { tint = 0xffe082, radius = 420, durationMs = 420, intensity = 1.0 } = {}) {
+    if (!this.enabled) return;
+    const now = this.scene?.time?.now || 0;
+    const [r, g, b] = hexToRgb(tint);
+    this.pulses.push({
+      x, y, radius,
+      r: Math.round(r * 0.65 * intensity),
+      g: Math.round(g * 0.65 * intensity),
+      b: Math.round(b * 0.65 * intensity),
+      bornAt: now,
+      expiresAt: now + durationMs,
+    });
+  }
+
+  _drawGlow(ctx, view, wx, wy, radius, r, g, b, alpha = 1) {
+    const p = worldToLightmap(wx, wy, radius, view, LM_W, LM_H);
+    if (p.r <= 0.5 || p.x + p.r < 0 || p.y + p.r < 0 || p.x - p.r > LM_W || p.y - p.r > LM_H) return;
+    const grad = ctx.createRadialGradient(p.x, p.y, p.r * 0.06, p.x, p.y, p.r);
+    grad.addColorStop(0, `rgba(${r},${g},${b},${(alpha * 0.96).toFixed(3)})`);
+    grad.addColorStop(0.45, `rgba(${r},${g},${b},${(alpha * 0.48).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+  }
+
+  update(now = 0) {
+    if (!this.enabled || !this.sprite?.active || !this.canvasTex) return;
+    const cam = this.scene.cameras?.main;
+    const view = cam?.worldView;
+    if (!view || view.width <= 0 || view.height <= 0) return;
+
+    // Position in world coordinates so 0.7x camera zoom covers 100.0% of the viewport cleanly
+    this.sprite.setPosition(view.x, view.y).setDisplaySize(view.width, view.height);
+
+    const ctx = this.ctx;
+    const [ar, ag, ab] = this.ambient;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = `rgb(${ar},${ag},${ab})`;
+    ctx.fillRect(0, 0, LM_W, LM_H);
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 1. Player warm lantern visibility pool
+    const pl = this.scene.player;
+    if (pl?.active && !pl.dying) {
+      const emp = now < (pl.empowerUntil || 0);
+      this._drawGlow(ctx, view, pl.x, pl.y - 24, emp ? 420 : 320, emp ? 148 : 112, emp ? 136 : 104, emp ? 78 : 88, 0.96);
+    }
+
+    // 2. Flickering wall torches
+    for (let i = 0; i < (this.scene.torches?.length || 0); i++) {
+      const t = this.scene.torches[i];
+      const flick = Math.sin(now * 0.008 + i * 2.1) * 22 + Math.cos(now * 0.015 + i * 1.3) * 12;
+      this._drawGlow(ctx, view, t.flameX ?? t.x, (t.flameY ?? t.y) + 28, 430 + flick, 148, 110, 56, 0.94);
+    }
+
+    // 3. Floor lanterns
+    for (let i = 0; i < this.lanterns.length; i++) {
+      const l = this.lanterns[i];
+      const flick = Math.sin(now * 0.006 + i * 1.7) * 14;
+      this._drawGlow(ctx, view, l.x, l.y - 10, 340 + flick, 136, 114, 68, 0.88);
+    }
+
+    // 4. Unsolved Rune Stones, Chests & Unlocked Portals
+    for (const it of (this.scene.interactables || [])) {
+      if (!it.alive && it.kind !== 'doorlink') continue;
+      if (it.kind === 'rune') {
+        const pulse = 1 + Math.sin(now * 0.004 + it.x) * 0.08;
+        if (it.bossRune) this._drawGlow(ctx, view, it.x, it.y - 30, 310 * pulse, 152, 76, 118, 0.86);
+        else if (it.healRune) this._drawGlow(ctx, view, it.x, it.y - 30, 290 * pulse, 64, 144, 118, 0.82);
+        else this._drawGlow(ctx, view, it.x, it.y - 30, 290 * pulse, 144, 124, 62, 0.84);
+      } else if (it.kind === 'chest' && it.alive) {
+        this._drawGlow(ctx, view, it.x, it.y - 16, 260, 146, 122, 56, 0.82);
+      } else if (it.kind === 'doorlink' && !it.locked) {
+        this._drawGlow(ctx, view, it.x, it.y - 40, 340, 62, 138, 156, 0.86);
+      }
+    }
+
+    // 5. Crystal switches & enraged Boss aura
+    for (const sw of (this.scene.crystalSwitches || [])) {
+      if (!sw.sprite?.active) continue;
+      const lit = sw.activatedAt && now - sw.activatedAt < 9000;
+      this._drawGlow(ctx, view, sw.x, sw.y - 20, lit ? 370 : 250, lit ? 148 : 66, lit ? 136 : 134, lit ? 78 : 152, lit ? 0.96 : 0.78);
+    }
+    const boss = this.scene.boss;
+    if (boss?.active && !boss.dead) {
+      if (boss.enraged) this._drawGlow(ctx, view, boss.x, boss.y - 60, 380, 156, 78, 58, 0.90);
+      else this._drawGlow(ctx, view, boss.x, boss.y - 60, 290, 108, 96, 136, 0.70);
+    }
+
+    // 6. Flying arcane projectiles
+    for (const pr of (this.scene.enemyProjectiles || [])) {
+      if (!pr.sprite?.active) continue;
+      const [r, g, b] = hexToRgb(pr.reflected ? 0xffe066 : (pr.sprite.tintTopLeft || 0x8fd8ff));
+      this._drawGlow(ctx, view, pr.sprite.x, pr.sprite.y, 190, Math.round(r * 0.55), Math.round(g * 0.55), Math.round(b * 0.55), 0.85);
+    }
+
+    // 7. Transient spell / finisher / explosion light bursts
+    for (let i = this.pulses.length - 1; i >= 0; i--) {
+      const pu = this.pulses[i];
+      if (now >= pu.expiresAt) {
+        this.pulses.splice(i, 1);
+        continue;
+      }
+      const t = 1 - (now - pu.bornAt) / Math.max(1, pu.expiresAt - pu.bornAt);
+      this._drawGlow(ctx, view, pu.x, pu.y, pu.radius * (0.75 + 0.35 * (1 - t)), pu.r, pu.g, pu.b, t);
+    }
+
+    this.canvasTex.refresh();
+  }
+
+  destroy() {
+    this.enabled = false;
+    this.pulses = [];
+    this.lanterns = [];
+    if (this.sprite?.active) this.sprite.destroy();
+    this.sprite = null;
+    if (this.texKey && this.scene?.textures?.exists(this.texKey)) {
+      this.scene.textures.remove(this.texKey);
+    }
+    this.canvasTex = null;
+  }
+}

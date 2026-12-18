@@ -17,8 +17,10 @@ export function spawnSwordSlash(scene, x, y, facing, depth, { step = 1, tint = n
     .setDisplaySize(290 * arcMult, 290 * arcMult)
     .setDepth(depth + 12)
     .setAlpha(step === 3 ? 1 : 0.96);
-  if (step === 3) img.setTint(tint || 0xffe985);
-  else if (tint) img.setTint(tint);
+  if (step === 3) {
+    img.setTint(tint || 0xffe985);
+    scene.dioramaLighting?.pulse(x, y, { tint: tint || 0xffe985, radius: 410, durationMs: 360 });
+  } else if (tint) img.setTint(tint);
 
   let baseRot = 0;
   if (facing === 'left') { img.setFlipX(true); baseRot = 0.28; }
@@ -115,6 +117,7 @@ export function spawnSmokePoof(scene, x, y, size = 210) {
 
 /** Expanding painted magic ring + vertical shockwave burst (gate unlock / rune solved / boss lunge) */
 export function spawnGroundImpact(scene, x, y, { tint = 0xffe07a, size = 280 } = {}) {
+  scene?.dioramaLighting?.pulse(x, y, { tint, radius: Math.max(360, size * 1.35), durationMs: 480 });
   if (has(scene, 'vfx_gold_ring')) {
     const ring = scene.add.image(x, y + 18, 'vfx_gold_ring')
       .setDisplaySize(size * 0.55, size * 0.34)
@@ -153,6 +156,7 @@ export function spawnGroundImpact(scene, x, y, { tint = 0xffe07a, size = 280 } =
 
 /** Crystalline ice shatter + cyan ring + sparks when Boss rune shield breaks */
 export function spawnShieldShatter(scene, x, y) {
+  scene?.dioramaLighting?.pulse(x, y, { tint: 0x80e8ff, radius: 520, durationMs: 620, intensity: 1.15 });
   if (has(scene, 'vfx_ice_splash')) {
     const splash = scene.add.image(x, y - 48, 'vfx_ice_splash')
       .setDisplaySize(270, 270)
@@ -175,6 +179,7 @@ export function spawnShieldShatter(scene, x, y) {
 
 /** Fiery boss defeat / BossSnake segment shatter explosion */
 export function spawnBossExplosion(scene, x, y, scale = 1.0) {
+  scene?.dioramaLighting?.pulse(x, y, { tint: 0xffb84d, radius: Math.round(520 * scale), durationMs: 600, intensity: 1.2 });
   if (has(scene, 'vfx_fire_burst')) {
     const fire = scene.add.image(x, y - 36, 'vfx_fire_burst')
       .setDisplaySize(240 * scale, 240 * scale)

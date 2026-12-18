@@ -1,5 +1,12 @@
 # 项目变更记录
 
+## 任天堂级 2D 视觉工艺全面升级（Milestone 13，2026-12-18）
+
+- **Milestone 13 · Phase 1–3 全序列：1:1 物理路缘自动拼接、2.5D 地牢前景遮挡、实时动态乘算光照、交互生态与全敌人多帧动画**（`scripts/export-anim-sheets.py`、`scripts/m13-sources/`、`src/assets/animSheets.js`、`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/display/dioramaLighting.js`、`src/display/worldReactivity.js`、`src/display/dioramaVfx.js`、`src/display/softVfx.js`、`src/ui/HUD.js`、`src/entities/`、`src/scenes/WorldScene.js`、`index.html`、`tests/m13-nintendo-craft.test.mjs`）：
+  - **Phase 1 · 零模糊 1:1 物理路缘自动拼接与 2.5D 景深**：彻底移除 1/4 分辨率高斯羽化路径掩码，改用 1:1 全分辨率圆角并集掩码与 `Autotile_Overworld_Path_9Slice` 物理石缘贴边（L/T/十字路口内部自动剔除接缝、凹角点缀野花草簇），同步升级 `v0.17.0` 认证草地/泥地/水体/石板/悬崖贴图（严格保留 `VFX_KEYS.length === 26`）、清晰的 1:1 池岸双层水沫与木栈桥、高台崖壁与建筑/树木落地草簇；新增 `makeIndoorForegroundTexture` 渲染 2.5D 地牢南墙帽前景遮挡与水平隔墙门洞雕刻石拱过梁。
+  - **Phase 2 · 实时乘算动态光图、触感微交互与 100% 手绘 VFX/UI**：新增 `DioramaLighting` 实时世界空间乘算光照画布（覆盖 `zoom = 0.7` 全视野，综合主角光环、摇曳火把、灯柱、符文、传送门、水晶柱、弹幕、狂暴 BOSS 与挥剑/施法瞬时脉冲照亮昏暗地牢）；室外新增柔云树影与收紧的移轴边缘（`5.5%` 顶部保留城堡尖顶清晰）；新增 `WorldReactivity`（踩踏草丛弯折、挥剑割草与敲树落叶、步态同步脚步尘/水纹）；全量以 32 位手绘精灵替换所有残余 `'particle'` 方块、珐琅金边小怪血条、哥布林飞石/术士星弹、世界红心掉落与陶瓷 HUD 红心/碎片图标。
+  - **Phase 3 · 全 5 大敌人/BOSS 家族多帧动画齐备与动态学者导师**：生成并校准 5 组 4 帧行走/奔跑精灵表（蘑菇弹跳、全向右哥布林快跑、野猪冲刺、无披风闪烁骷髅行军、深红骑士王铠甲迈步），组装为完整的 `enemy_mushroom`（9f）、`enemy_goblin`（8f）、`enemy_boar`（9f）、`enemy_skeleton`（9f）与 `boss_knight`（9f）动画表；`BossSnake` 升级为多帧动画蛇头 + 6 节相位起伏蛇身与逐节投影；Ch. 2–11 石碑旁新增 4 帧动态野外学者导师（`npc_elder_4f`），同时严守 `Village` 长老 `monk_idle`、7/7 视觉不变量、`101/101` 单元测试、`62/62` 演示校验与 `dist/ = 19.15 MiB < 20.00 MiB`。
+
 ## 2D 织梦岛微缩盒景高画质全彩重制（Milestone 12，2026-12-18）
 
 - **Milestone 12 · 全彩 32-bit RGBA 软绘素材重制、圆角盒景地牢、双重投影与动态水体/BOSS 动画**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/ground.js`、`src/textures/softTerrain.js`、`src/display/dioramaVfx.js`、`src/display/softVfx.js`、`src/scenes/WorldScene.js`、`src/entities/BossTitan.js`、`src/entities/BossMirror.js`、`src/entities/Player.js`、`src/data/maps.js`、`index.html`）：

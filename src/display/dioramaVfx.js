@@ -20,13 +20,13 @@ export function attachSunbeams(scene, def) {
     const beam = scene.add.image(bx, by, 'fx_sunbeam')
       .setDisplaySize(540 + i * 90, 1750)
       .setAngle(-26)
-      .setAlpha(0.10 + (i % 2) * 0.03)
+      .setAlpha(0.065 + (i % 2) * 0.02)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(fixedFxDepth(scene, 1420));
     scene.tweens.add({
       targets: beam,
       x: bx + (i % 2 === 0 ? 220 : -220),
-      alpha: 0.055,
+      alpha: 0.032,
       duration: 9500 + i * 2400,
       yoyo: true,
       repeat: -1,
@@ -37,55 +37,59 @@ export function attachSunbeams(scene, def) {
   return beams;
 }
 
-/** Spawn fluttering miniature butterflies, fireflies, or sunlit dandelion petals */
+/** Spawn fluttering hand-painted miniature butterflies & blossom petals (zero square particle dots!) */
 export function spawnOutdoorLife(scene, view, layout = 'crossroad') {
-  if (!scene?.textures?.exists('particle') || !view) return;
+  if (!scene?.add || !view) return;
   const r = Math.random();
   const x0 = view.x + Phaser.Math.Between(90, Math.max(120, view.width - 90));
   const y0 = view.y + Phaser.Math.Between(90, Math.max(120, view.height - 90));
 
-  if (r < 0.34) {
-    // Fluttering pastel miniature butterfly (two tiny fluttering wings)
+  if (r < 0.36) {
     const palette = layout === 'observatory'
       ? [0x9beeff, 0xd8b8ff, 0xfff0a8]
       : [0xfff08a, 0xffb3c8, 0xa8ecff];
     const tint = palette[Phaser.Math.Between(0, palette.length - 1)];
-    const b = scene.add.image(x0, y0, 'particle')
-      .setTint(tint)
-      .setScale(5.5, 3.6)
-      .setAlpha(0.92)
-      .setDepth(fixedFxDepth(scene, 1260));
-    scene.tweens.add({
-      targets: b,
-      scaleX: 2.0,
-      scaleY: 5.8,
-      duration: 135,
-      yoyo: true,
-      repeat: 18,
-    });
-    scene.tweens.add({
-      targets: b,
-      x: x0 + Phaser.Math.Between(-210, 210),
-      y: y0 + Phaser.Math.Between(-150, 90),
-      alpha: { from: 0.92, to: 0 },
-      duration: 2700,
-      ease: 'sine.inout',
-      onComplete: () => b.destroy(),
-    });
-    return;
+    const hasButterfly = scene.textures?.exists('sf_vfx_butterfly') && scene.anims?.exists('sf_butterfly_flap');
+    if (hasButterfly) {
+      const b = scene.add.sprite(x0, y0, 'sf_vfx_butterfly')
+        .setDisplaySize(44, 44)
+        .setTint(tint)
+        .setAlpha(0.95)
+        .setDepth(fixedFxDepth(scene, 1260));
+      b.play('sf_butterfly_flap');
+      const dx = Phaser.Math.Between(-210, 210);
+      b.setFlipX(dx < 0);
+      scene.tweens.add({
+        targets: b,
+        x: x0 + dx,
+        y: y0 + Phaser.Math.Between(-150, 90),
+        alpha: { from: 0.95, to: 0 },
+        duration: 2800,
+        ease: 'sine.inout',
+        onComplete: () => b.destroy(),
+      });
+      return;
+    }
   }
 
-  // Sunlit drifting dandelion mote / blossom petal
-  const petalTint = layout === 'sanctum' ? 0xffe494 : (r < 0.66 ? 0xfff6c4 : 0xffd1dc);
-  const p = scene.add.image(x0, y0, 'particle')
-    .setTint(petalTint)
-    .setScale(6.2)
-    .setAlpha(0.84)
+  // Painted sunlit blossom petal or emerald leaf mote
+  const usePetal = scene.textures?.exists('sf_petal_mote');
+  const key = usePetal ? (r < 0.78 ? 'sf_petal_mote' : (scene.textures?.exists('sf_leaf_mote') ? 'sf_leaf_mote' : 'sf_petal_mote')) : 'particle';
+  if (!scene.textures?.exists(key)) return;
+  const petalTint = layout === 'sanctum' ? 0xffe494 : (r < 0.66 ? 0xfff4c2 : 0xffd1dc);
+  const p = scene.add.image(x0, y0, key)
+    .setAlpha(0.88)
     .setDepth(fixedFxDepth(scene, 1220));
+  if (key === 'particle') p.setTint(petalTint).setScale(6.2);
+  else {
+    p.setDisplaySize(26, 26).setAngle(Phaser.Math.Between(-40, 40));
+    if (key === 'sf_petal_mote') p.setTint(petalTint);
+  }
   scene.tweens.add({
     targets: p,
     x: x0 + Phaser.Math.Between(65, 165),
     y: y0 + Phaser.Math.Between(-95, 55),
+    angle: p.angle + Phaser.Math.Between(-120, 120),
     alpha: 0,
     duration: 2600,
     ease: 'sine.inout',
@@ -242,13 +246,44 @@ export function attachDioramaShadow(scene, x, y, width, height, { depth = y - 1,
 }
 
 /**
- * Mount gentle animated water ripples inside outdoor ponds (sf_vfx_shoreline)
+ * Plant crisp painted grass tufts overlapping the bottom 5–8px plinth of outdoor
+ * structures/trees/wells/runes so nothing looks pasted onto oval shadows.
+ */
+export function attachPlantedGrounding(scene, x, y, halfW, { depth = y + 0.4, def = null, size = 46 } = {}) {
+  if (!scene?.textures?.exists('sf_grass_tuft') || def?.ambient) return [];
+  const out = [];
+  const offsets = [
+    [-Math.round(halfW * 0.68), 2, false],
+    [Math.round(halfW * 0.64), 3, true],
+  ];
+  for (const [ox, oy, flip] of offsets) {
+    const wx = x + ox;
+    const wy = y + oy;
+    if (def?.grid) {
+      const tx = Math.floor(wx / 128);
+      const ty = Math.floor(wy / 128);
+      const cell = def.grid[ty]?.[tx];
+      // Skip planting grass tufts on cobblestone/dirt paths or water cells
+      if (cell === 2 || cell === 3 || cell === 4 || cell === 9) continue;
+    }
+    const tuft = scene.add.image(wx, wy, 'sf_grass_tuft')
+      .setOrigin(0.5, 0.88)
+      .setDisplaySize(size, Math.round(size * 0.82))
+      .setFlipX(flip)
+      .setAlpha(0.95)
+      .setDepth(depth);
+    out.push(tuft);
+  }
+  return out;
+}
+
+/**
+ * Mount gentle animated water ripples inside outdoor ponds (sf_water_ripple)
  * and a 3-frame cascading waterfall (sf_vfx_waterfall) on non-Village outdoor pond banks.
  */
 export function attachLivingWater(scene, def) {
   if (!scene || !def || def.ambient || !scene.waterTiles?.length) return [];
   const handles = [];
-  // Group contiguous water tiles into pond bounding boxes
   const tileSet = new Set(scene.waterTiles.map((t) => `${t.x},${t.y}`));
   const visited = new Set();
   const ponds = [];
@@ -276,32 +311,35 @@ export function attachLivingWater(scene, def) {
   }
 
   const hasFall = scene.textures?.exists('sf_vfx_waterfall') && scene.anims?.exists('sf_waterfall');
-  const hasParticle = scene.textures?.exists('particle');
+  const hasRipple = scene.textures?.exists('sf_water_ripple');
+  const glintTex = scene.textures?.exists('fx_light_pool') ? 'fx_light_pool' : (scene.textures?.exists('particle') ? 'particle' : null);
 
   for (const pond of ponds) {
     const cx = ((pond.minX + pond.maxX + 1) / 2) * 128;
-    const cy = ((pond.minY + pond.maxY + 1) / 2) * 128;
     const pw = (pond.maxX - pond.minX + 1) * 128;
     const ph = (pond.maxY - pond.minY + 1) * 128;
-    // Gentle organic sunlit water-glint shimmer ribbons inside the pond (zero square-edge seams!)
-    if (hasParticle) {
-      const glintCount = Math.min(6, Math.max(2, Math.round((pw * ph) / 110000)));
+    if (hasRipple || glintTex) {
+      const glintCount = Math.min(5, Math.max(2, Math.round((pw * ph) / 120000)));
       for (let i = 0; i < glintCount; i++) {
-        const gx = pond.minX * 128 + 110 + ((i * 197 + 73) % Math.max(64, pw - 220));
-        const gy = pond.minY * 128 + 115 + ((i * 131 + 41) % Math.max(64, ph - 200));
-        const glint = scene.add.image(gx, gy, 'particle')
-          .setDisplaySize(54 + (i % 3) * 18, 12)
+        const gx = pond.minX * 128 + 120 + ((i * 197 + 73) % Math.max(64, pw - 240));
+        const gy = pond.minY * 128 + 125 + ((i * 131 + 41) % Math.max(64, ph - 210));
+        const tx = Math.floor(gx / 128), ty = Math.floor(gy / 128);
+        if (!tileSet.has(`${tx},${ty}`)) continue;
+        const useRip = hasRipple && i % 2 === 0;
+        const glint = scene.add.image(gx, gy, useRip ? 'sf_water_ripple' : glintTex)
+          .setDisplaySize(useRip ? 72 : 66 + (i % 3) * 18, useRip ? 40 : 14)
           .setTint(0xe8fdff)
           .setBlendMode(Phaser.BlendModes.ADD)
-          .setAlpha(0.14)
+          .setAlpha(useRip ? 0.22 : 0.14)
           .setDepth(-6);
         scene.tweens.add({
           targets: glint,
-          x: gx + 22,
-          scaleX: glint.scaleX * 1.35,
-          alpha: 0.42,
-          duration: 1500 + (i % 3) * 420,
-          delay: i * 310,
+          x: gx + (useRip ? 8 : 20),
+          scaleX: glint.scaleX * 1.32,
+          scaleY: glint.scaleY * (useRip ? 1.24 : 1.08),
+          alpha: useRip ? 0.52 : 0.36,
+          duration: 1650 + (i % 3) * 420,
+          delay: i * 330,
           yoyo: true,
           repeat: -1,
           ease: 'sine.inout',
@@ -309,7 +347,6 @@ export function attachLivingWater(scene, def) {
         handles.push(glint);
       }
     }
-    // Keep Village's frozen cliffOverlay bank untouched; add animated waterfall on Ch. 2-11 ponds!
     if (hasFall && def.key !== 'Village' && pw >= 384 && pond.minY >= 2) {
       const fall = scene.add.sprite(cx, pond.minY * 128 + 64, 'sf_vfx_waterfall')
         .setOrigin(0.5, 0.85)

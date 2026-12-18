@@ -34,8 +34,10 @@ export const ANIM_SHEETS = Object.freeze({
   sf_enemy_skeleton: [anim('enemy_skeleton.png'), 192, 192],
   sf_boss_knight: [anim('boss_knight.png'), 256, 256],
   sf_boss_golem: [anim('boss_golem.png'), 256, 256],
+  sf_npc_elder_4f: [anim('npc_elder_4f.png'), 192, 192],
   sf_vfx_waterfall: [anim('vfx_waterfall.png'), 160, 224],
-  sf_vfx_shoreline: [anim('vfx_shoreline.png'), 192, 192],
+  sf_vfx_shoreline: [anim('vfx_shoreline.png'), 128, 128],
+  sf_vfx_butterfly: [anim('sf_butterfly.png'), 64, 64],
 });
 
 export const ANIM_IMAGES = Object.freeze({
@@ -72,6 +74,20 @@ export const ANIM_IMAGES = Object.freeze({
   sf_flowers_crates: anim('sf_flowers_crates.png'),
   sf_floor_grate: anim('sf_floor_grate.png'),
   sf_stairs_down: anim('sf_stairs_down.png'),
+  // M13: 1:1 Crisp Overworld Autotiles, Elevation Landmarks & Painted VFX/HUD Icons
+  sf_autotile_path: anim('sf_autotile_path.png'),
+  sf_autotile_cliff: anim('sf_autotile_cliff.png'),
+  sf_cliff_stairs: anim('sf_cliff_stairs.png'),
+  sf_wood_bridge: anim('sf_wood_bridge.png'),
+  sf_grass_tuft: anim('sf_grass_tuft.png'),
+  sf_leaf_mote: anim('sf_leaf_mote.png'),
+  sf_petal_mote: anim('sf_petal_mote.png'),
+  sf_water_ripple: anim('sf_water_ripple.png'),
+  sf_proj_orb: anim('sf_proj_orb.png'),
+  sf_proj_rock: anim('sf_proj_rock.png'),
+  sf_hud_heart_full: anim('sf_hud_heart_full.png'),
+  sf_hud_heart_empty: anim('sf_hud_heart_empty.png'),
+  sf_hud_shard: anim('sf_hud_shard.png'),
 });
 
 export const ANIM_KEYS = Object.freeze([
@@ -89,11 +105,24 @@ export function loadAnimSheets(scene) {
 }
 
 export function createAnimSheetAnims(scene) {
+  const frameCount = (sheet) => {
+    const tex = scene.textures?.get?.(sheet);
+    if (!tex) return 99;
+    // Phaser Texture.frameTotal includes __BASE (+1)
+    if (typeof tex.frameTotal === 'number' && tex.frameTotal > 1) return tex.frameTotal - 1;
+    return 99;
+  };
+
   const reg = (key, sheet, frames, frameRate, repeat) => {
     if (scene.anims.exists(key) || !scene.textures.exists(sheet)) return;
-    const frameList = Array.isArray(frames)
-      ? frames.map((frame) => ({ key: sheet, frame }))
-      : scene.anims.generateFrameNumbers(sheet, frames);
+    const total = frameCount(sheet);
+    let frameList;
+    if (Array.isArray(frames)) {
+      const clamped = frames.map((f) => Math.min(f, Math.max(0, total - 1)));
+      frameList = clamped.map((frame) => ({ key: sheet, frame }));
+    } else {
+      frameList = scene.anims.generateFrameNumbers(sheet, frames);
+    }
     scene.anims.create({ key, frames: frameList, frameRate, repeat });
   };
 
@@ -107,10 +136,12 @@ export function createAnimSheetAnims(scene) {
   });
   reg('sf_hero_defeat', 'sf_hero_defeat', [0, 1, 2], 5, 0);
 
-  // 6 enemy families (Cave Bat upgraded to 4-frame wing-flap loop + hurt frame 4)
+  // 6 enemy families (upgraded in M13 with true 4-frame walk cycles + dedicated attack/telegraph states)
+  const mushN = frameCount('sf_enemy_mushroom');
   reg('sf_enemy_mushroom_idle', 'sf_enemy_mushroom', [0, 1], 3, -1);
-  reg('sf_enemy_mushroom_move', 'sf_enemy_mushroom', [0, 1, 2, 1], 7, -1);
-  reg('sf_enemy_mushroom_hurt', 'sf_enemy_mushroom', [3, 4], 10, 0);
+  reg('sf_enemy_mushroom_move', 'sf_enemy_mushroom', mushN >= 9 ? [2, 3, 4, 5] : [0, 1, 2, 1], 8, -1);
+  reg('sf_enemy_mushroom_attack', 'sf_enemy_mushroom', mushN >= 9 ? [1, 6, 0] : [1, 2, 0], 10, 0);
+  reg('sf_enemy_mushroom_hurt', 'sf_enemy_mushroom', mushN >= 9 ? [7, 8] : [3, 4], 10, 0);
 
   reg('sf_enemy_slime_idle', 'sf_enemy_slime', [0, 2, 3, 2], 4, -1);
   reg('sf_enemy_slime_move', 'sf_enemy_slime', [0, 1, 2, 3], 8, -1);
@@ -120,23 +151,32 @@ export function createAnimSheetAnims(scene) {
   reg('sf_enemy_bat_move', 'sf_enemy_bat', [0, 1, 2, 3], 12, -1);
   reg('sf_enemy_bat_hurt', 'sf_enemy_bat', [4], 8, 0);
 
-  reg('sf_enemy_goblin_idle', 'sf_enemy_goblin', [0, 3], 3, -1);
-  reg('sf_enemy_goblin_move', 'sf_enemy_goblin', [0, 1, 2, 1], 8, -1);
-  reg('sf_enemy_goblin_hurt', 'sf_enemy_goblin', [3], 8, 0);
+  const gobN = frameCount('sf_enemy_goblin');
+  reg('sf_enemy_goblin_idle', 'sf_enemy_goblin', gobN >= 8 ? [0, 1] : [0, 3], 3, -1);
+  reg('sf_enemy_goblin_move', 'sf_enemy_goblin', gobN >= 8 ? [2, 3, 4, 5] : [0, 1, 2, 1], 9, -1);
+  reg('sf_enemy_goblin_attack', 'sf_enemy_goblin', gobN >= 8 ? [6, 7, 0] : [1, 2, 0], 10, 0);
+  reg('sf_enemy_goblin_hurt', 'sf_enemy_goblin', gobN >= 8 ? [1] : [3], 8, 0);
 
+  const boarN = frameCount('sf_enemy_boar');
   reg('sf_enemy_boar_idle', 'sf_enemy_boar', [0, 1], 3, -1);
-  reg('sf_enemy_boar_move', 'sf_enemy_boar', [0, 1, 2, 1], 9, -1);
-  reg('sf_enemy_boar_hurt', 'sf_enemy_boar', [3], 8, 0);
+  reg('sf_enemy_boar_move', 'sf_enemy_boar', boarN >= 9 ? [2, 3, 4, 5] : [0, 1, 2, 1], 9, -1);
+  reg('sf_enemy_boar_telegraph', 'sf_enemy_boar', boarN >= 9 ? [6] : [1], 6, -1);
+  reg('sf_enemy_boar_charge', 'sf_enemy_boar', boarN >= 9 ? [7, 3, 4] : [2, 1], 14, -1);
+  reg('sf_enemy_boar_hurt', 'sf_enemy_boar', boarN >= 9 ? [8] : [3], 8, 0);
 
+  const skelN = frameCount('sf_enemy_skeleton');
   reg('sf_enemy_skeleton_idle', 'sf_enemy_skeleton', [0, 1], 3, -1);
-  reg('sf_enemy_skeleton_move', 'sf_enemy_skeleton', [0, 1, 2, 1], 8, -1);
-  reg('sf_enemy_skeleton_hurt', 'sf_enemy_skeleton', [3, 4], 8, 0);
+  reg('sf_enemy_skeleton_move', 'sf_enemy_skeleton', skelN >= 9 ? [2, 3, 4, 5] : [0, 1], 8, -1);
+  reg('sf_enemy_skeleton_attack', 'sf_enemy_skeleton', skelN >= 9 ? [1, 6, 0] : [1, 2, 0], 10, 0);
+  reg('sf_enemy_skeleton_hurt', 'sf_enemy_skeleton', skelN >= 9 ? [7, 8] : [3, 4], 8, 0);
 
-  // Boss Crimson Knight (0=idle, 1=guard, 2=slash, 3=stagger)
-  reg('sf_boss_knight_idle', 'sf_boss_knight', [0], 2, -1);
-  reg('sf_boss_knight_guard', 'sf_boss_knight', [1], 2, -1);
-  reg('sf_boss_knight_slash', 'sf_boss_knight', [0, 2, 0], 8, 0);
-  reg('sf_boss_knight_stagger', 'sf_boss_knight', [3], 4, 0);
+  // Boss Crimson Knight (9 frames: 0..1 breathing idle, 2..5 4f armored stride walk, 6 guard, 7 slash, 8 stagger)
+  const knN = frameCount('sf_boss_knight');
+  reg('sf_boss_knight_idle', 'sf_boss_knight', knN >= 9 ? [0, 1] : [0], 2.5, -1);
+  reg('sf_boss_knight_walk', 'sf_boss_knight', knN >= 9 ? [2, 3, 4, 5] : [0], 7, -1);
+  reg('sf_boss_knight_guard', 'sf_boss_knight', knN >= 9 ? [6] : [1], 2, -1);
+  reg('sf_boss_knight_slash', 'sf_boss_knight', knN >= 9 ? [6, 7, 0] : [0, 2, 0], 9, 0);
+  reg('sf_boss_knight_stagger', 'sf_boss_knight', knN >= 9 ? [8] : [3], 4, 0);
 
   // 11-frame Animated Boss Golem (0..3 idle/walk, 4..5 windup, 6..7 slam, 8..10 hurt/crumble)
   reg('sf_boss_golem_idle', 'sf_boss_golem', [0, 1, 2, 3], 4, -1);
@@ -146,7 +186,12 @@ export function createAnimSheetAnims(scene) {
   reg('sf_boss_golem_hurt', 'sf_boss_golem', [8, 9], 7, 0);
   reg('sf_boss_golem_crumble', 'sf_boss_golem', [8, 9, 10], 5, 0);
 
-  // Living Overworld Water Animations
+  // 4-frame Animated Field Mentor Scholar
+  reg('sf_elder_idle', 'sf_npc_elder_4f', [0, 1], 2.2, -1);
+  reg('sf_elder_talk', 'sf_npc_elder_4f', [2, 3], 4.5, -1);
+
+  // Living Overworld Water & Butterfly Animations
   reg('sf_waterfall', 'sf_vfx_waterfall', [0, 1, 2], 7, -1);
   reg('sf_shoreline', 'sf_vfx_shoreline', [0, 1, 2], 4, -1);
+  reg('sf_butterfly_flap', 'sf_vfx_butterfly', [0, 1], 11, -1);
 }

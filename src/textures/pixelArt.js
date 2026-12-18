@@ -175,15 +175,21 @@ function makeParticle(scene) {
 }
 
 function makeDioramaLights(scene) {
-  makePx(scene, 'fx_light_pool', 64, 64, (ctx) => {
-    ctx.fillStyle = rg(ctx, 32, 32, 32, [
-      [0, 'rgba(255,248,214,0.95)'],
-      [0.35, 'rgba(255,214,132,0.52)'],
+  if (!scene.textures.exists('fx_light_pool')) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = rg(ctx, 64, 64, 64, [
+      [0, 'rgba(255,248,214,0.96)'],
+      [0.36, 'rgba(255,214,132,0.52)'],
       [0.72, 'rgba(255,176,84,0.16)'],
       [1, 'rgba(255,160,64,0)'],
     ]);
-    ctx.fillRect(0, 0, 64, 64);
-  });
+    ctx.fillRect(0, 0, 128, 128);
+    scene.textures.addCanvas('fx_light_pool', c);
+  }
   makePx(scene, 'fx_sunbeam', 96, 256, (ctx) => {
     const hg = ctx.createLinearGradient(0, 0, 96, 0);
     hg.addColorStop(0, 'rgba(255,248,212,0)');
