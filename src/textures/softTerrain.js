@@ -298,6 +298,8 @@ export function gatherSoftTerrainAssets(scene) {
     autotilePath: get('sf_autotile_path'),
     autotileCliff: get('sf_autotile_cliff'),
     grassTuft: get('sf_grass_tuft'),
+    mountainSlate: get('sf_tile_mountain_slate'),
+    beachSand: get('sf_tile_beach_sand'),
     flowers: [get('sf_flower_yellow'), get('sf_flower_pink'), get('sf_flower_white')].filter(Boolean),
     rockMoss: get('sf_rock_moss'),
     rockSmall: get('sf_rock_small'),
@@ -316,16 +318,19 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   const isVillage = def.key === 'Village';
   const seedBase = def.key.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 17);
 
-  // ---------- 1. Crisp 1:1 Painterly Meadow / Woodland Base ----------
-  const baseImg = isWoodland ? soft.forest : soft.meadow;
+  // ---------- 1. Crisp 1:1 Painterly Regional Base (Meadow / Deep Forest Moss / Alpine Slate) ----------
+  const isAlpine = def.key === 'C4F' || def.key === 'C7F';
+  const baseImg = (isAlpine && soft.mountainSlate)
+    ? soft.mountainSlate
+    : isWoodland ? soft.forest : soft.meadow;
   const basePat = makeScaledPattern(ctx, baseImg, 512);
   ctx.fillStyle = basePat;
   ctx.fillRect(0, 0, fullW, fullH);
 
-  // Subtle chapter mood harmonization (keeps Village grass vibrant & razor-crisp)
+  // Subtle chapter mood harmonization (keeps Village grass & P5 certified tiles crisp & vibrant)
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
-  ctx.globalAlpha = isVillage ? 0.06 : isWoodland ? 0.22 : 0.18;
+  ctx.globalAlpha = isVillage ? 0.06 : isAlpine ? 0.10 : isWoodland ? 0.14 : 0.16;
   ctx.fillStyle = profile.base;
   ctx.fillRect(0, 0, fullW, fullH);
   ctx.restore();
@@ -411,6 +416,13 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
     const W_INSET = 8;
     const W_OUTER_R = 44;
     const W_INNER_R = 26;
+
+    // 3.0 Sunlit golden-ivory coastal sand shoreline apron on C9F / C11F coves (P5 Tile_Beach_Sand)
+    if ((def.key === 'C9F' || def.key === 'C11F') && soft.beachSand) {
+      const beachMask = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, W_INSET - 44, W_OUTER_R + 34, W_INNER_R);
+      const sandPat = makeScaledPattern(ctx, soft.beachSand, 384);
+      paintThroughMask(ctx, fullW, fullH, sandPat, beachMask, 0.96);
+    }
 
     // 3a. Crisp 8px sculpted stone-earth outer bank curb (replaces blurry 1/4-res brown halo)
     const bankOuter = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, W_INSET - 8, W_OUTER_R + 7, W_INNER_R);

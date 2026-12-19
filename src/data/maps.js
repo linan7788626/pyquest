@@ -270,8 +270,8 @@ export function buildForest(ch) {
       { type: 'door', x: px(8.5), y: px(26.9) },
       { type: 'chest', id: 'chest_ch2', x: pc(34), y: pc(23) },
       { type: 'stump', x: pc(15), y: pc(21.5) },
-      { type: 'stump', x: pc(24), y: pc(12) },
-      { type: 'rock_cluster', x: pc(9), y: pc(10.5) },
+      { type: 'forest_hollow_log', x: pc(24), y: pc(12) },
+      { type: 'forest_shrine', x: pc(9), y: pc(10.5) },
       { type: 'rock_cluster', x: pc(30.5), y: pc(22) },
       { type: 'wood_bridge', x: pc(4.5), y: pc(7.1), w: 224, h: 112 },
       { type: 'cliff_plateau', x: pc(33), y: pc(2.6), w: 290, h: 230, stairs: true },
@@ -565,11 +565,17 @@ export function buildField(ch) {
     }
     for (const s of slimeSpots) decorForbidden.add(`${s.tx},${s.ty}`);
     const decorSpots = scatterSlots(decorRand, w, h, 3, 4, decorForbidden);
-    const landmarkCycle = layout === 'observatory'
-      ? ['ruins', 'well', 'rock_cluster']
-      : layout === 'sanctum'
-        ? ['ruins', 'bench', 'rock_cluster']
-        : ['rock_cluster', 'stump', 'ruins'];
+    const landmarkCycle = ch.id === 3
+      ? ['forest_shrine', 'forest_hollow_log', 'rock_cluster']
+      : (ch.id === 4 || ch.id === 7)
+        ? ['mountain_cave_arch', 'mountain_minecart', 'ruins']
+        : (ch.id === 9 || ch.id === 11)
+          ? ['beach_driftwood', 'forest_shrine', 'well']
+          : layout === 'observatory'
+            ? ['ruins', 'well', 'rock_cluster']
+            : layout === 'sanctum'
+              ? ['ruins', 'bench', 'rock_cluster']
+              : ['rock_cluster', 'stump', 'ruins'];
     decorSpots.forEach((s, idx) => {
       props.push({ type: landmarkCycle[idx % landmarkCycle.length], x: pc(s.tx), y: pc(s.ty) });
     });

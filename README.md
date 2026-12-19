@@ -12,7 +12,7 @@
 ```bash
 npm install
 npm run dev        # 启动本地开发服务器 http://localhost:5173
-npm run build      # 构建 dist/（约 19.3 MiB，同时兼容根路径 / 与 /pyquest/ 子目录部署）
+npm run build      # 构建 dist/（约 18.8 MiB，同时兼容根路径 / 与 /pyquest/ 子目录部署）
 npm run preview    # 本地预览生产构建
 ```
 
@@ -59,7 +59,11 @@ npm run preview    # 本地预览生产构建
   - **S / A / B 章节评级 & 进度摘要**：结算页与世界地图展示章节评级，支持一键复制中/英文学习进度摘要用于课堂打卡。
   - **零后端助教核验与班级 CSV 评分台（`?ta=1`）**：支持粘贴多行中/英文 `P4A-XXXX-XXXX` 核验码（含 `★ HARDCORE` 认证与防篡改红标检测），支持多选或拖入学生 `pyquest-save-v2.json`（自动从 `学号_姓名.json` 提取身份，零改动运行状态），一键导出 Excel 友好（UTF-8 BOM + 防公式注入）的 **UCAS 成绩单 CSV**。
   - **跨机便携存档**：自动保存至 `localStorage`（`pyquest:save:v2`，兼容旧 `v1` 与旧 8 章 `v2` 存档），并在暂停菜单提供严格的 JSON 文件 **导出 / 导入**，方便在机房与宿舍电脑间迁移进度。
-- **织梦岛微缩盒景氛围、全彩软绘重制、新手演武场、三连斩手感与 ★ 极限观星挑战**：
+- **织梦岛微缩盒景氛围、Phaser 4 原生 WebGL GPU 后处理、官方 P3/P5 软绘生态与 ★ 极限观星挑战**：
+  - **Phaser 4 原生 WebGL 视效、桌游相机与 P3/P5 区域生态升级（Milestone 15）**：
+    - **单 Pass 自定义 WebGL 盒景着色彩（`FilterDioramaGrade`）与微缩移轴景深**：基于 Phaser `4.3.0` `BaseFilterShader` 在单次 GPU Pass 中融合高光泛光（Bloom）、微缩移轴上下边缘虚化（中央 75% 战斗区 100% 锐利）、暖日光高光 / 冷陶瓷阴影分色调色、顺滑圆形暗角，以及暂停/魔典/地图开启时零开销切换的毛玻璃景深模糊（`Blur`）与室外池塘原生 GLSL 水波焦散着色器（`PyQuestWaterCaustics`）；未解符文、未开宝箱与护盾/狂暴 BOSS 挂载防裁切 `Glow` 轮廓光晕（破盾/破解即释放零消耗）。
+    - **桌面级探索相机（`camera-systems`）与角色双重日光投影（`game-visuals`）**：新增 `116×80` 防抖死区、帧率无关指数平滑（`1 - exp(-5.5 * dt)`）方向前瞻、BOSS/长老/石门兴趣点构图磁吸与非阻塞登场/开门微推镜头；为主角与地面怪物补齐与建筑一致的接触 AO + 斜向日光双层投影。
+    - **官方 `soft-fantasy-arpg-assets` P3 + P5 资产全量接入**：新增野猪/哥布林/骷髅/深红骑士王 **四向南北动画表**、5 组 4 帧手绘战斗/交互 VFX 序列帧（剑弧斩击、炸弹烟爆、割草飞叶、踏水溅花、拾取星芒），以及 **深林苔原（Ch. 2/3）、高山蓝灰岩崖（Ch. 4/7）、金色海岸沙岸（Ch. 9/11）** 无缝认证地砖与空心树洞、荧光蘑菇、青苔石灯龛、矿洞木拱、晶石矿车、椰树、海岸浮木和皇家地毯（`public/anim/` 扩展至 `94` 项仅 `3.89 MB`，`dist/` 降至 `18.77 MiB < 20.00 MiB`）。
   - **全场景视觉和谐升级（Milestone 14）**：
     - **官方 P0.3 / P2.1 软绘资产全量入库与比例校准**：基于 `soft-fantasy-arpg-assets`（`P0.3` 扩展集 + `P2.1` 全新多帧角色表）与统一 `pixelScale` 校准重新导出全部 6 类小怪与深红骑士王（`10f` 迈步/举盾/蓄力/劈斩/跪地硬直），消除所有动作帧头身缩放跳变并移除临时生成源图（`public/anim/` 共 `75` 项仅 `4.42 MB`，构建总包反而缩减至 `18.97 MiB`）。
     - **室内/室外道具、符文与传送门 100% 风格统一**：全量以高精立面 `sf_crystal_cluster` 替换倾斜模糊宝石贴图；室内符文石升级为无丛林蕨叶的石灰岩柱座 `sf_rune_indoor`、室内石碑升级为卷轴石讲台 `sf_scholar_lectern`、室外符文升级为嵌金立石 `sf_rune_outdoor`；接入 P0.3 雕刻 BOSS 封印门（`sf_door_boss`）、锁门（`sf_door_locked`）、风化裂墙（`sf_wall_cracked`）与深渊石坑（`sf_dungeon_pit`），并以 `sf_stairs_down` / `portal_blue_gold` 与手绘野花替换残余低清传送门/蘑菇贴图。
@@ -97,22 +101,22 @@ src/
 │   └── bossCodingChallenges.js   # 11 章 BOSS 实操编程题与隐藏断言
 ├── assets/                       # 运行时资源清单（全部经 urls.js 相对基座解析）
 │   ├── ts.js / vfx.js / animSheets.js / urls.js
-├── display/                      # 软绘 VFX、盒景微缩氛围、实时动态乘算光图与交互生态草丛
-├── textures/                     # 1:1 物理路缘自动拼接、2.5D 剖面与前景墙帽/拱门地牢
+├── display/                      # Phaser 4 WebGL 后处理/焦散/相机（phaser4Fx）、软绘/翻页 VFX、实时动态乘算光图与交互生态草丛
+├── textures/                     # 1:1 物理路缘自动拼接、P5 区域生态地貌、2.5D 剖面与前景墙帽/拱门地牢
 ├── audio/                        # Soft-Fantasy 拟音 SFX + 零字节程序化 BGM
-├── entities/                     # Player / Slime（6 家族）/ BossSlime / BossSnake / BossCaster / BossTitan / BossMirror
+├── entities/                     # Player / Slime（6 家族，四向南北/东西）/ BossSlime / BossSnake / BossCaster / BossTitan / BossMirror
 ├── scenes/                       # BootScene / WorldScene / ChapterScene / BossRushScene
 └── ui/                           # HUD / DialogueBox / QuizOverlay / Spellbook / WorldMap / PauseMenu / BossBar / RuneCompass / AreaBanner / Minimap / BossIntro / TaConsole / confirmModal
 public/
 ├── nli-preview/                  # 已入库的软绘静态与地形运行时贴图
-├── vfx/                          # 15 项软绘战斗/环境 VFX 贴图
-└── anim/                         # 75 组全彩 32-bit RGBA 官方 P0.3/P2.1 角色/怪物/BOSS/9-slice 地形与软绘 VFX/UI 素材（4.42 MB）
+├── vfx/                          # 26 项软绘战斗/环境 VFX 与认证地砖贴图（含 P5 森林苔原与皇家地毯）
+└── anim/                         # 94 组官方 P0.3/P2.1/P3/P5 角色/四向怪物/BOSS/翻页 VFX/9-slice 地形与区域地标素材（3.89 MB）
 ```
 
 ## 🧪 测试与发布校验
 
 ```bash
-npm test                               # 105 项单元测试 + 11 章地图/276 题库冒烟测试
+npm test                               # 110 项单元测试 + 11 章地图/276 题库冒烟测试
 node scripts/check-i18n-parity.mjs     # 276/276 中英双语齐备校验
 node scripts/verify-quiz.mjs           # 本机 python3 实跑 78 道确定输出题 + 11 道 BOSS 实操题
 npm run build                          # 生产构建 dist/
@@ -123,7 +127,7 @@ npm run check:release                  # 一键运行完整发布门禁
 
 ## 🚀 部署（GitHub Pages / 任意静态托管）
 
-- **静态托管**：`npm run build` 产出的 `dist/` 约 **19.2 MiB**（`< 20 MB` 门禁），所有资源 URL 均经 `src/assets/urls.js` 按相对路径 `./` 解析，直接上传至根路径 `/` 或子路径 `/pyquest/` 均零 404。
+- **静态托管**：`npm run build` 产出的 `dist/` 约 **18.8 MiB**（`< 20 MB` 门禁），所有资源 URL 均经 `src/assets/urls.js` 按相对路径 `./` 解析，直接上传至根路径 `/` 或子路径 `/pyquest/` 均零 404。
 - **GitHub Pages**：已内置 `.github/workflows/pages.yml`。在 GitHub 仓库 `Settings → Pages → Build and deployment → Source` 选择 **GitHub Actions**，每次推送到 `main` 即可自动构建并发布。
 
 ## 🎨 素材来源与许可证

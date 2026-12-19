@@ -226,23 +226,34 @@ def export_catalog_prop(asset_entry: dict, dst_name: str, max_dim: int, square_p
         return dst
 
 
-def export_exact_rect_rgba(asset_entry: dict, dst_name: str, out_w: int, out_h: int) -> Path:
+def export_exact_rect_rgba(
+    asset_entry: dict,
+    dst_name: str,
+    out_w: int,
+    out_h: int,
+    quantize_colors: int = 0,
+) -> Path:
     src_path = ASSET_ROOT / asset_entry["file"]
     x, y, w, h = asset_entry["rect"]
     with Image.open(src_path) as im:
         crop = im.convert("RGBA").crop((x, y, x + w, y + h))
         resized = crop.resize((out_w, out_h), Image.Resampling.LANCZOS)
         dst = OUT_DIR / dst_name
-        resized.save(dst, "PNG", optimize=True)
+        if quantize_colors:
+            q = resized.quantize(colors=quantize_colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+            q.save(dst, "PNG", optimize=True, compress_level=9)
+        else:
+            resized.save(dst, "PNG", optimize=True)
         return dst
 
 
 def export_v017_overworld_vfx_tiles(assets_by_id: dict) -> list[Path]:
-    """Upgrade public/vfx/ terrain tiles in-place from certified v0.17.0 kit tiles (keeps VFX_KEYS === 26)."""
+    """Upgrade public/vfx/ terrain tiles in-place from certified v0.17.0 & P5 kit tiles (keeps VFX_KEYS === 26)."""
     saved: list[Path] = []
-    # 1. Certified seamless grass, dirt path, and sunlit turquoise water (512x512 crisp JPEG)
+    # 1. Certified seamless grass, deep forest moss, dirt path, and sunlit turquoise water (512x512 crisp JPEG)
     tile_map = [
         ("floor_grass", "terrain_meadow.jpg", 512),
+        ("tile_forest_moss", "terrain_forest.jpg", 512),
         ("tile_path_dirt", "terrain_dirt.jpg", 512),
         ("tile_water", "terrain_water.jpg", 512),
     ]
@@ -253,6 +264,18 @@ def export_v017_overworld_vfx_tiles(assets_by_id: dict) -> list[Path]:
             dst = VFX_DIR / dst_name
             rgb.save(dst, "JPEG", quality=88, subsampling=0, optimize=True)
             saved.append(dst)
+
+    # 1b. Official calibrated Royal Floor Rug in-place upgrade (public/vfx/floor_rug.png)
+    if "floor_rug" in assets_by_id:
+        rug_entry = assets_by_id["floor_rug"]
+        rx, ry, rw, rh = rug_entry["rect"]
+        with Image.open(ASSET_ROOT / rug_entry["file"]) as rim:
+            rug = rim.convert("RGBA").crop((rx, ry, rx + rw, ry + rh)).resize((180, 282), Image.Resampling.LANCZOS)
+            dst_rug = VFX_DIR / "floor_rug.png"
+            rug.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(
+                dst_rug, "PNG", optimize=True, compress_level=9,
+            )
+            saved.append(dst_rug)
 
     # 2. Crisp seamless cobblestone tile: center cobblestone core from Autotile_Overworld_Path_9Slice
     #    blended cleanly across edges with seamless Tile_Overworld_DirtPath (zero double-exposure ghosting!)
@@ -720,7 +743,19 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
         k_atk[1],   # 8: wide sweeping cleave
         k_atk[3],   # 9: kneeling stagger / hurt
     ]
-    saved.append(save_sheet(knight_frames, "boss_knight.png"))
+    saved.append(save_sheet(knight_frames, "boss_knight.png", quantize_colors=256))
+
+    # --- 7b. P3 4-Way North/South Companion Sheets (Boar, Goblin, Skeleton, Crimson Knight) ---
+    ns_specs = [
+        ("enemy_boar_ns", "enemy_boar_ns.png", ENEMY_CELL, 68, ENEMY_FOOT_X, ENEMY_FOOT_Y, 1.12),
+        ("enemy_goblin_ns", "enemy_goblin_ns.png", ENEMY_CELL, 76, ENEMY_FOOT_X, ENEMY_FOOT_Y, 1.10),
+        ("enemy_skeleton_ns", "enemy_skeleton_ns.png", ENEMY_CELL, 80, ENEMY_FOOT_X, ENEMY_FOOT_Y, 1.12),
+        ("boss_crimson_knight_ns", "boss_knight_ns.png", BOSS_CELL, 172, BOSS_FOOT_X, BOSS_FOOT_Y, 1.18),
+    ]
+    for sid, dst_name, cell, th, fx, fy, ps_mult in ns_specs:
+        ps = float(sheets_by_id[sid]["pixelScale"]) * ps_mult
+        ns_frames = load_catalog_sheet_frames(sheets_by_id, sid, cell, th, fx, fy, uniform_scale=ps)
+        saved.append(save_sheet(ns_frames, dst_name, quantize_colors=256))
 
     # --- 8. 11-frame Animated Boss Golem ---
     golem_frames: list[Image.Image] = []
@@ -735,7 +770,29 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
                         max_w_ratio=0.90,
                     )
                 )
-    saved.append(save_sheet(golem_frames, "boss_golem.png"))
+    saved.append(save_sheet(golem_frames, "boss_golem.png", quantize_colors=256))
+
+    # --- 8b. P3 + P5 Multi-Frame Animated VFX Flipbooks & Coastal Wet-Shore Strip ---
+    flipbook_specs = [
+        ("vfx_slash_arc", "vfx_slash_arc_4f.png", 192, 168),
+        ("vfx_bomb_explosion", "vfx_bomb_explosion_4f.png", 224, 198),
+        ("vfx_bush_leaves", "vfx_bush_leaves_4f.png", 160, 138),
+        ("vfx_water_splash", "vfx_water_splash_4f.png", 160, 132),
+        ("vfx_pickup_sparkle", "vfx_pickup_sparkle_4f.png", 160, 138),
+        ("beach_wet_shore", "vfx_beach_shore_3f.png", 160, 144),
+    ]
+    for sid, dst_name, cell, th in flipbook_specs:
+        sh = sheets_by_id[sid]
+        with Image.open(ASSET_ROOT / sh["file"]) as fim:
+            fb_frames = [
+                place_catalog_frame(
+                    fim, fr["rect"], fr["pivot"],
+                    cell, cell, th, cell // 2, cell // 2,
+                    max_w_ratio=0.92, center_vertical=True,
+                )
+                for fr in sh["frames"]
+            ]
+        saved.append(save_sheet(fb_frames, dst_name, quantize_colors=256))
 
     # --- 9. 4-frame Animated Field Mentor Scholar (NPC_Elder_Anim_4f.png) ---
     elder_sheet = sheets_by_id["npc_elder_anim"]
@@ -814,13 +871,32 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
         ("prop_door_locked", "sf_door_locked.png", 176),
         ("prop_wall_cracked", "sf_wall_cracked.png", 160),
         ("prop_banner_tower", "sf_banner_tower.png", 216),
+        # M15 P5 Regional Biome Landmarks (Coastal Beach, Deep Forest, Alpine Mountain Crag)
+        ("prop_palm_tree", "sf_palm_tree.png", 240),
+        ("prop_beach_driftwood", "sf_beach_driftwood.png", 164),
+        ("prop_forest_hollow_log", "sf_forest_hollow_log.png", 208),
+        ("prop_forest_glow_mushrooms", "sf_forest_glow_shrooms.png", 144),
+        ("prop_forest_shrine", "sf_forest_shrine.png", 208),
+        ("prop_mountain_cave_arch", "sf_mountain_cave_arch.png", 240),
+        ("prop_mountain_minecart", "sf_mountain_minecart.png", 184),
     ]
     for aid, dst_name, max_dim in diorama_props:
         saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim))
 
-    # M13 9-Slice Autotiles (exact content-rect cropped to 320x320 -> crisp 2.5x supersampled curb detail!)
-    saved.append(export_exact_rect_rgba(assets_by_id["autotile_path_9slice"], "sf_autotile_path.png", 320, 320))
-    saved.append(export_exact_rect_rgba(assets_by_id["autotile_cliff_9slice"], "sf_autotile_cliff.png", 320, 320))
+    # M15 P5 Certified Seamless Regional Outdoor Floor Tiles (512x512 crisp JPEG)
+    for aid, dst_name in (
+        ("tile_mountain_slate", "sf_tile_mountain_slate.jpg"),
+        ("tile_beach_sand", "sf_tile_beach_sand.jpg"),
+    ):
+        with Image.open(ASSET_ROOT / assets_by_id[aid]["file"]) as tim:
+            rgb = tim.convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
+            dst_tile = OUT_DIR / dst_name
+            rgb.save(dst_tile, "JPEG", quality=86, subsampling=0, optimize=True)
+            saved.append(dst_tile)
+
+    # M13 9-Slice Autotiles (exact content-rect cropped to 320x320, alpha-safe quantized for <20 MiB dist budget)
+    saved.append(export_exact_rect_rgba(assets_by_id["autotile_path_9slice"], "sf_autotile_path.png", 320, 320, quantize_colors=256))
+    saved.append(export_exact_rect_rgba(assets_by_id["autotile_cliff_9slice"], "sf_autotile_cliff.png", 320, 320, quantize_colors=256))
 
     saved.append(export_soft_training_dummy(assets_by_id))
     saved.extend(export_painted_motes_and_projectiles(assets_by_id))

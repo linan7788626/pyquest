@@ -17,6 +17,7 @@ import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact } from '../display/softVfx.js';
+import { setActorRimGlow } from '../display/phaser4Fx.js';
 
 const SCALE = 2;
 const FOOT_Y = 134;
@@ -82,6 +83,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.animAttack = scene.anims?.exists(`${sfKey}_attack`) ? `${sfKey}_attack` : null;
       this.animTelegraph = scene.anims?.exists(`${sfKey}_telegraph`) ? `${sfKey}_telegraph` : null;
       this.animCharge = scene.anims?.exists(`${sfKey}_charge`) ? `${sfKey}_charge` : null;
+      this.hasNs = !!scene.textures?.exists(`${sfKey}_ns`) && !!scene.anims?.exists(`${sfKey}_move_south`);
+      this.sfKey = sfKey;
     } else {
       this.animIdle = variant === 'crimson' ? 'ts_warrior_black_idle' : 'ts_pawn_red_idle';
       this.animRun = variant === 'crimson' ? 'ts_warrior_black_run' : 'ts_pawn_red_run';
@@ -89,6 +92,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.animAttack = null;
       this.animTelegraph = null;
       this.animCharge = null;
+      this.hasNs = false;
+      this.sfKey = null;
     }
     this.play(this.animIdle);
     this.setDepth(this.y);
@@ -97,6 +102,17 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       .setDisplaySize(spec.shadow, spec.shadow / 2)
       .setAlpha(spec.flying ? 0.34 : 0.5)
       .setDepth(this.y - 0.5);
+    this.shadow.setTint?.(0x1f160e);
+    this._sunShadowOx = Math.round(spec.shadow * 0.16);
+    this.sunShadow = null;
+    if (!scene.def?.ambient && !spec.flying && scene.textures?.exists?.('ts_shadow')) {
+      this.sunShadow = scene.add.image(x + this._sunShadowOx, y + 9, 'ts_shadow')
+        .setDisplaySize(Math.round(spec.shadow * 1.18), Math.round(spec.shadow * 0.46))
+        .setAlpha(0.21)
+        .setDepth(this.y - 0.8);
+      this.sunShadow.setTint?.(0x28301e);
+      this.sunShadow.setAngle?.(-14);
+    }
     scene.events?.once('shutdown', () => {
       this._destroyHpBar();
       this._stopEnrageAura();
@@ -149,6 +165,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       sfx.openGate();
       bgm.setIntensity?.('enraged');
       this.scene.cameras?.main?.shake(240, 0.006);
+      setActorRimGlow(this.scene, this, { active: true, color: 0xff7b54, outerStrength: 2.5, innerStrength: 0.45 });
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff6b6b, size: 420 });
       this.scene.floatText?.(this.x, this.y - 190, t('🔥 狂暴阶段！攻击加速！', '🔥 Phase 2 Enrage!'), '#ff8c6b');
       // Continuous crackling Phase-2 aura sparks across all 5 Boss classes
@@ -187,6 +204,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (now < this.knockUntil) {
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+      this.sunShadow?.setPosition(this.x + this._sunShadowOx, this.y + 9).setDepth(this.y - 0.8);
       this._updateHpBar();
       return;
     }
@@ -247,16 +265,35 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
-    this.setFlipX(this.body.velocity.x < 0);
-    if (this.animHurt && now < this.hurtAnimUntil) this.anims.play(this.animHurt, true);
-    else if (this.animTelegraph && now < this.teleUntil) this.anims.play(this.animTelegraph, true);
-    else if (this.animCharge && now < this.chargeUntil) this.anims.play(this.animCharge, true);
-    else if (this.animAttack && now < this.attackAnimUntil) this.anims.play(this.animAttack, true);
-    else this.anims.play(moving ? this.animRun : this.animIdle, true);
+    const vx = this.body.velocity.x;
+    const vy = this.body.velocity.y;
+    const moving = Math.abs(vx) + Math.abs(vy) > 10;
+    const useVerticalNs = this.hasNs && moving && now >= this.hurtAnimUntil && Math.abs(vy) > Math.abs(vx) * 1.15;
+    if (useVerticalNs) {
+      const vDir = vy < 0 ? 'north' : 'south';
+      this.setFlipX(false);
+      const nsCharge = `${this.sfKey}_charge_${vDir}`;
+      const nsAtk = `${this.sfKey}_attack_${vDir}`;
+      const nsMove = `${this.sfKey}_move_${vDir}`;
+      if ((now < this.chargeUntil || now < this.teleUntil) && this.scene.anims?.exists(nsCharge)) {
+        this.anims.play(nsCharge, true);
+      } else if (now < this.attackAnimUntil && this.scene.anims?.exists(nsAtk)) {
+        this.anims.play(nsAtk, true);
+      } else {
+        this.anims.play(nsMove, true);
+      }
+    } else {
+      this.setFlipX(vx < 0);
+      if (this.animHurt && now < this.hurtAnimUntil) this.anims.play(this.animHurt, true);
+      else if (this.animTelegraph && now < this.teleUntil) this.anims.play(this.animTelegraph, true);
+      else if (this.animCharge && now < this.chargeUntil) this.anims.play(this.animCharge, true);
+      else if (this.animAttack && now < this.attackAnimUntil) this.anims.play(this.animAttack, true);
+      else this.anims.play(moving ? this.animRun : this.animIdle, true);
+    }
 
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + (this.spec.flying ? 26 : 4)).setDepth(this.y - 0.5);
+    this.sunShadow?.setPosition(this.x + this._sunShadowOx, this.y + 9).setDepth(this.y - 0.8);
     this._updateHpBar();
   }
 
@@ -337,6 +374,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (Math.random() < 0.22) this.scene.spawnHeartDrop(this.x, this.y);
     this._destroyHpBar();
     if (this.shadow) { this.shadow.destroy(); this.shadow = null; }
+    if (this.sunShadow) { this.sunShadow.destroy(); this.sunShadow = null; }
     // Playful toy-like 65ms pop burst before disappearing
     const bs = this.baseScale || SCALE;
     if (this.scene?.tweens && this.active) {
@@ -357,6 +395,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
   destroy(fromScene) {
     this._destroyHpBar();
     this._stopEnrageAura();
+    if (this.sunShadow) { this.sunShadow.destroy(); this.sunShadow = null; }
     super.destroy(fromScene);
   }
 }

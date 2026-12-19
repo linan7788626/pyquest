@@ -14,6 +14,7 @@ import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact } from '../display/softVfx.js';
+import { setActorRimGlow } from '../display/phaser4Fx.js';
 import { spawnPaintedLeafBurst, spawnWaterRipple, isNearWaterTile } from '../display/worldReactivity.js';
 import { T } from '../data/maps.js';
 
@@ -54,14 +55,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(this.y);
     this.play(use4Dir ? 'sf_hero_idle_south' : 'ts_warrior_idle');
 
-    // Foot soft shadow (tightened to canonical chibi knight boot footprint)
+    // Grounded dual-layer Link's Awakening diorama shadow (warm contact AO + outdoor morning sun cast)
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
       .setDisplaySize(124, 58).setAlpha(0.50).setDepth(this.y - 0.5);
+    this.shadow.setTint?.(0x1f160e);
+    this.sunShadow = null;
+    if (!scene.def?.ambient && scene.textures?.exists?.('ts_shadow')) {
+      this.sunShadow = scene.add.image(x + 18, y + 10, 'ts_shadow')
+        .setDisplaySize(144, 54).setAlpha(0.22).setDepth(this.y - 0.8);
+      this.sunShadow.setTint?.(0x28301e);
+      this.sunShadow.setAngle?.(-14);
+    }
     this.applyBaseTint();
     this._onCloak = () => { if (this.active && !this.dying) this.applyBaseTint(); };
     if (typeof document !== 'undefined') document.addEventListener('pyquest:cloak', this._onCloak);
     scene.events?.once('shutdown', () => {
       if (typeof document !== 'undefined') document.removeEventListener('pyquest:cloak', this._onCloak);
+      if (this.sunShadow) { this.sunShadow.destroy(); this.sunShadow = null; }
     });
   }
 
@@ -104,6 +114,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (now < this.dashUntil) {
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+      this.sunShadow?.setPosition(this.x + 18, this.y + 10).setDepth(this.y - 0.8);
       if (now > this.nextGhost) {
         this.nextGhost = now + 48;
         this._spawnDashGhost();
@@ -113,6 +124,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const empowered = now < (this.empowerUntil || 0);
+    if (empowered !== !!this._p4Empowered) {
+      this._p4Empowered = empowered;
+      setActorRimGlow(this.scene, this, { active: empowered, color: 0xffe47a, outerStrength: 2.2 });
+    }
     const speed = empowered ? this.speed * 1.22 : this.speed;
     if (empowered && now >= this.invulUntil && now >= this.dashUntil) {
       this.setTint(0xfff1a8);
@@ -148,6 +163,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+    this.sunShadow?.setPosition(this.x + 18, this.y + 10).setDepth(this.y - 0.8);
 
     // Walk-cycle-synced terrain-aware footfalls (frames 1 & 4 plant feet -> dust on paths/stone, leaf on turf, ripple by ponds!)
     if (moving) {

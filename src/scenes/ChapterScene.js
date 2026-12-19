@@ -15,6 +15,7 @@ import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
 import { L, t, localizeDoorLabel, localizeLockLines } from '../core/i18n.js';
 import { attachPortalVortex, spawnGroundImpact, spawnShieldShatter } from '../display/softVfx.js';
+import { setActorRimGlow, pulseCameraImpact, focusCameraMoment } from '../display/phaser4Fx.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { BOSS_EPITHETS, showBossIntro, hideBossIntro } from '../ui/BossIntro.js';
 
@@ -62,6 +63,7 @@ export class FieldScene extends WorldScene {
       attachPortalVortex(this, it.x, it.y, it.y - 1);
       spawnGroundImpact(this, it.x, it.y + 24, { tint: 0x52f0e8, size: 320 });
       this.cameras.main.shake(240, 0.004);
+      focusCameraMoment(this, it.x, it.y, { weight: 0.30, durationMs: 760, zoomBump: 0.015, bloomBump: 0.14 });
       this.floatText(it.x, it.y + 180, t('封印瓦解了！', 'The seal breaks!'), '#3ddad7');
     } else {
       this.dialogue.say({
@@ -88,8 +90,14 @@ export class LairScene extends WorldScene {
     this.mapDef = def;
     super.create();
     const P = cp(this.ch.id);
+    if (this.boss?.active && P.bossShielded) {
+      setActorRimGlow(this, this.boss, { active: true, color: 0x7fb4ff, outerStrength: 2.0, innerStrength: 0.45 });
+    }
     bgm.setTrack(P.done ? 'field' : P.bossShielded ? 'lair' : 'boss');
     if (liveBoss) {
+      if (this.boss?.active) {
+        focusCameraMoment(this, this.boss.x, this.boss.y, { weight: 0.34, durationMs: 920, zoomBump: 0.018, bloomBump: 0.10 });
+      }
       const loc = L(this.ch);
       const ep = BOSS_EPITHETS[this.ch.id] || { zh: this.ch.title, en: loc.title };
       showBossIntro({
@@ -113,10 +121,12 @@ export class LairScene extends WorldScene {
     sfx.shieldBreak();
     bgm.setTrack('boss');
     this.boss.clearTint();
+    setActorRimGlow(this, this.boss, { active: false });
     emitBossHp();
     spawnShieldShatter(this, this.boss.x, this.boss.y);
     this.cameras.main.flash(180, 150, 225, 255);
     this.cameras.main.shake(300, 0.006);
+    pulseCameraImpact(this, { zoomBump: 0.018, bloomBump: 0.22, durationMs: 185 });
     this.floatText(this.boss.x, this.boss.y - 32, t('护盾破碎了！', 'Shield shattered!'), '#ff9db3');
   }
 

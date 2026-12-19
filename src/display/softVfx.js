@@ -9,20 +9,62 @@ import { fixedFxDepth } from './nliDisplay.js';
 
 const has = (scene, key) => !!scene?.textures?.exists(key);
 
-/** Painterly golden sword slash arc in front of the player (supports 3-hit combo & cloak tint) */
+/** Play a one-shot P3 multi-frame animated diorama VFX flipbook and auto-destroy safely */
+function playOneShotFlipbook(
+  scene,
+  x,
+  y,
+  sheetKey,
+  animKey,
+  { size = 180, depth = 1850, tint = null, rotation = 0, flipX = false, flipY = false, alpha = 0.98 } = {},
+) {
+  if (!has(scene, sheetKey) || !scene?.anims?.exists?.(animKey) || typeof scene.add?.sprite !== 'function') return null;
+  const sp = scene.add.sprite(x, y, sheetKey)
+    .setDisplaySize(size, size)
+    .setDepth(depth)
+    .setAlpha(alpha)
+    .setRotation(rotation)
+    .setFlipX(flipX)
+    .setFlipY(flipY);
+  if (tint != null && tint !== 0xffffff) sp.setTint?.(tint);
+  sp.play(animKey);
+  sp.once?.('animationcomplete', () => { if (sp.active) sp.destroy(); });
+  scene.time?.delayedCall?.(650, () => { if (sp.active) sp.destroy(); });
+  return sp;
+}
+
+/** Painterly golden sword slash arc in front of the player (P3 4f flipbook + 3-hit combo & cloak tint) */
 export function spawnSwordSlash(scene, x, y, facing, depth, { step = 1, tint = null } = {}) {
-  if (!has(scene, 'vfx_gold_sweep')) return;
   const arcMult = step === 3 ? 1.32 : step === 2 ? 1.08 : 1.0;
+  if (step === 3) {
+    scene.dioramaLighting?.pulse(x, y, { tint: tint || 0xffe985, radius: 410, durationMs: 360 });
+  }
+  let baseRot = 0;
+  let flipX = false;
+  if (facing === 'left') { flipX = true; baseRot = 0.14; }
+  else if (facing === 'right') { baseRot = -0.14; }
+  else if (facing === 'up') { baseRot = -Math.PI / 2; }
+  else { baseRot = Math.PI / 2; }
+  const flipY = step === 2;
+  const fb = playOneShotFlipbook(scene, x, y, 'sf_vfx_slash_arc', 'sf_fx_slash_arc', {
+    size: 296 * arcMult,
+    depth: depth + 12,
+    tint: step === 3 ? (tint || 0xffe985) : tint,
+    rotation: baseRot,
+    flipX,
+    flipY,
+    alpha: step === 3 ? 1 : 0.96,
+  });
+  if (fb) return;
+
+  if (!has(scene, 'vfx_gold_sweep')) return;
   const img = scene.add.image(x, y, 'vfx_gold_sweep')
     .setDisplaySize(290 * arcMult, 290 * arcMult)
     .setDepth(depth + 12)
     .setAlpha(step === 3 ? 1 : 0.96);
-  if (step === 3) {
-    img.setTint(tint || 0xffe985);
-    scene.dioramaLighting?.pulse(x, y, { tint: tint || 0xffe985, radius: 410, durationMs: 360 });
-  } else if (tint) img.setTint(tint);
+  if (step === 3) img.setTint(tint || 0xffe985);
+  else if (tint) img.setTint(tint);
 
-  let baseRot = 0;
   if (facing === 'left') { img.setFlipX(true); baseRot = 0.28; }
   else if (facing === 'right') { baseRot = -0.28; }
   else if (facing === 'up') { baseRot = -Math.PI / 2 - 0.25; }
@@ -177,9 +219,13 @@ export function spawnShieldShatter(scene, x, y) {
   spawnHitSparks(scene, x, y - 68, { tint: 0xaeeeff, size: 280, duration: 560 });
 }
 
-/** Fiery boss defeat / BossSnake segment shatter explosion */
+/** Fiery boss defeat / BossSnake segment shatter explosion (P3 4f bomb flipbook + shockwave) */
 export function spawnBossExplosion(scene, x, y, scale = 1.0) {
   scene?.dioramaLighting?.pulse(x, y, { tint: 0xffb84d, radius: Math.round(520 * scale), durationMs: 600, intensity: 1.2 });
+  playOneShotFlipbook(scene, x, y - 28, 'sf_vfx_bomb_explosion', 'sf_fx_bomb_explosion', {
+    size: 300 * scale,
+    depth: fixedFxDepth(scene, 1875),
+  });
   if (has(scene, 'vfx_fire_burst')) {
     const fire = scene.add.image(x, y - 36, 'vfx_fire_burst')
       .setDisplaySize(240 * scale, 240 * scale)
@@ -198,6 +244,29 @@ export function spawnBossExplosion(scene, x, y, scale = 1.0) {
   }
   spawnGroundImpact(scene, x, y, { tint: 0xffbe55, size: 300 * scale });
   spawnHitSparks(scene, x, y - 50, { tint: 0xffe484, size: 220 * scale, duration: 500 });
+}
+
+/** P3 4-frame animated cut-bush leaves or barrel burst flipbook */
+export function spawnBreakableFlipbook(scene, x, y, kind = 'bush') {
+  if (kind === 'barrel') {
+    return playOneShotFlipbook(scene, x, y, 'sf_vfx_bomb_explosion', 'sf_fx_bomb_explosion', {
+      size: 175,
+      depth: fixedFxDepth(scene, 1840),
+    });
+  }
+  return playOneShotFlipbook(scene, x, y, 'sf_vfx_bush_leaves', 'sf_fx_bush_leaves', {
+    size: 185,
+    depth: fixedFxDepth(scene, 1840),
+  });
+}
+
+/** P3 4-frame golden/cyan 4-point star item pickup & rune-solve sparkle flipbook */
+export function spawnPickupFlipbook(scene, x, y, { tint = null, size = 180 } = {}) {
+  return playOneShotFlipbook(scene, x, y, 'sf_vfx_pickup_sparkle', 'sf_fx_pickup_sparkle', {
+    size,
+    depth: fixedFxDepth(scene, 1890),
+    tint,
+  });
 }
 
 /** Glowing azure energy sweep for BossSnake telegraph / dash */

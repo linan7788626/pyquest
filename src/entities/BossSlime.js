@@ -28,7 +28,9 @@ export class BossSlime extends Slime {
       this.animGuard = 'sf_boss_knight_guard';
       this.animSlash = 'sf_boss_knight_slash';
       this.animStagger = scene.anims?.exists('sf_boss_knight_stagger') ? 'sf_boss_knight_stagger' : null;
+      this.hasKnightNs = !!scene.textures?.exists('sf_boss_knight_ns') && !!scene.anims?.exists('sf_boss_knight_walk_south');
     } else {
+      this.hasKnightNs = false;
       this.setTexture('warrior_purple_idle');
       this.baseScale = 1.28;
       this.setScale(this.baseScale);
@@ -53,6 +55,7 @@ export class BossSlime extends Slime {
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
     this.shadow.setDisplaySize(230, 115);
+    this.sunShadow?.setDisplaySize(268, 104);
 
     const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
     this.crown = scene.add.image(x, y - 310, shardKey)
@@ -65,6 +68,7 @@ export class BossSlime extends Slime {
     if (now < this.knockUntil) {
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
+      this.sunShadow?.setPosition(this.x + 28, this.y + 10).setDepth(this.y - 0.8);
       if (this.crown) this.crown.setPosition(this.x, this.y - 302 + Math.sin(now / 400) * 14).setDepth(this.y + 1);
       return;
     }
@@ -86,19 +90,29 @@ export class BossSlime extends Slime {
       const a = Math.random() * Math.PI * 2;
       this.setVelocity(Math.cos(a) * this.wanderSpeed, Math.sin(a) * this.wanderSpeed);
     }
-    const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
-    this.setFlipX(this.body.velocity.x < 0);
-    if (this.hasKnight) {
-      if (this.animStagger && now < this.staggerUntil) this.anims.play(this.animStagger, true);
-      else if (now < this.slashUntil) this.anims.play(this.animSlash, true);
-      else if (shielded) this.anims.play(this.animGuard, true);
-      else this.anims.play(moving ? this.animRun : this.animIdle, true);
+    const vx = this.body.velocity.x;
+    const vy = this.body.velocity.y;
+    const moving = Math.abs(vx) + Math.abs(vy) > 10;
+    const useKnightNs = this.hasKnightNs && !shielded && now >= this.staggerUntil && (moving || now < this.slashUntil) && Math.abs(vy) > Math.abs(vx) * 1.15;
+    if (useKnightNs) {
+      const vDir = vy < 0 ? 'north' : 'south';
+      this.setFlipX(false);
+      this.anims.play(now < this.slashUntil ? `sf_boss_knight_slash_${vDir}` : `sf_boss_knight_walk_${vDir}`, true);
     } else {
-      this.anims.play(moving ? this.animRun : this.animIdle, true);
+      this.setFlipX(vx < 0);
+      if (this.hasKnight) {
+        if (this.animStagger && now < this.staggerUntil) this.anims.play(this.animStagger, true);
+        else if (now < this.slashUntil) this.anims.play(this.animSlash, true);
+        else if (shielded) this.anims.play(this.animGuard, true);
+        else this.anims.play(moving ? this.animRun : this.animIdle, true);
+      } else {
+        this.anims.play(moving ? this.animRun : this.animIdle, true);
+      }
     }
 
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
+    this.sunShadow?.setPosition(this.x + 28, this.y + 10).setDepth(this.y - 0.8);
     this.crown.setPosition(this.x, this.y - 302 + Math.sin(now / 400) * 14).setDepth(this.y + 1);
   }
 
@@ -149,6 +163,7 @@ export class BossSlime extends Slime {
     scene.cameras.main.flash(400);
     if (this.crown) this.crown.destroy();
     if (this.shadow) this.shadow.destroy();
+    if (this.sunShadow) { this.sunShadow.destroy(); this.sunShadow = null; }
     this.destroy();
     emitBossHp();
     scene.onBossDefeated();

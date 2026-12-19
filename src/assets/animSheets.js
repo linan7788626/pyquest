@@ -32,12 +32,23 @@ export const ANIM_SHEETS = Object.freeze({
   sf_enemy_goblin: [anim('enemy_goblin.png'), 192, 192],
   sf_enemy_boar: [anim('enemy_boar.png'), 192, 192],
   sf_enemy_skeleton: [anim('enemy_skeleton.png'), 192, 192],
+  sf_enemy_boar_ns: [anim('enemy_boar_ns.png'), 192, 192],
+  sf_enemy_goblin_ns: [anim('enemy_goblin_ns.png'), 192, 192],
+  sf_enemy_skeleton_ns: [anim('enemy_skeleton_ns.png'), 192, 192],
   sf_boss_knight: [anim('boss_knight.png'), 256, 256],
+  sf_boss_knight_ns: [anim('boss_knight_ns.png'), 256, 256],
   sf_boss_golem: [anim('boss_golem.png'), 256, 256],
   sf_npc_elder_4f: [anim('npc_elder_4f.png'), 192, 192],
   sf_vfx_waterfall: [anim('vfx_waterfall.png'), 160, 224],
   sf_vfx_shoreline: [anim('vfx_shoreline.png'), 128, 128],
   sf_vfx_butterfly: [anim('sf_butterfly.png'), 64, 64],
+  // M15 P3 + P5 Multi-Frame Animated VFX Flipbooks & Coastal Wet-Shore Strip
+  sf_vfx_slash_arc: [anim('vfx_slash_arc_4f.png'), 192, 192],
+  sf_vfx_bomb_explosion: [anim('vfx_bomb_explosion_4f.png'), 224, 224],
+  sf_vfx_bush_leaves: [anim('vfx_bush_leaves_4f.png'), 160, 160],
+  sf_vfx_water_splash: [anim('vfx_water_splash_4f.png'), 160, 160],
+  sf_vfx_pickup_sparkle: [anim('vfx_pickup_sparkle_4f.png'), 160, 160],
+  sf_vfx_beach_shore: [anim('vfx_beach_shore_3f.png'), 160, 160],
 });
 
 export const ANIM_IMAGES = Object.freeze({
@@ -98,6 +109,16 @@ export const ANIM_IMAGES = Object.freeze({
   sf_rune_outdoor: anim('sf_rune_outdoor.png'),
   sf_rune_indoor: anim('sf_rune_indoor.png'),
   sf_scholar_lectern: anim('sf_scholar_lectern.png'),
+  // M15 P5 Regional Biome Certified Floor Tiles & Diorama Landmarks
+  sf_tile_mountain_slate: anim('sf_tile_mountain_slate.jpg'),
+  sf_tile_beach_sand: anim('sf_tile_beach_sand.jpg'),
+  sf_palm_tree: anim('sf_palm_tree.png'),
+  sf_beach_driftwood: anim('sf_beach_driftwood.png'),
+  sf_forest_hollow_log: anim('sf_forest_hollow_log.png'),
+  sf_forest_glow_shrooms: anim('sf_forest_glow_shrooms.png'),
+  sf_forest_shrine: anim('sf_forest_shrine.png'),
+  sf_mountain_cave_arch: anim('sf_mountain_cave_arch.png'),
+  sf_mountain_minecart: anim('sf_mountain_minecart.png'),
 });
 
 export const ANIM_KEYS = Object.freeze([
@@ -204,4 +225,33 @@ export function createAnimSheetAnims(scene) {
   reg('sf_waterfall', 'sf_vfx_waterfall', [0, 1, 2], 7, -1);
   reg('sf_shoreline', 'sf_vfx_shoreline', [0, 1, 2], 4, -1);
   reg('sf_butterfly_flap', 'sf_vfx_butterfly', [0, 1], 11, -1);
+
+  // M15 P3 4-Way North/South Enemy & Boss Crimson Knight Animations
+  reg('sf_enemy_boar_move_south', 'sf_enemy_boar_ns', [0, 1, 0, 1], 9, -1);
+  reg('sf_enemy_boar_charge_south', 'sf_enemy_boar_ns', [1], 10, -1);
+  reg('sf_enemy_boar_move_north', 'sf_enemy_boar_ns', [2, 3, 2, 3], 9, -1);
+  reg('sf_enemy_boar_charge_north', 'sf_enemy_boar_ns', [3], 10, -1);
+
+  reg('sf_enemy_goblin_move_south', 'sf_enemy_goblin_ns', [0, 1, 0, 1], 9, -1);
+  reg('sf_enemy_goblin_attack_south', 'sf_enemy_goblin_ns', [1, 0], 10, 0);
+  reg('sf_enemy_goblin_move_north', 'sf_enemy_goblin_ns', [2, 3, 2, 3], 9, -1);
+  reg('sf_enemy_goblin_attack_north', 'sf_enemy_goblin_ns', [3, 2], 10, 0);
+
+  reg('sf_enemy_skeleton_move_south', 'sf_enemy_skeleton_ns', [0, 1, 0, 1], 8, -1);
+  reg('sf_enemy_skeleton_attack_south', 'sf_enemy_skeleton_ns', [1, 0], 10, 0);
+  reg('sf_enemy_skeleton_move_north', 'sf_enemy_skeleton_ns', [2, 3, 2, 3], 8, -1);
+  reg('sf_enemy_skeleton_attack_north', 'sf_enemy_skeleton_ns', [3, 2], 10, 0);
+
+  reg('sf_boss_knight_walk_south', 'sf_boss_knight_ns', [0, 1, 0, 1], 7, -1);
+  reg('sf_boss_knight_slash_south', 'sf_boss_knight_ns', [1, 0], 9, 0);
+  reg('sf_boss_knight_walk_north', 'sf_boss_knight_ns', [2, 3, 2, 3], 7, -1);
+  reg('sf_boss_knight_slash_north', 'sf_boss_knight_ns', [3, 2], 9, 0);
+
+  // M15 P3 + P5 Multi-Frame Animated VFX & Coastal Surf Flipbooks
+  reg('sf_fx_slash_arc', 'sf_vfx_slash_arc', [0, 1, 2, 3], 18, 0);
+  reg('sf_fx_bomb_explosion', 'sf_vfx_bomb_explosion', [0, 1, 2, 3], 13, 0);
+  reg('sf_fx_bush_leaves', 'sf_vfx_bush_leaves', [0, 1, 2, 3], 14, 0);
+  reg('sf_fx_water_splash', 'sf_vfx_water_splash', [0, 1, 2, 3], 14, 0);
+  reg('sf_fx_pickup_sparkle', 'sf_vfx_pickup_sparkle', [0, 1, 2, 3], 14, 0);
+  reg('sf_beach_shore', 'sf_vfx_beach_shore', [0, 1, 2, 1], 4.5, -1);
 }

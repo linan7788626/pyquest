@@ -1,5 +1,18 @@
 # 项目变更记录
 
+## Phaser 4 原生 WebGL 盒景视效、桌游相机与官方 P3/P5 区域生态升级（Milestone 15，2026-12-19）
+
+- **Milestone 15 · 单 Pass WebGL 微缩移轴/泛光/分色调色着色器、水波焦散、桌面探索相机与 `soft-fantasy-arpg-assets` P3/P5 全量接入**（`src/display/phaser4Fx.js`、`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/display/softVfx.js`、`src/display/worldReactivity.js`、`src/display/dioramaVfx.js`、`src/textures/softTerrain.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/entities/Player.js`、`src/entities/Slime.js`、`src/entities/BossSlime.js`、`src/data/maps.js`、`tests/phaser4-compat.test.mjs`、`tests/anim-sheets.test.mjs`）：
+  - **Phaser 4 原生 WebGL GPU 后处理与水波焦散（`src/display/phaser4Fx.js`）**：
+    - 基于 Phaser `4.3.0` `BaseFilterShader` 实现单 Pass 自定义相机滤镜 `FilterDioramaGrade`：复用 5 点采样零额外纹理读取，同时完成高光泛光（Bloom）、上下 12.5% 微缩移轴景深虚化（中央 75% 玩法区域 100% 锐利）、暖金日光高光 / 冷陶瓷阴影分色调色、微瓷质感 S 曲线与顺滑圆形暗角（严格 `isWebGLScene` 守卫，兼容 Canvas 与无头 Node 单测）。
+    - 预分配休眠态毛玻璃 `Blur` 滤镜（`syncModalCameraBlur`），仅在打开暂停/魔典/世界地图时瞬切激活；室外池塘精确分解为无陆地重叠的矩形区域并挂载原生 GLSL 水波焦散着色器 `PyQuestWaterCaustics`；未解符文与未开宝箱采用视锥剔除 + 破解即释放的零 `DynamicTexture` `Glow` 光晕；护盾 BOSS、狂暴 BOSS 与星光赋能主角挂载防裁切外发光轮廓（`setPaddingOverride(null)`）；连斩终结技/弹反/双晶共鸣/破盾触发防叠加微缩放 + 泛光脉冲（`pulseCameraImpact`）。
+  - **桌面探索相机（`camera-systems`）与角色双层日光投影（`game-visuals`）**：
+    - 接入 `initAdventureCamera` / `updateAdventureCamera` / `focusCameraMoment`：`116×80` 舒适死区消除微调抖动、帧率无关 `1 - exp(-5.5 * dt)` 方向前瞻（单测实证 30fps vs 144fps 收敛一致）、BOSS/长老/石门构图磁吸与非阻塞 BOSS 登场 / 开门微推镜头。
+    - 为 `Player` 与地面 `Slime` / `BossSlime` 补齐暖深色接触 AO + 室外斜向日光投影（与建筑/树木日光角 `-14°` 统一，严守 `check-visual-invariants.mjs` 桩兼容）。
+  - **官方 `soft-fantasy-arpg-assets` P3 + P5 资产全量接入（只读外部仓，严守 `dist/ < 20 MiB`）**：
+    - 导出并接入 19 项新官方资产 + 2 项原地认证升级（`public/vfx/terrain_forest.jpg` → 认证 `Tile_Forest_MossFloor.jpg`，`public/vfx/floor_rug.png` → 官方 `Floor_Rug_Royal.png`）：野猪/哥布林/骷髅/深红骑士王 **4 向南北动画表**；5 组 4 帧手绘翻页 VFX（`sf_fx_slash_arc`、`sf_fx_bomb_explosion`、`sf_fx_bush_leaves`、`sf_fx_water_splash`、`sf_fx_pickup_sparkle`）与 3 帧动态海浪岸线（`sf_beach_shore`）；以及 **深林苔原（Ch. 2/3）、高山岩崖（Ch. 4/7）、金色海岸沙岸（Ch. 9/11）** 无缝地砖与空心树洞、荧光蘑菇、青苔石灯龛、矿洞木拱、晶石矿车、椰树、海岸浮木等区域地标。
+    - 通过大条带 8-bit Alpha 调色优化，`public/anim/` 扩充至 `94` 项反降至 `3.89 MB`，生产构建 `dist/` 缩减至 `18.77 MiB`（`19,686,006` bytes `< 20.00 MiB`）；全部门禁绿灯（`110/110` 单元测试、`7/7` 视觉不变量、`276/276` i18n、`78+11` Python 实跑、`15/15` 回归、全部 E2E 与 `67/67` 演示校验）。
+
 ## Phaser 4（`4.3.0`，MIT）引擎升级（2026-12-19）
 
 - **Phaser `3.90.0` → `4.3.0`（Giedi，MIT 免费开源协议）全面迁移**（`package.json`、`src/core/groupIter.js`、`src/scenes/WorldScene.js`、`src/scenes/BossRushScene.js`、`src/core/seam.js`、`src/main.js`、`src/display/softVfx.js`、`src/display/worldReactivity.js`、`src/display/dioramaLighting.js`、`src/entities/Slime.js`、`src/entities/BossTitan.js`、`src/entities/BossCaster.js`、`src/entities/BossMirror.js`、`scripts/regression.mjs`、`scripts/e2e.mjs`、`tests/phaser4-compat.test.mjs`）：

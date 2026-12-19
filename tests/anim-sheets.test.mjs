@@ -86,7 +86,21 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_boss_golem_slam', 'sf_boss_golem_hurt', 'sf_boss_golem_crumble',
     'sf_elder_idle', 'sf_elder_talk',
     'sf_waterfall', 'sf_shoreline', 'sf_butterfly_flap',
+    'sf_enemy_boar_move_south', 'sf_enemy_boar_move_north',
+    'sf_enemy_goblin_move_south', 'sf_enemy_goblin_attack_north',
+    'sf_enemy_skeleton_move_south', 'sf_enemy_skeleton_attack_north',
+    'sf_boss_knight_walk_south', 'sf_boss_knight_slash_north',
+    'sf_fx_slash_arc', 'sf_fx_bomb_explosion', 'sf_fx_bush_leaves',
+    'sf_fx_water_splash', 'sf_fx_pickup_sparkle', 'sf_beach_shore',
   ]) {
     assert.ok(created.has(k), `missing anim ${k}`);
+  }
+  for (const k of [
+    'sf_tile_mountain_slate', 'sf_tile_beach_sand',
+    'sf_palm_tree', 'sf_beach_driftwood',
+    'sf_forest_hollow_log', 'sf_forest_glow_shrooms', 'sf_forest_shrine',
+    'sf_mountain_cave_arch', 'sf_mountain_minecart',
+  ]) {
+    assert.ok(ANIM_KEYS.includes(k), `missing P5 regional biome key ${k}`);
   }
 });

@@ -356,6 +356,15 @@ export function attachLivingWater(scene, def) {
       fall.play('sf_waterfall');
       handles.push(fall);
     }
+    if ((def.key === 'C9F' || def.key === 'C11F') && scene.textures?.exists('sf_vfx_beach_shore') && scene.anims?.exists('sf_beach_shore')) {
+      const surf = scene.add.sprite(cx, (pond.maxY + 1) * 128 - 46, 'sf_vfx_beach_shore')
+        .setOrigin(0.5, 0.5)
+        .setDisplaySize(156, 140)
+        .setAlpha(0.84)
+        .setDepth(-5.4);
+      surf.play('sf_beach_shore');
+      handles.push(surf);
+    }
   }
   return handles;
 }

@@ -48,13 +48,19 @@ import { t, L, getLang, localizeDoorLabel, localizeLockLines, localizeLockHint }
 import { initNliDisplay, fixedFxDepth, addVillageCastle, createDoorlinkImage, registerDoorOcclusion, framePoint, torchFlamePoint } from '../display/nliDisplay.js';
 import {
   decorateDioramaDungeon, attachRuneAura, attachPortalVortex, attachTorchHalo,
-  spawnGroundImpact, spawnHitSparks, spawnSmokePoof,
+  spawnGroundImpact, spawnHitSparks, spawnSmokePoof, spawnBreakableFlipbook, spawnPickupFlipbook,
 } from '../display/softVfx.js';
 import {
   attachSunbeams, spawnOutdoorLife, attachFloorLightPool, attachToySway,
   attachDioramaShadow, attachPlantedGrounding, attachLivingWater, WorldPromptBubble,
 } from '../display/dioramaVfx.js';
 import { DioramaLighting } from '../display/dioramaLighting.js';
+import {
+  attachCameraPostFx, syncModalCameraBlur, pulseCameraImpact,
+  initAdventureCamera, updateAdventureCamera, focusCameraMoment,
+  attachWaterCausticsShader, attachRuneGpuGlow, syncVisibleRuneGlows,
+  attachChestGpuShine, retireObjectGpuFx,
+} from '../display/phaser4Fx.js';
 import {
   initReactiveFoliage, updateReactiveFoliage, reactFoliageToAttack, spawnPaintedLeafBurst,
 } from '../display/worldReactivity.js';
@@ -143,6 +149,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.decorateWater(def);
+    this.waterCaustics = attachWaterCausticsShader(this, def);
 
     // ---------- 玩家 ----------
     const spawn = def.spawns[this.spawnKey] || Object.values(def.spawns)[0];
@@ -207,6 +214,9 @@ export class WorldScene extends Phaser.Scene {
     cam.setZoom(0.7); // 相机 0.7x（视野 2743×1829，元素缩小至 70%；世界逻辑尺寸不变）
     cam.startFollow(this.player, true, 0.12, 0.12);
     if (def.ambient) cam.setBackgroundColor(def.ambient);
+    this.phaser4CameraFx = attachCameraPostFx(this, def, Phaser);
+    initAdventureCamera(this);
+    syncVisibleRuneGlows(this);
 
     // ---------- UI ----------
     this.hud = new HUD();
@@ -232,7 +242,13 @@ export class WorldScene extends Phaser.Scene {
     };
     this._syncLens();
     document.addEventListener('pyquest:hud', this._syncLens);
-    this.events.on('pause', () => this.worldPrompt?.hide());
+    this.events.on('pause', () => {
+      this.worldPrompt?.hide();
+      syncModalCameraBlur(this, !!(this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen));
+    });
+    this.events.on('resume', () => {
+      syncModalCameraBlur(this, false);
+    });
     this.hud.bindActions({
       onToggleAudio: () => {
         const muted = sfx.toggleMute();
@@ -260,6 +276,8 @@ export class WorldScene extends Phaser.Scene {
       this.worldPrompt && this.worldPrompt.destroy();
       this.dioramaLighting && this.dioramaLighting.destroy();
       this.dioramaLighting = null;
+      this.phaser4CameraFx = null;
+      this.waterCaustics = [];
       this.reactiveTufts = [];
       this.treeProps = [];
       this.mentorScholar = null;
@@ -410,11 +428,14 @@ export class WorldScene extends Phaser.Scene {
       case 'tree': {
         // Biome-matched high-res Soft-Fantasy diorama trees (fallback to frozen TS tree1..4)
         const chId = this.ch?.id || 1;
-        const sfTrees = [4, 7, 9, 11].includes(chId)
-          ? ['sf_tree_snow', 'sf_tree_canopy']
-          : [3, 6].includes(chId)
-            ? ['sf_tree_autumn', 'sf_tree_large']
-            : ['sf_tree_canopy', 'sf_tree_large'];
+        const hasPalm = this.textures?.exists('sf_palm_tree');
+        const sfTrees = ([9, 11].includes(chId) && hasPalm)
+          ? ['sf_palm_tree', 'sf_tree_canopy']
+          : [4, 7].includes(chId)
+            ? ['sf_tree_snow', 'sf_tree_canopy']
+            : [3, 6].includes(chId)
+              ? ['sf_tree_autumn', 'sf_tree_large']
+              : ['sf_tree_canopy', 'sf_tree_large'];
         const useSf = this.textures?.exists(sfTrees[0]);
         const isBorder = p.x < 192 || p.x > this.def.w * 128 - 192 || p.y < 192 || p.y > this.def.h * 128 - 192;
         if (useSf) {
@@ -523,6 +544,9 @@ export class WorldScene extends Phaser.Scene {
           it.auraHandles = attachRuneAura(this, p.x, p.y, {
             bossRune: !!p.bossRune, healRune: !!p.healRune, depth: p.y,
           });
+          it.gpuFx = attachRuneGpuGlow(this, s, {
+            bossRune: !!p.bossRune, healRune: !!p.healRune,
+          });
           this.tweens.add({
             targets: s, scaleX: s.scaleX * 1.015, scaleY: s.scaleY * 0.985,
             duration: 1600, yoyo: true, repeat: -1, ease: 'sine.inout',
@@ -629,13 +653,21 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'shroom': {
         const isIndoor = !!this.def?.ambient;
-        if (isIndoor && this.textures?.exists('sf_crystal_cluster')) {
+        const k = this.def?.key || '';
+        const hasGlowShroom = this.textures?.exists('sf_forest_glow_shrooms');
+        if (hasGlowShroom && (['Cave', 'C6F', 'C6L', 'Forest', 'SciField'].includes(k))) {
+          const s = this.add.image(p.x, p.y + 8, 'sf_forest_glow_shrooms')
+            .setOrigin(0.5, 0.90).setDisplaySize(96, 96).setDepth(p.y - 0.4);
+          attachDioramaShadow(this, p.x, p.y + 10, 84, 34, { depth: p.y - 0.8, indoor: isIndoor });
+          attachToySway(this, s, { amp: 0.036, dur: 1950 });
+          if (isIndoor) attachFloorLightPool(this, p.x, p.y + 4, { tint: 0x74f5e8, size: 170, alpha: 0.22 });
+        } else if (isIndoor && this.textures?.exists('sf_crystal_cluster')) {
           const s = this.add.image(p.x, p.y + 8, 'sf_crystal_cluster')
             .setOrigin(0.5, 0.90).setDisplaySize(78, 66).setTint(0x8af7e4).setDepth(p.y - 0.4);
           this.tweens.add({ targets: s, alpha: 0.78, duration: 1300, yoyo: true, repeat: -1, ease: 'sine.inout' });
           attachToySway(this, s, { amp: 0.036, dur: 1900 });
         } else {
-          const flowerKeys = ['sf_flower_pink', 'sf_flower_yellow', 'sf_flower_white'].filter((k) => this.textures?.exists(k));
+          const flowerKeys = ['sf_flower_pink', 'sf_flower_yellow', 'sf_flower_white'].filter((k2) => this.textures?.exists(k2));
           const key = flowerKeys.length
             ? flowerKeys[Math.abs(Math.round(p.x / 64) * 5 + Math.round(p.y / 64) * 11) % flowerKeys.length]
             : 'shroom';
@@ -748,6 +780,7 @@ export class WorldScene extends Phaser.Scene {
         attachDioramaShadow(this, p.x, p.y + 22, 138, 62, { depth: p.y - 1, indoor: !!this.def?.ambient });
         let glow = null;
         let swayTween = null;
+        let gpuFx = null;
         const baseScaleX = c.scaleX;
         const baseScaleY = c.scaleY;
         if (!opened) {
@@ -756,8 +789,9 @@ export class WorldScene extends Phaser.Scene {
             .setDisplaySize(190, 190).setAlpha(0.28).setTint(0xffd257).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.4);
           this.tweens.add({ targets: glow, alpha: 0.46, scaleX: glow.scaleX * 1.18, scaleY: glow.scaleY * 1.18, duration: 920, yoyo: true, repeat: -1, ease: 'sine.inout' });
           swayTween = attachToySway(this, c, { amp: 0.036, dur: 1750 });
+          gpuFx = attachChestGpuShine(this, c);
         }
-        this.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, baseScaleX, baseScaleY });
+        this.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, gpuFx, baseScaleX, baseScaleY });
         break;
       }
       case 'training_sign': {
@@ -915,6 +949,74 @@ export class WorldScene extends Phaser.Scene {
           .setDisplaySize(w * 0.94, 48).setTint(0x0b2c3d).setAlpha(0.32).setDepth(-4.6);
         break;
       }
+      case 'forest_hollow_log': {
+        if (!this.textures?.exists('sf_forest_hollow_log')) break;
+        const w = 212, h = 178;
+        const log = this.add.image(p.x, p.y + 20, 'sf_forest_hollow_log').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        log.setDepth(p.y);
+        this.solids.add(log);
+        log.body.setSize(156, 62).setOffset((w - 156) / 2, h - 76);
+        attachDioramaShadow(this, p.x, p.y + 20, 198, 68, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
+        attachPlantedGrounding(this, p.x, p.y + 20, 88, { depth: p.y + 0.5, def: this.def, size: 46 });
+        break;
+      }
+      case 'forest_shrine': {
+        if (!this.textures?.exists('sf_forest_shrine')) break;
+        const w = 166, h = 216;
+        const sh = this.add.image(p.x, p.y + 24, 'sf_forest_shrine').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        sh.setDepth(p.y + 4);
+        this.solids.add(sh);
+        sh.body.setSize(102, 56).setOffset((w - 102) / 2, h - 70);
+        attachDioramaShadow(this, p.x, p.y + 22, 152, 60, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
+        attachPlantedGrounding(this, p.x, p.y + 22, 64, { depth: p.y + 4.4, def: this.def, size: 44 });
+        this.nliOccluders?.push({ image: sh, footY: p.y + 20, faded: false });
+        this.dioramaLighting?.registerLantern(p.x, p.y - 44, 0xffd27a);
+        const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        const aura = this.add.image(p.x, p.y - 54, glowKey)
+          .setDisplaySize(190, 190).setAlpha(0.24).setTint(0xffcf6e).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y + 4.8);
+        this.tweens.add({ targets: aura, alpha: 0.36, scaleX: aura.scaleX * 1.12, scaleY: aura.scaleY * 1.12, duration: 960, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        break;
+      }
+      case 'mountain_cave_arch': {
+        if (!this.textures?.exists('sf_mountain_cave_arch')) break;
+        const w = 248, h = 192;
+        const arch = this.add.image(p.x, p.y + 22, 'sf_mountain_cave_arch').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        arch.setDepth(p.y + 6);
+        this.solids.add(arch);
+        arch.body.setSize(188, 72).setOffset((w - 188) / 2, h - 84);
+        attachDioramaShadow(this, p.x, p.y + 22, 232, 74, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
+        attachPlantedGrounding(this, p.x, p.y + 22, 98, { depth: p.y + 6.4, def: this.def, size: 46 });
+        this.nliOccluders?.push({ image: arch, footY: p.y + 20, faded: false });
+        const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        const glow = this.add.image(p.x - 42, p.y - 58, glowKey)
+          .setDisplaySize(170, 170).setAlpha(0.22).setTint(0xffc96b).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y + 6.8);
+        this.tweens.add({ targets: glow, alpha: 0.34, duration: 880, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        break;
+      }
+      case 'mountain_minecart': {
+        if (!this.textures?.exists('sf_mountain_minecart')) break;
+        const w = 178, h = 158;
+        const cart = this.add.image(p.x, p.y + 18, 'sf_mountain_minecart').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        cart.setDepth(p.y);
+        this.solids.add(cart);
+        cart.body.setSize(124, 58).setOffset((w - 124) / 2, h - 70);
+        attachDioramaShadow(this, p.x, p.y + 18, 166, 62, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
+        const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        const aura = this.add.image(p.x, p.y - 42, glowKey)
+          .setDisplaySize(175, 160).setAlpha(0.22).setTint(0x7ae8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y + 0.6);
+        this.tweens.add({ targets: aura, alpha: 0.34, duration: 1120, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        break;
+      }
+      case 'beach_driftwood': {
+        if (!this.textures?.exists('sf_beach_driftwood')) break;
+        const w = 172, h = 134;
+        const dw = this.add.image(p.x, p.y + 16, 'sf_beach_driftwood').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        dw.setDepth(p.y);
+        this.solids.add(dw);
+        dw.body.setSize(124, 52).setOffset((w - 124) / 2, h - 62);
+        attachDioramaShadow(this, p.x, p.y + 16, 160, 56, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
+        break;
+      }
       default: break;
     }
   }
@@ -962,6 +1064,7 @@ export class WorldScene extends Phaser.Scene {
     if (!chest) return;
     it.alive = false;
     if (it.swayTween) { it.swayTween.stop(); it.swayTween = null; }
+    if (it.gpuFx) { retireObjectGpuFx(it.gpuFx); it.gpuFx = null; }
     if (it.sprite?.active) {
       const openKey = this.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
       it.sprite.setTexture(openKey);
@@ -970,6 +1073,7 @@ export class WorldScene extends Phaser.Scene {
     if (it.glow?.active) { it.glow.destroy(); it.glow = null; }
     sfx.chestOpen();
     spawnGroundImpact(this, it.x, it.y + 12, { tint: 0xffd257, size: 320 });
+    spawnPickupFlipbook(this, it.x, it.y - 42, { tint: 0xfff0a8, size: 220 });
     spawnHitSparks(this, it.x, it.y - 36, { tint: 0xfff0a8, size: 280, duration: 580 });
     this.cameras.main.shake(150, 0.003);
     const label = chest.reward === 'heart'
@@ -997,6 +1101,7 @@ export class WorldScene extends Phaser.Scene {
         it.alive = false;
         it.sprite.setTint(0x928ca0); // 符文石柔和置灰表示已领悟
         if (it.auraHandles) { it.auraHandles.forEach((o) => o.destroy()); it.auraHandles = null; }
+        if (it.gpuFx) { retireObjectGpuFx(it.gpuFx); it.gpuFx = null; }
         sfx.pickup();
         if (it.bossRune) {
           this.breakBossShield();
@@ -1017,6 +1122,7 @@ export class WorldScene extends Phaser.Scene {
 
   spawnShardFx(x, y, tint = 0xffd257) {
     spawnGroundImpact(this, x, y + 60, { tint, size: 260 });
+    spawnPickupFlipbook(this, x, y - 16, { tint, size: 205 });
     spawnHitSparks(this, x, y - 20, { tint, size: 240, duration: 520 });
     const sparkKey = this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
     for (let i = 0; i < 8; i++) {
@@ -1051,6 +1157,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.gate.sprite.body) this.gate.sprite.body.enable = false;
       updateHud();
       this.cameras.main.shake(240, 0.004);
+      focusCameraMoment(this, this.gate.x, this.gate.y, { weight: 0.30, durationMs: 760, zoomBump: 0.015, bloomBump: 0.14 });
       spawnGroundImpact(this, this.gate.x, this.gate.y + 40, { tint: 0xffe066, size: 360 });
       spawnHitSparks(this, this.gate.x, this.gate.y - 20, { tint: 0xffe066, size: 260, duration: 540 });
       this.floatText(this.gate.x, this.gate.y + 180, t('轰隆—— 石门打开了！', 'Rumble — the stone gate opens!'), '#ffd257');
@@ -1122,6 +1229,7 @@ export class WorldScene extends Phaser.Scene {
       }
       healHearts(1);
       sfx.heal();
+      spawnPickupFlipbook(this, h.x, h.y - 20, { tint: 0xff9ec0, size: 170 });
       spawnHitSparks(this, h.x, h.y - 24, { tint: 0xff8ab0, size: 190, duration: 420 });
       h.destroy();
     });
@@ -1254,6 +1362,7 @@ export class WorldScene extends Phaser.Scene {
   _shatterBreakable(b) {
     b.broken = true;
     sfx.hitEnemy();
+    spawnBreakableFlipbook(this, b.x, b.y - 16, b.kind);
     spawnSmokePoof(this, b.x, b.y - 12, b.kind === 'barrel' ? 185 : 150);
     if (b.kind === 'bush') {
       spawnPaintedLeafBurst(this, b.x, b.y - 16, { count: 6, key: 'sf_leaf_mote', spread: 135 });
@@ -1329,6 +1438,7 @@ export class WorldScene extends Phaser.Scene {
         sfx.resonance();
         this.cameras.main.flash(220, 255, 232, 150);
         this.cameras.main.shake(260, 0.005);
+        pulseCameraImpact(this, { zoomBump: 0.016, bloomBump: 0.20, durationMs: 170 });
         for (const sw of lit.slice(0, 2)) {
           spawnGroundImpact(this, sw.x, sw.y, { tint: 0x80f0ff, size: 380 });
         }
@@ -1375,6 +1485,9 @@ export class WorldScene extends Phaser.Scene {
     if (landed || parried) {
       this.hitstop(45);
       this.cameras.main.shake(70, parried ? 0.004 : 0.0024);
+      if (parried || (opts.comboStep === 3 && landed)) {
+        pulseCameraImpact(this, { zoomBump: parried ? 0.014 : 0.011, bloomBump: 0.14, durationMs: 135 });
+      }
     }
   }
 
@@ -1478,6 +1591,10 @@ export class WorldScene extends Phaser.Scene {
     const now = this.time?.now || 0;
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
     if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);
+    const modalOpen = !!(this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen);
+    updateAdventureCamera(this, delta, { modalOpen });
+    syncVisibleRuneGlows(this);
+    syncModalCameraBlur(this, !!(this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen));
     if (this.mentorScholar?.active) {
       const want = this.dialogue?.isOpen ? 'sf_elder_talk' : 'sf_elder_idle';
       if (this.anims?.exists(want) && this.mentorScholar.anims?.currentAnim?.key !== want) {

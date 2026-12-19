@@ -55,9 +55,19 @@ export function spawnPaintedLeafBurst(scene, x, y, { count = 2, key = 'sf_leaf_m
   }
 }
 
-/** Spawn an expanding painted turquoise-white ripple ring near water edges */
+/** Spawn an expanding painted turquoise-white ripple ring + P3 4f water splash near water edges */
 export function spawnWaterRipple(scene, x, y, depth = -4) {
-  if (!scene?.add || !scene?.textures?.exists('sf_water_ripple')) return;
+  if (!scene?.add) return;
+  if (scene.textures?.exists?.('sf_vfx_water_splash') && scene.anims?.exists?.('sf_fx_water_splash') && typeof scene.add.sprite === 'function') {
+    const sp = scene.add.sprite(x, y - 10, 'sf_vfx_water_splash')
+      .setDisplaySize(104, 104)
+      .setAlpha(0.86)
+      .setDepth(depth + 0.2);
+    sp.play('sf_fx_water_splash');
+    sp.once?.('animationcomplete', () => { if (sp.active) sp.destroy(); });
+    scene.time?.delayedCall?.(520, () => { if (sp.active) sp.destroy(); });
+  }
+  if (!scene.textures?.exists('sf_water_ripple')) return;
   const rip = scene.add.image(x, y, 'sf_water_ripple')
     .setDisplaySize(44, 26)
     .setAlpha(0.86)
