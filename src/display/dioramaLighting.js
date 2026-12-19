@@ -8,7 +8,7 @@
 
 const LM_W = 320;
 const LM_H = 214;
-const BLEND_MULTIPLY = 2; // Phaser.BlendModes.MULTIPLY === 2 (verified in Phaser 3.90)
+const BLEND_MULTIPLY = 2; // Phaser.BlendModes.MULTIPLY === 2 (verified in Phaser 4.3.0)
 
 /** Biome-calibrated ambient shadow tones (harmonized ceramic warmth + classroom readability) */
 export const INDOOR_AMBIENT_RGB = Object.freeze({

@@ -3,16 +3,16 @@
 一款**用塞尔达式动作冒险学习 Python 天文应用**的双语（中文 / English）网页 RPG。
 关卡体系完整对齐 **P4A@UCAS（Python for Astronomy，64 学时 · 两部 11 章）**课程：从第 1 周 Python 变量一路冒险到第 8 周暗物质晕 NFW 轮廓、第 9 周天文统计与 MCMC、第 10 周 Vibe Coding 与验证，直达第 11 周科研项目毕业试炼。
 
-画风采用 **Phaser 3 + Soft-Fantasy 软绘美术 + 2.5D 剖面盒景地牢**，包含四向多帧角色动画、6 类生态小怪、5 类机制各异的 BOSS、4 阶课程解锁战技、实时小地图、Python 魔典与错题重练、以及 11 章全覆盖的可选浏览器内实操 Python 编程模式（懒加载 Pyodide）。
+画风采用 **Phaser 4 + Soft-Fantasy 软绘美术 + 2.5D 剖面盒景地牢**，包含四向多帧角色动画、6 类生态小怪、5 类机制各异的 BOSS、4 阶课程解锁战技、实时小地图、Python 魔典与错题重练、以及 11 章全覆盖的可选浏览器内实操 Python 编程模式（懒加载 Pyodide）。
 
-![技术栈](https://img.shields.io/badge/Phaser%203-90.x-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![课程](https://img.shields.io/badge/P4A@UCAS-11%20Chapters%20%C2%B7%20276%20Questions-gold) ![双语](https://img.shields.io/badge/i18n-ZH%20%2F%20EN-teal) ![许可证](https://img.shields.io/badge/License-MIT-blue)
+![技术栈](https://img.shields.io/badge/Phaser%204-4.3.x-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![课程](https://img.shields.io/badge/P4A@UCAS-11%20Chapters%20%C2%B7%20276%20Questions-gold) ![双语](https://img.shields.io/badge/i18n-ZH%20%2F%20EN-teal) ![许可证](https://img.shields.io/badge/License-MIT-blue)
 
 ## 🎮 快速开始
 
 ```bash
 npm install
 npm run dev        # 启动本地开发服务器 http://localhost:5173
-npm run build      # 构建 dist/（约 19.0 MiB，同时兼容根路径 / 与 /pyquest/ 子目录部署）
+npm run build      # 构建 dist/（约 19.3 MiB，同时兼容根路径 / 与 /pyquest/ 子目录部署）
 npm run preview    # 本地预览生产构建
 ```
 
@@ -112,7 +112,7 @@ public/
 ## 🧪 测试与发布校验
 
 ```bash
-npm test                               # 102 项单元测试 + 11 章地图/276 题库冒烟测试
+npm test                               # 105 项单元测试 + 11 章地图/276 题库冒烟测试
 node scripts/check-i18n-parity.mjs     # 276/276 中英双语齐备校验
 node scripts/verify-quiz.mjs           # 本机 python3 实跑 78 道确定输出题 + 11 道 BOSS 实操题
 npm run build                          # 生产构建 dist/

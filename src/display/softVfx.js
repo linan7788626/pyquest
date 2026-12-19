@@ -379,11 +379,12 @@ export function decorateDioramaDungeon(scene, def) {
     if (!clearOfWalls(rw, rh)) { rw = 2.4; rh = 3.4; }
     if (clearOfWalls(rw, rh)) {
       // Exact silhouette drop-shadow hugging the royal carpet & tassels
-      scene.add.image(cx + 5, cy + 9, 'diorama_rug')
+      const rugShadow = scene.add.image(cx + 5, cy + 9, 'diorama_rug')
         .setDisplaySize(rw * 128, rh * 128)
-        .setTintFill(0x160e08)
+        .setTint(0x160e08)
         .setAlpha(0.26)
         .setDepth(-8.4);
+      rugShadow.setTintMode?.(Phaser.TintModes?.FILL ?? 1);
       scene.add.image(cx, cy, 'diorama_rug')
         .setDisplaySize(rw * 128, rh * 128)
         .setAlpha(0.96)

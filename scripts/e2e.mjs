@@ -134,9 +134,9 @@ await shot('07-dungeon');
 await page.evaluate(() => {
   const s = window.__PYQUEST__.scene('Dungeon');
   s.player.invulUntil = 1e12;
-  s.slimeGroup.children.iterate((sl) => {
+  for (const sl of s.slimeGroup.getChildren().slice()) {
     if (sl && !sl.isBoss) { sl.dead = true; sl.destroy(); }
-  });
+  }
 });
 
 // ---- BOSS 符文破盾 ----

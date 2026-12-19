@@ -13,9 +13,10 @@
 // 场景 / 实体 / 数据层逻辑零改动。
 // ============================================================
 import { G, updateHud } from './state.js';
+import { eachGroupMember } from './groupIter.js';
 import { CHAPTERS, getChapter } from '../data/chapters.js';
 
-export function buildSeam(game, sceneKeys) {
+export function buildSeam(game, sceneKeys, phaserVersion = null) {
   // ---------- 只读查询 ----------
   const scene = (key) => game.scene.getScene(key);
   const active = () => sceneKeys
@@ -53,7 +54,7 @@ export function buildSeam(game, sceneKeys) {
   /** 清空指定场景的小怪（保留 BOSS），保证答题环节确定性 */
   function clearMinions(sceneKey) {
     const s = scene(sceneKey);
-    s.slimeGroup.children.iterate((sl) => {
+    eachGroupMember(s.slimeGroup, (sl) => {
       if (sl && !sl.isBoss) { sl.dead = true; sl.destroy(); }
     });
   }
@@ -119,6 +120,7 @@ export function buildSeam(game, sceneKeys) {
   }
 
   return {
+    phaserVersion,
     scene, active, state,
     teleport, godmode, clearMinions, pinBoss, slayBoss,
     gotoChapter, setShards, applyTestState,

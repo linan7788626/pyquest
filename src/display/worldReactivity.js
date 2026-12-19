@@ -6,6 +6,7 @@
 // - Pure-ESM import safe in headless Node tests (no import-time Phaser/DOM dependency)
 // ============================================================
 import { T } from '../data/maps.js';
+import { eachGroupMember } from '../core/groupIter.js';
 import { fixedFxDepth } from './nliDisplay.js';
 
 const TILE = 128;
@@ -123,7 +124,7 @@ export function updateReactiveFoliage(scene, tufts, now) {
   if (p?.active && !p.dying && (Math.abs(p.body?.velocity?.x || 0) + Math.abs(p.body?.velocity?.y || 0) > 40)) {
     movers.push(p);
   }
-  scene.slimeGroup?.children?.iterate((s) => {
+  eachGroupMember(scene.slimeGroup, (s) => {
     if (s?.active && !s.dead && (Math.abs(s.body?.velocity?.x || 0) + Math.abs(s.body?.velocity?.y || 0) > 60)) {
       movers.push(s);
     }

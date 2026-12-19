@@ -53,7 +53,7 @@ assert(cliff.overlay&&cliff.overlay.key==='nli02-cliff-v4:Village'&&cliff.overla
  await page.waitForFunction(()=>!document.getElementById('victory').classList.contains('hidden'));
  const protection=await page.evaluate(async()=>{const s=window.__PYQUEST__.active();const {G}=await import('/src/core/state.js');G.hearts=1;s.player.invulUntil=0;s.player.takeDamage(1,s.player.x,s.player.y);return{hp:G.hearts,paused:s.scene.isPaused()};});assert.deepEqual(protection,{hp:1,paused:true});await page.locator('#btn-next').click();await page.waitForFunction(()=>window.__PYQUEST__.active()?.scene.key==='Forest');assert(await page.locator('#victory.hidden').count());checks.push('victory protects player and cleans up');
  // Death must use the real collision callback, then restore a playable field.
- await page.evaluate(async()=>{const p=window.__PYQUEST__,s=p.active();const{G}=await import('/src/core/state.js');G.hearts=1;s.player.invulUntil=0;const m=s.slimeGroup.children.entries.find(e=>!e.isBoss);m.knockUntil=1e12;m.setVelocity(0,0);p.teleport(m.x,m.y);});
+ await page.evaluate(async()=>{const p=window.__PYQUEST__,s=p.active();const{G}=await import('/src/core/state.js');G.hearts=1;s.player.invulUntil=0;const m=s.slimeGroup.getChildren().find(e=>!e.isBoss);m.knockUntil=1e12;m.setVelocity(0,0);p.teleport(m.x,m.y);});
  await page.waitForFunction(()=>window.__PYQUEST__.active()?.player?.dying);
  await page.waitForFunction(()=>window.__PYQUEST__.state().hearts===6&&!window.__PYQUEST__.active()?.player?.dying);checks.push('real collision death and field respawn');
  for(let i=0;i<20;i++) {

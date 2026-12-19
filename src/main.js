@@ -53,7 +53,7 @@ initAutosave();
 // ---------- 测试接缝（window.__PYQUEST__）：只读查询 + 语义化作弊指令 ----------
 // 面向 E2E 脚本的稳定入口（见 src/core/seam.js）；正常游戏路径不经过它
 import { buildSeam } from './core/seam.js';
-window.__PYQUEST__ = buildSeam(game, sceneKeys);
+window.__PYQUEST__ = buildSeam(game, sceneKeys, Phaser.VERSION);
 
 // ---------- 舞台自适应（保持 3:2，让 DOM UI 与画布重合） ----------
 // #12 移动端断裂修复：DOM UI 的字号 / 间距是绝对像素，stage 被压到手机上的

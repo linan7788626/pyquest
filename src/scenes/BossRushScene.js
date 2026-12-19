@@ -6,6 +6,7 @@
 // - Snapshots & restores full campaign state (incl. G.hardcore) so save v2 is NEVER touched
 // ============================================================
 import Phaser from 'phaser';
+import { eachGroupMember } from '../core/groupIter.js';
 import { G, updateHud, healHearts } from '../core/state.js';
 import { setSaveSuspended } from '../core/save.js';
 import { hardcoreModifiers } from '../core/combat.js';
@@ -267,7 +268,7 @@ export default class BossRushScene extends WorldScene {
     this._clearProjectiles();
     bgm.setIntensity('normal');
     // Clear leftover minions between gauntlet rounds
-    this.slimeGroup?.children?.iterate((s) => {
+    eachGroupMember(this.slimeGroup, (s) => {
       if (s && s.active && !s.isBoss && !s.dead) {
         s.dead = true;
         if (s.shadow) s.shadow.destroy();

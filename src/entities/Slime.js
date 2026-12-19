@@ -268,7 +268,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
     this.hp -= dmg;
     sfx.hitEnemy();
-    this.setTintFill(0xffffff);
+    this.setTint(0xffffff);
+    this.setTintMode?.(Phaser.TintModes?.FILL ?? 1);
     this.scene.time.delayedCall(70, () => this.dead || !this.active || this.clearTint());
 
     // Toy-like scale-safe squash-and-stretch recoil (preserves resting scale synchronously at t=0)

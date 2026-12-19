@@ -4,6 +4,7 @@
 //       交互系统（符文石/NPC/石门）、传送门、HUD 与 UI
 // ============================================================
 import Phaser from 'phaser';
+import { eachGroupMember, groupMembers } from '../core/groupIter.js';
 import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
 import { unlockBounty } from '../core/bounties.js';
@@ -1189,7 +1190,7 @@ export class WorldScene extends Phaser.Scene {
       const ty = Math.floor(wy / 128);
       const tile = def.grid[ty]?.[tx];
       const hitWall = tile === undefined || def.colliding.includes(tile);
-      const hitPillar = !hitWall && this.solids?.children?.entries?.some((s) => (
+      const hitPillar = !hitWall && groupMembers(this.solids).some((s) => (
         s.active && s.body && Phaser.Geom.Rectangle.Contains(
           new Phaser.Geom.Rectangle(s.body.x, s.body.y, s.body.width, s.body.height), wx, wy,
         )
@@ -1204,7 +1205,7 @@ export class WorldScene extends Phaser.Scene {
       if (pr.reflected) {
         // Reflected golden orb damages enemies & unshielded bosses!
         let hitTarget = null;
-        this.slimeGroup?.children?.iterate((s) => {
+        eachGroupMember(this.slimeGroup, (s) => {
           if (hitTarget || !s || !s.active || s.dead) return;
           if (Phaser.Math.Distance.Between(wx, wy, s.x, s.y - 40) < pr.radius + 76) hitTarget = s;
         });
@@ -1274,7 +1275,7 @@ export class WorldScene extends Phaser.Scene {
   applyAttack(rect, dmg = 1, hitSet = null, opts = {}) {
     let landed = false;
     let parried = false;
-    this.slimeGroup.children.iterate((s) => {
+    eachGroupMember(this.slimeGroup, (s) => {
       if (!s || !s.active || s.dead) return;
       if (hitSet && hitSet.has(s)) return;
       if (Phaser.Geom.Intersects.RectangleToRectangle(rect, s.getBounds())) {
@@ -1332,7 +1333,7 @@ export class WorldScene extends Phaser.Scene {
           spawnGroundImpact(this, sw.x, sw.y, { tint: 0x80f0ff, size: 380 });
         }
         // Starlight resonance wave damages minions (2 dmg) and unshielded non-pinned bosses (1 dmg)
-        this.slimeGroup?.children?.iterate((s) => {
+        eachGroupMember(this.slimeGroup, (s) => {
           if (!s || !s.active || s.dead) return;
           if (s === this.boss) {
             const shielded = this.ch && cp(this.ch.id).bossShielded;
@@ -1472,7 +1473,7 @@ export class WorldScene extends Phaser.Scene {
   // ---------- 每帧 ----------
   update(_time, delta) {
     this.player.update(this.keys);
-    this.slimeGroup.children.iterate((s) => { if (s && s.update && s.active) s.update(); });
+    eachGroupMember(this.slimeGroup, (s) => { if (s && s.update && s.active) s.update(); });
     this._updateProjectiles(delta);
     const now = this.time?.now || 0;
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);

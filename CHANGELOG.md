@@ -1,5 +1,13 @@
 # 项目变更记录
 
+## Phaser 4（`4.3.0`，MIT）引擎升级（2026-12-19）
+
+- **Phaser `3.90.0` → `4.3.0`（Giedi，MIT 免费开源协议）全面迁移**（`package.json`、`src/core/groupIter.js`、`src/scenes/WorldScene.js`、`src/scenes/BossRushScene.js`、`src/core/seam.js`、`src/main.js`、`src/display/softVfx.js`、`src/display/worldReactivity.js`、`src/display/dioramaLighting.js`、`src/entities/Slime.js`、`src/entities/BossTitan.js`、`src/entities/BossCaster.js`、`src/entities/BossMirror.js`、`scripts/regression.mjs`、`scripts/e2e.mjs`、`tests/phaser4-compat.test.mjs`）：
+  - **依赖升级至最新稳定版 Phaser 4**：更新 `phaser` 至 `^4.3.0`（全新 RenderNode/Beam WebGL 渲染架构），并在 `window.__PYQUEST__.phaserVersion` 暴露只读版本号便于运行期与发布门禁校验。
+  - **着色模式迁移（`TintModes`）**：将 Phaser 4 移除的 `setTintFill(color)` 迁移至 `setTint(color)` + `setTintMode(Phaser.TintModes.FILL)`（覆盖皇家地毯轮廓投影与受击闪白），并在 BOSS 受击色还原回调中显式重置 `Phaser.TintModes.MULTIPLY`，防止填充着色残留。
+  - **原生 `Set` 群组遍历适配**：针对 Phaser 4 将 `Group#children` 由 `Phaser.Structs.Set` 替换为原生 JS `Set` 的破坏性变更，新增纯逻辑适配器 `src/core/groupIter.js`（`groupMembers` / `eachGroupMember`），在保证迭代中安全销毁的同时 100% 兼容既有冻结不变量桩（`check-visual-invariants.mjs` 零改动），同步迁移全部运行期群组遍历及 `regression.mjs` / `e2e.mjs`。
+  - **完整门禁与画面验证**：新增 `tests/phaser4-compat.test.mjs` 回归单测（`105/105` 单元测试、`7/7` 视觉不变量、`276/276` i18n、`78+11` Python 实跑、`15/15` 回归、全部 E2E、`62/62` 演示校验与 `dist/ = 19.31 MiB < 20.00 MiB` 全部绿灯，Phaser 4 Beam WebGL 渲染截图 100% 视觉一致）。
+
 ## 全场景视觉和谐与官方 P0.3/P2.1 资产升级（Milestone 14，2026-12-18）
 
 - **Milestone 14 · 官方 P0.3/P2.1 多帧精灵与比例校准、无缝 2.5D 地牢墙帽、室内/室外全道具风格统一与平衡光影**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/ground.js`、`src/textures/softTerrain.js`、`src/textures/pixelArt.js`、`src/display/dioramaLighting.js`、`src/display/softVfx.js`、`src/display/nliDisplay.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/scenes/BossRushScene.js`、`src/entities/`、`src/data/maps.js`、`src/ui/WorldMap.js`、`tests/m13-nintendo-craft.test.mjs`）：

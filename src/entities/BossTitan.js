@@ -167,7 +167,12 @@ export class BossTitan extends Slime {
         this.hurtAnimUntil = this.scene.time.now + 280;
         this.play('sf_boss_golem_hurt', true);
       }
-      this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
+      this.scene.time.delayedCall(80, () => {
+        if (!this.dead && this.active) {
+          this.setTintMode?.(Phaser.TintModes?.MULTIPLY ?? 0);
+          this.setTint(this.accentTint);
+        }
+      });
     }
     emitBossHp();
   }

@@ -176,7 +176,12 @@ export class BossCaster extends Slime {
     super.hurt(dmg, fromX, fromY, opts);
     if (!this.dead) {
       this.staggerUntil = this.scene.time.now + 240;
-      this.scene.time.delayedCall(80, () => !this.dead && this.setTint(this.accentTint));
+      this.scene.time.delayedCall(80, () => {
+        if (!this.dead && this.active) {
+          this.setTintMode?.(Phaser.TintModes?.MULTIPLY ?? 0);
+          this.setTint(this.accentTint);
+        }
+      });
     }
     emitBossHp();
   }
