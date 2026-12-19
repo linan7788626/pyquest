@@ -109,8 +109,9 @@ export function buildVillage(ch) {
       { type: 'training_sign', x: pc(11.8), y: pc(19.1) },
       { type: 'training_dummy', x: pc(14.6), y: pc(19.1) },
       // Mabe-style Village diorama set-dressing (zero rand/grid/spawn/rune changes; clear of all walk lanes)
-      { type: 'cottage', variant: 'blue', x: pc(19.5), y: pc(14.6) },
-      { type: 'cottage', variant: 'orange', x: pc(27.5), y: pc(14.4) },
+      { type: 'cottage', variant: 'blue', x: pc(19.5), y: pc(14.6), enterTo: 'VillageShop', doorLabelZh: '星象杂货与书屋', doorLabelEn: 'Astral General Store & Study' },
+      { type: 'cottage', variant: 'orange', x: pc(27.5), y: pc(14.4), enterTo: 'VillageSmithy', doorLabelZh: '铁砧锻冶小屋', doorLabelEn: 'Anvil & Hearth Cottage' },
+      { type: 'town_npc', npcType: 'villager', dialogId: 'village_greeter', x: pc(14.4), y: pc(11.3) },
       { type: 'market_stall', x: pc(15.3), y: pc(10.2) },
       { type: 'well', x: pc(10.1), y: pc(15.9) },
       { type: 'flowers_crates', x: pc(10.1), y: pc(10.6) },

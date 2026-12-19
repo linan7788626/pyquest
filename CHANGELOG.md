@@ -1,5 +1,12 @@
 # 项目变更记录
 
+## P2.3 可进入诺瓦村民居室内与 4 帧城镇 NPC（Milestone 17，2026-12-19）
+
+- **Milestone 17 · 官方 `soft-fantasy-arpg-assets` P2.3 可进入 2.5D 木屋室内（`VillageShop` / `VillageSmithy`）+ 4 帧动画城镇 NPC**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/data/cottageInteriors.js`、`src/scenes/CottageScene.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/main.js`、`src/data/maps.js`、`src/textures/ground.js`、`src/textures/nliGroundProfiles.js`、`src/display/softVfx.js`、`src/display/dioramaLighting.js`、`src/display/phaser4Fx.js`、`src/ui/AreaBanner.js`、`src/ui/Minimap.js`、`src/ui/RuneCompass.js`、`src/audio/sfx.js`、`tests/cottage-interiors.test.mjs`、`tests/anim-sheets.test.mjs`）：
+  - **12 项官方 P2.3 素材轻量导出（合计仅 `232.1 KB`）**：从只读外部仓导出 3 组 4 帧城镇 NPC 动画表（`npc_shopkeeper_4f`、`npc_blacksmith_4f`、`npc_villager_4f`，含待机 `0..1` 与对话 `2..3` 帧）、3 张认证无缝木屋室内贴图（蜂蜜橡木地板、奶白半木筋灰泥墙面、胡桃木剖面墙帽）与 6 项手绘室内家具道具（壁炉、天文书柜、药水天平柜台、拼布木床、茶点圆桌、红边麻绳迎宾垫）。
+  - **2.5D 织梦岛风格室内渲染与 `0.92×` 居中微缩镜头**：在 `ground.js` 与 `makeIndoorForegroundTexture` 扩展 `interiorStyle: 'cottage'` 分支（零地牢格栅/裂墙杂物、柔和暖炉光照与 `PointLight` 暖光），于 `CottageScene` 启用 `0.92×` 居中室内构图与暖橡木小地图配色，并保持 `buildVillage` 冻结快照（`w/h/grid/colliding/spawns/portals/qid`）与 `monk_idle` 长老契约 100% 零改动。
+  - **双语课堂交互与全门禁绿灯**：诺瓦村集市新增户外 4 帧花篮村民小葵，蓝顶民居可按 `E` 进入 **星象杂货与书屋**（店主波利赠茶回血、研习生阿星、2 座可翻阅 Python/Astropy 书柜），橙顶民居可按 `E` 进入 **铁砧锻冶小屋**（铁匠铁锤大叔传授战斗技巧、NumPy 锻造书柜、标准模式炉火拼布床小憩回满生命）；全套校验绿灯（`115/115` 单元测试 + 冒烟、`7/7` 视觉不变量、`276/276` i18n、`78+11` Python 实跑、`15/15` 回归、全部 4 组 E2E、`73/73` 演示校验 0 报错、`dist/` = **`19.07 MiB < 20.00 MiB`**）。
+
 ## Phaser 4 批处理 WebGL 点光系统与手绘盒景 UI 框架升级（Milestone 16，2026-12-19）
 
 - **Milestone 16 · `soft-fantasy-arpg-assets@47c49c9` 单 Draw Call WebGL `PointLight` 灯光系统 + 官方手绘 HUD / 鎏金 BOSS 血条 / 蓝宝石金框小地图**（`src/display/phaser4Fx.js`、`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/ui/HUD.js`、`index.html`、`tests/phaser4-compat.test.mjs`、`tests/anim-sheets.test.mjs`）：

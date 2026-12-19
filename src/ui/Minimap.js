@@ -33,6 +33,10 @@ export function computeMinimapMarkers({
     markers.push({ kind: 'portal', ...norm(gate.x, gate.y) });
   }
   for (const it of interactables) {
+    if (it.kind === 'cottage_door' && it.alive) {
+      markers.push({ kind: 'portal', ...norm(it.x, it.y) });
+      continue;
+    }
     if (it.kind === 'chest' && it.alive) {
       markers.push({ kind: 'chest', ...norm(it.x, it.y) });
       continue;
@@ -108,10 +112,14 @@ export class Minimap {
     bctx.fillRect(0, 0, w, h);
     const tw = w / def.w;
     const th = h / def.h;
+    const isCottage = def.interiorStyle === 'cottage';
     for (let y = 0; y < def.h; y++) {
       const row = def.grid[y];
       for (let x = 0; x < def.w; x++) {
-        bctx.fillStyle = TILE_COLOR[row[x]] || '#4f703d';
+        const cell = row[x];
+        bctx.fillStyle = isCottage
+          ? (cell === T.DWALL ? '#4a301d' : '#9c7147')
+          : (TILE_COLOR[cell] || '#4f703d');
         bctx.fillRect(Math.floor(x * tw), Math.floor(y * th), Math.ceil(tw), Math.ceil(th));
       }
     }

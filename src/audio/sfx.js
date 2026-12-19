@@ -155,6 +155,10 @@ export const sfx = {
     softTone(185, 0.28, { type: 'triangle', vol: 0.14, slide: -30, delay: 0.14, cutoff: 760 });
   },
   talk: () => softTone(540, 0.045, { type: 'sine', vol: 0.065, cutoff: 1900, attack: 0.004 }),
+  doorStep: () => {
+    softTone(330, 0.09, { type: 'triangle', vol: 0.11, slide: 90, cutoff: 1800 });
+    softNoise(0.06, { vol: 0.07, freq: 720, q: 1.0 });
+  },
   openGate: () => {
     softNoise(0.42, { vol: 0.14, freq: 240, q: 0.8, filterType: 'lowpass' });
     softTone(130.8, 0.45, { type: 'triangle', vol: 0.13, slide: 40, cutoff: 620 });

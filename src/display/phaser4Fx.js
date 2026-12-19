@@ -81,6 +81,20 @@ export function cameraPostFxPreset(def) {
       coolShadow: 0.85,
     };
   }
+  if (def?.interiorStyle === 'cottage') {
+    return {
+      bloomThreshold: 0.75,
+      bloomRadius: 2.3,
+      bloomAmount: 0.24,
+      saturation: 0.08,
+      vignetteRadius: 0.74,
+      vignetteStrength: 0.16,
+      vignetteColor: 0x1e120a,
+      tiltShift: 0.62,
+      warmth: 1.15,
+      coolShadow: 0.55,
+    };
+  }
   const k = def.key || '';
   if (k === 'C5F' || k === 'C5L') {
     return {
@@ -677,8 +691,8 @@ export const LIGHT_PRESETS = Object.freeze({
 export function inferLightPreset(assetId = '') {
   const s = String(assetId || '').toLowerCase();
   if (!s) return null;
-  if (s.includes('torch') || s.includes('brazier')) return 'torch';
-  if (s.includes('lantern') || s.includes('cave_arch')) return 'lantern';
+  if (s.includes('torch') || s.includes('brazier') || s.includes('hearth') || s.includes('fireplace')) return 'torch';
+  if (s.includes('lantern') || s.includes('cave_arch') || s.includes('doormat')) return 'lantern';
   if (s.includes('crystal_warm')) return 'crystal_warm';
   if (s.includes('crystal') || s.includes('minecart')) return 'crystal_blue';
   if (s.includes('portal') || s.includes('stairs') || s.includes('gate')) return 'portal';

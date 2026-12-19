@@ -41,6 +41,7 @@ import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { wipeTransition, transitionRunning, transitionPhase, currentTransitionId, cancelTransition } from '../ui/wipe.js';
 import { T } from '../data/maps.js';
+import { TOWN_NPC_SPECS, TOWN_DIALOGUES, COTTAGE_INSPECTABLES } from '../data/cottageInteriors.js';
 import { makeGroundTexture, makeIndoorForegroundTexture } from '../textures/ground.js';
 import { renderCliffOverlay } from '../textures/nliCliffs.js';
 import { NLI_GROUND_PROFILES } from '../textures/nliGroundProfiles.js';
@@ -136,6 +137,8 @@ export class WorldScene extends Phaser.Scene {
     });
     this.treeProps = [];
     this.mentorScholar = null;
+    this.townNpcs = [];
+    this._activeTownNpc = null;
 
     this.physics.world.setBounds(0, 0, def.w * 128, def.h * 128);
     this.solids = this.physics.add.staticGroup();
@@ -156,8 +159,9 @@ export class WorldScene extends Phaser.Scene {
     this.waterCaustics = attachWaterCausticsShader(this, def);
 
     // ---------- 玩家 ----------
-    const spawn = def.spawns[this.spawnKey] || Object.values(def.spawns)[0];
+    const spawn = this.spawnPointOverride || def.spawns[this.spawnKey] || Object.values(def.spawns)[0];
     this.player = new Player(this, spawn.x, spawn.y);
+    if (this.spawnFacing) this.player.facing = this.spawnFacing;
     this.physics.add.collider(this.player, this.tileBodies);
     this.physics.add.collider(this.player, this.solids);
 
@@ -252,6 +256,11 @@ export class WorldScene extends Phaser.Scene {
     });
     this.events.on('resume', () => {
       syncModalCameraBlur(this, false);
+      if (!this.dialogue?.isOpen && this._activeTownNpc) {
+        const prev = this._activeTownNpc;
+        this._activeTownNpc = null;
+        if (prev.sprite?.active && this.anims?.exists(prev.idleAnim)) prev.sprite.play(prev.idleAnim, true);
+      }
     });
     this.hud.bindActions({
       onToggleAudio: () => {
@@ -287,6 +296,8 @@ export class WorldScene extends Phaser.Scene {
       this.reactiveTufts = [];
       this.treeProps = [];
       this.mentorScholar = null;
+      this.townNpcs = [];
+      this._activeTownNpc = null;
       if (this._syncLens) {
         document.removeEventListener('pyquest:hud', this._syncLens);
         this._syncLens = null;
@@ -866,6 +877,26 @@ export class WorldScene extends Phaser.Scene {
         attachDioramaShadow(this, p.x, p.y + 26, 340, 108, { depth: p.y - 1.5, indoor: false });
         attachPlantedGrounding(this, p.x, p.y + 26, 152, { depth: p.y + 20.5, def: this.def, size: 54 });
         this.nliOccluders?.push({ image: c, footY: p.y + 20, faded: false });
+        if (p.enterTo) {
+          const doorX = p.x + (p.doorOffsetX ?? (p.variant === 'blue' ? -88 : p.variant === 'orange' ? 74 : 0));
+          const doorY = p.y + 48;
+          if (this.textures?.exists('sf_interior_doormat')) {
+            this.add.image(doorX, doorY, 'sf_interior_doormat')
+              .setOrigin(0.5, 0.5).setDisplaySize(82, 50).setDepth(p.y - 0.8);
+          }
+          this.pointLightRig?.addLight({ x: doorX, y: p.y + 18, preset: 'lantern', radius: 148, intensity: 0.14 });
+          this.interactables.push({
+            kind: 'cottage_door',
+            x: doorX,
+            y: doorY,
+            to: p.enterTo,
+            returnX: doorX,
+            returnY: p.y + 108,
+            labelZh: p.doorLabelZh || '村民小屋',
+            labelEn: p.doorLabelEn || 'Village Cottage',
+            alive: true,
+          });
+        }
         break;
       }
       case 'market_stall': {
@@ -1051,6 +1082,108 @@ export class WorldScene extends Phaser.Scene {
         attachDioramaShadow(this, p.x, p.y + 16, 160, 56, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
         break;
       }
+      case 'interior_hearth': {
+        if (!this.textures?.exists('sf_interior_hearth')) break;
+        const w = 212, h = 226;
+        const hrt = this.add.image(p.x, p.y + 32, 'sf_interior_hearth').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        hrt.setDepth(p.y + 4);
+        this.solids.add(hrt);
+        hrt.body.setSize(160, 74).setOffset((w - 160) / 2, h - 86);
+        attachDioramaShadow(this, p.x, p.y + 30, 206, 68, { depth: p.y - 1.2, indoor: true });
+        this.torches.push({ x: p.x, y: p.y, flameX: p.x, flameY: p.y - 38 });
+        this.dioramaLighting?.registerLantern(p.x, p.y + 18, 0xffb866);
+        attachFloorLightPool(this, p.x, p.y + 62, { tint: 0xffba66, size: 360, alpha: 0.30 });
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 24, preset: 'torch', radius: 268, intensity: 0.24 });
+        break;
+      }
+      case 'interior_bookshelf': {
+        if (!this.textures?.exists('sf_interior_bookshelf')) break;
+        const w = 148, h = 212;
+        const bk = this.add.image(p.x, p.y + 26, 'sf_interior_bookshelf').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        bk.setDepth(p.y + 2);
+        this.solids.add(bk);
+        bk.body.setSize(124, 58).setOffset((w - 124) / 2, h - 70);
+        attachDioramaShadow(this, p.x, p.y + 26, 146, 52, { depth: p.y - 1.2, indoor: true });
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 24, sprite: bk, alive: true });
+        }
+        break;
+      }
+      case 'interior_counter': {
+        if (!this.textures?.exists('sf_interior_counter')) break;
+        const w = 232, h = 132;
+        const cnt = this.add.image(p.x, p.y + 18, 'sf_interior_counter').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        cnt.setDepth(p.y + 2);
+        this.solids.add(cnt);
+        cnt.body.setSize(206, 62).setOffset((w - 206) / 2, h - 72);
+        attachDioramaShadow(this, p.x, p.y + 18, 224, 58, { depth: p.y - 1.2, indoor: true });
+        this.pointLightRig?.addLight({ x: p.x - 56, y: p.y - 24, preset: 'crystal_blue', radius: 136, intensity: 0.11 });
+        break;
+      }
+      case 'interior_bed': {
+        if (!this.textures?.exists('sf_interior_bed')) break;
+        const w = 142, h = 212;
+        const bed = this.add.image(p.x, p.y + 24, 'sf_interior_bed').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        bed.setDepth(p.y + 2);
+        this.solids.add(bed);
+        bed.body.setSize(118, 136).setOffset((w - 118) / 2, h - 150);
+        attachDioramaShadow(this, p.x, p.y + 26, 148, 72, { depth: p.y - 1.2, indoor: true });
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 18, sprite: bed, alive: true });
+        }
+        break;
+      }
+      case 'interior_table_set': {
+        if (!this.textures?.exists('sf_interior_table_set')) break;
+        const w = 184, h = 134;
+        const tbl = this.add.image(p.x, p.y + 16, 'sf_interior_table_set').setOrigin(0.5, 0.88).setDisplaySize(w, h);
+        tbl.setDepth(p.y + 2);
+        this.solids.add(tbl);
+        tbl.body.setSize(146, 66).setOffset((w - 146) / 2, h - 78);
+        attachDioramaShadow(this, p.x, p.y + 16, 178, 60, { depth: p.y - 1.2, indoor: true });
+        break;
+      }
+      case 'interior_doormat': {
+        if (this.textures?.exists('sf_interior_doormat')) {
+          this.add.image(p.x, p.y, 'sf_interior_doormat')
+            .setOrigin(0.5, 0.5).setDisplaySize(148, 92).setDepth(-7.4);
+        }
+        if (p.to) {
+          this.interactables.push({
+            kind: 'cottage_exit',
+            x: p.x,
+            y: p.y,
+            to: p.to,
+            spawnX: p.spawnX,
+            spawnY: p.spawnY,
+            alive: true,
+          });
+        }
+        break;
+      }
+      case 'town_npc': {
+        const spec = TOWN_NPC_SPECS[p.npcType || 'villager'] || TOWN_NPC_SPECS.villager;
+        if (!this.textures?.exists(spec.sheet)) break;
+        const sp = this.add.sprite(p.x, p.y + 42, spec.sheet)
+          .setOrigin(0.5, 136 / 192).setScale(1.86).setDepth(p.y + 1);
+        if (this.anims?.exists(spec.idleAnim)) sp.play(spec.idleAnim);
+        attachToySway(this, sp, { amp: 0.014, dur: 2300 });
+        attachDioramaShadow(this, p.x, p.y + 46, 108, 48, { depth: p.y - 0.8, indoor: !!this.def?.ambient });
+        const entry = {
+          kind: 'town_npc',
+          npcType: p.npcType || 'villager',
+          dialogId: p.dialogId || 'village_greeter',
+          x: p.x,
+          y: p.y,
+          sprite: sp,
+          idleAnim: spec.idleAnim,
+          talkAnim: spec.talkAnim,
+          alive: true,
+        };
+        this.townNpcs.push(entry);
+        this.interactables.push(entry);
+        break;
+      }
       default: break;
     }
   }
@@ -1075,6 +1208,51 @@ export class WorldScene extends Phaser.Scene {
           name: t('🎯 诺瓦村演武木牌', '🎯 Village Training Post'),
           lines: buildDojoSignLines(this.dojoState || createDojoState(), getLang()),
         });
+        return;
+      }
+      if (it.kind === 'cottage_door' && it.alive && dist(it.x, it.y) < 155) {
+        sfx.doorStep?.();
+        this.usePortal({ to: it.to, spawn: 'fromDoor', returnX: it.returnX, returnY: it.returnY });
+        return;
+      }
+      if (it.kind === 'cottage_exit' && it.alive && dist(it.x, it.y) < 150) {
+        sfx.doorStep?.();
+        this.usePortal({ to: it.to, spawn: 'start', spawnX: it.spawnX, spawnY: it.spawnY, facing: 'down' });
+        return;
+      }
+      if (it.kind === 'town_npc' && it.alive && dist(it.x, it.y) < 240) {
+        const dlg = TOWN_DIALOGUES[it.dialogId];
+        if (!dlg) return;
+        this._activeTownNpc = it;
+        if (it.sprite?.active && this.anims?.exists(it.talkAnim)) it.sprite.play(it.talkAnim, true);
+        const isEn = getLang() === 'en';
+        this.dialogue.say({
+          name: isEn ? dlg.nameEn : dlg.nameZh,
+          lines: isEn ? dlg.linesEn : dlg.linesZh,
+        });
+        if (dlg.healsOneHeart && G.hearts < G.maxHearts && !hardcoreModifiers(G.hardcore).healRunesSealed) {
+          healHearts(1);
+          sfx.heal();
+          this.floatText(it.x, it.y - 170, t('+1 ❤ 星光花茶', '+1 ❤ Starlight Tea'), '#ff8aa0');
+        }
+        return;
+      }
+      if (it.kind === 'inspectable' && it.alive && dist(it.x, it.y) < 215) {
+        const spec = COTTAGE_INSPECTABLES[it.inspectId];
+        if (!spec) return;
+        const isEn = getLang() === 'en';
+        const hcSealed = !!spec.restFullHeal && hardcoreModifiers(G.hardcore).healRunesSealed;
+        this.dialogue.say({
+          name: isEn ? spec.nameEn : spec.nameZh,
+          lines: hcSealed
+            ? (isEn ? spec.hardcoreLinesEn : spec.hardcoreLinesZh)
+            : (isEn ? spec.linesEn : spec.linesZh),
+        });
+        if (spec.restFullHeal && !hcSealed && G.hearts < G.maxHearts) {
+          healHearts(G.maxHearts);
+          sfx.heal();
+          this.floatText(it.x, it.y - 160, t('💖 炉火小憩 · 生命全满！', '💖 Rested by the Hearth · HP Restored!'), '#ff9ec0');
+        }
         return;
       }
       if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
@@ -1228,7 +1406,14 @@ export class WorldScene extends Phaser.Scene {
     // 塞尔达式圆形揭示转场（按场景代次隔离旧回调，异常时走统一取消清理）
     const gen = this._sceneGen;
     const clearFlag = () => { if (this._sceneGen === gen) this.transitioning = false; };
-    if (wipeTransition(() => this.scene.start(p.to, { spawn: p.spawn }), {
+    if (wipeTransition(() => this.scene.start(p.to, {
+      spawn: p.spawn,
+      spawnX: p.spawnX,
+      spawnY: p.spawnY,
+      returnX: p.returnX,
+      returnY: p.returnY,
+      facing: p.facing,
+    }), {
       onFinish: clearFlag,
       onCancel: clearFlag,
     })) {
@@ -1643,6 +1828,14 @@ export class WorldScene extends Phaser.Scene {
         this.mentorScholar.play(want, true);
       }
     }
+    if (!this.dialogue?.isOpen) this._activeTownNpc = null;
+    for (const npc of (this.townNpcs || [])) {
+      if (!npc.sprite?.active) continue;
+      const want = (this.dialogue?.isOpen && this._activeTownNpc === npc) ? npc.talkAnim : npc.idleAnim;
+      if (this.anims?.exists(want) && npc.sprite.anims?.currentAnim?.key !== want) {
+        npc.sprite.play(want, true);
+      }
+    }
     this.updateInteractHint();
     this.compass && this.compass.update();
     this.minimap && this.minimap.update();
@@ -1667,6 +1860,32 @@ export class WorldScene extends Phaser.Scene {
         if (it.kind === 'signpost' && dist(it.x, it.y) < 210) {
           hint = t('按 <kbd>E</kbd> 查看新手演武木牌', 'Press <kbd>E</kbd> to read Training Post');
           promptTarget = { x: it.x, y: it.y - 145, label: 'E', key: 'signpost:dojo' };
+          break;
+        }
+        if (it.kind === 'cottage_door' && it.alive && dist(it.x, it.y) < 155) {
+          hint = t(`按 <kbd>E</kbd> 进入${it.labelZh}`, `Press <kbd>E</kbd> to enter ${it.labelEn}`);
+          promptTarget = { x: it.x, y: it.y - 125, label: 'E', key: `cottage:${it.to}` };
+          break;
+        }
+        if (it.kind === 'cottage_exit' && it.alive && dist(it.x, it.y) < 150) {
+          hint = t('按 <kbd>E</kbd> 离开小屋', 'Press <kbd>E</kbd> to step outside');
+          promptTarget = { x: it.x, y: it.y - 96, label: 'E', key: 'cottage:exit' };
+          break;
+        }
+        if (it.kind === 'town_npc' && it.alive && dist(it.x, it.y) < 240) {
+          const dlg = TOWN_DIALOGUES[it.dialogId];
+          const label = dlg ? t(dlg.nameZh, dlg.nameEn) : t('村民', 'Villager');
+          hint = t(`按 <kbd>E</kbd> 与${label}对话`, `Press <kbd>E</kbd> to talk to ${label}`);
+          promptTarget = { x: it.x, y: it.y - 155, label: 'E', key: `town:${it.dialogId}` };
+          break;
+        }
+        if (it.kind === 'inspectable' && it.alive && dist(it.x, it.y) < 215) {
+          const spec = COTTAGE_INSPECTABLES[it.inspectId];
+          const label = spec ? t(spec.nameZh, spec.nameEn) : t('物品', 'Object');
+          hint = spec?.restFullHeal
+            ? t(`按 <kbd>E</kbd> 在${label}小憩`, `Press <kbd>E</kbd> to rest on ${label}`)
+            : t(`按 <kbd>E</kbd> 翻阅${label}`, `Press <kbd>E</kbd> to inspect ${label}`);
+          promptTarget = { x: it.x, y: it.y - 140, label: 'E', key: `inspect:${it.inspectId}` };
           break;
         }
         if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {

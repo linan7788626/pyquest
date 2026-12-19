@@ -6,7 +6,9 @@ import Phaser from 'phaser';
 import BootScene from './scenes/BootScene.js';
 import BossRushScene from './scenes/BossRushScene.js';
 import { makeFieldScene, makeLairScene } from './scenes/ChapterScene.js';
+import { makeCottageScene } from './scenes/CottageScene.js';
 import { CHAPTERS } from './data/chapters.js';
+import { VILLAGE_COTTAGES } from './data/cottageInteriors.js';
 import { initAutosave } from './core/save.js';
 
 const GAME_W = 1920;
@@ -22,6 +24,10 @@ for (const ch of CHAPTERS) {
 }
 scenes.push(BossRushScene);
 sceneKeys.push('BossRush');
+for (const cottageDef of Object.values(VILLAGE_COTTAGES)) {
+  scenes.push(makeCottageScene(cottageDef));
+  sceneKeys.push(cottageDef.key);
+}
 
 const config = {
   type: Phaser.AUTO,

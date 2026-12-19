@@ -24,6 +24,10 @@ export class FieldScene extends WorldScene {
 
   init(data) {
     this.spawnKey = data && data.spawn ? data.spawn : (this.ch.id === 1 ? 'start' : 'fromPrev');
+    this.spawnPointOverride = (data && Number.isFinite(data.spawnX) && Number.isFinite(data.spawnY))
+      ? { x: data.spawnX, y: data.spawnY }
+      : null;
+    this.spawnFacing = data?.facing || null;
   }
 
   create() {

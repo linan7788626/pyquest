@@ -92,6 +92,9 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_boss_knight_walk_south', 'sf_boss_knight_slash_north',
     'sf_fx_slash_arc', 'sf_fx_bomb_explosion', 'sf_fx_bush_leaves',
     'sf_fx_water_splash', 'sf_fx_pickup_sparkle', 'sf_beach_shore',
+    'sf_shopkeeper_idle', 'sf_shopkeeper_talk',
+    'sf_blacksmith_idle', 'sf_blacksmith_talk',
+    'sf_villager_idle', 'sf_villager_talk',
   ]) {
     assert.ok(created.has(k), `missing anim ${k}`);
   }
@@ -102,7 +105,11 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_mountain_cave_arch', 'sf_mountain_minecart',
     'sf_hud_heart_half', 'sf_ui_panel_stone', 'sf_ui_btn_slot',
     'sf_ui_minimap_frame', 'sf_ui_bar_track',
+    'sf_npc_shopkeeper_4f', 'sf_npc_blacksmith_4f', 'sf_npc_villager_4f',
+    'sf_tile_interior_wood', 'sf_tile_interior_wall_face', 'sf_tile_interior_wall_cap',
+    'sf_interior_hearth', 'sf_interior_bookshelf', 'sf_interior_counter',
+    'sf_interior_bed', 'sf_interior_table_set', 'sf_interior_doormat',
   ]) {
-    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16 asset key ${k}`);
+    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16/M17 asset key ${k}`);
   }
 });

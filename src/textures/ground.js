@@ -188,6 +188,8 @@ const INDOOR_BIOME_TINT = Object.freeze({
   C10L:    { floor: '#8678c4', floorAlpha: 0.28, wall: '#463b78', wallAlpha: 0.30, faceAlpha: 0.20 },
   C11L:    { floor: '#dbc692', floorAlpha: 0.22, wall: '#66608a', wallAlpha: 0.24, faceAlpha: 0.14 },
   BossRush:{ floor: '#9c86cc', floorAlpha: 0.26, wall: '#4d3e78', wallAlpha: 0.28, faceAlpha: 0.18 },
+  VillageShop:   { floor: '#fff3dc', floorAlpha: 0.06, wall: '#d8a878', wallAlpha: 0.08, faceAlpha: 0.04 },
+  VillageSmithy: { floor: '#ffe8cc', floorAlpha: 0.08, wall: '#cf9868', wallAlpha: 0.10, faceAlpha: 0.05 },
 });
 
 /**
@@ -502,10 +504,11 @@ export function makeGroundTexture(scene, def) {
     if (nativeMissing.length) throw new Error(`NLI ground missing: ${nativeMissing.join(',')}`);
     const patterns = Object.fromEntries(KEYS.filter((k) => k !== 'ground_flowers').map((k) => [k, ctx.createPattern(images[k], 'repeat')]));
     const nativePatterns = Object.fromEntries(nativeKeys.map((k) => [k, ctx.createPattern(nativeImages[k], 'repeat')]));
+    const isCottage = def.interiorStyle === 'cottage';
     const diorama = indoor ? {
-      floor: sourceImage(scene, 'diorama_floor'),
-      wallFace: sourceImage(scene, 'diorama_wall_face'),
-      wallCap: sourceImage(scene, 'diorama_wall_cap'),
+      floor: (isCottage && sourceImage(scene, 'sf_tile_interior_wood')) || sourceImage(scene, 'diorama_floor'),
+      wallFace: (isCottage && sourceImage(scene, 'sf_tile_interior_wall_face')) || sourceImage(scene, 'diorama_wall_face'),
+      wallCap: (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap')) || sourceImage(scene, 'diorama_wall_cap'),
       pit: sourceImage(scene, 'sf_dungeon_pit'),
     } : null;
     if (indoor) {
@@ -561,7 +564,8 @@ export function makeIndoorForegroundTexture(scene, def) {
   if (!scene?.textures || typeof document === 'undefined') return null;
   const indoor = def.grid.some((row) => row.includes(T.DFLOOR) || row.includes(T.DWALL));
   if (!indoor) return null;
-  const wallCap = sourceImage(scene, 'diorama_wall_cap');
+  const isCottage = def.interiorStyle === 'cottage';
+  const wallCap = (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap')) || sourceImage(scene, 'diorama_wall_cap');
   if (!wallCap) return null;
 
   const manifest = scene.cache?.json?.get('nli_manifest');

@@ -59,7 +59,10 @@ npm run preview    # 本地预览生产构建
   - **S / A / B 章节评级 & 进度摘要**：结算页与世界地图展示章节评级，支持一键复制中/英文学习进度摘要用于课堂打卡。
   - **零后端助教核验与班级 CSV 评分台（`?ta=1`）**：支持粘贴多行中/英文 `P4A-XXXX-XXXX` 核验码（含 `★ HARDCORE` 认证与防篡改红标检测），支持多选或拖入学生 `pyquest-save-v2.json`（自动从 `学号_姓名.json` 提取身份，零改动运行状态），一键导出 Excel 友好（UTF-8 BOM + 防公式注入）的 **UCAS 成绩单 CSV**。
   - **跨机便携存档**：自动保存至 `localStorage`（`pyquest:save:v2`，兼容旧 `v1` 与旧 8 章 `v2` 存档），并在暂停菜单提供严格的 JSON 文件 **导出 / 导入**，方便在机房与宿舍电脑间迁移进度。
-- **织梦岛微缩盒景氛围、Phaser 4 原生 WebGL 批处理点光与手绘 UI 框架、官方 P3/P5 软绘生态与 ★ 极限观星挑战**：
+- **织梦岛微缩盒景氛围、可进入民居室内与四帧城镇 NPC、Phaser 4 原生 WebGL 批处理点光与手绘 UI 框架、官方 P3/P5 软绘生态与 ★ 极限观星挑战**：
+  - **P2.3 可进入诺瓦村民居室内与 4 帧城镇 NPC（Milestone 17）**：
+    - **2 座可进入的 2.5D 织梦岛风格室内小屋（`VillageShop` / `VillageSmithy`）**：在不改动任何冻结村庄网格基线与 `monk_idle` 长老契约的前提下，为诺瓦村蓝顶民居（**星象杂货与书屋**）与橙顶民居（**铁砧锻冶小屋**）铺设门口红边麻绳迎宾垫与 `[E]` 进门交互；室内采用 P2.3 认证蜂蜜橡木地板、奶白半木筋灰泥墙面、胡桃木圆角倒角剖面墙与 `0.92×` 居中室内微缩镜头，陈设壁炉暖火（附批处理 `PointLight` 暖光）、天文藏书柜、药水天平柜台、拼布木床与茶点圆桌，踩踏或按 `E` 门垫即可无缝回到对应门前。
+    - **3 组 4 帧城镇 NPC（待机 + 对话切换）**：接入店主波利（`sf_npc_shopkeeper_4f`，分享魔典复习法并奉上星光花茶回血）、铁匠铁锤大叔（`sf_npc_blacksmith_4f`，传授三连斩/弹反/双晶共鸣技巧）与花篮村民小葵 / 研习生阿星（`sf_npc_villager_4f`），书架可翻阅 Python 切片 / Astropy / NumPy 笔记，铁匠小屋拼布床支持标准模式炉火小憩回满生命（极限模式严守不回血规则）；`public/anim/` 扩展至 `111` 项（`4.16 MB`），`dist/` 仅 **`19.07 MiB < 20.00 MiB`**。
   - **Phaser 4 批处理 WebGL `PointLight` 灯光系统与手绘盒景 UI 框架（Milestone 16）**：
     - **单 Draw Call 批处理 WebGL 点光源（`createDioramaPointLightRig`）**：适配 `soft-fantasy-arpg-assets@47c49c9` `sdk/fx-kit.js` 架构，通过独立 `Layer` 将全场景 `PointLight` 合并为单次 `BatchHandlerPointLight` WebGL 绘制调用，按 `128px` 世界比例校准 10 组自然摇曳预设（火把、灯柱、冰/熔炉水晶、传送门、荧光蘑菇、神龛、金/红/绿符文），内置相机视锥自动剔除与动态生命周期联动（符文破解/宝箱开启自动熄灯、水晶开关激活由蓝切金、石门/封印门解锁实时点亮），并新增 `phaser4CameraFx.setEnabled` 运行期开关与 Canvas/Node 无损回退。
     - **官方手绘盒景 HUD、鎏金 BOSS 血条与蓝宝石金框小地图**：导出 5 项轻量化手绘 UI 贴图（`sf_ui_panel_stone` 倒角紫石铭牌、`sf_ui_btn_slot` 铜金皮革工具按钮、`sf_ui_bar_track` 净化空槽鎏金铁矛 BOSS 血条外框、`sf_ui_minimap_frame` 四角蓝宝石金丝小地图框与 `sf_hud_heart_half` 半心补全，共 `47.3 KB`），完整保留原有 DOM 结构与双挂载零 404（`public/anim/` 共 `99` 项 `3.94 MB`，`dist/` 为 `18.83 MiB < 20.00 MiB`）。
@@ -99,27 +102,27 @@ src/
 │   ├── i18n.js / phase.js / quiz.js / trail.js
 ├── data/                         # 关卡与题库权威数据
 │   ├── chapters.js / chapters-en.js
-│   ├── maps.js                   # 手工地图（W1-2）+ biome 驱动生成器（W3-11）
+│   ├── maps.js / cottageInteriors.js # 手工地图（W1-2）、可进入诺瓦村民居室内与 biome 驱动生成器（W3-11）
 │   ├── quizBank.js / quizBank-en.js  # 276 题双语题库 · 34 池 · 106 槽
 │   └── bossCodingChallenges.js   # 11 章 BOSS 实操编程题与隐藏断言
 ├── assets/                       # 运行时资源清单（全部经 urls.js 相对基座解析）
 │   ├── ts.js / vfx.js / animSheets.js / urls.js
 ├── display/                      # Phaser 4 WebGL 后处理/批处理点光/焦散/相机（phaser4Fx）、软绘/翻页 VFX、实时动态乘算光图与交互生态草丛
-├── textures/                     # 1:1 物理路缘自动拼接、P5 区域生态地貌、2.5D 剖面与前景墙帽/拱门地牢
+├── textures/                     # 1:1 物理路缘自动拼接、P5 区域生态地貌、2.5D 剖面地牢与蜂蜜橡木民居室内
 ├── audio/                        # Soft-Fantasy 拟音 SFX + 零字节程序化 BGM
 ├── entities/                     # Player / Slime（6 家族，四向南北/东西）/ BossSlime / BossSnake / BossCaster / BossTitan / BossMirror
-├── scenes/                       # BootScene / WorldScene / ChapterScene / BossRushScene
+├── scenes/                       # BootScene / WorldScene / ChapterScene / CottageScene / BossRushScene
 └── ui/                           # HUD / DialogueBox / QuizOverlay / Spellbook / WorldMap / PauseMenu / BossBar / RuneCompass / AreaBanner / Minimap / BossIntro / TaConsole / confirmModal
 public/
 ├── nli-preview/                  # 已入库的软绘静态与地形运行时贴图
 ├── vfx/                          # 26 项软绘战斗/环境 VFX 与认证地砖贴图（含 P5 森林苔原与皇家地毯）
-└── anim/                         # 99 组官方 P0.3/P2.1/P3/P5 角色/四向怪物/BOSS/翻页 VFX/手绘 UI/9-slice 地形与区域地标素材（3.94 MB）
+└── anim/                         # 111 组官方 P0.3/P2.1/P2.3/P3/P5 角色/城镇 NPC/室内家具/四向怪物/BOSS/翻页 VFX/手绘 UI/地形与区域地标素材（4.16 MB）
 ```
 
 ## 🧪 测试与发布校验
 
 ```bash
-npm test                               # 112 项单元测试 + 11 章地图/276 题库冒烟测试
+npm test                               # 115 项单元测试 + 11 章地图/276 题库冒烟测试
 node scripts/check-i18n-parity.mjs     # 276/276 中英双语齐备校验
 node scripts/verify-quiz.mjs           # 本机 python3 实跑 78 道确定输出题 + 11 道 BOSS 实操题
 npm run build                          # 生产构建 dist/

@@ -39,6 +39,10 @@ export const ANIM_SHEETS = Object.freeze({
   sf_boss_knight_ns: [anim('boss_knight_ns.png'), 256, 256],
   sf_boss_golem: [anim('boss_golem.png'), 256, 256],
   sf_npc_elder_4f: [anim('npc_elder_4f.png'), 192, 192],
+  // M17 P2.3 4-Frame Animated Town NPCs
+  sf_npc_shopkeeper_4f: [anim('npc_shopkeeper_4f.png'), 192, 192],
+  sf_npc_blacksmith_4f: [anim('npc_blacksmith_4f.png'), 192, 192],
+  sf_npc_villager_4f: [anim('npc_villager_4f.png'), 192, 192],
   sf_vfx_waterfall: [anim('vfx_waterfall.png'), 160, 224],
   sf_vfx_shoreline: [anim('vfx_shoreline.png'), 128, 128],
   sf_vfx_butterfly: [anim('sf_butterfly.png'), 64, 64],
@@ -125,6 +129,16 @@ export const ANIM_IMAGES = Object.freeze({
   sf_ui_btn_slot: anim('sf_ui_btn_slot.png'),
   sf_ui_minimap_frame: anim('sf_ui_minimap_frame.png'),
   sf_ui_bar_track: anim('sf_ui_bar_track.png'),
+  // M17 P2.3 Walkable Cottage Interior Tiles & Furniture Props
+  sf_tile_interior_wood: anim('sf_tile_interior_wood.jpg'),
+  sf_tile_interior_wall_face: anim('sf_tile_interior_wall_face.jpg'),
+  sf_tile_interior_wall_cap: anim('sf_tile_interior_wall_cap.jpg'),
+  sf_interior_hearth: anim('sf_interior_hearth.png'),
+  sf_interior_bookshelf: anim('sf_interior_bookshelf.png'),
+  sf_interior_counter: anim('sf_interior_counter.png'),
+  sf_interior_bed: anim('sf_interior_bed.png'),
+  sf_interior_table_set: anim('sf_interior_table_set.png'),
+  sf_interior_doormat: anim('sf_interior_doormat.png'),
 });
 
 export const ANIM_KEYS = Object.freeze([
@@ -223,9 +237,15 @@ export function createAnimSheetAnims(scene) {
   reg('sf_boss_golem_hurt', 'sf_boss_golem', [8, 9], 7, 0);
   reg('sf_boss_golem_crumble', 'sf_boss_golem', [8, 9, 10], 5, 0);
 
-  // 4-frame Animated Field Mentor Scholar
+  // 4-frame Animated Field Mentor Scholar & M17 P2.3 Town NPCs
   reg('sf_elder_idle', 'sf_npc_elder_4f', [0, 1], 2.2, -1);
   reg('sf_elder_talk', 'sf_npc_elder_4f', [2, 3], 4.5, -1);
+  reg('sf_shopkeeper_idle', 'sf_npc_shopkeeper_4f', [0, 1], 2.3, -1);
+  reg('sf_shopkeeper_talk', 'sf_npc_shopkeeper_4f', [2, 3], 4.5, -1);
+  reg('sf_blacksmith_idle', 'sf_npc_blacksmith_4f', [0, 1], 2.3, -1);
+  reg('sf_blacksmith_talk', 'sf_npc_blacksmith_4f', [2, 3], 4.5, -1);
+  reg('sf_villager_idle', 'sf_npc_villager_4f', [0, 1], 2.4, -1);
+  reg('sf_villager_talk', 'sf_npc_villager_4f', [2, 3], 4.6, -1);
 
   // Living Overworld Water & Butterfly Animations
   reg('sf_waterfall', 'sf_vfx_waterfall', [0, 1, 2], 7, -1);

@@ -444,8 +444,9 @@ export function decorateDioramaDungeon(scene, def) {
       }
       return true;
     };
-    let rw = 3.2, rh = 4.4;
-    if (!clearOfWalls(rw, rh)) { rw = 2.4; rh = 3.4; }
+    let rw = def.interiorStyle === 'cottage' ? 2.4 : 3.2;
+    let rh = def.interiorStyle === 'cottage' ? 2.8 : 4.4;
+    if (!clearOfWalls(rw, rh)) { rw = 2.2; rh = 2.6; }
     if (clearOfWalls(rw, rh)) {
       // Exact silhouette drop-shadow hugging the royal carpet & tassels
       const rugShadow = scene.add.image(cx + 5, cy + 9, 'diorama_rug')
@@ -460,6 +461,7 @@ export function decorateDioramaDungeon(scene, def) {
         .setDepth(-8);
     }
   }
+  if (def.interiorStyle === 'cottage') return;
 
   // 1b. Symmetrical carved stone floor drainage grates in open dungeon alcoves
   if (has(scene, 'sf_floor_grate')) {

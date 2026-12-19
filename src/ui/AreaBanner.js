@@ -23,18 +23,23 @@ export class AreaBanner {
     if (titleEl && !titleEl.classList.contains('hidden')) return;
     const ch = L(this.scene.ch);
     const isLair = !!this.scene.isLair;
-    const areaName = this.scene.isBossRush
-      ? t('⚔️ 星辰斗技场 · BOSS 车轮战', '⚔️ Astral Arena · Boss Rush')
-      : (isLair ? ch.lairName : ch.fieldName);
-    const sub = this.scene.isBossRush
-      ? t('连续挑战 5 位星辰首领 · 速通计时', '5-Stage Boss Gauntlet · Speedrun Timer')
-      : isLair
-        ? `${ch.title} · ${t('BOSS 巢穴', 'Boss Lair')}`
-        : `${ch.title} · ${ch.subtitle || ''}`;
+    const custom = this.scene.customAreaBanner;
+    const areaName = custom
+      ? t(custom.nameZh, custom.nameEn)
+      : this.scene.isBossRush
+        ? t('⚔️ 星辰斗技场 · BOSS 车轮战', '⚔️ Astral Arena · Boss Rush')
+        : (isLair ? ch.lairName : ch.fieldName);
+    const sub = custom
+      ? t(custom.subZh, custom.subEn)
+      : this.scene.isBossRush
+        ? t('连续挑战 5 位星辰首领 · 速通计时', '5-Stage Boss Gauntlet · Speedrun Timer')
+        : isLair
+          ? `${ch.title} · ${t('BOSS 巢穴', 'Boss Lair')}`
+          : `${ch.title} · ${ch.subtitle || ''}`;
 
     if (this.nameEl) this.nameEl.textContent = areaName;
     if (this.subEl) this.subEl.textContent = sub;
-    this.el.classList.toggle('lair', isLair);
+    this.el.classList.toggle('lair', isLair && !custom);
     this.el.classList.remove('show');
 
     this._tShow = setTimeout(() => {

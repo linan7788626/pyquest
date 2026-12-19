@@ -208,7 +208,13 @@ def save_sheet(frames: list[Image.Image], dst_name: str, quantize_colors: int = 
     return dst
 
 
-def export_catalog_prop(asset_entry: dict, dst_name: str, max_dim: int, square_pad: bool = False) -> Path:
+def export_catalog_prop(
+    asset_entry: dict,
+    dst_name: str,
+    max_dim: int,
+    square_pad: bool = False,
+    quantize_colors: int = 0,
+) -> Path:
     src_path = ASSET_ROOT / asset_entry["file"]
     x, y, w, h = asset_entry["rect"]
     with Image.open(src_path) as im:
@@ -222,7 +228,11 @@ def export_catalog_prop(asset_entry: dict, dst_name: str, max_dim: int, square_p
             canvas.paste(resized, ((max_dim - tw) // 2, (max_dim - th) // 2), resized)
             resized = canvas
         dst = OUT_DIR / dst_name
-        resized.save(dst, "PNG", optimize=True)
+        if quantize_colors:
+            q = resized.quantize(colors=quantize_colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+            q.save(dst, "PNG", optimize=True, compress_level=9)
+        else:
+            resized.save(dst, "PNG", optimize=True)
         return dst
 
 
@@ -641,6 +651,57 @@ def export_m16_painted_ui_skins(assets_by_id: dict) -> list[Path]:
     return saved
 
 
+def export_m17_p23_interiors_and_npcs(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M17 P2.3 walkable cottage interior tiles, furniture props & 4f Town NPC sheets."""
+    saved: list[Path] = []
+
+    # 1. Three 4-frame animated Town NPC sheets (idle 0..1, talk 2..3)
+    npc_specs = [
+        ("npc_shopkeeper_anim", "npc_shopkeeper_4f.png", 96, 0.78),
+        ("npc_blacksmith_anim", "npc_blacksmith_4f.png", 96, 0.82),
+        ("npc_villager_anim", "npc_villager_4f.png", 94, 0.78),
+    ]
+    for sid, dst_name, target_h, mw in npc_specs:
+        sh = sheets_by_id[sid]
+        with Image.open(ASSET_ROOT / sh["file"]) as nim:
+            frames = [
+                place_catalog_frame(
+                    nim, fr["rect"], fr["pivot"],
+                    HERO_CELL, HERO_CELL, target_h, HERO_FOOT_X, HERO_FOOT_Y,
+                    max_w_ratio=mw,
+                )
+                for fr in sh["frames"]
+            ]
+        saved.append(save_sheet(frames, dst_name, quantize_colors=256))
+
+    # 2. Three certified seamless honey-oak & half-timber cottage interior tiles (crisp JPEG)
+    tile_specs = [
+        ("tile_interior_wood", "sf_tile_interior_wood.jpg", (512, 512)),
+        ("tile_interior_wall_face", "sf_tile_interior_wall_face.jpg", (512, 288)),
+        ("tile_interior_wall_cap", "sf_tile_interior_wall_cap.jpg", (512, 512)),
+    ]
+    for aid, dst_name, sz in tile_specs:
+        with Image.open(ASSET_ROOT / assets_by_id[aid]["file"]) as tim:
+            rgb = tim.convert("RGB").resize(sz, Image.Resampling.LANCZOS)
+            dst_tile = OUT_DIR / dst_name
+            rgb.save(dst_tile, "JPEG", quality=86, subsampling=0, optimize=True)
+            saved.append(dst_tile)
+
+    # 3. Six painted cottage furniture & welcome doormat props (256-color RGBA PNG)
+    prop_specs = [
+        ("prop_interior_hearth", "sf_interior_hearth.png", 208),
+        ("prop_interior_bookshelf", "sf_interior_bookshelf.png", 196),
+        ("prop_interior_counter", "sf_interior_counter.png", 216),
+        ("prop_interior_bed", "sf_interior_bed.png", 196),
+        ("prop_interior_table_set", "sf_interior_table_set.png", 184),
+        ("prop_interior_doormat", "sf_interior_doormat.png", 152),
+    ]
+    for aid, dst_name, max_dim in prop_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=256))
+
+    return saved
+
+
 def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
     saved: list[Path] = []
 
@@ -940,6 +1001,7 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.extend(export_painted_motes_and_projectiles(assets_by_id))
     saved.extend(export_m14_harmony_props(assets_by_id))
     saved.extend(export_m16_painted_ui_skins(assets_by_id))
+    saved.extend(export_m17_p23_interiors_and_npcs(assets_by_id, sheets_by_id))
     return saved
 
 
