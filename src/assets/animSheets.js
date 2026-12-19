@@ -119,6 +119,12 @@ export const ANIM_IMAGES = Object.freeze({
   sf_forest_shrine: anim('sf_forest_shrine.png'),
   sf_mountain_cave_arch: anim('sf_mountain_cave_arch.png'),
   sf_mountain_minecart: anim('sf_mountain_minecart.png'),
+  // M16 Painted Diorama UI Skins & Half-Heart HUD Trio
+  sf_hud_heart_half: anim('sf_hud_heart_half.png'),
+  sf_ui_panel_stone: anim('sf_ui_panel_stone.png'),
+  sf_ui_btn_slot: anim('sf_ui_btn_slot.png'),
+  sf_ui_minimap_frame: anim('sf_ui_minimap_frame.png'),
+  sf_ui_bar_track: anim('sf_ui_bar_track.png'),
 });
 
 export const ANIM_KEYS = Object.freeze([

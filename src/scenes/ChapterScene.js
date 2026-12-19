@@ -61,6 +61,7 @@ export class FieldScene extends WorldScene {
       }
       if (it.body) it.body.body.enable = false;
       attachPortalVortex(this, it.x, it.y, it.y - 1);
+      this.pointLightRig?.addLight({ id: `doorlink:${it.x}:${it.y}`, x: it.x, y: it.y - 12, preset: 'portal' });
       spawnGroundImpact(this, it.x, it.y + 24, { tint: 0x52f0e8, size: 320 });
       this.cameras.main.shake(240, 0.004);
       focusCameraMoment(this, it.x, it.y, { weight: 0.30, durationMs: 760, zoomBump: 0.015, bloomBump: 0.14 });

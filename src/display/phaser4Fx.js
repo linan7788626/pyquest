@@ -263,8 +263,20 @@ export function attachCameraPostFx(scene, def, PhaserNs = null) {
     modalBlur,
     baseBloomAmount: p.bloomAmount,
     baseZoom: cam.zoom || 0.7,
+    _enabled: true,
     _impactTween: null,
     _bloomTween: null,
+    setEnabled(flag) {
+      this._enabled = !!flag;
+      if (grade) {
+        if (typeof grade.setActive === 'function') grade.setActive(this._enabled);
+        else grade.active = this._enabled;
+      }
+      return this._enabled;
+    },
+    isEnabled() {
+      return Boolean(this._enabled && (!grade || grade.active !== false));
+    },
   };
 }
 
@@ -606,4 +618,213 @@ export function updateAdventureCamera(scene, deltaMs = 16.6, { modalOpen = false
   adv.dx += (target.dx - adv.dx) * alpha;
   adv.dy += (target.dy - adv.dy) * alpha;
   cam.setFollowOffset(-adv.dx, -adv.dy);
+}
+
+// ============================================================
+// Batched Phaser 4.3 WebGL PointLight Rig (Milestone 16)
+// Adapted from soft-fantasy-arpg-assets@47c49c9 sdk/fx-kit.js:
+// - Single Layer batches all PointLights into 1 WebGL draw call (BatchHandlerPointLight)
+// - Signature: scene.add.pointlight(x, y, color, radius, intensity, attenuation) (color BEFORE radius!)
+// - Never calls .setOrigin() (PointLight has fixed origin 0.5)
+// - Frustum-culls offscreen PointLights against camera worldView (Phaser 4 PointLights are unculled by default)
+// - Pure-ESM safe no-op in Canvas fallback & headless Node tests
+// ============================================================
+
+export const LIGHT_PRESETS = Object.freeze({
+  torch: Object.freeze({
+    color: 0xff9a3c, radius: 210, intensity: 0.20, attenuation: 0.052,
+    flickerAmp: 0.042, flickerHz: 3.1, radiusJitter: 12,
+  }),
+  lantern: Object.freeze({
+    color: 0xffcf70, radius: 228, intensity: 0.18, attenuation: 0.048,
+    flickerAmp: 0.024, flickerHz: 1.9, radiusJitter: 8,
+  }),
+  crystal_blue: Object.freeze({
+    color: 0x5be6ff, radius: 192, intensity: 0.17, attenuation: 0.054,
+    flickerAmp: 0.028, flickerHz: 1.4, radiusJitter: 8,
+  }),
+  crystal_warm: Object.freeze({
+    color: 0xff9e68, radius: 198, intensity: 0.19, attenuation: 0.054,
+    flickerAmp: 0.030, flickerHz: 1.6, radiusJitter: 8,
+  }),
+  portal: Object.freeze({
+    color: 0x6ef2ff, radius: 256, intensity: 0.20, attenuation: 0.046,
+    flickerAmp: 0.034, flickerHz: 1.8, radiusJitter: 14,
+  }),
+  mushroom_glow: Object.freeze({
+    color: 0x63f5d8, radius: 188, intensity: 0.16, attenuation: 0.052,
+    flickerAmp: 0.026, flickerHz: 1.2, radiusJitter: 10,
+  }),
+  shrine: Object.freeze({
+    color: 0xffe08a, radius: 232, intensity: 0.18, attenuation: 0.048,
+    flickerAmp: 0.022, flickerHz: 1.1, radiusJitter: 8,
+  }),
+  rune_gold: Object.freeze({
+    color: 0xffd86b, radius: 192, intensity: 0.16, attenuation: 0.050,
+    flickerAmp: 0.024, flickerHz: 1.3, radiusJitter: 8,
+  }),
+  rune_boss: Object.freeze({
+    color: 0xff74ac, radius: 214, intensity: 0.19, attenuation: 0.052,
+    flickerAmp: 0.030, flickerHz: 1.7, radiusJitter: 10,
+  }),
+  rune_heal: Object.freeze({
+    color: 0x68ffc0, radius: 192, intensity: 0.16, attenuation: 0.050,
+    flickerAmp: 0.024, flickerHz: 1.3, radiusJitter: 8,
+  }),
+});
+
+/** Infer a calibrated PointLight preset key from an asset/prop identifier */
+export function inferLightPreset(assetId = '') {
+  const s = String(assetId || '').toLowerCase();
+  if (!s) return null;
+  if (s.includes('torch') || s.includes('brazier')) return 'torch';
+  if (s.includes('lantern') || s.includes('cave_arch')) return 'lantern';
+  if (s.includes('crystal_warm')) return 'crystal_warm';
+  if (s.includes('crystal') || s.includes('minecart')) return 'crystal_blue';
+  if (s.includes('portal') || s.includes('stairs') || s.includes('gate')) return 'portal';
+  if (s.includes('glow_mushroom') || s.includes('glow_shroom')) return 'mushroom_glow';
+  if (s.includes('shrine') || s.includes('lectern')) return 'shrine';
+  if (s.includes('rune_boss')) return 'rune_boss';
+  if (s.includes('rune_heal')) return 'rune_heal';
+  if (s.includes('rune')) return 'rune_gold';
+  return null;
+}
+
+/**
+ * Create a single-draw-call batched Phaser 4 WebGL PointLight rig.
+ * Returns a safe disabled no-op handle under Canvas fallback or headless Node stubs.
+ */
+export function createDioramaPointLightRig(scene, { depth = 9000, intensityScale = 1.0 } = {}) {
+  if (!isWebGLScene(scene) || typeof scene?.add?.pointlight !== 'function') {
+    return {
+      enabled: false,
+      layer: null,
+      lights: [],
+      addLight: () => null,
+      setLightColor: () => false,
+      removeLight: () => false,
+      update: () => {},
+      getCount: () => 0,
+      getVisibleCount: () => 0,
+      destroy: () => {},
+    };
+  }
+
+  let layer = typeof scene.add.layer === 'function' ? scene.add.layer() : null;
+  layer?.setDepth?.(depth);
+  const entries = [];
+  const scale = Math.max(0.05, Number(intensityScale) || 1.0);
+
+  return {
+    enabled: true,
+    layer,
+    lights: entries,
+
+    addLight({ id = null, x = 0, y = 0, preset = 'torch', color, radius, intensity, attenuation } = {}) {
+      const p = LIGHT_PRESETS[preset] || LIGHT_PRESETS.torch;
+      const resolvedColor = color ?? p.color;
+      const baseRadius = radius ?? p.radius;
+      const baseIntensity = (intensity ?? p.intensity) * scale;
+      const att = attenuation ?? p.attenuation;
+      // Phaser 4 PointLightFactory signature: (x, y, color, radius, intensity, attenuation) — NEVER call setOrigin!
+      const light = scene.add.pointlight(x, y, resolvedColor, baseRadius, baseIntensity, att);
+      if (layer?.add) layer.add(light);
+      else light?.setDepth?.(depth);
+      entries.push({
+        id,
+        light,
+        x,
+        y,
+        preset: p,
+        baseColor: resolvedColor,
+        baseRadius,
+        baseIntensity,
+        phase: (x * 0.037 + y * 0.053 + entries.length * 1.7) % (Math.PI * 2),
+      });
+      return light;
+    },
+
+    setLightColor(id, hexColor) {
+      if (id == null) return false;
+      let changed = false;
+      const r = (hexColor >> 16) & 255;
+      const g = (hexColor >> 8) & 255;
+      const b = hexColor & 255;
+      for (const e of entries) {
+        if (e.id !== id || !e.light) continue;
+        if (typeof e.light.color?.setTo === 'function') {
+          e.light.color.setTo(r, g, b);
+        } else {
+          e.light.color = hexColor;
+        }
+        e.baseColor = hexColor;
+        changed = true;
+      }
+      return changed;
+    },
+
+    removeLight(id) {
+      if (id == null) return false;
+      let removed = false;
+      for (let i = entries.length - 1; i >= 0; i--) {
+        if (entries[i].id !== id) continue;
+        try { entries[i].light?.destroy?.(); } catch {}
+        entries.splice(i, 1);
+        removed = true;
+      }
+      return removed;
+    },
+
+    update(timeSec = 0, worldView = null) {
+      const hasView = !!(worldView && worldView.width > 0 && worldView.height > 0);
+      const t = Number(timeSec) || 0;
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        const l = e.light;
+        if (!l || l.active === false) continue;
+        let inView = true;
+        if (hasView) {
+          const pad = e.baseRadius + 160;
+          inView = (
+            e.x >= worldView.x - pad &&
+            e.x <= worldView.x + worldView.width + pad &&
+            e.y >= worldView.y - pad &&
+            e.y <= worldView.y + worldView.height + pad
+          );
+        }
+        if (typeof l.setVisible === 'function') l.setVisible(inView);
+        else l.visible = inView;
+        if (!inView) continue;
+
+        const w = t * e.preset.flickerHz * Math.PI * 2;
+        const wave = 0.65 * Math.sin(w + e.phase) + 0.35 * Math.sin(w * 2.17 + e.phase * 1.3);
+        l.intensity = Math.max(0.03, e.baseIntensity + wave * (e.preset.flickerAmp * scale));
+        l.radius = Math.max(24, e.baseRadius + wave * e.preset.radiusJitter);
+      }
+    },
+
+    getCount() {
+      return entries.length;
+    },
+
+    getVisibleCount() {
+      let n = 0;
+      for (const e of entries) {
+        if (e.light && e.light.visible !== false && e.light.active !== false) n++;
+      }
+      return n;
+    },
+
+    destroy() {
+      for (const e of entries) {
+        try { e.light?.destroy?.(); } catch {}
+      }
+      entries.length = 0;
+      if (layer) {
+        try { layer.destroy?.(); } catch {}
+        layer = null;
+      }
+      this.layer = null;
+    },
+  };
 }

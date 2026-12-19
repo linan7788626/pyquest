@@ -603,6 +603,44 @@ def export_m14_harmony_props(assets_by_id: dict) -> list[Path]:
     return saved
 
 
+def export_m16_painted_ui_skins(assets_by_id: dict) -> list[Path]:
+    """Export M16 calibrated painted diorama UI frames & half-heart HUD icon."""
+    saved: list[Path] = []
+    # 1. Official half-heart HUD icon completing full/half/empty painted heart trio
+    saved.append(export_catalog_prop(assets_by_id["hud_heart_half"], "sf_hud_heart_half.png", 112, square_pad=True))
+    # 2. Beveled lavender-slate stone plaque (HUD capsules, BossBar plaque, hint bar)
+    saved.append(export_exact_rect_rgba(assets_by_id["ui_panel_stone_purple"], "sf_ui_panel_stone.png", 240, 140, quantize_colors=256))
+    # 3. Sculpted golden-bronze & leather toolbar button frame
+    saved.append(export_exact_rect_rgba(assets_by_id["ui_button_empty"], "sf_ui_btn_slot.png", 72, 72, quantize_colors=256))
+    # 4. Ornate gilded filigree & 4 sapphire corner gem minimap plaque
+    saved.append(export_exact_rect_rgba(assets_by_id["ui_panel_map_01"], "sf_ui_minimap_frame.png", 188, 136, quantize_colors=256))
+
+    # 5. Clean empty metallic-gold Boss HP bar bezel (strip baked green fill while preserving gold rails/endcaps)
+    bh = assets_by_id["ui_bar_health"]
+    bx, by, bw, bh_h = bh["rect"]
+    with Image.open(ASSET_ROOT / bh["file"]) as bim:
+        crop = bim.convert("RGBA").crop((bx, by, bx + bw, by + bh_h))
+        px = crop.load()
+        for yy in range(48, min(164, bh_h)):
+            for xx in range(52, min(830, bw)):
+                r, g, b, a = px[xx, yy]
+                if a <= 20:
+                    continue
+                is_inner_rect = xx >= 96 and 54 <= yy <= 156
+                is_green_or_spec = (g > r + 4 and g > b + 4) or (r > 185 and g > 185 and b > 135)
+                is_edge_shadow = 770 <= xx <= 830 and g >= r - 5 and r < 66
+                if is_inner_rect or is_green_or_spec or is_edge_shadow:
+                    px[xx, yy] = px[865 + ((xx - 52) % 115), yy]
+        resized = crop.resize((360, 66), Image.Resampling.LANCZOS)
+        dst_bar = OUT_DIR / "sf_ui_bar_track.png"
+        resized.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(
+            dst_bar, "PNG", optimize=True, compress_level=9,
+        )
+        saved.append(dst_bar)
+
+    return saved
+
+
 def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
     saved: list[Path] = []
 
@@ -901,6 +939,7 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.append(export_soft_training_dummy(assets_by_id))
     saved.extend(export_painted_motes_and_projectiles(assets_by_id))
     saved.extend(export_m14_harmony_props(assets_by_id))
+    saved.extend(export_m16_painted_ui_skins(assets_by_id))
     return saved
 
 

@@ -59,7 +59,7 @@ import {
   attachCameraPostFx, syncModalCameraBlur, pulseCameraImpact,
   initAdventureCamera, updateAdventureCamera, focusCameraMoment,
   attachWaterCausticsShader, attachRuneGpuGlow, syncVisibleRuneGlows,
-  attachChestGpuShine, retireObjectGpuFx,
+  attachChestGpuShine, retireObjectGpuFx, createDioramaPointLightRig,
 } from '../display/phaser4Fx.js';
 import {
   initReactiveFoliage, updateReactiveFoliage, reactFoliageToAttack, spawnPaintedLeafBurst,
@@ -130,6 +130,10 @@ export class WorldScene extends Phaser.Scene {
       ? this.add.image(0, 0, indoorFgKey).setOrigin(0, 0).setDepth(def.h * 128 + 2)
       : null;
     this.dioramaLighting = new DioramaLighting(this, def);
+    this.pointLightRig = createDioramaPointLightRig(this, {
+      depth: def.h * 128 + 14,
+      intensityScale: def.ambient ? 1.0 : 0.58,
+    });
     this.treeProps = [];
     this.mentorScholar = null;
 
@@ -276,6 +280,8 @@ export class WorldScene extends Phaser.Scene {
       this.worldPrompt && this.worldPrompt.destroy();
       this.dioramaLighting && this.dioramaLighting.destroy();
       this.dioramaLighting = null;
+      this.pointLightRig && this.pointLightRig.destroy();
+      this.pointLightRig = null;
       this.phaser4CameraFx = null;
       this.waterCaustics = [];
       this.reactiveTufts = [];
@@ -509,6 +515,7 @@ export class WorldScene extends Phaser.Scene {
             this.mentorScholar = sch;
           }
           this.npc = { x: p.x, y: p.y, id: p.id, sprite: e };
+          this.pointLightRig?.addLight({ id: 'npc:tablet', x: p.x, y: p.y - 72, preset: 'shrine' });
         } else {
           // Elder: NLI NPC Elder (preserve monk_idle texture key contract; add gentle breathing & diorama shadow)
           const e = this.add.sprite(p.x, p.y + 72, 'monk_idle').setOrigin(0.5, 136 / 192).setScale(2);
@@ -546,6 +553,12 @@ export class WorldScene extends Phaser.Scene {
           });
           it.gpuFx = attachRuneGpuGlow(this, s, {
             bossRune: !!p.bossRune, healRune: !!p.healRune,
+          });
+          this.pointLightRig?.addLight({
+            id: `rune:${p.qid}`,
+            x: p.x,
+            y: p.y - 36,
+            preset: p.bossRune ? 'rune_boss' : p.healRune ? 'rune_heal' : 'rune_gold',
           });
           this.tweens.add({
             targets: s, scaleX: s.scaleX * 1.015, scaleY: s.scaleY * 0.985,
@@ -585,6 +598,9 @@ export class WorldScene extends Phaser.Scene {
             g.body.setSize(360, 340).setOffset(12, 20);
           }
         }
+        if (isOpen) {
+          this.pointLightRig?.addLight({ id: 'gate:open', x: p.x, y: p.y + 36, preset: 'shrine' });
+        }
         break;
       }
       case 'torch': {
@@ -600,6 +616,7 @@ export class WorldScene extends Phaser.Scene {
           fire.play('ts_fire');
         }
         attachTorchHalo(this, flame.x, flame.y, p.y - 5.5);
+        this.pointLightRig?.addLight({ x: flame.x, y: flame.y, preset: 'torch' });
         attachFloorLightPool(this, p.x, p.y + 44, { tint: 0xffc66e, size: 300, alpha: 0.28 });
         const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
         const glow = this.add.image(flame.x, flame.y, glowKey)
@@ -637,6 +654,12 @@ export class WorldScene extends Phaser.Scene {
             .setDisplaySize(196, 176).setAlpha(0.22).setTint(crysTint === 0xffffff ? 0x57d9d0 : crysTint)
             .setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.6);
           this.tweens.add({ targets: glow, alpha: 0.34, scaleX: glow.scaleX * 1.12, scaleY: glow.scaleY * 1.12, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
+          this.pointLightRig?.addLight({
+            x: p.x,
+            y: p.y - 30,
+            preset: (k === 'C5F' || k === 'C5L') ? 'crystal_warm' : 'crystal_blue',
+            color: crysTint === 0xffffff ? undefined : crysTint,
+          });
         } else {
           const c = this.add.image(p.x, p.y, 'crystal').setOrigin(0.5, 0.95).setDisplaySize(176, 198);
           c.setDepth(p.y);
@@ -661,11 +684,13 @@ export class WorldScene extends Phaser.Scene {
           attachDioramaShadow(this, p.x, p.y + 10, 84, 34, { depth: p.y - 0.8, indoor: isIndoor });
           attachToySway(this, s, { amp: 0.036, dur: 1950 });
           if (isIndoor) attachFloorLightPool(this, p.x, p.y + 4, { tint: 0x74f5e8, size: 170, alpha: 0.22 });
+          this.pointLightRig?.addLight({ x: p.x, y: p.y - 12, preset: 'mushroom_glow' });
         } else if (isIndoor && this.textures?.exists('sf_crystal_cluster')) {
           const s = this.add.image(p.x, p.y + 8, 'sf_crystal_cluster')
             .setOrigin(0.5, 0.90).setDisplaySize(78, 66).setTint(0x8af7e4).setDepth(p.y - 0.4);
           this.tweens.add({ targets: s, alpha: 0.78, duration: 1300, yoyo: true, repeat: -1, ease: 'sine.inout' });
           attachToySway(this, s, { amp: 0.036, dur: 1900 });
+          this.pointLightRig?.addLight({ x: p.x, y: p.y - 12, preset: 'mushroom_glow' });
         } else {
           const flowerKeys = ['sf_flower_pink', 'sf_flower_yellow', 'sf_flower_white'].filter((k2) => this.textures?.exists(k2));
           const key = flowerKeys.length
@@ -695,6 +720,7 @@ export class WorldScene extends Phaser.Scene {
           registerDoorOcclusion(this, d);
           attachPortalVortex(this, p.x, p.y, p.y - 1);
         }
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 10, preset: 'portal' });
         break;
       }
       case 'doorlink': {
@@ -717,6 +743,7 @@ export class WorldScene extends Phaser.Scene {
           it.body = body;
         } else {
           attachPortalVortex(this, p.x, p.y, p.y - 1);
+          this.pointLightRig?.addLight({ id: `doorlink:${p.x}:${p.y}`, x: p.x, y: p.y - 12, preset: 'portal' });
         }
         this.interactables.push(it);
         break;
@@ -727,6 +754,7 @@ export class WorldScene extends Phaser.Scene {
         l.setDepth(p.y);
         attachDioramaShadow(this, p.x, p.y + 40, 96, 42, { depth: p.y - 1, indoor: !!this.def?.ambient });
         this.dioramaLighting?.registerLantern(p.x, p.y, 0xffe299);
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 36, preset: 'lantern' });
         if (this.def?.ambient) attachFloorLightPool(this, p.x, p.y + 26, { tint: 0xffe299, size: 240, alpha: 0.24 });
         const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
         const glow = this.add.image(p.x, p.y - 44, glowKey)
@@ -764,7 +792,9 @@ export class WorldScene extends Phaser.Scene {
         sw.setDepth(p.y - 0.2);
         attachDioramaShadow(this, p.x, p.y + 18, 98, 42, { depth: p.y - 1, indoor: !!this.def?.ambient });
         this.tweens.add({ targets: sw, alpha: 0.78, duration: 1100, yoyo: true, repeat: -1, ease: 'sine.inout' });
-        this.crystalSwitches.push({ sprite: sw, x: p.x, y: p.y, cdUntil: 0, activatedAt: 0 });
+        const lightId = `cswitch:${this.crystalSwitches.length}`;
+        this.pointLightRig?.addLight({ id: lightId, x: p.x, y: p.y - 20, preset: 'crystal_blue' });
+        this.crystalSwitches.push({ sprite: sw, x: p.x, y: p.y, cdUntil: 0, activatedAt: 0, lightId });
         break;
       }
       case 'chest': {
@@ -790,6 +820,7 @@ export class WorldScene extends Phaser.Scene {
           this.tweens.add({ targets: glow, alpha: 0.46, scaleX: glow.scaleX * 1.18, scaleY: glow.scaleY * 1.18, duration: 920, yoyo: true, repeat: -1, ease: 'sine.inout' });
           swayTween = attachToySway(this, c, { amp: 0.036, dur: 1750 });
           gpuFx = attachChestGpuShine(this, c);
+          this.pointLightRig?.addLight({ id: `chest:${p.id}`, x: p.x, y: p.y - 22, preset: 'shrine', radius: 175 });
         }
         this.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, gpuFx, baseScaleX, baseScaleY });
         break;
@@ -971,6 +1002,7 @@ export class WorldScene extends Phaser.Scene {
         attachPlantedGrounding(this, p.x, p.y + 22, 64, { depth: p.y + 4.4, def: this.def, size: 44 });
         this.nliOccluders?.push({ image: sh, footY: p.y + 20, faded: false });
         this.dioramaLighting?.registerLantern(p.x, p.y - 44, 0xffd27a);
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 48, preset: 'shrine' });
         const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
         const aura = this.add.image(p.x, p.y - 54, glowKey)
           .setDisplaySize(190, 190).setAlpha(0.24).setTint(0xffcf6e).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y + 4.8);
@@ -987,6 +1019,7 @@ export class WorldScene extends Phaser.Scene {
         attachDioramaShadow(this, p.x, p.y + 22, 232, 74, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
         attachPlantedGrounding(this, p.x, p.y + 22, 98, { depth: p.y + 6.4, def: this.def, size: 46 });
         this.nliOccluders?.push({ image: arch, footY: p.y + 20, faded: false });
+        this.pointLightRig?.addLight({ x: p.x - 42, y: p.y - 54, preset: 'lantern' });
         const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
         const glow = this.add.image(p.x - 42, p.y - 58, glowKey)
           .setDisplaySize(170, 170).setAlpha(0.22).setTint(0xffc96b).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y + 6.8);
@@ -1001,6 +1034,7 @@ export class WorldScene extends Phaser.Scene {
         this.solids.add(cart);
         cart.body.setSize(124, 58).setOffset((w - 124) / 2, h - 70);
         attachDioramaShadow(this, p.x, p.y + 18, 166, 62, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 36, preset: 'crystal_blue' });
         const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
         const aura = this.add.image(p.x, p.y - 42, glowKey)
           .setDisplaySize(175, 160).setAlpha(0.22).setTint(0x7ae8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y + 0.6);
@@ -1065,6 +1099,7 @@ export class WorldScene extends Phaser.Scene {
     it.alive = false;
     if (it.swayTween) { it.swayTween.stop(); it.swayTween = null; }
     if (it.gpuFx) { retireObjectGpuFx(it.gpuFx); it.gpuFx = null; }
+    this.pointLightRig?.removeLight(`chest:${it.id}`);
     if (it.sprite?.active) {
       const openKey = this.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
       it.sprite.setTexture(openKey);
@@ -1102,6 +1137,7 @@ export class WorldScene extends Phaser.Scene {
         it.sprite.setTint(0x928ca0); // 符文石柔和置灰表示已领悟
         if (it.auraHandles) { it.auraHandles.forEach((o) => o.destroy()); it.auraHandles = null; }
         if (it.gpuFx) { retireObjectGpuFx(it.gpuFx); it.gpuFx = null; }
+        this.pointLightRig?.removeLight(`rune:${it.qid}`);
         sfx.pickup();
         if (it.bossRune) {
           this.breakBossShield();
@@ -1155,6 +1191,7 @@ export class WorldScene extends Phaser.Scene {
         this.gate.sprite.setTexture('gate_open');
       }
       if (this.gate.sprite.body) this.gate.sprite.body.enable = false;
+      this.pointLightRig?.addLight({ id: 'gate:open', x: this.gate.x, y: this.gate.y + 36, preset: 'shrine' });
       updateHud();
       this.cameras.main.shake(240, 0.004);
       focusCameraMoment(this, this.gate.x, this.gate.y, { weight: 0.30, durationMs: 760, zoomBump: 0.015, bloomBump: 0.14 });
@@ -1422,7 +1459,11 @@ export class WorldScene extends Phaser.Scene {
         sw.activatedAt = now;
         activatedSwitch = sw;
         sw.sprite.setTint(0xffe066);
-        this.time.delayedCall(14000, () => sw.sprite?.active && sw.sprite.clearTint());
+        this.pointLightRig?.setLightColor(sw.lightId, 0xffe066);
+        this.time.delayedCall(14000, () => {
+          if (sw.sprite?.active) sw.sprite.clearTint();
+          this.pointLightRig?.setLightColor(sw.lightId, 0x5be6ff);
+        });
         if (this.player) this.player.empowerUntil = now + 8000;
         sfx.pickup();
         spawnGroundImpact(this, sw.x, sw.y, { tint: 0xffe066, size: 280 });
@@ -1591,6 +1632,7 @@ export class WorldScene extends Phaser.Scene {
     const now = this.time?.now || 0;
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
     if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);
+    this.pointLightRig?.update(now * 0.001, this.cameras?.main?.worldView);
     const modalOpen = !!(this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen);
     updateAdventureCamera(this, delta, { modalOpen });
     syncVisibleRuneGlows(this);

@@ -139,9 +139,12 @@
     }
     .hearts {
       display: inline-flex; align-items: center; gap: 4px;
-      background: rgba(42, 32, 24, .72);
-      border: 2px solid #6b4f2e; border-radius: 12px;
-      padding: 5px 10px;
+      background:
+        linear-gradient(180deg, rgba(28, 20, 38, .52), rgba(22, 16, 32, .62)),
+        url("./anim/sf_ui_panel_stone.png") center / 100% 100% no-repeat;
+      border: 1.5px solid rgba(214, 174, 108, .68); border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 244, 214, .22);
+      padding: 6px 12px;
       pointer-events: none;
     }
     .hearts svg { width: 25px; height: 25px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
@@ -151,9 +154,12 @@
     }
     .hud-right {
       display: flex; align-items: center; gap: 10px;
-      background: rgba(42, 32, 24, .72);
-      border: 2px solid #6b4f2e; border-radius: 12px;
-      padding: 6px 12px; color: #fff;
+      background:
+        linear-gradient(180deg, rgba(28, 20, 38, .52), rgba(22, 16, 32, .62)),
+        url("./anim/sf_ui_panel_stone.png") center / 100% 100% no-repeat;
+      border: 1.5px solid rgba(214, 174, 108, .68); border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 244, 214, .22);
+      padding: 6px 14px; color: #fff;
       font-size: var(--fs-body); letter-spacing: 1px;
       pointer-events: none;
     }
@@ -215,22 +221,35 @@
       margin-top: 4px; font-weight: 700; font-size: 13.5px; color: #b85d00;
     }
 
-    /* Corner Zelda-style Minimap (N toggle) */
+    /* Corner Zelda-style Minimap (N toggle) with Ornate Sapphire-Gold Filigree Frame */
     #minimap-wrap {
-      position: absolute; right: 14px; bottom: 14px; z-index: 8;
-      display: none; flex-direction: column; align-items: flex-end; gap: 3px;
+      position: absolute; right: 12px; bottom: 12px; z-index: 8;
+      display: none; flex-direction: column; align-items: flex-end; gap: 0;
       pointer-events: none;
+    }
+    #minimap-wrap::before {
+      content: ''; position: absolute; top: 0; right: 0;
+      width: 184px; height: 132px;
+      background: url("./anim/sf_ui_minimap_frame.png") center / 100% 100% no-repeat;
+      filter: drop-shadow(0 5px 14px rgba(0, 0, 0, .52));
+      z-index: 0; pointer-events: none;
     }
     #minimap-wrap.show { display: flex; }
     #minimap {
+      position: relative; z-index: 1;
       width: 144px; height: 104px; display: block;
-      border: 2px solid #8c6740; border-radius: 10px;
-      background: rgba(20, 14, 30, .82);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, .42);
+      margin: 14px 20px;
+      border: 1.5px solid rgba(74, 48, 22, .9); border-radius: 6px;
+      background: rgba(20, 14, 30, .86);
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, .55);
     }
     .minimap-tag {
-      font-family: var(--font-kai); font-size: 11px; color: #e8d9b8;
-      background: rgba(24, 16, 38, .72); padding: 1px 6px; border-radius: 6px;
+      position: relative; z-index: 2;
+      margin-top: -10px; margin-right: 8px;
+      font-family: var(--font-kai); font-size: 11px; color: #f6e7c4;
+      background: rgba(24, 16, 38, .86);
+      border: 1px solid rgba(214, 174, 108, .55);
+      padding: 1px 6px; border-radius: 6px;
     }
 
     /* Spellbook Achievement Medals */
@@ -366,10 +385,13 @@
     /* 提示条 */
     #hint {
       position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-      background: rgba(42, 32, 24, .72);
-      border: 2px solid #6b4f2e; border-radius: 12px;
+      background:
+        linear-gradient(180deg, rgba(28, 20, 38, .56), rgba(22, 16, 32, .66)),
+        url("./anim/sf_ui_panel_stone.png") center / 100% 100% no-repeat;
+      border: 1.5px solid rgba(214, 174, 108, .68); border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 244, 214, .2);
       color: #fff; font-family: var(--font-kai); font-size: var(--fs-body); letter-spacing: 1px;
-      padding: 6px 14px; white-space: nowrap;
+      padding: 7px 16px; white-space: nowrap;
       pointer-events: none;
       transition: opacity .15s;
     }
@@ -1209,50 +1231,60 @@
       pointer-events: none;
     }
     .hud-icon-btn {
-      width: 28px; height: 28px;
+      width: 30px; height: 30px;
       display: inline-flex; align-items: center; justify-content: center;
-      border: 2px solid #6b4f2e; border-radius: 8px;
-      background: rgba(24, 16, 38, .68); color: #f6ead4;
+      border: none; border-radius: 8px;
+      background: url("./anim/sf_ui_btn_slot.png") center / 100% 100% no-repeat;
+      color: #fff6e0; text-shadow: 0 1px 2px rgba(0, 0, 0, .75);
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .38));
       font-size: 14px; line-height: 1; cursor: pointer;
       pointer-events: auto;
-      transition: background .12s, border-color .12s, transform .08s;
+      transition: filter .12s, transform .08s, color .12s;
     }
-    .hud-icon-btn:hover { background: rgba(68, 52, 36, .92); border-color: var(--gold); color: #fff; }
+    .hud-icon-btn:hover { filter: brightness(1.14) drop-shadow(0 2px 6px rgba(255, 210, 87, .45)); transform: translateY(-1px); color: #fff; }
     .hud-icon-btn:active { transform: translateY(1px); }
-    .hud-icon-btn[aria-pressed="true"] { border-color: #e86a6a; color: #ffb3b3; }
+    .hud-icon-btn[aria-pressed="true"] { filter: saturate(1.25) drop-shadow(0 0 6px rgba(232, 106, 106, .75)); color: #ffb3b3; }
     .hud-icon-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
     /* ---- BOSS 血条（LairScene 底部居中悬浮，不遮挡顶部 BOSS 与目标栏） ---- */
     #boss-bar {
       position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%) translateY(10px);
-      width: min(380px, 66%);
-      background: rgba(26, 18, 38, .86);
-      border: 2px solid #8c6740; border-radius: 12px;
-      padding: 6px 12px 7px;
+      width: min(396px, 68%);
+      background:
+        linear-gradient(180deg, rgba(24, 16, 36, .58), rgba(18, 12, 28, .68)),
+        url("./anim/sf_ui_panel_stone.png") center / 100% 100% no-repeat;
+      border: 1.5px solid rgba(214, 174, 108, .72); border-radius: 13px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 244, 214, .2);
+      padding: 8px 14px 9px;
       opacity: 0; pointer-events: none; z-index: 9;
       transition: opacity .22s ease, transform .22s ease;
     }
     #boss-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    #boss-bar.shielded { border-color: #6db5ff; box-shadow: 0 0 12px rgba(109, 181, 255, .35); }
+    #boss-bar.shielded { border-color: #6db5ff; box-shadow: 0 6px 18px rgba(0, 0, 0, .48), 0 0 14px rgba(109, 181, 255, .38); }
     .boss-bar-head {
       display: flex; align-items: baseline; justify-content: space-between;
       margin-bottom: 4px; color: #fff4dd; font-size: var(--fs-body); letter-spacing: 1px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
     }
     #boss-bar-hp {
       font-family: "JetBrains Mono", Consolas, monospace;
       font-size: var(--fs-caption); color: #ffd98a;
     }
     .boss-bar-track {
-      height: 10px; border-radius: 6px; overflow: hidden;
-      background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .18);
+      position: relative; height: 24px;
+      padding: 6px 28px 6px 18px; box-sizing: border-box;
+      border: none; border-radius: 0; overflow: visible;
+      background: url("./anim/sf_ui_bar_track.png") center / 100% 100% no-repeat;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45));
     }
     #boss-bar-fill {
-      height: 100%; width: 100%; border-radius: 5px;
-      background: linear-gradient(90deg, #d94646 0%, #f58a42 100%);
+      height: 100%; width: 100%; border-radius: 4px;
+      background: linear-gradient(180deg, #ff7b6b 0%, #d93838 55%, #9e1f28 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38);
       transition: width .22s ease-out;
     }
     #boss-bar.shielded #boss-bar-fill {
-      background: linear-gradient(90deg, #4b86e8 0%, #7ad8ff 100%);
+      background: linear-gradient(180deg, #8ee6ff 0%, #4b86e8 55%, #2b54a8 100%);
     }
     #boss-bar-shield {
       margin-top: 4px; text-align: center;

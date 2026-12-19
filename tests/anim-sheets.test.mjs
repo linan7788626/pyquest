@@ -100,7 +100,9 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_palm_tree', 'sf_beach_driftwood',
     'sf_forest_hollow_log', 'sf_forest_glow_shrooms', 'sf_forest_shrine',
     'sf_mountain_cave_arch', 'sf_mountain_minecart',
+    'sf_hud_heart_half', 'sf_ui_panel_stone', 'sf_ui_btn_slot',
+    'sf_ui_minimap_frame', 'sf_ui_bar_track',
   ]) {
-    assert.ok(ANIM_KEYS.includes(k), `missing P5 regional biome key ${k}`);
+    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16 asset key ${k}`);
   }
 });

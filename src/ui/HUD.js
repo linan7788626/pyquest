@@ -24,8 +24,9 @@ export const SVG_SHARD = `
   </svg>`;
 
 function heartState(i) {
-  // 每颗心代表 2 点生命（G.hearts 为心数，这里简化：直接按颗数渲染）
-  return i < G.hearts ? 'full' : 'empty';
+  if (G.hearts >= i + 1) return 'full';
+  if (G.hearts >= i + 0.5) return 'half';
+  return 'empty';
 }
 
 export class HUD {

@@ -1,5 +1,15 @@
 # 项目变更记录
 
+## Phaser 4 批处理 WebGL 点光系统与手绘盒景 UI 框架升级（Milestone 16，2026-12-19）
+
+- **Milestone 16 · `soft-fantasy-arpg-assets@47c49c9` 单 Draw Call WebGL `PointLight` 灯光系统 + 官方手绘 HUD / 鎏金 BOSS 血条 / 蓝宝石金框小地图**（`src/display/phaser4Fx.js`、`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/ui/HUD.js`、`index.html`、`tests/phaser4-compat.test.mjs`、`tests/anim-sheets.test.mjs`）：
+  - **单 Draw Call 批处理 WebGL `PointLight` 灯光系统（`src/display/phaser4Fx.js`）**：
+    - 适配 `soft-fantasy-arpg-assets@47c49c9` `sdk/fx-kit.js` 架构，新增 `LIGHT_PRESETS`（按 `128px` 世界比例与 Phaser `4.3.0` `BatchHandlerPointLight` 衰减公式精准校准 `torch`、`lantern`、`crystal_blue`、`crystal_warm`、`portal`、`mushroom_glow`、`shrine`、`rune_gold`、`rune_boss`、`rune_heal` 10 组预设）、`inferLightPreset` 与 `createDioramaPointLightRig`；所有点光挂载于单个 `Layer` 实现 1 次 WebGL 绘制调用，内置 `worldView` 视锥剔除与双谐波自然摇曳，严格遵守 `(x, y, color, radius, intensity, attenuation)` 签名且零 `setOrigin` 调用，在 Canvas/Node 环境无损降级为 no-op，并为 `attachCameraPostFx` 补齐运行期 `setEnabled` / `isEnabled` 开关。
+    - 接入 `WorldScene` 与 `ChapterScene`（自动覆盖 `BossRushScene`）：自动为火把、灯柱、石碑、未解符文、未开宝箱、水晶柱、水晶开关、荧光蘑菇、传送门、神龛、矿洞拱门与矿车点亮实时点光，并在符文破解 / 宝箱开启时即时熄灭、水晶开关激活时动态切换金光（`0xffe066`）、石门与封印门解锁时即时点亮，在 `shutdown` 时完整销毁零泄漏（通过 `20× scene.restart()` 回归）。
+  - **官方手绘盒景 UI 框架与半心补全（`scripts/export-anim-sheets.py`、`index.html`、`src/ui/HUD.js`）**：
+    - 从 `soft-fantasy-arpg-assets`（只读）导出 5 项轻量手绘贴图（`sf_ui_panel_stone.png`、`sf_ui_btn_slot.png`、`sf_ui_minimap_frame.png`、去绿净空内槽的 `sf_ui_bar_track.png` 及 `sf_hud_heart_half.png`，合计仅 `47.3 KB`），通过相对路径 `./anim/sf_ui_*.png` 装帧 HUD 生命/碎片铭牌、顶部 4 枚工具按钮、底部提示条、BOSS 鎏金血条与右下角四角蓝宝石金丝小地图框，100% 保留既有 DOM 契约、`#hearts svg` 计数与 `/`、`/pyquest/` 双挂载零 404（`public/anim/` `99` 项 `3.94 MB`，`dist/` `18.83 MiB < 20.00 MiB`）。
+  - **完整门禁绿灯**：`112/112` 单元测试 + 冒烟、`7/7` 视觉不变量、`276/276` i18n、`78+11` Python 实跑、`15/15` 回归、全部 4 组 E2E 与 `69/69` 演示校验（0 报错）全部通过。
+
 ## Phaser 4 原生 WebGL 盒景视效、桌游相机与官方 P3/P5 区域生态升级（Milestone 15，2026-12-19）
 
 - **Milestone 15 · 单 Pass WebGL 微缩移轴/泛光/分色调色着色器、水波焦散、桌面探索相机与 `soft-fantasy-arpg-assets` P3/P5 全量接入**（`src/display/phaser4Fx.js`、`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/display/softVfx.js`、`src/display/worldReactivity.js`、`src/display/dioramaVfx.js`、`src/textures/softTerrain.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/entities/Player.js`、`src/entities/Slime.js`、`src/entities/BossSlime.js`、`src/data/maps.js`、`tests/phaser4-compat.test.mjs`、`tests/anim-sheets.test.mjs`）：
