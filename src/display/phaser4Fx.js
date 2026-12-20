@@ -11,6 +11,7 @@
 // - Pure-ESM import safe in headless Node tests (no import-time Phaser/DOM dependency)
 // ============================================================
 import { T } from '../data/maps.js';
+import { createTraumaShaker, loadScreenShakeEnabled } from '../core/gameFeel.js';
 
 const WEBGL_TYPE = 2; // Phaser.WEBGL === 2 (verified in Phaser 4.3.0)
 const BLEND_ADD = 1;  // Phaser.BlendModes.ADD === 1 (verified in Phaser 4.3.0)
@@ -304,6 +305,7 @@ export function syncModalCameraBlur(scene, blurred) {
 
 /** Non-accumulating game-feel camera micro-zoom + GPU bloom swell on big combat moments */
 export function pulseCameraImpact(scene, { zoomBump = 0.012, bloomBump = 0.16, durationMs = 135 } = {}) {
+  if (!loadScreenShakeEnabled()) return;
   const fx = scene?.phaser4CameraFx;
   const cam = scene?.cameras?.main;
   if (!fx || !cam || !scene?.tweens) return;
@@ -531,15 +533,30 @@ export function computeAdventureCameraOffset({
   };
 }
 
-/** Configure Phaser 4 tabletop comfort deadzone + initial diorama follow headroom */
+/** Configure Phaser 4 tabletop comfort deadzone + initial diorama follow headroom + trauma shaker */
 export function initAdventureCamera(scene) {
   const cam = scene?.cameras?.main;
   if (!cam) return null;
   cam.setDeadzone?.(116, 80);
   // Phaser 4 Camera.js subtracts followOffset from target position => offset = (-dx, -dy)
   cam.setFollowOffset?.(0, 18);
-  scene._advCam = { dx: 0, dy: -18, impX: 0, impY: 0, impBorn: 0, impUntil: 0 };
+  scene._advCam = {
+    dx: 0,
+    dy: -18,
+    impX: 0,
+    impY: 0,
+    impBorn: 0,
+    impUntil: 0,
+    shaker: createTraumaShaker(),
+    lastWallMs: typeof performance !== 'undefined' ? performance.now() : 0,
+  };
   return scene._advCam;
+}
+
+/** Add decaying quadratic camera trauma (`small` | `medium` | `large` | 0..1), honoring comfort toggle */
+export function addCameraTrauma(scene, tierOrAmount = 'small') {
+  if (!loadScreenShakeEnabled()) return 0;
+  return scene?._advCam?.shaker?.add?.(tierOrAmount) ?? 0;
 }
 
 /** Non-blocking dramatic focus bias toward a Boss entrance or newly unlocked Gate/Portal */
@@ -631,7 +648,14 @@ export function updateAdventureCamera(scene, deltaMs = 16.6, { modalOpen = false
   const alpha = 1 - Math.exp(-5.5 * dt);
   adv.dx += (target.dx - adv.dx) * alpha;
   adv.dy += (target.dy - adv.dy) * alpha;
-  cam.setFollowOffset(-adv.dx, -adv.dy);
+  const nowWall = typeof performance !== 'undefined' ? performance.now() : 0;
+  const realDt = adv.lastWallMs > 0 && nowWall > adv.lastWallMs
+    ? clamp((nowWall - adv.lastWallMs) / 1000, 0.004, 0.05)
+    : dt;
+  adv.lastWallMs = nowWall;
+  const shakeScale = loadScreenShakeEnabled() ? 1 : 0;
+  const shake = adv.shaker ? adv.shaker.step(realDt, shakeScale) : { ox: 0, oy: 0 };
+  cam.setFollowOffset(-(adv.dx + shake.ox), -(adv.dy + shake.oy));
 }
 
 // ============================================================

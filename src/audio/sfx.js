@@ -96,21 +96,40 @@ function softNoise(dur = 0.1, { vol = 0.12, freq = 1400, q = 1.1, filterType = '
   src.start(t0);
 }
 
+/** Subtle pitch/cutoff micro-variation to prevent repetitive "machine-gun" SFX fatigue */
+export function jitter(val, pct = 0.05) {
+  return val * (1 + (Math.random() * 2 - 1) * pct);
+}
+
+/** Distinct speaker timbre profiles for expressive dialogue blips */
+export const SPEAKER_VOICES = Object.freeze({
+  default:  Object.freeze({ freq: 540, type: 'sine',     vol: 0.065, cutoff: 1900, dur: 0.045, slide: 45 }),
+  elder:    Object.freeze({ freq: 390, type: 'triangle', vol: 0.072, cutoff: 1450, dur: 0.055, slide: 35 }),
+  villager: Object.freeze({ freq: 635, type: 'sine',     vol: 0.064, cutoff: 2300, dur: 0.042, slide: 60 }),
+  boss:     Object.freeze({ freq: 235, type: 'sawtooth', vol: 0.055, cutoff: 820,  dur: 0.065, slide: -35 }),
+  tablet:   Object.freeze({ freq: 810, type: 'sine',     vol: 0.058, cutoff: 3100, dur: 0.048, slide: 95 }),
+});
+
 export const sfx = {
   swing: (step = 1) => {
-    const pitch = step === 3 ? 1.26 : step === 2 ? 1.12 : 1.0;
+    const pitch = (step === 3 ? 1.26 : step === 2 ? 1.12 : 1.0) * jitter(1, 0.045);
     softNoise(step === 3 ? 0.14 : 0.11, { vol: step === 3 ? 0.18 : 0.16, freq: Math.round(1550 * pitch), q: 1.4 });
     softTone(Math.round(420 * pitch), 0.08, { type: 'sine', vol: 0.065, slide: -180, cutoff: 1600 });
     if (step === 3) {
-      softTone(880, 0.16, { type: 'triangle', vol: 0.09, delay: 0.03, cutoff: 3400 });
+      softTone(Math.round(jitter(880, 0.03)), 0.16, { type: 'triangle', vol: 0.09, delay: 0.03, cutoff: 3400 });
     }
   },
   step: (indoor = false) => {
-    softNoise(0.035, { vol: 0.032, freq: indoor ? 620 : 1080, q: 0.9, filterType: 'bandpass' });
+    softNoise(0.035, {
+      vol: jitter(0.032, 0.12),
+      freq: Math.round(jitter(indoor ? 620 : 1080, 0.06)),
+      q: 0.9,
+      filterType: 'bandpass',
+    });
   },
   dash: () => {
-    softNoise(0.15, { vol: 0.15, freq: 950, q: 0.9 });
-    softTone(310, 0.11, { type: 'triangle', vol: 0.08, slide: 180, cutoff: 1500 });
+    softNoise(0.15, { vol: 0.15, freq: Math.round(jitter(950, 0.05)), q: 0.9 });
+    softTone(Math.round(jitter(310, 0.04)), 0.11, { type: 'triangle', vol: 0.08, slide: 180, cutoff: 1500 });
   },
   skillCast: () => {
     softNoise(0.16, { vol: 0.14, freq: 1800, q: 1.5 });
@@ -119,8 +138,8 @@ export const sfx = {
     softTone(1046.5, 0.28, { type: 'triangle', vol: 0.1, delay: 0.11, cutoff: 3600 });
   },
   hitEnemy: () => {
-    softTone(190, 0.09, { type: 'triangle', vol: 0.18, slide: -100, cutoff: 950 });
-    softNoise(0.05, { vol: 0.12, freq: 2200, q: 1.0 });
+    softTone(Math.round(jitter(190, 0.06)), 0.09, { type: 'triangle', vol: 0.18, slide: -100, cutoff: Math.round(jitter(950, 0.06)) });
+    softNoise(0.05, { vol: 0.12, freq: Math.round(jitter(2200, 0.06)), q: 1.0 });
   },
   enemyDie: () => {
     softTone(320, 0.16, { type: 'triangle', vol: 0.14, slide: -180, cutoff: 1400 });
@@ -154,7 +173,16 @@ export const sfx = {
     softTone(233, 0.16, { type: 'triangle', vol: 0.14, slide: -25, cutoff: 900 });
     softTone(185, 0.28, { type: 'triangle', vol: 0.14, slide: -30, delay: 0.14, cutoff: 760 });
   },
-  talk: () => softTone(540, 0.045, { type: 'sine', vol: 0.065, cutoff: 1900, attack: 0.004 }),
+  talk: (profile = 'default') => {
+    const spec = SPEAKER_VOICES[profile] || SPEAKER_VOICES.default;
+    softTone(Math.round(jitter(spec.freq, 0.045)), spec.dur, {
+      type: spec.type,
+      vol: spec.vol,
+      slide: spec.slide,
+      cutoff: spec.cutoff,
+      attack: 0.004,
+    });
+  },
   doorStep: () => {
     softTone(330, 0.09, { type: 'triangle', vol: 0.11, slide: 90, cutoff: 1800 });
     softNoise(0.06, { vol: 0.07, freq: 720, q: 1.0 });
@@ -199,7 +227,7 @@ export const sfx = {
     softTone(1174.66, 0.12, { type: 'sine', vol: 0.09, delay: 0.03, cutoff: 3800 });
   },
   pushScrape: () => {
-    softNoise(0.09, { vol: 0.07, freq: 420, q: 0.9, filterType: 'lowpass' });
+    softNoise(0.09, { vol: jitter(0.07, 0.1), freq: Math.round(jitter(420, 0.06)), q: 0.9, filterType: 'lowpass' });
   },
   bombBlast: () => {
     softNoise(0.3, { vol: 0.16, freq: 220, q: 0.8, filterType: 'lowpass' });

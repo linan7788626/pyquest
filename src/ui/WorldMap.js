@@ -5,6 +5,7 @@ import { phaseOf, PHASE } from '../core/phase.js';
 import { CHAPTERS } from '../data/chapters.js';
 import { L, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from './wipe.js';
 import { ICON } from './icons.js';
 import { assetUrl } from '../assets/urls.js';
@@ -116,6 +117,7 @@ export class WorldMap {
     if (s.transitioning || transitionRunning() || s.settling) return;
     if (s.player && s.player.dying) return;
     this.isOpen = true;
+    bgm.setModalDucked('worldmap', true);
     s.scene.pause();
     this.render();
     this.backdrop.classList.add('show');
@@ -126,6 +128,7 @@ export class WorldMap {
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    bgm.setModalDucked('worldmap', false);
     this.backdrop.classList.remove('show');
     this.scene.scene.resume();
   }
@@ -261,5 +264,7 @@ export class WorldMap {
     document.removeEventListener('keydown', this._keyHandler);
     document.removeEventListener('pyquest:lang', this._onLang);
     this._ro.disconnect();
+    bgm.setModalDucked('worldmap', false);
+    this.isOpen = false;
   }
 }

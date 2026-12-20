@@ -15,7 +15,8 @@ import { evaluateShieldGuard } from '../core/dungeonPuzzles.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact } from '../display/softVfx.js';
-import { setActorRimGlow } from '../display/phaser4Fx.js';
+import { setActorRimGlow, addCameraTrauma } from '../display/phaser4Fx.js';
+import { loadScreenShakeEnabled } from '../core/gameFeel.js';
 import { spawnPaintedLeafBurst, spawnWaterRipple, isNearWaterTile } from '../display/worldReactivity.js';
 import { T } from '../data/maps.js';
 
@@ -61,6 +62,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.celebrateUntil = 0;
     this.moveIntentX = 0;
     this.moveIntentY = 0;
+    this.gamepadInput = { moveX: 0, moveY: 0, shield: false };
     this._p4RimMode = 'none';
     this.setDepth(this.y);
     this.play(use4Dir ? 'sf_hero_idle_south' : 'ts_warrior_idle');
@@ -142,7 +144,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const empowered = now < (this.empowerUntil || 0);
-    const wantShield = !this.carryingProp && !!(keys?.l?.isDown || keys?.c?.isDown) && now >= this.attackAnimUntil && now >= this.hurtAnimUntil;
+    const gp = this.gamepadInput;
+    const wantShield = !this.carryingProp && !!(keys?.l?.isDown || keys?.c?.isDown || gp?.shield) && now >= this.attackAnimUntil && now >= this.hurtAnimUntil;
     if (wantShield && !this.shielding) {
       this.shielding = true;
       this.shieldRaisedAt = now;
@@ -175,11 +178,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     else if (keys?.right?.isDown || keys?.d?.isDown) ix = 1;
     if (keys?.up?.isDown || keys?.w?.isDown) iy = -1;
     else if (keys?.down?.isDown || keys?.s?.isDown) iy = 1;
+    if (ix === 0 && iy === 0 && gp && (gp.moveX || gp.moveY)) {
+      ix = gp.moveX;
+      iy = gp.moveY;
+    }
     this.moveIntentX = ix;
     this.moveIntentY = iy;
     let vx = ix * speed, vy = iy * speed;
     const length = Math.hypot(vx, vy);
-    if (length) { vx = vx / length * speed; vy = vy / length * speed; }
+    if (length > speed) { vx = vx / length * speed; vy = vy / length * speed; }
     this.setVelocity(vx, vy);
 
     const moving = vx !== 0 || vy !== 0;
@@ -242,16 +249,32 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  canDash(now = this.scene?.time?.now ?? 0) {
+    return !this.dying && !transitionRunning() && !this.scene?.settling && now >= this.knockUntil && now >= this.dashCdUntil;
+  }
+
+  canSkill(now = this.scene?.time?.now ?? 0) {
+    return !this.dying && !transitionRunning() && !this.scene?.settling && now >= this.skillCdUntil && !!activeSkill(G);
+  }
+
+  canAttack(now = this.scene?.time?.now ?? 0) {
+    return !this.dying && !transitionRunning() && !this.scene?.settling && now >= this.attackCdUntil;
+  }
+
   tryDash() {
     const scene = this.scene;
     const now = scene.time.now;
-    if (this.dying || transitionRunning() || scene.settling || now < this.knockUntil || now < this.dashCdUntil) return;
+    if (!this.canDash(now)) return false;
     const k = scene.keys;
     let dx = 0, dy = 0;
     if (k?.left?.isDown || k?.a?.isDown) dx = -1;
     else if (k?.right?.isDown || k?.d?.isDown) dx = 1;
     if (k?.up?.isDown || k?.w?.isDown) dy = -1;
     else if (k?.down?.isDown || k?.s?.isDown) dy = 1;
+    if (dx === 0 && dy === 0 && this.gamepadInput && (this.gamepadInput.moveX || this.gamepadInput.moveY)) {
+      dx = this.gamepadInput.moveX;
+      dy = this.gamepadInput.moveY;
+    }
     if (dx === 0 && dy === 0) {
       const f = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[this.facing] || [1, 0];
       [dx, dy] = f;
@@ -268,14 +291,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this._spawnDashGhost();
     spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, 165);
     scene.notifyDojoAction?.('dash', this.x, this.y);
+    return true;
   }
 
   trySkill() {
     const scene = this.scene;
     const now = scene.time.now;
-    if (this.dying || transitionRunning() || scene.settling || now < this.skillCdUntil) return;
+    if (!this.canSkill(now)) return false;
     const sk = activeSkill(G);
-    if (!sk) return;
+    if (!sk) return false;
     this.shielding = false;
     this.skillCdUntil = now + sk.cooldownMs;
     this.attackAnimUntil = now + 280;
@@ -295,15 +319,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       document.dispatchEvent(new CustomEvent('pyquest:skill-cd', { detail: { cooldownMs: sk.cooldownMs } }));
     }
     scene.floatText(this.x, this.y - 160, t(sk.nameZh, sk.nameEn), '#ffe066');
+    return true;
   }
 
   tryAttack() {
     const scene = this.scene;
     const now = scene.time.now;
-    if (this.dying || transitionRunning() || scene.settling || now < this.attackCdUntil) return;
+    if (!this.canAttack(now)) return false;
     if (this.carryingProp) {
       scene.throwCarriedBarrel?.();
-      return;
+      return true;
     }
     const step = nextComboStep(this.comboStep, this.lastAttackAt, now);
     this.comboStep = step;
@@ -362,6 +387,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const rect = new Phaser.Geom.Rectangle(this.x + ox - w / 2, this.y + oy - h / 2, w, h);
     const dmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus;
     this.scene.applyAttack(rect, dmg, null, { knockMult: spec.knockMult, comboStep: step });
+    return true;
   }
 
   takeDamage(amount, sx, sy) {
@@ -412,9 +438,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     sfx.hurt();
     spawnHitSparks(scene, this.x, this.y - 40, { tint: 0xff8a8a, size: 170, duration: 340 });
     spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, 148);
-    scene.cameras.main.shake(120, 0.004);
-    scene.cameras.main.zoomTo(0.78, 70, 'Sine.easeOut');
-    scene.time.delayedCall(100, () => scene.cameras.main.zoomTo(0.7, 140));
+    addCameraTrauma(scene, 'large');
+    if (loadScreenShakeEnabled()) {
+      scene.cameras.main.shake(120, 0.004);
+      scene.cameras.main.zoomTo(0.78, 70, 'Sine.easeOut');
+      scene.time.delayedCall(100, () => scene.cameras.main.zoomTo(0.7, 140));
+    }
 
     // 击退 + 受击帧
     const angle = Phaser.Math.Angle.Between(sx, sy, this.x, this.y);

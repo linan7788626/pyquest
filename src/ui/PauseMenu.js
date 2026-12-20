@@ -4,6 +4,7 @@
 // bilingual keyboard legend, World Map shortcut, and Return to Title.
 // ============================================================
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { transitionRunning } from './wipe.js';
 import { isConfirmOpen, showConfirm } from './confirmModal.js';
@@ -11,6 +12,7 @@ import { saveGame, exportSaveJson, importSaveJson } from '../core/save.js';
 import { G } from '../core/state.js';
 import { HERO_CLOAKS, equipCloak } from '../core/treasures.js';
 import { loadDioramaFxEnabled, saveDioramaFxEnabled } from '../core/dungeonPuzzles.js';
+import { loadScreenShakeEnabled, saveScreenShakeEnabled } from '../core/gameFeel.js';
 
 export class PauseMenu {
   constructor(scene) {
@@ -24,6 +26,7 @@ export class PauseMenu {
     this.titleBtn = document.getElementById('pause-title-btn');
     this.muteBtn = document.getElementById('pause-mute');
     this.fxToggleBtn = document.getElementById('pause-fx-toggle');
+    this.shakeToggleBtn = document.getElementById('pause-shake-toggle');
     this.masterSlider = document.getElementById('vol-master');
     this.bgmSlider = document.getElementById('vol-bgm');
     this.sfxSlider = document.getElementById('vol-sfx');
@@ -102,6 +105,13 @@ export class PauseMenu {
       sfx.talk();
       this.syncAudioUI();
     };
+    this._onShakeToggle = () => {
+      const next = !loadScreenShakeEnabled();
+      saveScreenShakeEnabled(next);
+      if (!next) this.scene?._advCam?.shaker?.reset?.();
+      sfx.talk();
+      this.syncAudioUI();
+    };
     this._onMaster = (e) => { sfx.setVolume('master', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onBgm = (e) => { sfx.setVolume('bgm', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onSfx = (e) => { sfx.setVolume('sfx', Number(e.target.value) / 100); this.syncAudioUI(); };
@@ -163,6 +173,7 @@ export class PauseMenu {
     this.titleBtn?.addEventListener('click', this._onTitle);
     this.muteBtn?.addEventListener('click', this._onMute);
     this.fxToggleBtn?.addEventListener('click', this._onFxToggle);
+    this.shakeToggleBtn?.addEventListener('click', this._onShakeToggle);
     this.masterSlider?.addEventListener('input', this._onMaster);
     this.bgmSlider?.addEventListener('input', this._onBgm);
     this.sfxSlider?.addEventListener('input', this._onSfx);
@@ -245,6 +256,13 @@ export class PauseMenu {
         ? t('✨ 微缩景深：开', '✨ Diorama FX: ON')
         : t('✨ 微缩景深：关', '✨ Diorama FX: OFF');
     }
+    if (this.shakeToggleBtn) {
+      const shakeOn = loadScreenShakeEnabled();
+      this.shakeToggleBtn.setAttribute('aria-pressed', String(shakeOn));
+      this.shakeToggleBtn.textContent = shakeOn
+        ? t('📳 震屏：开', '📳 Shake: ON')
+        : t('📳 震屏：关', '📳 Shake: OFF');
+    }
   }
 
   open() {
@@ -253,6 +271,7 @@ export class PauseMenu {
     if (s.quiz?.isOpen || s.dialogue?.isOpen || s.worldmap?.isOpen || s.spellbook?.isOpen) return;
     if (isConfirmOpen() || s.transitioning || transitionRunning() || s.settling || s.player?.dying) return;
     this.isOpen = true;
+    bgm.setModalDucked('pause', true);
     s.scene.pause();
     this.renderLabels();
     this.backdrop.classList.add('show');
@@ -262,6 +281,7 @@ export class PauseMenu {
   close() {
     if (!this.isOpen || !this.backdrop) return;
     this.isOpen = false;
+    bgm.setModalDucked('pause', false);
     this.backdrop.classList.remove('show');
     this.scene.scene.resume();
   }
@@ -282,6 +302,7 @@ export class PauseMenu {
     this.titleBtn?.removeEventListener('click', this._onTitle);
     this.muteBtn?.removeEventListener('click', this._onMute);
     this.fxToggleBtn?.removeEventListener('click', this._onFxToggle);
+    this.shakeToggleBtn?.removeEventListener('click', this._onShakeToggle);
     this.masterSlider?.removeEventListener('input', this._onMaster);
     this.bgmSlider?.removeEventListener('input', this._onBgm);
     this.sfxSlider?.removeEventListener('input', this._onSfx);
@@ -290,6 +311,7 @@ export class PauseMenu {
     this.importInput?.removeEventListener('change', this._onImportFile);
     this.backdrop?.removeEventListener('click', this._onBackdrop);
     if (this.backdrop) this.backdrop.classList.remove('show');
+    bgm.setModalDucked('pause', false);
     this.isOpen = false;
   }
 }

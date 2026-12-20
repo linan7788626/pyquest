@@ -164,7 +164,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.enraged = true;
       sfx.openGate();
       bgm.setIntensity?.('enraged');
-      this.scene.cameras?.main?.shake(240, 0.006);
+      if (this.scene.shakeCamera) this.scene.shakeCamera('large', 240, 0.006);
+      else this.scene.cameras?.main?.shake(240, 0.006);
       setActorRimGlow(this.scene, this, { active: true, color: 0xff7b54, outerStrength: 2.5, innerStrength: 0.45 });
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff6b6b, size: 420 });
       this.scene.floatText?.(this.x, this.y - 190, t('🔥 狂暴阶段！攻击加速！', '🔥 Phase 2 Enrage!'), '#ff8c6b');

@@ -8,7 +8,13 @@ import { eachGroupMember, groupMembers } from '../core/groupIter.js';
 import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
 import { unlockBounty } from '../core/bounties.js';
-import { hardcoreModifiers } from '../core/combat.js';
+import {
+  ACTION_BUFFER_MS,
+  createActionBuffer,
+  createHitstopClock,
+  loadScreenShakeEnabled,
+  pollStandardGamepad,
+} from '../core/gameFeel.js';
 import {
   isWithinShieldArc,
   stepPushCrate,
@@ -67,9 +73,10 @@ import {
   attachDioramaShadow, attachPlantedGrounding, attachLivingWater, WorldPromptBubble,
 } from '../display/dioramaVfx.js';
 import { DioramaLighting } from '../display/dioramaLighting.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import {
   attachCameraPostFx, syncModalCameraBlur, pulseCameraImpact,
-  initAdventureCamera, updateAdventureCamera, focusCameraMoment,
+  initAdventureCamera, updateAdventureCamera, focusCameraMoment, addCameraTrauma,
   attachWaterCausticsShader, attachRuneGpuGlow, syncVisibleRuneGlows,
   attachChestGpuShine, retireObjectGpuFx, createDioramaPointLightRig,
 } from '../display/phaser4Fx.js';
@@ -126,6 +133,11 @@ export class WorldScene extends Phaser.Scene {
     this._wipeId = 0;
     this.transitioning = false;
     this.settling = false;
+    this.actionBuffer = createActionBuffer(ACTION_BUFFER_MS);
+    this._hitstopClock = createHitstopClock();
+    this._hitstopRealTimer = null;
+    this._hitstopActive = false;
+    this._gpMask = 0;
 
     const def = this.mapDef;
     this.def = def;
@@ -267,6 +279,7 @@ export class WorldScene extends Phaser.Scene {
     this.applyDioramaFxPref(loadDioramaFxEnabled());
     document.addEventListener('pyquest:hud', this._syncLens);
     this.events.on('pause', () => {
+      this.actionBuffer?.clear();
       this.worldPrompt?.hide();
       syncModalCameraBlur(this, !!(this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen));
     });
@@ -290,6 +303,16 @@ export class WorldScene extends Phaser.Scene {
     });
     // 场景关闭时移除 DOM 监听，防止场景重启后监听器泄漏；若本场景发起的转场仍在关闭阶段则取消
     this.events.once('shutdown', () => {
+      if (this._hitstopRealTimer) {
+        clearTimeout(this._hitstopRealTimer);
+        this._hitstopRealTimer = null;
+      }
+      if (this._hitstopActive) {
+        this._hitstopActive = false;
+        this._hitstopClock?.reset();
+        this.physics?.world?.resume?.();
+      }
+      this.actionBuffer?.clear();
       if (this._wipeId && transitionPhase() === 'closing') cancelTransition(this._wipeId);
       this._wipeId = 0;
       this.hud && this.hud.destroy();
@@ -348,13 +371,19 @@ export class WorldScene extends Phaser.Scene {
       this.quiz?.isOpen || this.dialogue?.isOpen || this.worldmap?.isOpen ||
       this.pauseMenu?.isOpen || this.spellbook?.isOpen || isConfirmOpen() || isTaConsoleOpen()
     );
+    const nowPerf = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const bufferOrRun = (action, runFn) => {
+      if (modalBlocked() || this.settling || transitionRunning()) return;
+      if (!this._hitstopActive && runFn()) return;
+      this.actionBuffer?.press(action, nowPerf());
+    };
     this.input.keyboard.on('keydown-E', () => this.tryInteract());
-    this.input.keyboard.on('keydown-F', () => { if (!modalBlocked()) this.tryLiftOrThrow(); });
-    this.input.keyboard.on('keydown-J', () => { if (!modalBlocked()) this.player.tryAttack(); });
-    this.input.keyboard.on('keydown-SPACE', () => { if (!modalBlocked()) this.player.tryAttack(); });
-    this.input.keyboard.on('keydown-SHIFT', () => { if (!modalBlocked()) this.player.tryDash(); });
-    this.input.keyboard.on('keydown-K', () => { if (!modalBlocked()) this.player.tryDash(); });
-    this.input.keyboard.on('keydown-Q', () => { if (!modalBlocked()) this.player.trySkill(); });
+    this.input.keyboard.on('keydown-F', () => bufferOrRun('lift', () => this.tryLiftOrThrow()));
+    this.input.keyboard.on('keydown-J', () => bufferOrRun('attack', () => this.player.tryAttack()));
+    this.input.keyboard.on('keydown-SPACE', () => bufferOrRun('attack', () => this.player.tryAttack()));
+    this.input.keyboard.on('keydown-SHIFT', () => bufferOrRun('dash', () => this.player.tryDash()));
+    this.input.keyboard.on('keydown-K', () => bufferOrRun('dash', () => this.player.tryDash()));
+    this.input.keyboard.on('keydown-Q', () => bufferOrRun('skill', () => this.player.trySkill()));
     this.input.keyboard.on('keydown-M', () => {
       if (modalBlocked()) return;
       const muted = sfx.toggleMute();
@@ -1543,7 +1572,7 @@ export class WorldScene extends Phaser.Scene {
     spawnGroundImpact(this, it.x, it.y + 12, { tint: 0xffd257, size: 320 });
     spawnPickupFlipbook(this, it.x, it.y - 42, { tint: 0xfff0a8, size: 220 });
     spawnHitSparks(this, it.x, it.y - 36, { tint: 0xfff0a8, size: 280, duration: 580 });
-    this.cameras.main.shake(150, 0.003);
+    this.shakeCamera('medium', 150, 0.003);
     const label = chest.reward === 'heart'
       ? t('💖 获得心之容器！最大生命 +1', '💖 Heart Container! Max HP +1')
       : t(`🧥 解锁披风：${chest.nameZh}！`, `🧥 Cloak Unlocked: ${chest.nameEn}!`);
@@ -1597,7 +1626,7 @@ export class WorldScene extends Phaser.Scene {
       }
       spawnGroundImpact(this, it.x, it.y + 44, { tint: 0xffb84d, size: 320 });
       spawnHitSparks(this, it.x, it.y + 16, { tint: 0xffe066, size: 260, duration: 520 });
-      this.cameras?.main?.shake?.(210, 0.0045);
+      this.shakeCamera('medium', 210, 0.0045);
       pulseCameraImpact(this, { zoomBump: 0.015, bloomBump: 0.18, durationMs: 160 });
       if (it.sprite?.active) {
         it.sprite.setTint(0x22192e).setAlpha(0.95);
@@ -1785,7 +1814,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.gate.sprite.body) this.gate.sprite.body.enable = false;
       this.pointLightRig?.addLight({ id: 'gate:open', x: this.gate.x, y: this.gate.y + 36, preset: 'shrine' });
       updateHud();
-      this.cameras.main.shake(240, 0.004);
+      this.shakeCamera('medium', 240, 0.004);
       focusCameraMoment(this, this.gate.x, this.gate.y, { weight: 0.30, durationMs: 760, zoomBump: 0.015, bloomBump: 0.14 });
       spawnGroundImpact(this, this.gate.x, this.gate.y + 40, { tint: 0xffe066, size: 360 });
       spawnHitSparks(this, this.gate.x, this.gate.y - 20, { tint: 0xffe066, size: 260, duration: 540 });
@@ -1814,6 +1843,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.transitioning = true;
+    this.actionBuffer?.clear();
     if (this.player.carryingProp?.sprite?.active) this.player.carryingProp.sprite.destroy();
     this.player.carryingProp = null;
     this.player.setVelocity(0, 0);
@@ -1939,13 +1969,17 @@ export class WorldScene extends Phaser.Scene {
 
   /** F key: lift nearest unbroken barrel overhead OR hurl currently carried barrel */
   tryLiftOrThrow() {
-    if (transitionRunning() || this.settling || this.player?.dying) return;
+    if (transitionRunning() || this.settling || this.player?.dying) return false;
     if (this.player.carryingProp) {
       this.throwCarriedBarrel();
-      return;
+      return true;
     }
     const b = findNearestLiftableBarrel(this.breakables, this.player.x, this.player.y);
-    if (b) this.liftBarrel(b);
+    if (b) {
+      this.liftBarrel(b);
+      return true;
+    }
+    return false;
   }
 
   liftBarrel(b) {
@@ -2051,10 +2085,10 @@ export class WorldScene extends Phaser.Scene {
     }
     if (hitEnemy) {
       this.hitstop(42);
-      this.cameras?.main?.shake?.(110, 0.0036);
+      this.shakeCamera('medium', 110, 0.0036);
       pulseCameraImpact(this, { zoomBump: 0.012, bloomBump: 0.14, durationMs: 130 });
     } else {
-      this.cameras?.main?.shake?.(70, 0.002);
+      this.shakeCamera('small', 70, 0.002);
     }
     const injured = G.hearts < G.maxHearts;
     if (hitEnemy || Math.random() < (injured ? 0.35 : 0.15)) {
@@ -2262,15 +2296,38 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** 短暂打击顿帧（hitstop，约 45ms）：增强挥剑命中重量感 */
+  /** Trauma-driven + comfort-guarded camera shake (`small` | `medium` | `large`) */
+  shakeCamera(tier = 'small', durationMs = 80, intensity = 0.0024) {
+    if (!loadScreenShakeEnabled()) return;
+    addCameraTrauma(this, tier);
+    this.cameras?.main?.shake?.(durationMs, intensity);
+  }
+
+  /** Comfort-guarded camera flash */
+  flashCamera(durationMs = 200, r = 255, g = 232, b = 150) {
+    if (!loadScreenShakeEnabled()) return;
+    this.cameras?.main?.flash?.(durationMs, r, g, b);
+  }
+
+  /** 短暂打击顿帧（hitstop，约 45ms）：真实时钟合并重叠命中，避免提前解除或残留卡死 */
   hitstop(ms = 45) {
-    if (this._hitstopActive || this.settling || transitionRunning()) return;
-    this._hitstopActive = true;
-    this.physics.world.pause();
-    this.time.delayedCall(ms, () => {
+    if (this.settling || transitionRunning()) return;
+    const nowPerf = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const res = this._hitstopClock ? this._hitstopClock.trigger(ms, nowPerf) : { remainingMs: ms };
+    const waitMs = Math.max(16, Math.round(res.remainingMs || ms));
+    if (!this._hitstopActive) {
+      this._hitstopActive = true;
+      this.physics?.world?.pause?.();
+    }
+    if (this._hitstopRealTimer) clearTimeout(this._hitstopRealTimer);
+    const gen = this._sceneGen;
+    this._hitstopRealTimer = setTimeout(() => {
+      this._hitstopRealTimer = null;
+      if (this._sceneGen !== gen) return;
       this._hitstopActive = false;
-      if (this.sys?.isActive()) this.physics.world.resume();
-    });
+      this._hitstopClock?.reset();
+      if (this.sys?.isActive?.()) this.physics?.world?.resume?.();
+    }, waitMs);
   }
 
   /** 破坏草丛/木桶（经典塞尔达手感：挥剑割草/破桶并有概率掉落红心） */
@@ -2359,8 +2416,8 @@ export class WorldScene extends Phaser.Scene {
       if (lit.length >= 2) {
         this._resonanceCdUntil = now + 14000;
         sfx.resonance();
-        this.cameras.main.flash(220, 255, 232, 150);
-        this.cameras.main.shake(260, 0.005);
+        this.flashCamera(220, 255, 232, 150);
+        this.shakeCamera('large', 260, 0.005);
         pulseCameraImpact(this, { zoomBump: 0.016, bloomBump: 0.20, durationMs: 170 });
         for (const sw of lit.slice(0, 2)) {
           spawnGroundImpact(this, sw.x, sw.y, { tint: 0x80f0ff, size: 380 });
@@ -2412,7 +2469,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (landed || parried) {
       this.hitstop(45);
-      this.cameras.main.shake(70, parried ? 0.004 : 0.0024);
+      this.shakeCamera(parried ? 'medium' : 'small', 70, parried ? 0.004 : 0.0024);
       if (parried || (opts.comboStep === 3 && landed)) {
         pulseCameraImpact(this, { zoomBump: parried ? 0.014 : 0.011, bloomBump: 0.14, durationMs: 135 });
       }
@@ -2513,6 +2570,36 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------- 每帧 ----------
   update(_time, delta) {
+    const modalOpen = !!(this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen);
+    const nowPerf = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    // Optional HTML5 Gamepad polling (no-op when no controller is connected)
+    const gp = pollStandardGamepad(typeof navigator !== 'undefined' ? navigator : null, this._gpMask || 0);
+    this._gpMask = gp.mask;
+    if (this.player) {
+      this.player.gamepadInput = { moveX: gp.moveX, moveY: gp.moveY, shield: gp.held.shield };
+    }
+    if (gp.connected && !modalOpen && !this.settling && !transitionRunning()) {
+      if (gp.justPressed.pause) this.pauseMenu?.toggle();
+      else {
+        if (gp.justPressed.interact) this.tryInteract();
+        if (gp.justPressed.dash) this.actionBuffer?.press('dash', nowPerf);
+        if (gp.justPressed.attack) this.actionBuffer?.press('attack', nowPerf);
+        if (gp.justPressed.skill) this.actionBuffer?.press('skill', nowPerf);
+        if (gp.justPressed.lift) this.actionBuffer?.press('lift', nowPerf);
+      }
+    }
+    // Drain 115ms buffered actions in fixed priority order (dash > skill > attack > lift)
+    if (!modalOpen && !this._hitstopActive && !this.settling && !transitionRunning() && this.actionBuffer?.size()) {
+      if (this.actionBuffer.consumeIf('dash', nowPerf, () => this.player?.canDash?.())) {
+        this.player.tryDash();
+      } else if (this.actionBuffer.consumeIf('skill', nowPerf, () => this.player?.canSkill?.())) {
+        this.player.trySkill();
+      } else if (this.actionBuffer.consumeIf('attack', nowPerf, () => this.player?.canAttack?.())) {
+        this.player.tryAttack();
+      } else if (this.actionBuffer.consumeIf('lift', nowPerf, () => !this.player?.dying)) {
+        this.tryLiftOrThrow();
+      }
+    }
     this.player.update(this.keys);
     this._updatePushCrates(delta);
     this._updateThrownBarrels(delta);
@@ -2523,7 +2610,6 @@ export class WorldScene extends Phaser.Scene {
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
     if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);
     this.pointLightRig?.update(now * 0.001, this.cameras?.main?.worldView);
-    const modalOpen = !!(this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen);
     updateAdventureCamera(this, delta, { modalOpen });
     syncVisibleRuneGlows(this);
     syncModalCameraBlur(this, !!(this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen));

@@ -63,11 +63,19 @@ let timer = null;
 let fanfareDelayTimer = null;
 let hidden = false;
 let unlocked = false;
+const duckSources = new Set();
+
+export const BGM_DUCK_GAIN_MULT = 0.42;
+export const BGM_DUCK_CUTOFF_MULT = 0.72;
+
+function isModalDucked() {
+  return duckSources.size > 0;
+}
 
 function effectiveBgmGain() {
   const p = sfx.getAudioPrefs();
   if (p.muted || hidden) return 0;
-  return p.master * p.bgm;
+  return p.master * p.bgm * (isModalDucked() ? BGM_DUCK_GAIN_MULT : 1);
 }
 
 function playNote(ctx, freq, dur, type, vol, cutoff, delay = 0) {
@@ -107,9 +115,10 @@ function tick() {
   const b = spec.bass[idx];
   const stepMs = currentStepMs(spec);
   const dur = (stepMs / 1000) * 0.92;
-  const cutoff = intensity === 'enraged' ? spec.melCutoff * 1.25 : spec.melCutoff;
+  const baseCutoff = intensity === 'enraged' ? spec.melCutoff * 1.25 : spec.melCutoff;
+  const cutoff = isModalDucked() ? Math.round(baseCutoff * BGM_DUCK_CUTOFF_MULT) : baseCutoff;
   if (m) playNote(ctx, MIDI_HZ(m), dur, spec.melType, spec.melGain * volScale, cutoff);
-  if (h) playNote(ctx, MIDI_HZ(h), dur * 1.65, 'sine', (spec.harmGain || 0.04) * volScale, 1550);
+  if (h) playNote(ctx, MIDI_HZ(h), dur * 1.65, 'sine', (spec.harmGain || 0.04) * volScale, isModalDucked() ? 1120 : 1550);
   if (b) playNote(ctx, MIDI_HZ(b), dur * 1.35, 'sine', spec.bassGain * volScale, 680);
   stepIdx = (stepIdx + 1) % spec.melody.length;
 }
@@ -182,10 +191,23 @@ export const bgm = {
       }, 1150);
     }
   },
+  setModalDucked(source = 'modal', active = false) {
+    const key = String(source || 'modal');
+    if (active) duckSources.add(key);
+    else duckSources.delete(key);
+    return isModalDucked();
+  },
+  isDucked() {
+    return isModalDucked();
+  },
+  clearModalDucking() {
+    duckSources.clear();
+  },
   current() { return currentTrack; },
   stop() {
     currentTrack = null;
     intensity = 'normal';
+    duckSources.clear();
     if (timer) { clearInterval(timer); timer = null; }
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
   },

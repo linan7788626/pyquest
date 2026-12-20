@@ -9,6 +9,7 @@ import { saveGame } from '../core/save.js';
 import { getBossChallenge } from '../data/bossCodingChallenges.js';
 import { runPythonInWorker } from '../core/pyodideRunner.js';
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 import { SVG_SHARD } from './HUD.js';
 import { localizeQuestion, hintEn, isEn, t } from '../core/i18n.js';
 
@@ -124,6 +125,7 @@ export class QuizOverlay {
 
   open(q, { onCorrect, onCancel, practice = false, bossRune = false, chapterId = G.current } = {}) {
     this.isOpen = true;
+    bgm.setModalDucked('quiz', true);
     this.qRaw = q;                 // 原始 zh 题目（判定字段权威源）
     this.q = localizeQuestion(q);  // 显示层本地化（id/answer/code 不变）
     this.selected = -1;
@@ -456,6 +458,7 @@ export class QuizOverlay {
   // 若本次答对产出碎片，则视觉上延后约 1.2s 兑付（面板碎裂 → 碎片飞向计数器）。
   _collect() {
     this.isOpen = false;
+    bgm.setModalDucked('quiz', false);
     this.scene.scene.resume();
     const cb = this.onCorrect;
     this.onCorrect = null;
@@ -569,6 +572,7 @@ export class QuizOverlay {
 
   close(cancelled) {
     this.isOpen = false;
+    bgm.setModalDucked('quiz', false);
     this.backdrop.classList.remove('show');
     this.scene.scene.resume();
     if (cancelled && this.onCancel) { const cb = this.onCancel; this.onCancel = null; cb(); }
@@ -591,6 +595,7 @@ export class QuizOverlay {
     this._flightEls.forEach(el => el.remove());
     this.panel.getAnimations().forEach(a => a.cancel());
     this._closeVisuals();
+    bgm.setModalDucked('quiz', false);
     this.isOpen = false;
   }
 }

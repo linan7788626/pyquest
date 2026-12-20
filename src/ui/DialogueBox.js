@@ -3,6 +3,7 @@
 // 台词支持【E】/【J】/【空格】键帽标记，渲染成与提示条同款的 <kbd>
 // ============================================================
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 
@@ -82,6 +83,7 @@ export class DialogueBox {
   /** say({ name, lines: [] }, onDone) */
   say({ name = '', lines = [] }, onDone) {
     this.isOpen = true;
+    bgm.setModalDucked('dialogue', true);
     this.lines = lines;
     this.lineIndex = 0;
     this.onDone = onDone || null;
@@ -136,6 +138,7 @@ export class DialogueBox {
 
   close() {
     this.isOpen = false;
+    bgm.setModalDucked('dialogue', false);
     clearInterval(this.timer);
     this.el.classList.remove('show');
     this.scene.scene.resume();
@@ -148,6 +151,7 @@ export class DialogueBox {
     this.el.removeEventListener('click', this._clickHandler);
     clearInterval(this.timer);
     this.el.classList.remove('show');
+    bgm.setModalDucked('dialogue', false);
     this.isOpen = false;
   }
 }

@@ -26,6 +26,7 @@ import {
 import { listBounties } from '../core/bounties.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 import { saveGame } from '../core/save.js';
 import { transitionRunning } from './wipe.js';
 import { isConfirmOpen } from './confirmModal.js';
@@ -105,6 +106,7 @@ export class Spellbook {
     }
     if (!this.isOpen) {
       this.isOpen = true;
+      bgm.setModalDucked('spellbook', true);
       s.notifyDojoAction?.('spellbook', s.player?.x, s.player?.y, { deferFx: true });
       s.scene.pause();
       this.backdrop.classList.add('show');
@@ -116,6 +118,7 @@ export class Spellbook {
   close() {
     if (!this.isOpen || !this.backdrop) return;
     this.isOpen = false;
+    bgm.setModalDucked('spellbook', false);
     this.backdrop.classList.remove('show');
     this.scene.scene.resume();
     this.scene.flushPendingDojoFx?.();
@@ -412,6 +415,7 @@ export class Spellbook {
     this.copyBtn?.removeEventListener('click', this._onCopy);
     this.backdrop?.removeEventListener('click', this._onBackdrop);
     if (this.backdrop) this.backdrop.classList.remove('show');
+    bgm.setModalDucked('spellbook', false);
     this.isOpen = false;
   }
 }
