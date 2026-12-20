@@ -966,7 +966,7 @@ export class WorldScene extends Phaser.Scene {
         attachPlantedGrounding(this, p.x, p.y + 26, 152, { depth: p.y + 20.5, def: this.def, size: 54 });
         this.nliOccluders?.push({ image: c, footY: p.y + 20, faded: false });
         if (p.enterTo) {
-          const doorX = p.x + (p.doorOffsetX ?? (p.variant === 'blue' ? -88 : p.variant === 'orange' ? 74 : 0));
+          const doorX = p.x + (p.doorOffsetX ?? (p.variant === 'blue' ? -88 : p.variant === 'orange' ? 74 : p.variant === 'inn' ? -56 : 0));
           const doorY = p.y + 48;
           if (this.textures?.exists('sf_interior_doormat')) {
             this.add.image(doorX, doorY, 'sf_interior_doormat')
@@ -1314,6 +1314,59 @@ export class WorldScene extends Phaser.Scene {
         if (p.inspectId) {
           this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 20, sprite: st, alive: true });
         }
+        break;
+      }
+      case 'inn_bar': {
+        if (!this.textures?.exists('sf_inn_bar')) break;
+        const w = 248, h = 142;
+        const bar = this.add.image(p.x, p.y + 18, 'sf_inn_bar').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        bar.setDepth(p.y + 2);
+        this.solids.add(bar);
+        bar.body.setSize(216, 64).setOffset((w - 216) / 2, h - 74);
+        attachDioramaShadow(this, p.x, p.y + 18, 240, 62, { depth: p.y - 1.2, indoor: true });
+        this.pointLightRig?.addLight({ x: p.x + 56, y: p.y - 24, preset: 'lantern', radius: 164, intensity: 0.14 });
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x + 28, y: p.y + 22, sprite: bar, alive: true });
+        }
+        break;
+      }
+      case 'inn_banquet_table': {
+        if (!this.textures?.exists('sf_inn_banquet_table')) break;
+        const w = 256, h = 166;
+        const tbl = this.add.image(p.x, p.y + 20, 'sf_inn_banquet_table').setOrigin(0.5, 0.88).setDisplaySize(w, h);
+        tbl.setDepth(p.y + 2);
+        this.solids.add(tbl);
+        tbl.body.setSize(218, 84).setOffset((w - 218) / 2, h - 98);
+        attachDioramaShadow(this, p.x, p.y + 20, 248, 72, { depth: p.y - 1.2, indoor: true });
+        this.dioramaLighting?.registerLantern(p.x, p.y - 14, 0xffd27a);
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 34, preset: 'lantern', radius: 180, intensity: 0.16 });
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 24, sprite: tbl, alive: true });
+        }
+        break;
+      }
+      case 'inn_cask_rack': {
+        if (!this.textures?.exists('sf_inn_cask_rack')) break;
+        const w = 168, h = 176;
+        const cr = this.add.image(p.x, p.y + 22, 'sf_inn_cask_rack').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        cr.setDepth(p.y + 2);
+        this.solids.add(cr);
+        cr.body.setSize(134, 66).setOffset((w - 134) / 2, h - 76);
+        attachDioramaShadow(this, p.x, p.y + 22, 160, 62, { depth: p.y - 1.2, indoor: true });
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 24, sprite: cr, alive: true });
+        }
+        break;
+      }
+      case 'inn_chandelier': {
+        if (!this.textures?.exists('sf_inn_chandelier')) break;
+        const ch = this.add.image(p.x, p.y - 96, 'sf_inn_chandelier')
+          .setOrigin(0.5, 0.5).setDisplaySize(196, 174)
+          .setAlpha(0.92).setDepth((this.def?.h || 11) * 128 + 3);
+        attachToySway(this, ch, { amp: 0.014, dur: 2900 });
+        attachFloorLightPool(this, p.x, p.y + 18, { tint: 0xffcf78, size: 420, alpha: 0.28 });
+        this.dioramaLighting?.registerLantern(p.x, p.y, 0xffd27a);
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 76, preset: 'lantern', radius: 310, intensity: 0.24 });
         break;
       }
       case 'potted_plant': {

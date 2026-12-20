@@ -30,6 +30,7 @@ export const INDOOR_AMBIENT_RGB = Object.freeze({
   BossRush: [168, 156, 196],
   VillageShop:   [224, 206, 184],
   VillageSmithy: [218, 194, 172],
+  VillageInn:    [212, 182, 168],
 });
 
 /** Pure coordinate mapper from world coordinates to lightmap pixel space (unit-tested) */

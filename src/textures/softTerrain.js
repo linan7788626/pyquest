@@ -39,6 +39,89 @@ function hash2(x, y, seed = 1337) {
 }
 
 /**
+ * Pure dual-grid 4x4 Wang corner bitmask lookup (exportable for unit tests).
+ * Dual cell (gx, gy) spans [(gx + 0.5)*TILE .. (gx + 1.5)*TILE], placing the
+ * smooth phi=0 contour right along primal 128px tile boundaries!
+ * Bit layout matches build_wang_autotiles.py: TL*8 + TR*4 + BR*2 + BL*1.
+ */
+export function computeDualWangMask(w, h, gx, gy, isTerrainB) {
+  const clampX = (x) => Math.max(0, Math.min(w - 1, x));
+  const clampY = (y) => Math.max(0, Math.min(h - 1, y));
+  const b = (x, y) => (isTerrainB(clampX(x), clampY(y)) ? 1 : 0);
+  const tl = b(gx, gy);
+  const tr = b(gx + 1, gy);
+  const br = b(gx + 1, gy + 1);
+  const bl = b(gx, gy + 1);
+  return (tl << 3) | (tr << 2) | (br << 1) | bl;
+}
+
+/** Source crop rect inside a 4x4 (1024x1024) P2.6 Wang sheet for mask 0..15 */
+export function wangCellSourceRect(mask, cellPx = 256, gridN = 4) {
+  const m = Math.max(0, Math.min(gridN * gridN - 1, mask | 0));
+  return {
+    sx: (m % gridN) * cellPx,
+    sy: Math.floor(m / gridN) * cellPx,
+    sw: cellPx,
+    sh: cellPx,
+  };
+}
+
+const _wangCellCache = new WeakMap();
+
+/**
+ * Slice a 4x4 Wang sheet into 16 standalone offscreen canvases at `outPx` BEFORE blitting.
+ * Isolating each 256x256 cell prevents bilinear atlas-neighbor bleeding (0px grid seams!).
+ */
+export function sliceWangSheetCells(sheetImg, outPx = TILE) {
+  if (!sheetImg || typeof document === 'undefined') return null;
+  let bySize = _wangCellCache.get(sheetImg);
+  if (bySize?.has(outPx)) return bySize.get(outPx);
+  const sw = Math.floor((sheetImg.width || 1024) / 4);
+  const sh = Math.floor((sheetImg.height || 1024) / 4);
+  const cells = new Array(16);
+  for (let mask = 0; mask < 16; mask++) {
+    const col = mask % 4;
+    const row = Math.floor(mask / 4);
+    const crop = canvasOf(sw, sh);
+    const cg = crop.getContext('2d');
+    cg.imageSmoothingEnabled = false;
+    cg.drawImage(sheetImg, col * sw, row * sh, sw, sh, 0, 0, sw, sh);
+
+    const out = canvasOf(outPx, outPx);
+    const og = out.getContext('2d');
+    og.imageSmoothingEnabled = true;
+    og.imageSmoothingQuality = 'high';
+    og.drawImage(crop, 0, 0, sw, sh, 0, 0, outPx, outPx);
+    cells[mask] = out;
+  }
+  if (!bySize) {
+    bySize = new Map();
+    _wangCellCache.set(sheetImg, bySize);
+  }
+  bySize.set(outPx, cells);
+  return cells;
+}
+
+/**
+ * Render a seamless P2.6 4x4 Wang corner layer aligned to primal tile boundaries
+ * via dual-grid offsets (gx * TILE + TILE/2, gy * TILE + TILE/2).
+ */
+export function drawDualWangLayer(ctx, w, h, sheetImg, isTerrainB, { skipZero = false } = {}) {
+  const cells = sliceWangSheetCells(sheetImg, TILE);
+  if (!cells) return false;
+  const half = TILE >> 1;
+  for (let gy = -1; gy < h; gy++) {
+    const dy = gy * TILE + half;
+    for (let gx = -1; gx < w; gx++) {
+      const mask = computeDualWangMask(w, h, gx, gy, isTerrainB);
+      if (skipZero && mask === 0) continue;
+      ctx.drawImage(cells[mask], gx * TILE + half, dy);
+    }
+  }
+  return true;
+}
+
+/**
  * Pure autotile neighbor classification for a grid cell (exportable for unit tests).
  * Returns exposed cardinal edges, convex outer corners, and concave inner elbows.
  */
@@ -303,6 +386,11 @@ export function gatherSoftTerrainAssets(scene) {
     flowers: [get('sf_flower_yellow'), get('sf_flower_pink'), get('sf_flower_white')].filter(Boolean),
     rockMoss: get('sf_rock_moss'),
     rockSmall: get('sf_rock_small'),
+    wangGrassDirt: get('sf_wang_grass_dirt'),
+    wangGrassWater: get('sf_wang_grass_water'),
+    wangSandWater: get('sf_wang_sand_water'),
+    wangGrassSand: get('sf_wang_grass_sand'),
+    wangGrassMoss: get('sf_wang_grass_moss'),
   };
 }
 
@@ -318,8 +406,111 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   const isVillage = def.key === 'Village';
   const seedBase = def.key.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 17);
 
-  // ---------- 1. Crisp 1:1 Painterly Regional Base (Meadow / Deep Forest Moss / Alpine Slate) ----------
+  // ---------- 1. Crisp 1:1 Painterly Regional Base & P2.6 Dual-Grid Wang Corner Autotiles ----------
   const isAlpine = def.key === 'C4F' || def.key === 'C7F';
+  const isCoastal = def.key === 'C9F' || def.key === 'C11F';
+  const isPath = (v) => v === T.PATH;
+  const hasPath = def.grid.some((row) => row.some(isPath));
+  const hasWater = def.grid.some((row) => row.some(isWater));
+  const useWangOverworld = !isAlpine && Boolean(soft.wangGrassDirt && soft.wangGrassWater);
+
+  if (useWangOverworld) {
+    // 1a. Seamless P2.6 Grass Base + Organic Woodland Moss Glades (applies to Ch. 1 Village & Ch. 2-11!)
+    const treeCells = new Set();
+    for (const pr of (def.props || [])) {
+      if (pr.type !== 'tree') continue;
+      const tx = Math.floor(pr.x / TILE);
+      const ty = Math.floor(pr.y / TILE);
+      treeCells.add(`${tx},${ty}`);
+    }
+    const isNearPathOrWater = (tx, ty) => {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const v = def.grid[ty + dy]?.[tx + dx];
+          if (v === T.PATH || isWater(v)) return true;
+        }
+      }
+      return false;
+    };
+    const isMoss = (tx, ty) => {
+      const v = def.grid[ty]?.[tx];
+      if (v === T.PATH || isWater(v)) return false;
+      if (isWoodland) return v !== T.FLOWER && !isNearPathOrWater(tx, ty);
+      return treeCells.has(`${tx},${ty}`) || v === T.GRASS3;
+    };
+    if (soft.wangGrassMoss) {
+      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassMoss, isMoss, { skipZero: false });
+    } else {
+      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, () => false, { skipZero: false });
+    }
+
+    // 1b. Coastal Sand Verges (C9F / C11F): Grass <-> Beach Sand apron around water coves
+    const useCoastalSand = isCoastal && hasWater && Boolean(soft.wangGrassSand && soft.wangSandWater);
+    if (useCoastalSand) {
+      const isCoastalBasin = (tx, ty) => {
+        const v = def.grid[ty]?.[tx];
+        if (isWater(v)) return true;
+        if (v === T.PATH) return false;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (isWater(def.grid[ty + dy]?.[tx + dx])) return true;
+          }
+        }
+        return false;
+      };
+      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassSand, isCoastalBasin, { skipZero: true });
+    }
+
+    // 1c. P2.6 Grass <-> DirtPath Curbed Roads + Carved Cobblestone Plaza Cores
+    if (hasPath) {
+      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, (tx, ty) => def.grid[ty]?.[tx] === T.PATH, { skipZero: true });
+      const isP = (x, y) => def.grid[y]?.[x] === T.PATH;
+      const isPlaza = (v, tx, ty) => {
+        if (v !== T.PATH) return false;
+        return (
+          (isP(tx + 1, ty) && isP(tx, ty + 1) && isP(tx + 1, ty + 1)) ||
+          (isP(tx - 1, ty) && isP(tx, ty + 1) && isP(tx - 1, ty + 1)) ||
+          (isP(tx + 1, ty) && isP(tx, ty - 1) && isP(tx + 1, ty - 1)) ||
+          (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
+        );
+      };
+      const plazaMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPlaza, 28, 22, 16);
+      const cobblePat = makeScaledPattern(ctx, soft.cobble, 384);
+      paintThroughMask(ctx, fullW, fullH, cobblePat, plazaMask, 0.80);
+    }
+
+    // 1d. P2.6 Grass <-> Water / Beach Sand <-> Water Organic Embankments & Seafoam Basins
+    if (hasWater) {
+      const waterSheet = useCoastalSand ? soft.wangSandWater : soft.wangGrassWater;
+      drawDualWangLayer(ctx, def.w, def.h, waterSheet, (tx, ty) => isWater(def.grid[ty]?.[tx]), { skipZero: true });
+    }
+
+    // Subtle chapter mood harmonization & golden-hour dapple (preserves Wang crispness!)
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = isVillage ? 0.05 : isWoodland ? 0.11 : 0.13;
+    ctx.fillStyle = profile.base;
+    ctx.fillRect(0, 0, fullW, fullH);
+    ctx.restore();
+
+    for (let i = 0; i < Math.round(def.w * def.h * 0.08); i++) {
+      const cx = hash2(i, 1, seedBase) * fullW;
+      const cy = hash2(i, 2, seedBase) * fullH;
+      const rad = 240 + hash2(i, 3, seedBase) * 320;
+      const warm = i % 2 === 0;
+      const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, rad);
+      g.addColorStop(0, warm ? 'rgba(255, 252, 178, 0.075)' : 'rgba(36, 72, 34, 0.065)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    }
+    const sunGrade = ctx.createLinearGradient(0, 0, fullW, fullH);
+    sunGrade.addColorStop(0, 'rgba(255, 246, 196, 0.065)');
+    sunGrade.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+    sunGrade.addColorStop(1, 'rgba(20, 52, 40, 0.075)');
+    ctx.fillStyle = sunGrade;
+    ctx.fillRect(0, 0, fullW, fullH);
+  } else {
   const baseImg = (isAlpine && soft.mountainSlate)
     ? soft.mountainSlate
     : isWoodland ? soft.forest : soft.meadow;
@@ -355,9 +546,6 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   ctx.fillRect(0, 0, fullW, fullH);
 
   // ---------- 2. 1:1 Crisp Physical Dirt Paths & Cobblestone Avenues (ZERO Blur!) ----------
-  const isPath = (v) => v === T.PATH;
-  const hasPath = def.grid.some((row) => row.some(isPath));
-
   if (hasPath) {
     const PATH_INSET = 10;
     const PATH_OUTER_R = 34;
@@ -411,14 +599,13 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   }
 
   // ---------- 3. 1:1 Crisp Sculpted Water Basins, Dual Seafoam & North Cliff Banks ----------
-  const hasWater = def.grid.some((row) => row.some(isWater));
   if (hasWater) {
     const W_INSET = 8;
     const W_OUTER_R = 44;
     const W_INNER_R = 26;
 
     // 3.0 Sunlit golden-ivory coastal sand shoreline apron on C9F / C11F coves (P5 Tile_Beach_Sand)
-    if ((def.key === 'C9F' || def.key === 'C11F') && soft.beachSand) {
+    if (isCoastal && soft.beachSand) {
       const beachMask = buildUnionCanvasMask(def.w, def.h, def.grid, isWater, W_INSET - 44, W_OUTER_R + 34, W_INNER_R);
       const sandPat = makeScaledPattern(ctx, soft.beachSand, 384);
       paintThroughMask(ctx, fullW, fullH, sandPat, beachMask, 0.96);
@@ -534,6 +721,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         }
       }
     }
+  }
   }
 
   // ---------- 4. Hand-Painted Meadow Wildflowers & Shoreline Mossy Boulders ----------

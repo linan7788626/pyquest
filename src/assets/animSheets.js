@@ -54,6 +54,11 @@ export const ANIM_SHEETS = Object.freeze({
   sf_npc_guard_walk_ns_4f: [anim('npc_guard_walk_ns_4f.png'), 192, 192],
   sf_npc_villager_walk_side_4f: [anim('npc_villager_walk_side_4f.png'), 192, 192],
   sf_npc_villager_walk_ns_4f: [anim('npc_villager_walk_ns_4f.png'), 192, 192],
+  // M24 P2.5 4-Way Walking Shopkeeper & Blacksmith Sheets
+  sf_npc_shopkeeper_walk_side_4f: [anim('npc_shopkeeper_walk_side_4f.png'), 192, 192],
+  sf_npc_shopkeeper_walk_ns_4f: [anim('npc_shopkeeper_walk_ns_4f.png'), 192, 192],
+  sf_npc_blacksmith_walk_side_4f: [anim('npc_blacksmith_walk_side_4f.png'), 192, 192],
+  sf_npc_blacksmith_walk_ns_4f: [anim('npc_blacksmith_walk_ns_4f.png'), 192, 192],
   sf_vfx_waterfall: [anim('vfx_waterfall.png'), 160, 224],
   sf_vfx_shoreline: [anim('vfx_shoreline.png'), 128, 128],
   sf_vfx_butterfly: [anim('sf_butterfly.png'), 64, 64],
@@ -170,6 +175,17 @@ export const ANIM_IMAGES = Object.freeze({
   sf_floor_spikes: anim('sf_floor_spikes.png'),
   sf_item_potion: anim('sf_item_potion.png'),
   sf_quest_key: anim('sf_quest_key.png'),
+  // M24 P2.5 Village Inn Interior Props & P2.6 4x4 Wang Corner Autotiles
+  sf_inn_bar: anim('sf_inn_bar.png'),
+  sf_inn_banquet_table: anim('sf_inn_banquet_table.png'),
+  sf_inn_cask_rack: anim('sf_inn_cask_rack.png'),
+  sf_inn_chandelier: anim('sf_inn_chandelier.png'),
+  sf_wang_grass_dirt: anim('sf_wang_grass_dirt.png'),
+  sf_wang_grass_water: anim('sf_wang_grass_water.png'),
+  sf_wang_sand_water: anim('sf_wang_sand_water.png'),
+  sf_wang_grass_sand: anim('sf_wang_grass_sand.png'),
+  sf_wang_grass_moss: anim('sf_wang_grass_moss.png'),
+  sf_wang_floor_pit: anim('sf_wang_floor_pit.png'),
 });
 
 export const ANIM_KEYS = Object.freeze([
@@ -303,6 +319,13 @@ export function createAnimSheetAnims(scene) {
   reg('sf_villager_walk_side', 'sf_npc_villager_walk_side_4f', [0, 1, 2, 3], 7.5, -1);
   reg('sf_villager_walk_south', 'sf_npc_villager_walk_ns_4f', [0, 1], 6.5, -1);
   reg('sf_villager_walk_north', 'sf_npc_villager_walk_ns_4f', [2, 3], 6.5, -1);
+  // M24 P2.5 4-Way Shopkeeper & Blacksmith Walk Animations
+  reg('sf_shopkeeper_walk_side', 'sf_npc_shopkeeper_walk_side_4f', [0, 1, 2, 3], 7.5, -1);
+  reg('sf_shopkeeper_walk_south', 'sf_npc_shopkeeper_walk_ns_4f', [0, 1], 6.5, -1);
+  reg('sf_shopkeeper_walk_north', 'sf_npc_shopkeeper_walk_ns_4f', [2, 3], 6.5, -1);
+  reg('sf_blacksmith_walk_side', 'sf_npc_blacksmith_walk_side_4f', [0, 1, 2, 3], 7.2, -1);
+  reg('sf_blacksmith_walk_south', 'sf_npc_blacksmith_walk_ns_4f', [0, 1], 6.2, -1);
+  reg('sf_blacksmith_walk_north', 'sf_npc_blacksmith_walk_ns_4f', [2, 3], 6.2, -1);
 
   // Living Overworld Water & Butterfly Animations
   reg('sf_waterfall', 'sf_vfx_waterfall', [0, 1, 2], 7, -1);

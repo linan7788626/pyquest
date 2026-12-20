@@ -14,11 +14,13 @@ export const TOWN_NPC_SPECS = Object.freeze({
     sheet: 'sf_npc_shopkeeper_4f',
     idleAnim: 'sf_shopkeeper_idle',
     talkAnim: 'sf_shopkeeper_talk',
+    walkPrefix: 'sf_shopkeeper_walk',
   }),
   blacksmith: Object.freeze({
     sheet: 'sf_npc_blacksmith_4f',
     idleAnim: 'sf_blacksmith_idle',
     talkAnim: 'sf_blacksmith_talk',
+    walkPrefix: 'sf_blacksmith_walk',
   }),
   villager: Object.freeze({
     sheet: 'sf_npc_villager_4f',
@@ -137,11 +139,11 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameZh: '花篮村民小葵',
     nameEn: 'Villager Mei',
     linesZh: [
-      '欢迎来到诺瓦村庄！沿着东侧石板路往前，蓝顶的「星象杂货与书屋」和橙顶的「铁砧锻冶小屋」都可以按 E 进门做客哦。',
+      '欢迎来到诺瓦村庄！沿着东侧石板路往前，蓝顶「星象杂货与书屋」、橙顶「铁砧锻冶工坊」，还有路南红瓦的「星光旅店」都可以按 E 进门做客哦。',
       '小贴士：Python 列表下标从 0 开始，就像观星台里的第 0 号基准星一样！',
     ],
     linesEn: [
-      'Welcome to Nova Village! Head east along the cobble lane — both the blue-roofed Astral General Store & Study and the orange-roofed Anvil & Hearth Cottage are open to visit with [E].',
+      'Welcome to Nova Village! Follow the east lane — the blue-roofed Astral General Store, the orange-roofed Anvil & Forge Workshop, and the red-tiled Starlight Tavern south of the road are all open to visit with [E].',
       'Quick tip: Python list indexing starts at 0 — just like Star #0 in a calibration catalog!',
     ],
   }),
@@ -204,6 +206,31 @@ export const TOWN_DIALOGUES = Object.freeze({
     linesEn: [
       'Raise your shield with [L] or [C] within 260ms of impact to trigger a 🛡️ PERFECT GUARD — zero damage taken plus 4 seconds of Starlight Empowerment!',
       'Ready to test your mastery? Try ★ Hardcore Mode or the 5-Stage Boss Rush from the Title Screen or Pause Menu!',
+    ],
+  }),
+  innkeeper_lyra: Object.freeze({
+    nameZh: '星光旅店掌柜莱拉',
+    nameEn: 'Innkeeper Lyra',
+    healsOneHeart: true,
+    linesZh: [
+      '欢迎光临诺瓦村「星光旅店」！傍晚的烛台吊灯刚点亮，长桌上的热麦酒与炖菜正冒着香气呢。',
+      '国科大的观星学者常来这里核对代码、讨论星等与光谱——先歇口气，需要来点星光苹果饮或听听观星台秘闻吗？',
+    ],
+    linesEn: [
+      'Welcome to the Starlight Tavern & Inn! We just lit the oak candle chandeliers, and warm supper is simmering on the banquet tables.',
+      'UCAS astronomy travelers gather here every evening to swap Python scripts and star-catalog tips — care for warm Starlight Cider or a tale of dark-sky observatories?',
+    ],
+  }),
+  inn_astronomer: Object.freeze({
+    nameZh: '夜航观星客顾辰',
+    nameEn: 'Stargazer Patron Chen',
+    linesZh: [
+      '嘘，听见壁炉噼啪作响了吗？写天文数据处理脚本时，我最喜欢先用小型模拟数组 assert 验证边界，再跑整夜的 FITS 巡天数据。',
+      '对了，按 H 可以随时呼出快捷操作说明，按 B 可以翻看 Python 魔典复习错题！',
+    ],
+    linesEn: [
+      'Nothing beats debugging astronomy scripts beside a warm hearth! I always assert edge cases on a tiny synthetic array before running on a full night of FITS survey frames.',
+      'Pro tip for laptop play: press [H] anytime to inspect controls, or [B] to review missed runes inside your Python Spellbook!',
     ],
   }),
 });
@@ -320,6 +347,61 @@ export const COTTAGE_INSPECTABLES = Object.freeze({
       'In ★ Hardcore Mode, Ruby Potions channel into Starlight Speed Surges instead of healing — press [F] to hurl dungeon barrels!',
     ],
   }),
+  inn_bar_counter: Object.freeze({
+    nameZh: '星光苹果饮吧台',
+    nameEn: 'Starlight Cider Bar',
+    healsTwoHearts: true,
+    linesZh: [
+      '橡木吧台的铜龙头刚斟出一杯温热的「星光苹果饮」，淡淡肉桂香瞬间驱散了旅途疲惫！',
+      '（恢复 2 颗心；极限观星模式下化为 6 秒星光疾风赋能！）',
+    ],
+    linesEn: [
+      'The brass tap pours a frothy mug of spiced Starlight Cider — cozy warmth washes away the chill of the dungeon!',
+      '(Restores 2 hearts; grants a 6s Starlight Surge in ★ Hardcore Mode!)',
+    ],
+    hardcoreLinesZh: [
+      '「★ 极限观星」模式下，温热星光苹果饮化作 6 秒疾风星芒赋能——今晚星海属于勇者！',
+    ],
+    hardcoreLinesEn: [
+      'In ★ Hardcore Mode, spiced Starlight Cider ignites a 6s Starlight Surge — conquer the night sky!',
+    ],
+  }),
+  inn_supper_table: Object.freeze({
+    nameZh: '观星者晚宴长桌',
+    nameEn: 'Stargazers’ Supper Table',
+    linesZh: [
+      '长桌上摆着烤鸡、浓汤、现烤酸面包与摇曳的黄铜烛台，餐垫旁压着一张《P4A 观测日志》：',
+      '「记得在 NumPy 中用 np.isnan(flux) 过滤坏像素，再做中值测光与信噪比计算！」',
+    ],
+    linesEn: [
+      'Roast supper, hearty stew, fresh bread, and a glowing brass candle line the timber banquet table beside a P4A observing log:',
+      '"Always filter bad pixels with np.isnan(flux) in NumPy before computing median photometry or SNR!"',
+    ],
+  }),
+  inn_cider_casks: Object.freeze({
+    nameZh: '橡木星酿桶架',
+    nameEn: 'Oak Cider Cask Rack',
+    linesZh: [
+      '两只铁箍橡木桶贴着年份铭牌：「2026 怀柔晴夜特酿 · 视宁度 1.2 角秒」。',
+      '桶架旁刻着小字：「好的视宁度（FWHM 越小）意味着星点越锐利、信噪比越高！」',
+    ],
+    linesEn: [
+      'Two iron-hooped oak casks bear brass plaques: "2026 Huairou Clear-Sky Reserve · 1.2" Seeing."',
+      'A note carved on the cradle reads: "Smaller seeing FWHM means sharper star PSFs and higher SNR!"',
+    ],
+  }),
+  inn_star_atlas: Object.freeze({
+    nameZh: '《深空巡天星图集》',
+    nameEn: 'Deep-Sky Survey Star Atlas',
+    linesZh: [
+      '「第 7 章傅里叶光谱与第 8 章暗物质旋转曲线，都源于对星系观测数据的周期与速度场建模。」',
+      '「走到第 10 章『灵思验证』时，别忘了像科学家一样用自动化测试辨别真伪输出！」',
+    ],
+    linesEn: [
+      '"Ch. 7 Fourier Spectra and Ch. 8 Dark Matter Rotation Curves both come alive through periodograms and galaxy velocity modeling."',
+      '"When you reach Ch. 10 Vibe Coding & Verification, verify AI-generated code with real assertions just like a scientist!"',
+    ],
+  }),
 });
 
 function makeCottageGrid(w = 14, h = 11) {
@@ -365,7 +447,16 @@ export const VILLAGE_COTTAGES = Object.freeze({
           { type: 'interior_hearth', x: pc(5.8), y: pc(1.55) },
           { type: 'inn_stove', x: pc(8.7), y: pc(1.68), inspectId: 'shop_stove' },
           { type: 'interior_bookshelf', x: pc(11.3), y: pc(1.65), inspectId: 'shop_bookshelf_east' },
-          { type: 'town_npc', npcType: 'shopkeeper', dialogId: 'shopkeeper_boli', x: pc(3.8), y: pc(3.45) },
+          {
+            type: 'town_npc',
+            npcType: 'shopkeeper',
+            dialogId: 'shopkeeper_boli',
+            x: pc(3.8),
+            y: pc(3.45),
+            waypoints: [[pc(3.8), pc(3.45)], [pc(6.2), pc(3.45)], [pc(6.2), pc(2.85)]],
+            speed: 96,
+            pauseDuration: 1.6,
+          },
           { type: 'interior_counter', x: pc(3.8), y: pc(4.8), inspectId: 'shop_potion_counter' },
           { type: 'interior_table_set', x: pc(10.3), y: pc(5.4) },
           { type: 'potted_plant', x: pc(11.8), y: pc(5.8) },
@@ -428,7 +519,16 @@ export const VILLAGE_COTTAGES = Object.freeze({
           { type: 'weapon_rack', x: pc(9.7), y: pc(1.72), inspectId: 'smithy_weapon_rack' },
           { type: 'interior_bed', x: pc(11.6), y: pc(2.7), inspectId: 'smithy_bed' },
           { type: 'forge_anvil', x: pc(4.2), y: pc(4.65), inspectId: 'smithy_anvil' },
-          { type: 'town_npc', npcType: 'blacksmith', dialogId: 'blacksmith_doran', x: pc(4.2), y: pc(3.25) },
+          {
+            type: 'town_npc',
+            npcType: 'blacksmith',
+            dialogId: 'blacksmith_doran',
+            x: pc(4.2),
+            y: pc(3.25),
+            waypoints: [[pc(4.2), pc(3.25)], [pc(6.6), pc(3.1)], [pc(8.3), pc(3.25)]],
+            speed: 102,
+            pauseDuration: 1.5,
+          },
           { type: 'barrel', x: pc(1.85), y: pc(4.8) },
           { type: 'potted_plant', x: pc(11.8), y: pc(6.3) },
           {
@@ -447,6 +547,79 @@ export const VILLAGE_COTTAGES = Object.freeze({
             pauseDuration: 1.1,
           },
           { type: 'lantern', x: pc(1.8), y: pc(8.2) },
+          { type: 'lantern', x: pc(12.2), y: pc(8.2) },
+          { type: 'interior_doormat', x: pc(7), y: px(9.45), to: 'Village', spawnX: ret.x, spawnY: ret.y },
+        ],
+        slimes: [],
+        portals: [
+          {
+            rect: { x: pc(7) - 76, y: px(9.60), w: 152, h: 52 },
+            to: 'Village',
+            spawn: 'start',
+            spawnX: ret.x,
+            spawnY: ret.y,
+            facing: 'down',
+            label: '诺瓦村庄',
+          },
+        ],
+      };
+    },
+  }),
+  VillageInn: Object.freeze({
+    key: 'VillageInn',
+    nameZh: '星光旅店',
+    nameEn: 'Starlight Tavern & Inn',
+    subZh: '第一章 · 基础村 · 观星旅人夜话',
+    subEn: 'Ch. 1 · Starter Village · Stargazers’ Evening Hearth',
+    defaultReturn: Object.freeze({ x: pc(30.5) - 56, y: pc(20.5) + 108 }),
+    buildMap(returnPos = null) {
+      const w = 14;
+      const h = 11;
+      const ret = returnPos || this.defaultReturn;
+      return {
+        key: this.key,
+        name: this.nameZh,
+        interiorStyle: 'cottage',
+        moodPreset: 'evening',
+        floorTexture: 'sf_tile_interior_wood',
+        w,
+        h,
+        grid: makeCottageGrid(w, h),
+        colliding: [T.DWALL, T.VOID],
+        ambient: 0x24152e,
+        spawns: {
+          fromDoor: { x: pc(7), y: pc(8.15) },
+        },
+        props: [
+          { type: 'inn_cask_rack', x: pc(2.4), y: pc(1.75), inspectId: 'inn_cider_casks' },
+          { type: 'interior_hearth', x: pc(6.8), y: pc(1.55) },
+          { type: 'interior_bookshelf', x: pc(11.3), y: pc(1.65), inspectId: 'inn_star_atlas' },
+          { type: 'inn_bar', x: pc(3.7), y: pc(4.55), inspectId: 'inn_bar_counter' },
+          {
+            type: 'town_npc',
+            npcType: 'shopkeeper',
+            dialogId: 'innkeeper_lyra',
+            x: pc(3.5),
+            y: pc(3.25),
+            waypoints: [[pc(3.5), pc(3.25)], [pc(5.6), pc(3.25)], [pc(5.6), pc(2.9)]],
+            speed: 98,
+            pauseDuration: 1.5,
+          },
+          { type: 'inn_banquet_table', x: pc(10.0), y: pc(4.5), inspectId: 'inn_supper_table' },
+          { type: 'inn_banquet_table', x: pc(10.0), y: pc(7.1), inspectId: 'inn_supper_table' },
+          {
+            type: 'town_npc',
+            npcType: 'villager',
+            dialogId: 'inn_astronomer',
+            x: pc(7.5),
+            y: pc(5.65),
+            waypoints: [[pc(7.5), pc(5.65)], [pc(7.5), pc(4.15)], [pc(6.4), pc(5.65)]],
+            speed: 108,
+            pauseDuration: 1.6,
+          },
+          { type: 'inn_chandelier', x: pc(4.6), y: pc(5.3) },
+          { type: 'inn_chandelier', x: pc(9.6), y: pc(5.3) },
+          { type: 'potted_plant', x: pc(1.8), y: pc(7.8) },
           { type: 'lantern', x: pc(12.2), y: pc(8.2) },
           { type: 'interior_doormat', x: pc(7), y: px(9.45), to: 'Village', spawnX: ret.x, spawnY: ret.y },
         ],

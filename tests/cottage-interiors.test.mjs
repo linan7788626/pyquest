@@ -84,10 +84,10 @@ test('TOWN_DIALOGUES and COTTAGE_INSPECTABLES have complete bilingual ZH/EN copy
   }
 });
 
-test('buildVillage wires two enterable cottages + outdoor villager without mutating frozen village portals/spawns', () => {
+test('buildVillage wires three enterable cottages + outdoor villager without mutating frozen village portals/spawns', () => {
   const def = buildVillage(CHAPTERS[0]);
   const enterable = def.props.filter((p) => p.type === 'cottage' && p.enterTo);
-  assert.deepEqual(enterable.map((c) => c.enterTo).sort(), ['VillageShop', 'VillageSmithy']);
+  assert.deepEqual(enterable.map((c) => c.enterTo).sort(), ['VillageInn', 'VillageShop', 'VillageSmithy']);
   assert.ok(def.props.some((p) => p.type === 'town_npc' && p.npcType === 'villager'));
   assert.ok(def.props.some((p) => p.type === 'town_npc' && p.npcType === 'guard' && Array.isArray(p.waypoints) && p.waypoints.length >= 4));
 

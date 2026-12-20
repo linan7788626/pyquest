@@ -28,6 +28,54 @@ function lcg(seed) {
 const px = (t) => t * 128;      // 瓦片 → 像素（tile 64px ×2 = 128px）
 const pc = (t) => t * 128 + 64; // 瓦片 → 像素（格子中心）
 
+/**
+ * Deterministic post-pass that carves 2x2 scenic abyssal chasms (T.VOID) in indoor
+ * dungeon/lair side alcoves strictly AFTER all seeded rolls, verifying >= 2.2-tile
+ * clearance from every prop, rune, slime, boss, spawn, and push-crate rail.
+ */
+export function carveSafeAbyssChasms(def, candidateOrigins = null) {
+  if (!def?.grid || def.key === 'Village') return 0;
+  const w = def.w;
+  const h = def.h;
+  const origins = candidateOrigins || [
+    [2, 14],
+    [w - 4, 14],
+    [2, 4],
+    [w - 4, 4],
+  ];
+  const occ = [
+    ...(def.props || []).map((p) => ({ x: p.x / 128, y: p.y / 128 })),
+    ...(def.slimes || []).map((s) => ({ x: s.x / 128, y: s.y / 128 })),
+    ...(def.boss ? [{ x: def.boss.x / 128, y: def.boss.y / 128 }] : []),
+    ...Object.values(def.spawns || {}).map((s) => ({ x: s.x / 128, y: s.y / 128 })),
+  ];
+  const crateBoxes = (def.props || [])
+    .filter((p) => p.type === 'push_crate')
+    .map((p) => ({
+      minX: ((p.minX ?? p.x) / 128) - 1.5,
+      maxX: ((p.maxX ?? p.x) / 128) + 1.5,
+      minY: ((p.minY ?? p.y) / 128) - 1.5,
+      maxY: ((p.maxY ?? p.y) / 128) + 1.5,
+    }));
+
+  let carved = 0;
+  for (const [ox, oy] of origins) {
+    if (ox < 2 || oy < 2 || ox + 2 > w - 2 || oy + 2 > h - 2) continue;
+    const cells = [[ox, oy], [ox + 1, oy], [ox, oy + 1], [ox + 1, oy + 1]];
+    const ok = cells.every(([cx, cy]) => {
+      if (def.grid[cy]?.[cx] !== T.DFLOOR) return false;
+      if (occ.some((o) => Math.hypot(o.x - (cx + 0.5), o.y - (cy + 0.5)) < 2.2)) return false;
+      if (crateBoxes.some((b) => cx + 0.5 >= b.minX && cx + 0.5 <= b.maxX && cy + 0.5 >= b.minY && cy + 0.5 <= b.maxY)) return false;
+      return true;
+    });
+    if (!ok) continue;
+    for (const [cx, cy] of cells) def.grid[cy][cx] = T.VOID;
+    carved += 1;
+    if (carved >= 2) break;
+  }
+  return carved;
+}
+
 // ------------------------------------------------------------
 // 第1章野外 · 诺瓦村庄（36 × 24）
 // ------------------------------------------------------------
@@ -111,6 +159,8 @@ export function buildVillage(ch) {
       // Mabe-style Village diorama set-dressing (zero rand/grid/spawn/rune changes; clear of all walk lanes)
       { type: 'cottage', variant: 'blue', x: pc(19.5), y: pc(14.6), enterTo: 'VillageShop', doorLabelZh: '星象杂货与书屋', doorLabelEn: 'Astral General Store & Study' },
       { type: 'cottage', variant: 'orange', x: pc(27.5), y: pc(14.4), enterTo: 'VillageSmithy', doorLabelZh: '铁砧锻冶工坊', doorLabelEn: 'Anvil & Forge Workshop' },
+      { type: 'cottage', variant: 'inn', x: pc(30.5), y: pc(20.5), doorOffsetX: -56, enterTo: 'VillageInn', doorLabelZh: '星光旅店', doorLabelEn: 'Starlight Tavern & Inn' },
+      { type: 'lantern', x: pc(29.1), y: pc(20.9) },
       {
         type: 'town_npc',
         npcType: 'villager',
@@ -178,7 +228,7 @@ export function buildDungeon(ch) {
     [4, 10], [23, 10], [9, 15], [18, 15],
   ].map(([tx, ty]) => ({ type: 'torch', x: pc(tx), y: pc(ty) + 32 }));
 
-  return {
+  const dungeonDef = {
     key: ch.lairKey,
     name: ch.lairName,
     w, h,
@@ -212,6 +262,8 @@ export function buildDungeon(ch) {
       { rect: { x: pc(13.5) - 112, y: px(18), w: 224, h: 256 }, to: ch.fieldKey, spawn: 'fromLair', label: ch.fieldName },
     ],
   };
+  carveSafeAbyssChasms(dungeonDef);
+  return dungeonDef;
 }
 
 // ------------------------------------------------------------
@@ -354,7 +406,7 @@ export function buildCave(ch) {
     [9, 14], [23, 11], [13, 20], [18, 22], [7, 4], [26, 5],
   ].map(([tx, ty]) => ({ type: 'shroom', x: pc(tx), y: pc(ty) + 32 }));
 
-  return {
+  const caveDef = {
     key: ch.lairKey,
     name: ch.lairName,
     w, h,
@@ -392,6 +444,8 @@ export function buildCave(ch) {
       { rect: { x: pc(15.5) - 112, y: px(24), w: 224, h: 256 }, to: ch.fieldKey, spawn: 'fromLair', label: ch.fieldName },
     ],
   };
+  carveSafeAbyssChasms(caveDef);
+  return caveDef;
 }
 
 // ============================================================
@@ -646,7 +700,7 @@ export function buildField(ch) {
       label: ch.nextDoorLabel || '前往下一章', requires: { ch: ch.id, flag: 'done' }, lockHint: '迷雾封锁着前方……' });
   }
 
-  return {
+  const fieldDef = {
     key: ch.fieldKey,
     name: ch.fieldName,
     w, h,
@@ -658,6 +712,10 @@ export function buildField(ch) {
     slimes,
     portals,
   };
+  if (dungeonStyle && (ch.fieldKey === 'C8F' || ch.fieldKey === 'C10F')) {
+    carveSafeAbyssChasms(fieldDef, [[2, 7], [w - 4, 7], [2, h - 9], [w - 4, h - 9]]);
+  }
+  return fieldDef;
 }
 
 export function buildLair(ch) {
@@ -732,7 +790,7 @@ export function buildLair(ch) {
   }
 
   const lairVariant = th.lairVariant || th.slimeVariant || 'red';
-  return {
+  const lairDef = {
     key: ch.lairKey,
     name: ch.lairName,
     w, h,
@@ -765,4 +823,6 @@ export function buildLair(ch) {
       { rect: { x: pc(midX + 0.5) - 112, y: px(h) - 220, w: 224, h: 220 }, to: ch.fieldKey, spawn: 'fromLair', label: ch.fieldName },
     ],
   };
+  carveSafeAbyssChasms(lairDef);
+  return lairDef;
 }

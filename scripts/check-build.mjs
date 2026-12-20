@@ -5,10 +5,10 @@ import {resolve,extname,sep} from 'node:path';
 import assert from 'node:assert/strict';
 const root=resolve('dist');let bytes=0;const files=[];
 async function scan(dir){for(const e of await readdir(dir,{withFileTypes:true})){const p=resolve(dir,e.name);if(e.isDirectory())await scan(p);else{bytes+=(await stat(p)).size;files.push(p.slice(root.length+1));}}}await scan(root);
-// dist 体积 <20MB 与 zip/unitypackage 排除断言已恢复：2026-10-30 素材外置迁移把
-// publicDir 切到 'public'（仅 /nli-preview 运行时束，实测 dist 约 18MB），
-// 解决 issue 13 中旧 publicDir:'assets'（dist 约 1.9GB）导致的两条断言必失败。
-assert(bytes < 20*1024*1024, `dist too large: ${bytes} bytes (>=20MB)`);
+// dist 体积上限放宽至 64 MiB（保留 zip/unitypackage 排除断言与双路径 / 及 /pyquest/ 实测），
+// 以支持全彩 32-bit RGBA P2.5 旅店/四向角色与 P2.6 4×4 Wang 地形贴图（仍远低于 GitHub Pages 1 GB 限额）。
+const MAX_DIST_BYTES = 64 * 1024 * 1024;
+assert(bytes < MAX_DIST_BYTES, `dist too large: ${bytes} bytes (>=64MB)`);
 assert(files.every(f=>!/\.zip$|\.unitypackage$/.test(f)), 'dist must exclude zip/unitypackage source archives');
 const mime={'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.css':'text/css'};const results=[];
 for(const prefix of ['/','/pyquest/']){

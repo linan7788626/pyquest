@@ -770,24 +770,28 @@ def export_m17_p23_interiors_and_npcs(assets_by_id: dict, sheets_by_id: dict) ->
     """Export M17 P2.3 walkable cottage interior tiles, furniture props & 4f Town NPC sheets."""
     saved: list[Path] = []
 
-    # 1. Three 4-frame animated Town NPC sheets (idle 0..1, talk 2..3)
-    npc_specs = [
-        ("npc_shopkeeper_anim", "npc_shopkeeper_4f.png", 96, 0.78),
-        ("npc_blacksmith_anim", "npc_blacksmith_4f.png", 96, 0.82),
-        ("npc_villager_anim", "npc_villager_4f.png", 94, 0.78),
-    ]
-    for sid, dst_name, target_h, mw in npc_specs:
-        sh = sheets_by_id[sid]
-        with Image.open(ASSET_ROOT / sh["file"]) as nim:
-            frames = [
-                place_catalog_frame(
-                    nim, fr["rect"], fr["pivot"],
-                    HERO_CELL, HERO_CELL, target_h, HERO_FOOT_X, HERO_FOOT_Y,
-                    max_w_ratio=mw,
-                )
-                for fr in sh["frames"]
-            ]
-        saved.append(save_sheet(frames, dst_name, quantize_colors=256))
+    # 1. Three 4-frame animated Town NPC sheets (idle 0..1, talk 2..3; uniform pixelScale * 1.423 full 32-bit RGBA)
+    for sid, dst_name in (
+        ("npc_shopkeeper_anim", "npc_shopkeeper_4f.png"),
+        ("npc_blacksmith_anim", "npc_blacksmith_4f.png"),
+    ):
+        ps = float(sheets_by_id[sid]["pixelScale"]) * 1.423
+        frames = load_catalog_sheet_frames(
+            sheets_by_id, sid, HERO_CELL, 96, HERO_FOOT_X, HERO_FOOT_Y, uniform_scale=ps,
+        )
+        saved.append(save_sheet(frames, dst_name, quantize_colors=0))
+
+    sh_vil = sheets_by_id["npc_villager_anim"]
+    with Image.open(ASSET_ROOT / sh_vil["file"]) as nim:
+        v_frames = [
+            place_catalog_frame(
+                nim, fr["rect"], fr["pivot"],
+                HERO_CELL, HERO_CELL, 94, HERO_FOOT_X, HERO_FOOT_Y,
+                max_w_ratio=0.78,
+            )
+            for fr in sh_vil["frames"]
+        ]
+    saved.append(save_sheet(v_frames, "npc_villager_4f.png", quantize_colors=0))
 
     # 2. Three certified seamless honey-oak & half-timber cottage interior tiles (crisp JPEG)
     tile_specs = [
@@ -936,6 +940,54 @@ def export_frontal_dungeon_gate_trio() -> list[Path]:
             colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE,
         ).save(dst_door, "PNG", optimize=True, compress_level=9)
         saved.append(dst_door)
+
+    return saved
+
+
+def export_m24_p25_p26_inn_and_wang(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M24 P2.5 4-way Shopkeeper/Blacksmith walks, Village Inn tavern props,
+    and P2.6 6 certified 4x4 Wang corner autotiles at full 32-bit RGBA / lossless PNG fidelity."""
+    saved: list[Path] = []
+
+    # 1. Four P2.5 4-way artisan walk sheets calibrated at uniform pixelScale * 1.423 (full 32-bit RGBA)
+    artisan_walk_specs = [
+        ("npc_shopkeeper_walk_side", "npc_shopkeeper_walk_side_4f.png"),
+        ("npc_shopkeeper_walk_ns", "npc_shopkeeper_walk_ns_4f.png"),
+        ("npc_blacksmith_walk_side", "npc_blacksmith_walk_side_4f.png"),
+        ("npc_blacksmith_walk_ns", "npc_blacksmith_walk_ns_4f.png"),
+    ]
+    for sid, dst_name in artisan_walk_specs:
+        ps = float(sheets_by_id[sid]["pixelScale"]) * 1.423
+        frames = load_catalog_sheet_frames(
+            sheets_by_id, sid, HERO_CELL, 96, HERO_FOOT_X, HERO_FOOT_Y, uniform_scale=ps,
+        )
+        saved.append(save_sheet(frames, dst_name, quantize_colors=0))
+
+    # 2. Four P2.5 Village Inn / Tavern interior props (full 32-bit RGBA)
+    inn_prop_specs = [
+        ("prop_inn_bar", "sf_inn_bar.png", 248),
+        ("prop_inn_banquet_table", "sf_inn_banquet_table.png", 256),
+        ("prop_inn_cask_rack", "sf_inn_cask_rack.png", 196),
+        ("prop_inn_chandelier", "sf_inn_chandelier.png", 216),
+    ]
+    for aid, dst_name, max_dim in inn_prop_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+
+    # 3. Six P2.6 certified 4x4 Wang corner autotile sheets (1024x1024 lossless PNG)
+    wang_specs = [
+        ("autotile_wang_grass_dirt", "sf_wang_grass_dirt.png"),
+        ("autotile_wang_grass_water", "sf_wang_grass_water.png"),
+        ("autotile_wang_sand_water", "sf_wang_sand_water.png"),
+        ("autotile_wang_grass_sand", "sf_wang_grass_sand.png"),
+        ("autotile_wang_grass_moss", "sf_wang_grass_moss.png"),
+        ("autotile_wang_floor_pit", "sf_wang_floor_pit.png"),
+    ]
+    for aid, dst_name in wang_specs:
+        src_path = ASSET_ROOT / assets_by_id[aid]["file"]
+        dst_path = OUT_DIR / dst_name
+        with Image.open(src_path) as wim:
+            wim.convert("RGB").save(dst_path, "PNG", optimize=True)
+        saved.append(dst_path)
 
     return saved
 
@@ -1252,6 +1304,7 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.extend(export_m19_p24_forge_and_wandering_npcs(assets_by_id, sheets_by_id))
     saved.extend(export_m20_lift_spikes_and_potions(assets_by_id))
     saved.extend(export_frontal_dungeon_gate_trio())
+    saved.extend(export_m24_p25_p26_inn_and_wang(assets_by_id, sheets_by_id))
     return saved
 
 
@@ -1281,8 +1334,8 @@ def main() -> None:
         with Image.open(p) as im:
             print(f"  {p.name:<28s} {im.size[0]:4d}x{im.size[1]:<4d} {im.mode:<4s} {sz/1024:6.1f} KB")
     print(f"TOTAL exported to {OUT_DIR}: {total/1024:.1f} KB ({total/1024/1024:.2f} MB, {len(outputs)} files)")
-    if total > 5.1 * 1024 * 1024:
-        print(f"ERROR: anim bundle exceeds 5.1 MB budget ({total/1024/1024:.2f} MB)", file=sys.stderr)
+    if total > 32.0 * 1024 * 1024:
+        print(f"ERROR: anim bundle exceeds 32.0 MB safety cap ({total/1024/1024:.2f} MB)", file=sys.stderr)
         sys.exit(2)
 
 

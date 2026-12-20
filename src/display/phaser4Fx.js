@@ -83,17 +83,18 @@ export function cameraPostFxPreset(def) {
     };
   }
   if (def?.interiorStyle === 'cottage') {
+    const isEvening = def?.moodPreset === 'evening';
     return {
-      bloomThreshold: 0.75,
-      bloomRadius: 2.3,
-      bloomAmount: 0.24,
-      saturation: 0.08,
-      vignetteRadius: 0.74,
-      vignetteStrength: 0.16,
-      vignetteColor: 0x1e120a,
+      bloomThreshold: isEvening ? 0.72 : 0.75,
+      bloomRadius: isEvening ? 2.5 : 2.3,
+      bloomAmount: isEvening ? 0.27 : 0.24,
+      saturation: isEvening ? 0.09 : 0.08,
+      vignetteRadius: isEvening ? 0.71 : 0.74,
+      vignetteStrength: isEvening ? 0.22 : 0.16,
+      vignetteColor: isEvening ? 0x221024 : 0x1e120a,
       tiltShift: 0.62,
-      warmth: 1.15,
-      coolShadow: 0.55,
+      warmth: isEvening ? 1.24 : 1.15,
+      coolShadow: isEvening ? 0.70 : 0.55,
     };
   }
   const k = def.key || '';
@@ -726,7 +727,7 @@ export function inferLightPreset(assetId = '') {
     s.includes('stove') ||
     (s.includes('forge') && !s.includes('anvil'))
   ) return 'torch';
-  if (s.includes('lantern') || s.includes('cave_arch') || s.includes('doormat')) return 'lantern';
+  if (s.includes('lantern') || s.includes('cave_arch') || s.includes('doormat') || s.includes('chandelier') || s.includes('candle')) return 'lantern';
   if (s.includes('crystal_warm')) return 'crystal_warm';
   if (s.includes('crystal') || s.includes('minecart')) return 'crystal_blue';
   if (s.includes('portal') || s.includes('stairs') || s.includes('gate')) return 'portal';

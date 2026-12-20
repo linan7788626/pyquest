@@ -1,7 +1,7 @@
 // NLI产品地面：只组合已导出的平面Q材质；最终grid是唯一边界依据。
 import { T } from '../data/maps.js';
 import { MATERIAL_ALPHA, NLI_GROUND_PROFILES, NLI_GROUND_RECIPE, NLI_TERRAIN_ASSETS, VILLAGE_GROUND_PADS } from './nliGroundProfiles.js';
-import { gatherSoftTerrainAssets, drawSoftFantasyOutdoor, classifyCellEdges } from './softTerrain.js';
+import { gatherSoftTerrainAssets, drawSoftFantasyOutdoor, classifyCellEdges, drawDualWangLayer } from './softTerrain.js';
 
 const TILE = 128;
 const KEYS = ['grass', 'forest', 'path', 'water', 'floor', 'wall', 'ground_flowers'];
@@ -190,6 +190,7 @@ const INDOOR_BIOME_TINT = Object.freeze({
   BossRush:{ floor: '#9c86cc', floorAlpha: 0.26, wall: '#4d3e78', wallAlpha: 0.28, faceAlpha: 0.18 },
   VillageShop:   { floor: '#fff3dc', floorAlpha: 0.06, wall: '#d8a878', wallAlpha: 0.08, faceAlpha: 0.04 },
   VillageSmithy: { floor: '#ffe8cc', floorAlpha: 0.08, wall: '#cf9868', wallAlpha: 0.10, faceAlpha: 0.05 },
+  VillageInn:    { floor: '#ffdcb8', floorAlpha: 0.12, wall: '#b87e68', wallAlpha: 0.16, faceAlpha: 0.08 },
 });
 
 /**
@@ -343,17 +344,35 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     fCtx.fillRect(0, 0, faceTile.width, faceTile.height);
     fCtx.restore();
 
-    // 3a. Fill VOID abyssal chasms with P0.3 seamless Tile_Dungeon_Abyss_Pit + recessed stone chasm rim
-    for (let y = 0; y < def.h; y++) {
-      for (let x = 0; x < def.w; x++) {
-        if (def.grid[y][x] !== T.VOID) continue;
-        const dx = x * TILE, dy = y * TILE;
-        ctx.fillStyle = pitPat || '#171426';
-        ctx.fillRect(dx, dy, TILE, TILE);
-        fillGrad(dx, dy, TILE, 22, 0, dy, 0, dy + 22, [
-          [0, 'rgba(6, 8, 16, 0.72)'],
-          [1, 'rgba(6, 8, 16, 0)'],
-        ]);
+    // 3a. Fill VOID abyssal chasms with P2.6 50-deg beveled Floor <-> AbyssPit Wang tiles (or P0.3 fallback)
+    const hasVoid = def.grid.some((row) => row.includes(T.VOID));
+    if (hasVoid && diorama.wangFloorPit) {
+      const pitLayer = canvasOf(ctx.canvas.width, ctx.canvas.height);
+      const pg = pitLayer.getContext('2d');
+      drawDualWangLayer(pg, def.w, def.h, diorama.wangFloorPit, (tx, ty) => def.grid[ty]?.[tx] === T.VOID, { skipZero: true });
+      const pitAlphaMask = canvasOf(ctx.canvas.width, ctx.canvas.height);
+      pitAlphaMask.getContext('2d').drawImage(pitLayer, 0, 0);
+      pg.save();
+      pg.globalCompositeOperation = 'multiply';
+      pg.globalAlpha = mood.floorAlpha;
+      pg.fillStyle = mood.floor;
+      pg.fillRect(0, 0, pitLayer.width, pitLayer.height);
+      pg.restore();
+      pg.globalCompositeOperation = 'destination-in';
+      pg.drawImage(pitAlphaMask, 0, 0);
+      ctx.drawImage(pitLayer, 0, 0);
+    } else if (hasVoid) {
+      for (let y = 0; y < def.h; y++) {
+        for (let x = 0; x < def.w; x++) {
+          if (def.grid[y][x] !== T.VOID) continue;
+          const dx = x * TILE, dy = y * TILE;
+          ctx.fillStyle = pitPat || '#171426';
+          ctx.fillRect(dx, dy, TILE, TILE);
+          fillGrad(dx, dy, TILE, 22, 0, dy, 0, dy + 22, [
+            [0, 'rgba(6, 8, 16, 0.72)'],
+            [1, 'rgba(6, 8, 16, 0)'],
+          ]);
+        }
       }
     }
 
@@ -511,6 +530,7 @@ export function makeGroundTexture(scene, def) {
       wallFace: (isCottage && sourceImage(scene, 'sf_tile_interior_wall_face')) || sourceImage(scene, 'diorama_wall_face'),
       wallCap: (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap')) || sourceImage(scene, 'diorama_wall_cap'),
       pit: sourceImage(scene, 'sf_dungeon_pit'),
+      wangFloorPit: sourceImage(scene, 'sf_wang_floor_pit'),
     } : null;
     if (indoor) {
       drawIndoor(ctx, def, patterns, profile, diorama);
