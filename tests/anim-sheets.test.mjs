@@ -59,9 +59,17 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     },
   };
   createAnimSheetAnims(scene);
-  for (const dir of Object.values(HERO_DIR_MAP)) {
+  Object.values(HERO_DIR_MAP).forEach((dir, idx) => {
     assert.ok(created.has(`sf_hero_idle_${dir}`), `missing idle ${dir}`);
-    assert.equal(created.get(`sf_hero_idle_${dir}`).frames.length, 2, `idle ${dir} should be 2-frame breathing`);
+    const idleFrames = created.get(`sf_hero_idle_${dir}`).frames;
+    assert.equal(idleFrames.length, 6, `idle ${dir} should be 6-step ping-pong breathing`);
+    assert.deepEqual(
+      idleFrames.map((f) => f.frame),
+      [idx * 4, idx * 4 + 1, idx * 4 + 2, idx * 4 + 3, idx * 4 + 2, idx * 4 + 1],
+      `idle ${dir} should ping-pong across 4 calibrated breath poses`,
+    );
+    assert.equal(idleFrames[0].duration, 760, `idle ${dir} rest hold duration`);
+    assert.equal(idleFrames[3].duration, 420, `idle ${dir} crest hold duration`);
     assert.ok(created.has(`sf_hero_walk_${dir}`), `missing walk ${dir}`);
     assert.ok(created.has(`sf_hero_attack_${dir}`), `missing attack ${dir}`);
     assert.ok(created.has(`sf_hero_hurt_${dir}`), `missing hurt ${dir}`);
@@ -69,7 +77,7 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     assert.ok(created.has(`sf_hero_push_${dir}`), `missing push ${dir}`);
     assert.equal(created.get(`sf_hero_push_${dir}`).frames.length, 4, `push ${dir} should be 4 frames`);
     assert.ok(created.has(`sf_hero_lift_${dir}`), `missing lift ${dir}`);
-  }
+  });
   assert.ok(created.has('sf_hero_defeat'), 'missing hero defeat anim');
   for (const enemy of ['mushroom', 'slime', 'bat', 'goblin', 'boar', 'skeleton']) {
     assert.ok(created.has(`sf_enemy_${enemy}_idle`), `missing ${enemy} idle`);

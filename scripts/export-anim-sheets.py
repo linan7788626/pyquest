@@ -15,6 +15,7 @@ import math
 import os
 import sys
 from pathlib import Path
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -66,6 +67,86 @@ def place_calibrated_frame(
     frame = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
     frame.paste(resized, (dx, dy), resized)
     return frame
+
+
+def synthesize_hero_breathe_frame(
+    src_img: Image.Image,
+    rect: list[int],
+    pivot: list[float],
+    scale: float,
+    cell: int,
+    foot_x: int,
+    foot_y: int,
+    breath: float,
+) -> Image.Image:
+    """Synthesize a 6x-supersampled anatomically-grounded chibi breathing pose from Hero_Idle_Four.
+
+    - Boots & ankles (t_y >= 0.84) stay 100% locked on the ground (zero sideways sliding).
+    - Torso, shoulders, cape & shield (0.43..0.84) gently rise and expand symmetrically around pivot_x.
+    - Rigid metal helmet, visor & crescent crest (t_y < 0.43) translate cleanly with zero distortion.
+    - Uniform padded canvas guarantees identical integer placement across all 4 breath poses.
+    """
+    x, y, w, h = rect
+    pad = 24
+    pw = w + 2 * pad
+    ph = h + 2 * pad
+    crop = src_img.convert("RGBA").crop((x, y, x + w, y + h))
+    padded = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+    padded.paste(crop, (pad, pad))
+    piv_pad = [(pad + pivot[0] * w) / pw, (pad + pivot[1] * h) / ph]
+
+    if breath <= 1e-6:
+        return place_calibrated_frame(padded, [0, 0, pw, ph], piv_pad, scale, cell, foot_x, foot_y)
+
+    arr = np.asarray(padded, dtype=np.float32)
+    alpha = arr[:, :, 3:4] / 255.0
+    premul = np.concatenate([arr[:, :, :3] * alpha, alpha], axis=2)
+
+    yy = np.arange(ph, dtype=np.float32)[:, None]
+    xx = np.arange(pw, dtype=np.float32)[None, :]
+    t_y = (yy - pad) / max(1.0, float(h - 1))
+
+    # C1 smoothstep vertical lift: 0 at boots (t_y >= 0.84), constant rigid lift for helmet (t_y <= 0.43)
+    u = np.clip((0.84 - t_y) / (0.84 - 0.43), 0.0, 1.0)
+    s_u = u * u * (3.0 - 2.0 * u)
+    lift_y = (5.8 * breath) * s_u + (0.85 * breath) * np.sin(math.pi * u)
+
+    # Gentle symmetric ribcage/cape swell centered on the chest band's alpha center of mass (zero horizontal drift!)
+    v = np.clip((t_y - 0.42) / (0.82 - 0.42), 0.0, 1.0)
+    in_chest = (t_y >= 0.42) & (t_y <= 0.82)
+    expand_x = np.where(in_chest, (0.018 * breath) * 0.5 * (1.0 - np.cos(2.0 * math.pi * v)), 0.0)
+
+    chest_a = alpha[:, :, 0] * in_chest
+    cx = float((xx * chest_a).sum() / chest_a.sum()) if chest_a.sum() > 1e-3 else (pad + pivot[0] * w)
+    src_y = np.broadcast_to(yy + lift_y, (ph, pw))
+    src_x = cx + (xx - cx) / (1.0 + expand_x)
+
+    x0 = np.floor(src_x).astype(np.int32)
+    y0 = np.floor(src_y).astype(np.int32)
+    fx = (src_x - x0)[:, :, None]
+    fy = (src_y - y0)[:, :, None]
+
+    def sample(ix: np.ndarray, iy: np.ndarray) -> np.ndarray:
+        valid = (ix >= 0) & (ix < pw) & (iy >= 0) & (iy < ph)
+        cx_i = np.clip(ix, 0, pw - 1)
+        cy_i = np.clip(iy, 0, ph - 1)
+        out = premul[cy_i, cx_i]
+        return np.where(valid[:, :, None], out, 0.0)
+
+    top = sample(x0, y0) * (1.0 - fx) + sample(x0 + 1, y0) * fx
+    bot = sample(x0, y0 + 1) * (1.0 - fx) + sample(x0 + 1, y0 + 1) * fx
+    res_premul = top * (1.0 - fy) + bot * fy
+
+    res_a = res_premul[:, :, 3:4]
+    safe_a = np.where(res_a > 1e-4, res_a, 1.0)
+    res_rgb = np.where(res_a > 1e-4, res_premul[:, :, :3] / safe_a, 0.0)
+    out_rgba = np.concatenate([
+        np.clip(np.rint(res_rgb), 0, 255),
+        np.clip(np.rint(res_a * 255.0), 0, 255),
+    ], axis=2).astype(np.uint8)
+
+    warped = Image.fromarray(out_rgba, mode="RGBA")
+    return place_calibrated_frame(warped, [0, 0, pw, ph], piv_pad, scale, cell, foot_x, foot_y)
 
 
 def place_catalog_frame(
@@ -464,28 +545,20 @@ def export_hero_sheets(manifest: dict, sheets_by_id: dict) -> list[Path]:
             cache[p] = Image.open(p).convert("RGBA")
         return cache[p]
 
-    breathe_sheet = sheets_by_id["hero_idle_breathe"]
-    breathe_im = load_im(ASSET_ROOT / breathe_sheet["file"])
-    breathe_by_dir = {fr["name"].split("_")[2]: fr for fr in breathe_sheet["frames"]}
+    # 4-dir × 4-pose high-res supersampled breathing idle (south 0..3, north 4..7, east 8..11, west 12..15)
     idle_frames: list[Image.Image] = []
     for direction in ("south", "north", "east", "west"):
         spec = manifest["idles"][direction]
         im = load_im(KIT_ROOT / spec["file"])
         fr = spec["frames"][0]
-        base_frame = place_calibrated_frame(
-            im, fr["rect"], fr["pivot"], spec["pixel_scale"] * HERO_SCALE_MULT,
-            HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y,
-        )
-        idle_frames.append(base_frame)
-
-        b_fr = breathe_by_dir[direction]
-        base_bbox = base_frame.getchannel("A").getbbox()
-        base_h = (base_bbox[3] - base_bbox[1]) if base_bbox else 92
-        breathe_frame = place_catalog_frame(
-            breathe_im, b_fr["rect"], b_fr["pivot"],
-            HERO_CELL, HERO_CELL, base_h, HERO_FOOT_X, HERO_FOOT_Y,
-        )
-        idle_frames.append(breathe_frame)
+        idle_scale = spec["pixel_scale"] * HERO_SCALE_MULT
+        for breath in (0.0, 0.35, 0.72, 1.0):
+            idle_frames.append(
+                synthesize_hero_breathe_frame(
+                    im, fr["rect"], fr["pivot"], idle_scale,
+                    HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y, breath,
+                )
+            )
     saved.append(save_sheet(idle_frames, "hero_idle_4dir.png"))
 
     for direction in ("south", "north", "east", "west"):

@@ -198,18 +198,32 @@ export function createAnimSheetAnims(scene) {
     const total = frameCount(sheet);
     let frameList;
     if (Array.isArray(frames)) {
-      const clamped = frames.map((f) => Math.min(f, Math.max(0, total - 1)));
-      frameList = clamped.map((frame) => ({ key: sheet, frame }));
+      frameList = frames.map((item) => {
+        if (item && typeof item === 'object') {
+          const frame = Math.min(item.frame, Math.max(0, total - 1));
+          return item.duration ? { key: sheet, frame, duration: item.duration } : { key: sheet, frame };
+        }
+        const frame = Math.min(item, Math.max(0, total - 1));
+        return { key: sheet, frame };
+      });
     } else {
       frameList = scene.anims.generateFrameNumbers(sheet, frames);
     }
     scene.anims.create({ key, frames: frameList, frameRate, repeat });
   };
 
-  // 4-directional 2-frame breathing idle, 6-frame walk, 3-frame attack, 2-frame hurt, 3-frame defeat
+  // 4-directional 6-step ping-pong breathing idle (~2.02s calm cycle), 6-frame walk, 3-frame attack, 2-frame hurt, 3-frame defeat
   const dirs = ['south', 'north', 'east', 'west'];
   dirs.forEach((dir, idx) => {
-    reg(`sf_hero_idle_${dir}`, 'sf_hero_idle_4dir', [idx * 2, idx * 2 + 1], 2.2, -1);
+    const idleBase = idx * 4;
+    reg(`sf_hero_idle_${dir}`, 'sf_hero_idle_4dir', [
+      { frame: idleBase, duration: 760 },
+      { frame: idleBase + 1, duration: 210 },
+      { frame: idleBase + 2, duration: 195 },
+      { frame: idleBase + 3, duration: 420 },
+      { frame: idleBase + 2, duration: 205 },
+      { frame: idleBase + 1, duration: 230 },
+    ], 5, -1);
     reg(`sf_hero_walk_${dir}`, `sf_hero_walk_${dir}`, { start: 0, end: 5 }, 11, -1);
     reg(`sf_hero_attack_${dir}`, `sf_hero_combat_${dir}`, [0, 1, 2], 14, 0);
     reg(`sf_hero_hurt_${dir}`, `sf_hero_combat_${dir}`, [3, 4], 10, 0);

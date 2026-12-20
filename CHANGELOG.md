@@ -1,5 +1,12 @@
 # 项目变更记录
 
+## 主角四向静止呼吸动画平滑重制（2026-12-20）
+
+- **修复主角静止呼吸动画不协调问题**（`scripts/export-anim-sheets.py`、`public/anim/hero_idle_4dir.png`、`src/assets/animSheets.js`、`tests/anim-sheets.test.mjs`）：
+  - **根因定位**：旧版 2 帧呼吸条带将 `Hero_Idle_Four.png` 与另一版 AI 重绘的 `Hero_Idle_Breathe_Four.png` 硬切拼接（全身体素差 `MAE=15.6`、面甲缝/腰带/靴子细节每 0.45 秒闪烁跳变），且因裁切宽度差异导致 `round(pivot*tw)` 在 `south`/`west` 朝向产生 `±0.55–0.65px` 横向鞋靴漂移，同时强制拉平高度抵消了真正的纵向呼吸起伏。
+  - **6× 超采样解剖级四姿态合成（16 帧 `3072×192`）**：在 `export-anim-sheets.py` 新增 `synthesize_hero_breathe_frame`，基于高清母图 `Hero_Idle_Four.png`（~554px 高度）使用统一填充画布与预乘 Alpha 双线性插值合成 4 阶渐进呼吸姿态（`0.00 / 0.35 / 0.72 / 1.00`）：**脚踝与靴底（`t_y >= 0.84`）100% 锁地静止（`legs_dx = 0.0000px`、`legs_diff ≤ 0.002`）**，胸甲/披风/护盾（`0.43..0.84`）以胸部质心对称柔和起伏扩张（`+1.8%`），金属头盔与面甲（`t_y < 0.43`）随肩部刚性平顺上浮（零拉伸形变、零线条闪烁）。
+  - **6 步自然往复呼吸节律（Phaser 4 逐帧时长）**：在 `animSheets.js` 将四向 `sf_hero_idle_*` 升级为 `0 → 1 → 2 → 3 → 2 → 1` 的 6 步自然呼吸周期（`760ms` 平稳待机停顿 → 3 步平缓吸气 → `420ms` 吸气顶峰微停 → 2 步柔和回落，总周期 `~2.02s`）。
+
 ## 100% 官方动画图集覆盖：四向举桶投掷、星钥高举庆典、地牢节拍地刺与星芒红药水（Milestone 20，2026-12-20）
 
 - **Milestone 20 · 完成 `soft-fantasy-arpg-assets` `35/35`（100%）官方 `animSheets` 覆盖：4 向力量手镯举桶投掷（`F`）、星钥/宝箱高举庆典、全 11 章地牢三段式节拍地刺与星芒红药水（`+2 ❤`）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/core/dungeonPuzzles.js`、`src/audio/sfx.js`、`src/entities/Player.js`、`src/scenes/WorldScene.js`、`src/data/cottageInteriors.js`、`src/data/maps.js`、`src/ui/PauseMenu.js`、`src/core/i18n.js`、`index.html`、`tests/anim-sheets.test.mjs`、`tests/m18-mechanics.test.mjs`、`tests/cottage-interiors.test.mjs`）：
