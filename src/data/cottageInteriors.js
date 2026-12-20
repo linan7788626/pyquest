@@ -24,8 +24,113 @@ export const TOWN_NPC_SPECS = Object.freeze({
     sheet: 'sf_npc_villager_4f',
     idleAnim: 'sf_villager_idle',
     talkAnim: 'sf_villager_talk',
+    walkPrefix: 'sf_villager_walk',
+  }),
+  guard: Object.freeze({
+    sheet: 'sf_npc_guard_4f',
+    idleAnim: 'sf_guard_idle',
+    talkAnim: 'sf_guard_talk',
+    walkPrefix: 'sf_guard_walk',
   }),
 });
+
+/** Dominant cardinal facing string from a displacement vector (dx, dy) */
+export function npcFacingFromDelta(dx, dy, fallback = 'south') {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return fallback;
+  if (Math.hypot(dx, dy) < 1e-3) return fallback;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'east' : 'west';
+  return dy >= 0 ? 'south' : 'north';
+}
+
+/** Resolve active animation key & horizontal flip for an animated/wandering Town NPC */
+export function resolveTownNpcAnim(npc, { talking = false } = {}) {
+  if (talking && npc?.talkAnim) {
+    return { animKey: npc.talkAnim, flipX: false };
+  }
+  if (npc?.moving && npc?.walkPrefix) {
+    if (npc.facing === 'north') return { animKey: `${npc.walkPrefix}_north`, flipX: false };
+    if (npc.facing === 'south') return { animKey: `${npc.walkPrefix}_south`, flipX: false };
+    return { animKey: `${npc.walkPrefix}_side`, flipX: npc.facing === 'west' };
+  }
+  return { animKey: npc?.idleAnim || null, flipX: false };
+}
+
+/**
+ * Pure deterministic waypoint patrol step for wandering Town NPCs (P2.4).
+ * - Pauses politely and faces the hero when approached or during dialogue.
+ * - Walks smoothly across waypoints and returns { moved, animKey, flipX }.
+ */
+export function stepTownNpc(
+  npc,
+  { heroX, heroY, talking = false, dtSec = 0.016, canOccupy = null } = {},
+) {
+  if (!npc || !Array.isArray(npc.waypoints) || npc.waypoints.length < 2) {
+    if (npc) npc.moving = false;
+    return { moved: false, ...resolveTownNpcAnim(npc, { talking }) };
+  }
+  if (talking) {
+    npc.moving = false;
+    if (Number.isFinite(heroX) && Number.isFinite(heroY)) {
+      npc.facing = npcFacingFromDelta(heroX - npc.x, heroY - npc.y, npc.facing || 'south');
+    }
+    return { moved: false, ...resolveTownNpcAnim(npc, { talking: true }) };
+  }
+  const politeRadius = npc.politeRadius ?? 148;
+  if (
+    Number.isFinite(heroX) &&
+    Number.isFinite(heroY) &&
+    Math.hypot(heroX - npc.x, heroY - npc.y) <= politeRadius
+  ) {
+    npc.moving = false;
+    npc.facing = npcFacingFromDelta(heroX - npc.x, heroY - npc.y, npc.facing || 'south');
+    return { moved: false, ...resolveTownNpcAnim(npc) };
+  }
+
+  const dt = Math.min(0.05, Math.max(0, dtSec));
+  if ((npc.pauseTimer || 0) > 0) {
+    npc.pauseTimer = Math.max(0, npc.pauseTimer - dt);
+    npc.moving = false;
+    return { moved: false, ...resolveTownNpcAnim(npc) };
+  }
+
+  const idx = (npc.waypointIdx ?? 1) % npc.waypoints.length;
+  const wp = npc.waypoints[idx];
+  const tx = Array.isArray(wp) ? wp[0] : wp.x;
+  const ty = Array.isArray(wp) ? wp[1] : wp.y;
+  const dx = tx - npc.x;
+  const dy = ty - npc.y;
+  const dist = Math.hypot(dx, dy);
+  const stepLen = (npc.speed ?? 136) * dt;
+
+  if (dist <= Math.max(4, stepLen)) {
+    npc.x = tx;
+    npc.y = ty;
+    npc.waypointIdx = (idx + 1) % npc.waypoints.length;
+    npc.pauseTimer = npc.pauseDuration ?? 1.15;
+    npc.moving = false;
+    return { moved: dist > 0.05, ...resolveTownNpcAnim(npc) };
+  }
+
+  if (stepLen <= 0) {
+    npc.moving = false;
+    return { moved: false, ...resolveTownNpcAnim(npc) };
+  }
+
+  const nx = npc.x + (dx / dist) * stepLen;
+  const ny = npc.y + (dy / dist) * stepLen;
+  if (typeof canOccupy === 'function' && !canOccupy(nx, ny)) {
+    npc.waypointIdx = (idx + 1) % npc.waypoints.length;
+    npc.pauseTimer = npc.pauseDuration ?? 1.15;
+    npc.moving = false;
+    return { moved: false, ...resolveTownNpcAnim(npc) };
+  }
+
+  npc.x = nx;
+  npc.y = ny;
+  npc.facing = npcFacingFromDelta(dx, dy, npc.facing || 'south');
+  npc.moving = true;
+  return { moved: true, ...resolveTownNpcAnim(npc) };
+}
 
 export const TOWN_DIALOGUES = Object.freeze({
   village_greeter: Object.freeze({
@@ -69,12 +174,36 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameZh: '铁匠铁锤大叔',
     nameEn: 'Blacksmith Doran',
     linesZh: [
-      '哈哈，年轻的观星剑士！记住三条剑术铁律：连挥第三剑（J×3）会劈出宽幅黄金终结技，额外 +1 伤害！',
-      '看到敌人的飞石或星弹别慌——迎面挥剑就能反弹回去（⚡ 反弹！）；在 BOSS 巢穴里同时敲亮两根星光水晶柱，还能引发全屏双晶共鸣！',
+      '哈哈，欢迎来到铁砧锻冶工坊！连挥第三剑（J×3）会劈出宽幅黄金终结技，额外 +1 伤害；出发前还可以到旁边的精锻星铁砧按 E 淬火！',
+      '看到敌人的飞石或星弹别慌——迎面挥剑或按住 L / C 举盾都能反弹回去（🛡️ 盾反！）；在 BOSS 巢穴里点亮双晶柱更能引发全屏共鸣！',
     ],
     linesEn: [
-      'Hah, welcome young stargazer! Remember three rules of blade craft: your 3rd consecutive slash (J×3) unleashes a wide golden finisher for +1 extra damage!',
-      'Don’t fear enemy orbs or stones — slash them head-on to PARRY them right back! And in Boss Lairs, strike both Crystal Beacons to unleash Dual Crystal Resonance!',
+      'Hah, welcome to the Anvil & Forge Workshop! Your 3rd consecutive slash (J×3) unleashes a wide golden finisher for +1 extra damage — and press [E] at my Starforged Anvil to temper your blade before setting out!',
+      'Don’t fear enemy orbs or stones — slash or hold [L]/[C] to raise your shield and PARRY them right back! In Boss Lairs, strike both Crystal Beacons for Dual Crystal Resonance!',
+    ],
+  }),
+  village_guard: Object.freeze({
+    nameZh: '石门卫兵罗万',
+    nameEn: 'Gate Guard Rowan',
+    linesZh: [
+      '敬礼，年轻的观星学者！北方石门通往「数据地牢」，集齐村里的 5 枚代码碎片就能开启石门。',
+      '地牢侧厅藏着铁铆推箱、符文压力板和微裂暗墙——按住 L / C 举盾可格挡弹幕，在裂墙前按 E 就能安放奥术炸弹！',
+    ],
+    linesEn: [
+      'Salute, young stargazer! The North Stone Gate leads into the Data Dungeon — gather all 5 village code shards to unseal it.',
+      'Watch the dungeon side alcoves for push-crates, arcane pressure plates, and fissured walls — hold [L]/[C] to shield-parry orbs, and press [E] at cracked stone to plant an Arcane Bomb!',
+    ],
+  }),
+  forge_guard: Object.freeze({
+    nameZh: '巡锻卫兵铁卫',
+    nameEn: 'Forge Warden Hal',
+    linesZh: [
+      '在敌人出招前 260 毫秒内按下 L / C 举盾，就能触发「🛡️ 完美格挡」，毫发无伤还能白赚 4 秒星光赋能！',
+      '如果想检验自己的极限操作，通关后不妨试试标题页或暂停菜单里的「★ 极限观星」与 5 连 BOSS 车轮战！',
+    ],
+    linesEn: [
+      'Raise your shield with [L] or [C] within 260ms of impact to trigger a 🛡️ PERFECT GUARD — zero damage taken plus 4 seconds of Starlight Empowerment!',
+      'Ready to test your mastery? Try ★ Hardcore Mode or the 5-Stage Boss Rush from the Title Screen or Pause Menu!',
     ],
   }),
 });
@@ -135,6 +264,43 @@ export const COTTAGE_INSPECTABLES = Object.freeze({
       'The quilt looks inviting, but ★ Hardcore Astronomers rest only after the trial is won — press onward!',
     ],
   }),
+  smithy_anvil: Object.freeze({
+    nameZh: '精锻星铁砧',
+    nameEn: 'Starforged Anvil',
+    grantsEmpower: true,
+    linesZh: [
+      '铁砧上卧着一块赤红发亮的星铁锭，铁锤大叔替你的长剑迅速淬上一层星光锋芒！',
+      '（剑刃已获得 12 秒星光赋能：近战伤害 +1、移速提升 22%！）',
+    ],
+    linesEn: [
+      'A glowing star-iron ingot rests on the iron-hooped anvil — Doran swiftly tempers a gleaming starlight edge onto your blade!',
+      '(Your blade is Starlight Empowered for 12s: +1 melee DMG and +22% movement speed!)',
+    ],
+  }),
+  smithy_weapon_rack: Object.freeze({
+    nameZh: '橡木兵刃盾架',
+    nameEn: 'Oak Broadsword & Buckler Rack',
+    linesZh: [
+      '「盾术铭文：按住 L 或 C 举起星纹圆盾，260ms 内迎击触发完美格挡；面对弹幕时举盾可将其直接盾反！」',
+      '「地牢中遇到发微光的裂墙，上前按 E 安放奥术炸弹，或用三连斩终结技震碎暗格。」',
+    ],
+    linesEn: [
+      '"Shield Inscription: Hold [L] or [C] to brace your star-crest buckler. Time it within 260ms for a Perfect Guard, or deflect incoming orbs right back!"',
+      '"In dungeons, press [E] at fissured masonry to plant an Arcane Bomb — or shatter it with your 3-hit golden finisher."',
+    ],
+  }),
+  shop_stove: Object.freeze({
+    nameZh: '红砖铜锅浓汤炉',
+    nameEn: 'Brick & Copper Soup Stove',
+    linesZh: [
+      '铜锅里咕嘟咕嘟炖着香气扑鼻的南瓜星芒浓汤，炉膛暖光映得整间书屋格外惬意。',
+      '（锅盖旁压着一张纸条：「写完一行 Python 断言，喝口热汤再继续调试！」）',
+    ],
+    linesEn: [
+      'A copper pot of golden pumpkin-starlight soup simmers gently atop the brick stove, filling the study with cozy warmth.',
+      '(A note tucked beside the ladle reads: "Write one Python assert, sip some soup, then debug with a clear mind!")',
+    ],
+  }),
 });
 
 function makeCottageGrid(w = 14, h = 11) {
@@ -166,6 +332,7 @@ export const VILLAGE_COTTAGES = Object.freeze({
         key: this.key,
         name: this.nameZh,
         interiorStyle: 'cottage',
+        floorTexture: 'sf_tile_interior_wood',
         w,
         h,
         grid: makeCottageGrid(w, h),
@@ -175,13 +342,24 @@ export const VILLAGE_COTTAGES = Object.freeze({
           fromDoor: { x: pc(7), y: pc(8.15) },
         },
         props: [
-          { type: 'interior_hearth', x: pc(7), y: pc(1.55) },
-          { type: 'interior_bookshelf', x: pc(3.2), y: pc(1.65), inspectId: 'shop_bookshelf_west' },
-          { type: 'interior_bookshelf', x: pc(10.8), y: pc(1.65), inspectId: 'shop_bookshelf_east' },
+          { type: 'interior_bookshelf', x: pc(2.8), y: pc(1.65), inspectId: 'shop_bookshelf_west' },
+          { type: 'interior_hearth', x: pc(5.8), y: pc(1.55) },
+          { type: 'inn_stove', x: pc(8.7), y: pc(1.68), inspectId: 'shop_stove' },
+          { type: 'interior_bookshelf', x: pc(11.3), y: pc(1.65), inspectId: 'shop_bookshelf_east' },
           { type: 'interior_counter', x: pc(3.8), y: pc(4.8) },
           { type: 'town_npc', npcType: 'shopkeeper', dialogId: 'shopkeeper_boli', x: pc(3.8), y: pc(3.45) },
           { type: 'interior_table_set', x: pc(10.3), y: pc(5.4) },
-          { type: 'town_npc', npcType: 'villager', dialogId: 'shop_student', x: pc(10.3), y: pc(4.05) },
+          { type: 'potted_plant', x: pc(11.8), y: pc(5.8) },
+          {
+            type: 'town_npc',
+            npcType: 'villager',
+            dialogId: 'shop_student',
+            x: pc(10.3),
+            y: pc(4.05),
+            waypoints: [[pc(10.3), pc(4.05)], [pc(8.2), pc(4.05)]],
+            speed: 112,
+            pauseDuration: 1.5,
+          },
           { type: 'lantern', x: pc(1.8), y: pc(8.2) },
           { type: 'lantern', x: pc(12.2), y: pc(8.2) },
           { type: 'interior_doormat', x: pc(7), y: px(9.45), to: 'Village', spawnX: ret.x, spawnY: ret.y },
@@ -203,10 +381,10 @@ export const VILLAGE_COTTAGES = Object.freeze({
   }),
   VillageSmithy: Object.freeze({
     key: 'VillageSmithy',
-    nameZh: '铁砧锻冶小屋',
-    nameEn: 'Anvil & Hearth Cottage',
-    subZh: '第一章 · 基础村 · 诺瓦村民居',
-    subEn: 'Ch. 1 · Starter Village · Village Interior',
+    nameZh: '铁砧锻冶工坊',
+    nameEn: 'Anvil & Forge Workshop',
+    subZh: '第一章 · 基础村 · 诺瓦村锻冶工坊',
+    subEn: 'Ch. 1 · Starter Village · Blacksmith Forge',
     defaultReturn: Object.freeze({ x: pc(27.5) + 74, y: pc(14.4) + 108 }),
     buildMap(returnPos = null) {
       const w = 14;
@@ -216,22 +394,39 @@ export const VILLAGE_COTTAGES = Object.freeze({
         key: this.key,
         name: this.nameZh,
         interiorStyle: 'cottage',
+        floorTexture: 'sf_tile_interior_stone',
         w,
         h,
         grid: makeCottageGrid(w, h),
         colliding: [T.DWALL, T.VOID],
-        ambient: 0x2a1d16,
+        ambient: 0x2a1b14,
         spawns: {
           fromDoor: { x: pc(7), y: pc(8.15) },
         },
         props: [
-          { type: 'interior_hearth', x: pc(7), y: pc(1.55) },
-          { type: 'interior_bookshelf', x: pc(3.2), y: pc(1.65), inspectId: 'smithy_bookshelf' },
-          { type: 'interior_bed', x: pc(11.1), y: pc(2.55), inspectId: 'smithy_bed' },
-          { type: 'interior_counter', x: pc(3.8), y: pc(5.0) },
-          { type: 'town_npc', npcType: 'blacksmith', dialogId: 'blacksmith_doran', x: pc(3.8), y: pc(3.6) },
+          { type: 'interior_bookshelf', x: pc(2.8), y: pc(1.65), inspectId: 'smithy_bookshelf' },
+          { type: 'forge_furnace', x: pc(6.6), y: pc(1.62) },
+          { type: 'weapon_rack', x: pc(9.7), y: pc(1.72), inspectId: 'smithy_weapon_rack' },
+          { type: 'interior_bed', x: pc(11.6), y: pc(2.7), inspectId: 'smithy_bed' },
+          { type: 'forge_anvil', x: pc(4.2), y: pc(4.65), inspectId: 'smithy_anvil' },
+          { type: 'town_npc', npcType: 'blacksmith', dialogId: 'blacksmith_doran', x: pc(4.2), y: pc(3.25) },
           { type: 'barrel', x: pc(1.85), y: pc(4.8) },
-          { type: 'interior_table_set', x: pc(10.4), y: pc(6.3) },
+          { type: 'potted_plant', x: pc(11.8), y: pc(6.3) },
+          {
+            type: 'town_npc',
+            npcType: 'guard',
+            dialogId: 'forge_guard',
+            x: pc(5.2),
+            y: pc(6.55),
+            waypoints: [
+              [pc(5.2), pc(6.55)],
+              [pc(9.4), pc(6.55)],
+              [pc(9.4), pc(5.45)],
+              [pc(5.2), pc(5.45)],
+            ],
+            speed: 128,
+            pauseDuration: 1.1,
+          },
           { type: 'lantern', x: pc(1.8), y: pc(8.2) },
           { type: 'lantern', x: pc(12.2), y: pc(8.2) },
           { type: 'interior_doormat', x: pc(7), y: px(9.45), to: 'Village', spawnX: ret.x, spawnY: ret.y },

@@ -60,7 +60,10 @@ npm run preview    # 本地预览生产构建
   - **S / A / B 章节评级 & 进度摘要**：结算页与世界地图展示章节评级，支持一键复制中/英文学习进度摘要用于课堂打卡。
   - **零后端助教核验与班级 CSV 评分台（`?ta=1`）**：支持粘贴多行中/英文 `P4A-XXXX-XXXX` 核验码（含 `★ HARDCORE` 认证与防篡改红标检测），支持多选或拖入学生 `pyquest-save-v2.json`（自动从 `学号_姓名.json` 提取身份，零改动运行状态），一键导出 Excel 友好（UTF-8 BOM + 防公式注入）的 **UCAS 成绩单 CSV**。
   - **跨机便携存档**：自动保存至 `localStorage`（`pyquest:save:v2`，兼容旧 `v1` 与旧 8 章 `v2` 存档），并在暂停菜单提供严格的 JSON 文件 **导出 / 导入**，方便在机房与宿舍电脑间迁移进度。
-- **织梦岛微缩盒景氛围、可进入民居室内与四帧城镇 NPC、四向举盾/地牢推箱炸墙机关、Phaser 4 原生 WebGL 批处理点光与手绘 UI 框架、官方 P3/P5 软绘生态与 ★ 极限观星挑战**：
+- **织梦岛微缩盒景氛围、可进入民居与锻冶工坊、四向巡逻城镇 NPC、四向举盾/地牢推箱炸墙机关、Phaser 4 原生 WebGL 批处理点光与手绘 UI 框架、官方 P3/P5 软绘生态与 ★ 极限观星挑战**：
+  - **P2.4 四向巡逻城镇 NPC 与铁匠锻冶工坊 / 旅店灶具室内（Milestone 19）**：
+    - **4 向路径巡逻城镇 NPC（`TownGuard` & `Villager`）**：导出 `soft-fantasy-arpg-assets@ab0bfcd` 全部 11 项官方 P2.4 素材（合计 `+171.4 KB`），在诺瓦村新增 4 向巡逻的**石门卫兵罗万**与集市散步的**花篮村民小葵**（以及书屋内踱步的研习生阿星与锻坊内巡逻的**巡锻卫兵铁卫**）；靠近 NPC 时自动礼貌停步面向玩家并切回待机帧，按 `E` 触发双语对话与动作切换（完全不改动冻结的 `buildVillage` 网格/符文/传送门快照与 `monk_idle` 长老）。
+    - **铁匠锻冶工坊（`VillageSmithy`）& 旅店灶具绿植升级（`VillageShop`）**：`VillageSmithy` 升级为认证暖砂岩地砖（`sf_tile_interior_stone`）锻冶工坊，陈设熊熊燃烧的铁箍石砌锻炉（`sf_forge_furnace` + 炽热 `PointLight`）、可按 `E` 为长剑淬火获得 **12 秒星光赋能** 的精锻星铁砧（`sf_forge_anvil`）、铭刻盾反秘诀的橡木兵刃盾架（`sf_weapon_rack`）与赤陶盆栽绿植；`VillageShop` 新增红砖铜锅浓汤炉（`sf_inn_stove`）与窗畔绿植，`public/anim/` 达 `130` 项（`4.42 MB`），`dist/` 仅 **`19.35 MiB < 20.00 MiB`**。
   - **四向举盾格挡/弹幕盾反、地牢推箱踩板与裂墙奥术炸弹机关、暂停景深开关与手绘工具图标（Milestone 18）**：
     - **4 向举盾格挡 & 弹幕盾反（`L` / `C`）**：从 `soft-fantasy-arpg-assets` 导出官方 `Hero_Shield_Four`（4 向护盾姿势）与 16 帧 4 向推箱条带 `hero_push_4dir.png`；按住 `L`/`C` 举起金纹星盾，正面弹幕自动**盾反**并解锁悬赏，260ms 内迎击触发**完美格挡**（0 伤 + 4 秒星光赋能），持续举盾提供 1.1s 冷却稳定格挡。
     - **全 11 章地牢推箱踩板 & 裂墙奥术炸弹暗格**：为全部 11 章巢穴（`Dungeon` / `Cave` / `C3L`–`C11L`）入口侧翼增设可选的铁铆木箱（`sf_crate_push`）+ 符文压力板（`sf_pressure_plate` → 青蓝发光 `sf_pressure_plate_pressed`）与裂墙暗格（`sf_wall_cracked` + 按 `E` 或三连终结斩安放 `sf_item_bomb` 触发 4 帧爆炸翻页 `sf_fx_bomb_explosion`），触发机关即获星光赋能与生命红心掉落（严守极限模式不掉落红心规则）。

@@ -691,7 +691,17 @@ export const LIGHT_PRESETS = Object.freeze({
 export function inferLightPreset(assetId = '') {
   const s = String(assetId || '').toLowerCase();
   if (!s) return null;
-  if (s.includes('torch') || s.includes('brazier') || s.includes('hearth') || s.includes('fireplace')) return 'torch';
+  if (
+    s.includes('torch') ||
+    s.includes('brazier') ||
+    s.includes('hearth') ||
+    s.includes('fireplace') ||
+    s.includes('campfire') ||
+    s.includes('bonfire') ||
+    s.includes('furnace') ||
+    s.includes('stove') ||
+    (s.includes('forge') && !s.includes('anvil'))
+  ) return 'torch';
   if (s.includes('lantern') || s.includes('cave_arch') || s.includes('doormat')) return 'lantern';
   if (s.includes('crystal_warm')) return 'crystal_warm';
   if (s.includes('crystal') || s.includes('minecart')) return 'crystal_blue';

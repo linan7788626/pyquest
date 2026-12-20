@@ -46,6 +46,12 @@ export const ANIM_SHEETS = Object.freeze({
   sf_npc_shopkeeper_4f: [anim('npc_shopkeeper_4f.png'), 192, 192],
   sf_npc_blacksmith_4f: [anim('npc_blacksmith_4f.png'), 192, 192],
   sf_npc_villager_4f: [anim('npc_villager_4f.png'), 192, 192],
+  // M19 P2.4 4-Way Wandering Town NPCs (Town Guard & Villager Walk Sheets)
+  sf_npc_guard_4f: [anim('npc_guard_4f.png'), 192, 192],
+  sf_npc_guard_walk_side_4f: [anim('npc_guard_walk_side_4f.png'), 192, 192],
+  sf_npc_guard_walk_ns_4f: [anim('npc_guard_walk_ns_4f.png'), 192, 192],
+  sf_npc_villager_walk_side_4f: [anim('npc_villager_walk_side_4f.png'), 192, 192],
+  sf_npc_villager_walk_ns_4f: [anim('npc_villager_walk_ns_4f.png'), 192, 192],
   sf_vfx_waterfall: [anim('vfx_waterfall.png'), 160, 224],
   sf_vfx_shoreline: [anim('vfx_shoreline.png'), 128, 128],
   sf_vfx_butterfly: [anim('sf_butterfly.png'), 64, 64],
@@ -149,6 +155,13 @@ export const ANIM_IMAGES = Object.freeze({
   sf_item_bomb: anim('sf_item_bomb.png'),
   sf_ui_btn_settings: anim('sf_ui_btn_settings.png'),
   sf_ui_btn_bag: anim('sf_ui_btn_bag.png'),
+  // M19 P2.4 Blacksmith Forge Floor Tile & Forge/Inn Interior Props
+  sf_tile_interior_stone: anim('sf_tile_interior_stone.jpg'),
+  sf_forge_furnace: anim('sf_forge_furnace.png'),
+  sf_forge_anvil: anim('sf_forge_anvil.png'),
+  sf_weapon_rack: anim('sf_weapon_rack.png'),
+  sf_inn_stove: anim('sf_inn_stove.png'),
+  sf_potted_plant: anim('sf_potted_plant.png'),
 });
 
 export const ANIM_KEYS = Object.freeze([
@@ -258,6 +271,15 @@ export function createAnimSheetAnims(scene) {
   reg('sf_blacksmith_talk', 'sf_npc_blacksmith_4f', [2, 3], 4.5, -1);
   reg('sf_villager_idle', 'sf_npc_villager_4f', [0, 1], 2.4, -1);
   reg('sf_villager_talk', 'sf_npc_villager_4f', [2, 3], 4.6, -1);
+  // M19 P2.4 Town Guard & 4-Way Wandering NPC Walk Animations
+  reg('sf_guard_idle', 'sf_npc_guard_4f', [0, 1], 2.3, -1);
+  reg('sf_guard_talk', 'sf_npc_guard_4f', [2, 3], 4.5, -1);
+  reg('sf_guard_walk_side', 'sf_npc_guard_walk_side_4f', [0, 1, 2, 3], 7.5, -1);
+  reg('sf_guard_walk_south', 'sf_npc_guard_walk_ns_4f', [0, 1], 6.5, -1);
+  reg('sf_guard_walk_north', 'sf_npc_guard_walk_ns_4f', [2, 3], 6.5, -1);
+  reg('sf_villager_walk_side', 'sf_npc_villager_walk_side_4f', [0, 1, 2, 3], 7.5, -1);
+  reg('sf_villager_walk_south', 'sf_npc_villager_walk_ns_4f', [0, 1], 6.5, -1);
+  reg('sf_villager_walk_north', 'sf_npc_villager_walk_ns_4f', [2, 3], 6.5, -1);
 
   // Living Overworld Water & Butterfly Animations
   reg('sf_waterfall', 'sf_vfx_waterfall', [0, 1, 2], 7, -1);

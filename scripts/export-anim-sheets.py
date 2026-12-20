@@ -742,6 +742,46 @@ def export_m18_mechanics_and_ui(assets_by_id: dict) -> list[Path]:
     return saved
 
 
+def export_m19_p24_forge_and_wandering_npcs(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M19 P2.4 4-way wandering Town NPC sheets, Blacksmith Forge floor tile & Forge/Inn props."""
+    saved: list[Path] = []
+
+    # 1. Five 4-frame Town NPC sheets calibrated at uniform pixelScale * 1.423 (exact 94px villager & 101-102px guard parity)
+    npc_sheet_specs = [
+        ("npc_guard_anim", "npc_guard_4f.png"),
+        ("npc_guard_walk_side", "npc_guard_walk_side_4f.png"),
+        ("npc_guard_walk_ns", "npc_guard_walk_ns_4f.png"),
+        ("npc_villager_walk_side", "npc_villager_walk_side_4f.png"),
+        ("npc_villager_walk_ns", "npc_villager_walk_ns_4f.png"),
+    ]
+    for sid, dst_name in npc_sheet_specs:
+        ps = float(sheets_by_id[sid]["pixelScale"]) * 1.423
+        frames = load_catalog_sheet_frames(
+            sheets_by_id, sid, HERO_CELL, 94, HERO_FOOT_X, HERO_FOOT_Y, uniform_scale=ps,
+        )
+        saved.append(save_sheet(frames, dst_name, quantize_colors=256))
+
+    # 2. Certified seamless Blacksmith Forge sandstone floor tile (512x512 crisp 4:4:4 JPEG)
+    with Image.open(ASSET_ROOT / assets_by_id["tile_interior_stone"]["file"]) as tim:
+        rgb = tim.convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
+        dst_stone = OUT_DIR / "sf_tile_interior_stone.jpg"
+        rgb.save(dst_stone, "JPEG", quality=86, subsampling=0, optimize=True)
+        saved.append(dst_stone)
+
+    # 3. Five hand-painted Blacksmith Forge & Inn interior props (256-color RGBA PNG)
+    prop_specs = [
+        ("prop_forge_furnace", "sf_forge_furnace.png", 216),
+        ("prop_forge_anvil", "sf_forge_anvil.png", 156),
+        ("prop_weapon_rack", "sf_weapon_rack.png", 164),
+        ("prop_inn_stove", "sf_inn_stove.png", 164),
+        ("prop_potted_plant", "sf_potted_plant.png", 128),
+    ]
+    for aid, dst_name, max_dim in prop_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=256))
+
+    return saved
+
+
 def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
     saved: list[Path] = []
 
@@ -1043,6 +1083,7 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.extend(export_m16_painted_ui_skins(assets_by_id))
     saved.extend(export_m17_p23_interiors_and_npcs(assets_by_id, sheets_by_id))
     saved.extend(export_m18_mechanics_and_ui(assets_by_id))
+    saved.extend(export_m19_p24_forge_and_wandering_npcs(assets_by_id, sheets_by_id))
     return saved
 
 

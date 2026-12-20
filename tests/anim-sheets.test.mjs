@@ -98,6 +98,9 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_shopkeeper_idle', 'sf_shopkeeper_talk',
     'sf_blacksmith_idle', 'sf_blacksmith_talk',
     'sf_villager_idle', 'sf_villager_talk',
+    'sf_villager_walk_side', 'sf_villager_walk_south', 'sf_villager_walk_north',
+    'sf_guard_idle', 'sf_guard_talk',
+    'sf_guard_walk_side', 'sf_guard_walk_south', 'sf_guard_walk_north',
   ]) {
     assert.ok(created.has(k), `missing anim ${k}`);
   }
@@ -115,7 +118,11 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_hero_shield_4dir', 'sf_hero_push_4dir',
     'sf_crate_push', 'sf_pressure_plate', 'sf_pressure_plate_pressed', 'sf_item_bomb',
     'sf_ui_btn_settings', 'sf_ui_btn_bag',
+    'sf_npc_guard_4f', 'sf_npc_guard_walk_side_4f', 'sf_npc_guard_walk_ns_4f',
+    'sf_npc_villager_walk_side_4f', 'sf_npc_villager_walk_ns_4f',
+    'sf_tile_interior_stone', 'sf_forge_furnace', 'sf_forge_anvil',
+    'sf_weapon_rack', 'sf_inn_stove', 'sf_potted_plant',
   ]) {
-    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16/M17/M18 asset key ${k}`);
+    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16/M17/M18/M19 asset key ${k}`);
   }
 });

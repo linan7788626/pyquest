@@ -505,8 +505,9 @@ export function makeGroundTexture(scene, def) {
     const patterns = Object.fromEntries(KEYS.filter((k) => k !== 'ground_flowers').map((k) => [k, ctx.createPattern(images[k], 'repeat')]));
     const nativePatterns = Object.fromEntries(nativeKeys.map((k) => [k, ctx.createPattern(nativeImages[k], 'repeat')]));
     const isCottage = def.interiorStyle === 'cottage';
+    const cottageFloorKey = def.floorTexture || 'sf_tile_interior_wood';
     const diorama = indoor ? {
-      floor: (isCottage && sourceImage(scene, 'sf_tile_interior_wood')) || sourceImage(scene, 'diorama_floor'),
+      floor: (isCottage && sourceImage(scene, cottageFloorKey)) || sourceImage(scene, 'diorama_floor'),
       wallFace: (isCottage && sourceImage(scene, 'sf_tile_interior_wall_face')) || sourceImage(scene, 'diorama_wall_face'),
       wallCap: (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap')) || sourceImage(scene, 'diorama_wall_cap'),
       pit: sourceImage(scene, 'sf_dungeon_pit'),

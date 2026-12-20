@@ -233,6 +233,9 @@ test('attachCameraPostFx handle supports runtime setEnabled/isEnabled toggling',
 test('LIGHT_PRESETS, inferLightPreset, and createDioramaPointLightRig batch WebGL PointLights with frustum culling & Canvas no-op', () => {
   assert.ok(LIGHT_PRESETS.torch.radius >= 180 && LIGHT_PRESETS.portal.radius >= 240);
   assert.equal(inferLightPreset('sf_wall_torch'), 'torch');
+  assert.equal(inferLightPreset('prop_forge_furnace'), 'torch');
+  assert.equal(inferLightPreset('prop_inn_stove'), 'torch');
+  assert.equal(inferLightPreset('prop_forge_anvil'), null);
   assert.equal(inferLightPreset('prop_lantern'), 'lantern');
   assert.equal(inferLightPreset('sf_mountain_cave_arch'), 'lantern');
   assert.equal(inferLightPreset('sf_crystal_cluster'), 'crystal_blue');

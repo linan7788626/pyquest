@@ -42,7 +42,7 @@ import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { wipeTransition, transitionRunning, transitionPhase, currentTransitionId, cancelTransition } from '../ui/wipe.js';
 import { T } from '../data/maps.js';
-import { TOWN_NPC_SPECS, TOWN_DIALOGUES, COTTAGE_INSPECTABLES } from '../data/cottageInteriors.js';
+import { TOWN_NPC_SPECS, TOWN_DIALOGUES, COTTAGE_INSPECTABLES, stepTownNpc } from '../data/cottageInteriors.js';
 import { makeGroundTexture, makeIndoorForegroundTexture } from '../textures/ground.js';
 import { renderCliffOverlay } from '../textures/nliCliffs.js';
 import { NLI_GROUND_PROFILES } from '../textures/nliGroundProfiles.js';
@@ -1167,6 +1167,75 @@ export class WorldScene extends Phaser.Scene {
         }
         break;
       }
+      case 'forge_furnace': {
+        if (!this.textures?.exists('sf_forge_furnace')) break;
+        const w = 236, h = 210;
+        const fn = this.add.image(p.x, p.y + 30, 'sf_forge_furnace').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        fn.setDepth(p.y + 4);
+        this.solids.add(fn);
+        fn.body.setSize(184, 78).setOffset((w - 184) / 2, h - 92);
+        attachDioramaShadow(this, p.x, p.y + 28, 224, 72, { depth: p.y - 1.2, indoor: true });
+        this.torches.push({ x: p.x, y: p.y, flameX: p.x, flameY: p.y - 26 });
+        this.dioramaLighting?.registerLantern(p.x, p.y + 18, 0xff9a42);
+        attachFloorLightPool(this, p.x, p.y + 66, { tint: 0xff9e44, size: 390, alpha: 0.34 });
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 18, preset: 'torch', color: 0xff9438, radius: 290, intensity: 0.27 });
+        break;
+      }
+      case 'forge_anvil': {
+        if (!this.textures?.exists('sf_forge_anvil')) break;
+        const w = 136, h = 156;
+        const av = this.add.image(p.x, p.y + 20, 'sf_forge_anvil').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        av.setDepth(p.y + 2);
+        this.solids.add(av);
+        av.body.setSize(102, 58).setOffset((w - 102) / 2, h - 70);
+        attachDioramaShadow(this, p.x, p.y + 20, 132, 56, { depth: p.y - 1.2, indoor: true });
+        this.pointLightRig?.addLight({ x: p.x + 14, y: p.y - 46, preset: 'torch', color: 0xff8c36, radius: 138, intensity: 0.14 });
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 18, sprite: av, alive: true });
+        }
+        break;
+      }
+      case 'weapon_rack': {
+        if (!this.textures?.exists('sf_weapon_rack')) break;
+        const w = 154, h = 160;
+        const wr = this.add.image(p.x, p.y + 22, 'sf_weapon_rack').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        wr.setDepth(p.y + 2);
+        this.solids.add(wr);
+        wr.body.setSize(124, 58).setOffset((w - 124) / 2, h - 70);
+        attachDioramaShadow(this, p.x, p.y + 22, 148, 56, { depth: p.y - 1.2, indoor: true });
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 18, sprite: wr, alive: true });
+        }
+        break;
+      }
+      case 'inn_stove': {
+        if (!this.textures?.exists('sf_inn_stove')) break;
+        const w = 148, h = 172;
+        const st = this.add.image(p.x, p.y + 24, 'sf_inn_stove').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        st.setDepth(p.y + 3);
+        this.solids.add(st);
+        st.body.setSize(118, 64).setOffset((w - 118) / 2, h - 76);
+        attachDioramaShadow(this, p.x, p.y + 24, 144, 58, { depth: p.y - 1.2, indoor: true });
+        this.torches.push({ x: p.x, y: p.y, flameX: p.x + 12, flameY: p.y - 38 });
+        this.dioramaLighting?.registerLantern(p.x, p.y + 14, 0xffb25c);
+        attachFloorLightPool(this, p.x, p.y + 52, { tint: 0xffb25c, size: 240, alpha: 0.22 });
+        this.pointLightRig?.addLight({ x: p.x, y: p.y - 10, preset: 'torch', radius: 210, intensity: 0.18 });
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 20, sprite: st, alive: true });
+        }
+        break;
+      }
+      case 'potted_plant': {
+        if (!this.textures?.exists('sf_potted_plant')) break;
+        const w = 104, h = 120;
+        const pl = this.add.image(p.x, p.y + 16, 'sf_potted_plant').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+        pl.setDepth(p.y + 2);
+        this.solids.add(pl);
+        pl.body.setSize(74, 44).setOffset((w - 74) / 2, h - 54);
+        attachDioramaShadow(this, p.x, p.y + 16, 98, 44, { depth: p.y - 1.2, indoor: !!this.def?.ambient });
+        attachToySway(this, pl, { amp: 0.018, dur: 2600 });
+        break;
+      }
       case 'town_npc': {
         const spec = TOWN_NPC_SPECS[p.npcType || 'villager'] || TOWN_NPC_SPECS.villager;
         if (!this.textures?.exists(spec.sheet)) break;
@@ -1174,7 +1243,7 @@ export class WorldScene extends Phaser.Scene {
           .setOrigin(0.5, 136 / 192).setScale(1.86).setDepth(p.y + 1);
         if (this.anims?.exists(spec.idleAnim)) sp.play(spec.idleAnim);
         attachToySway(this, sp, { amp: 0.014, dur: 2300 });
-        attachDioramaShadow(this, p.x, p.y + 46, 108, 48, { depth: p.y - 0.8, indoor: !!this.def?.ambient });
+        const shadows = attachDioramaShadow(this, p.x, p.y + 46, 108, 48, { depth: p.y - 0.8, indoor: !!this.def?.ambient });
         const entry = {
           kind: 'town_npc',
           npcType: p.npcType || 'villager',
@@ -1182,8 +1251,18 @@ export class WorldScene extends Phaser.Scene {
           x: p.x,
           y: p.y,
           sprite: sp,
+          shadows,
           idleAnim: spec.idleAnim,
           talkAnim: spec.talkAnim,
+          walkPrefix: spec.walkPrefix || null,
+          waypoints: Array.isArray(p.waypoints) ? p.waypoints.map(([wx, wy]) => [wx, wy]) : null,
+          waypointIdx: 1,
+          pauseTimer: p.initialPause ?? 0,
+          pauseDuration: p.pauseDuration ?? 1.15,
+          speed: p.speed ?? 136,
+          politeRadius: p.politeRadius ?? 148,
+          facing: p.facing || 'south',
+          moving: false,
           alive: true,
         };
         this.townNpcs.push(entry);
@@ -1297,7 +1376,10 @@ export class WorldScene extends Phaser.Scene {
         const dlg = TOWN_DIALOGUES[it.dialogId];
         if (!dlg) return;
         this._activeTownNpc = it;
-        if (it.sprite?.active && this.anims?.exists(it.talkAnim)) it.sprite.play(it.talkAnim, true);
+        if (it.sprite?.active) {
+          it.sprite.setFlipX(false);
+          if (this.anims?.exists(it.talkAnim)) it.sprite.play(it.talkAnim, true);
+        }
         const isEn = getLang() === 'en';
         this.dialogue.say({
           name: isEn ? dlg.nameEn : dlg.nameZh,
@@ -1325,6 +1407,12 @@ export class WorldScene extends Phaser.Scene {
           healHearts(G.maxHearts);
           sfx.heal();
           this.floatText(it.x, it.y - 160, t('💖 炉火小憩 · 生命全满！', '💖 Rested by the Hearth · HP Restored!'), '#ff9ec0');
+        }
+        if (spec.grantsEmpower && this.player) {
+          this.player.empowerUntil = Math.max(this.player.empowerUntil || 0, this.time.now + 12000);
+          sfx.shieldBlock?.();
+          spawnHitSparks(this, it.x, it.y - 36, { tint: 0xffb84d, size: 220, duration: 420 });
+          this.floatText(it.x, it.y - 155, t('⚒️ 星铁淬火！攻击+1（12秒）', '⚒️ Starforged Blade! +1 DMG (12s)'), '#ffd257');
         }
         return;
       }
@@ -2074,16 +2162,43 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (!this.dialogue?.isOpen) this._activeTownNpc = null;
-    for (const npc of (this.townNpcs || [])) {
-      if (!npc.sprite?.active) continue;
-      const want = (this.dialogue?.isOpen && this._activeTownNpc === npc) ? npc.talkAnim : npc.idleAnim;
-      if (this.anims?.exists(want) && npc.sprite.anims?.currentAnim?.key !== want) {
-        npc.sprite.play(want, true);
-      }
-    }
+    this._updateTownNpcs(delta);
     this.updateInteractHint();
     this.compass && this.compass.update();
     this.minimap && this.minimap.update();
+  }
+
+  _updateTownNpcs(delta) {
+    if (!this.townNpcs?.length) return;
+    const dtSec = (delta || 16) / 1000;
+    const def = this.def;
+    const heroX = this.player?.x;
+    const heroY = this.player?.y;
+    const canOccupy = (nx, ny) => {
+      const tx = Math.floor(nx / 128);
+      const ty = Math.floor((ny + 28) / 128);
+      const tile = def?.grid?.[ty]?.[tx];
+      return tile !== undefined && !def.colliding.includes(tile);
+    };
+    for (const npc of this.townNpcs) {
+      if (!npc.sprite?.active) continue;
+      const talking = !!(this.dialogue?.isOpen && this._activeTownNpc === npc);
+      const res = stepTownNpc(npc, { heroX, heroY, talking, dtSec, canOccupy });
+      if (res.moved) {
+        npc.sprite.setPosition(npc.x, npc.y + 42).setDepth(npc.y + 1);
+        const sh = npc.shadows || [];
+        if (sh.length >= 2) {
+          sh[0]?.setPosition(npc.x + 15, npc.y + 54);
+          sh[1]?.setPosition(npc.x, npc.y + 46).setDepth(npc.y - 0.8);
+        } else if (sh.length === 1) {
+          sh[0]?.setPosition(npc.x, npc.y + 46).setDepth(npc.y - 0.8);
+        }
+      }
+      npc.sprite.setFlipX(!!res.flipX);
+      if (res.animKey && this.anims?.exists(res.animKey) && npc.sprite.anims?.currentAnim?.key !== res.animKey) {
+        npc.sprite.play(res.animKey, true);
+      }
+    }
   }
 
   updateInteractHint() {
@@ -2134,7 +2249,9 @@ export class WorldScene extends Phaser.Scene {
           const label = spec ? t(spec.nameZh, spec.nameEn) : t('物品', 'Object');
           hint = spec?.restFullHeal
             ? t(`按 <kbd>E</kbd> 在${label}小憩`, `Press <kbd>E</kbd> to rest on ${label}`)
-            : t(`按 <kbd>E</kbd> 翻阅${label}`, `Press <kbd>E</kbd> to inspect ${label}`);
+            : spec?.grantsEmpower
+              ? t(`按 <kbd>E</kbd> 在${label}淬炼剑刃`, `Press <kbd>E</kbd> to temper blade at ${label}`)
+              : t(`按 <kbd>E</kbd> 翻阅${label}`, `Press <kbd>E</kbd> to inspect ${label}`);
           promptTarget = { x: it.x, y: it.y - 140, label: 'E', key: `inspect:${it.inspectId}` };
           break;
         }

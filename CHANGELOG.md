@@ -1,5 +1,12 @@
 # 项目变更记录
 
+## P2.4 四向巡逻城镇 NPC 与铁匠锻冶工坊 / 旅店室内升级（Milestone 19，2026-12-20）
+
+- **Milestone 19 · 官方 `soft-fantasy-arpg-assets@ab0bfcd` P2.4 全部 11 项资产接入：4 向路径巡逻城镇 NPC（卫兵 + 村民）与砂岩地砖铁匠锻冶工坊**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/data/cottageInteriors.js`、`src/textures/ground.js`、`src/ui/Minimap.js`、`src/display/phaser4Fx.js`、`src/scenes/WorldScene.js`、`src/data/maps.js`、`tests/cottage-interiors.test.mjs`、`tests/anim-sheets.test.mjs`、`tests/phaser4-compat.test.mjs`）：
+  - **11 项官方 P2.4 资产统一比例导出（合计仅 `+171.4 KB`）**：按统一 `pixelScale × 1.423` 校准导出 5 组 4 帧 NPC 动画条带（`npc_guard_4f`、`npc_guard_walk_side_4f`、`npc_guard_walk_ns_4f`、`npc_villager_walk_side_4f`、`npc_villager_walk_ns_4f`，彻底消除待机/对话与 4 向行走切换时的身形跳变）、1 张认证无缝暖砂岩工坊地砖（`sf_tile_interior_stone.jpg`）与 5 项手绘锻冶/旅店道具（`sf_forge_furnace`、`sf_forge_anvil`、`sf_weapon_rack`、`sf_inn_stove`、`sf_potted_plant`），`public/anim/` 扩展至 `130` 项（`4.42 MB`）。
+  - **纯逻辑 4 向巡逻 NPC 系统（`stepTownNpc` / `resolveTownNpcAnim`）**：在 `src/data/cottageInteriors.js` 新增零 Phaser 依赖的路径点巡逻步进器，支持东/西（自动 `flipX`）/南/北 4 向行走、到点停顿、靠近玩家礼貌停步转向待机、对话锁定及双层接触/日光阴影同步跟随；在诺瓦村新增 4 向巡逻的**石门卫兵罗万**与集市散步的**花篮村民小葵**（零改动冻结 `buildVillage` 基线与 `monk_idle` 长老）。
+  - **铁匠锻冶工坊（`VillageSmithy`）& 星象书屋灶具绿植升级（`VillageShop`）**：`ground.js` 与 `Minimap.js` 支持按 `floorTexture` 渲染砂岩锻坊地砖；`VillageSmithy` 配备铁箍锻炉（炽热 `PointLight` + 地面暖光池）、精锻星铁砧（按 `E` 淬火获 **12 秒星光赋能**）、橡木兵刃盾架（讲解 `L`/`C` 完美格挡与盾反）、赤陶盆栽与巡逻**巡锻卫兵铁卫**；`VillageShop` 新增红砖铜锅浓汤炉、盆栽绿植与踱步研习生阿星；同步对齐 `phaser4Fx.js#inferLightPreset`（识别 `furnace`/`stove`/`forge` 排除 `anvil`）；全门禁绿灯（`121/121` 单元测试 + 冒烟、`7/7` 视觉不变量、`276/276` i18n、`78+11` Python 实跑、`15/15` 回归、全部 4 组 E2E、`82/82` 演示校验 0 报错、`dist/` = **`19.35 MiB < 20.00 MiB`**）。
+
 ## 四向举盾格挡/盾反、地牢推箱踩板/裂墙炸弹机关与景深开关（Milestone 18，2026-12-20）
 
 - **Milestone 18 · 官方 `soft-fantasy-arpg-assets` 四向举盾/推箱动作、全 11 章地牢解谜机关、暂停菜单微缩景深开关与手绘 HUD 工具图标**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/core/dungeonPuzzles.js`、`src/audio/sfx.js`、`src/entities/Player.js`、`src/scenes/WorldScene.js`、`src/data/maps.js`、`src/ui/PauseMenu.js`、`src/core/i18n.js`、`index.html`、`tests/m18-mechanics.test.mjs`、`tests/anim-sheets.test.mjs`）：

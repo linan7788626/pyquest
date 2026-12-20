@@ -5,6 +5,9 @@ import {
   TOWN_DIALOGUES,
   COTTAGE_INSPECTABLES,
   VILLAGE_COTTAGES,
+  npcFacingFromDelta,
+  resolveTownNpcAnim,
+  stepTownNpc,
 } from '../src/data/cottageInteriors.js';
 import { buildVillage, T } from '../src/data/maps.js';
 import { CHAPTERS } from '../src/data/chapters.js';
@@ -47,10 +50,24 @@ test('VILLAGE_COTTAGES build valid 14x11 cottage interior maps with safe spawn-t
         assert.ok(COTTAGE_INSPECTABLES[p.inspectId], `${key} unknown inspectId ${p.inspectId}`);
       }
     }
-    assert.ok(def.props.some((p) => p.type === 'interior_hearth'), `${key} should include cozy hearth`);
+    assert.ok(
+      def.props.some((p) => p.type === 'interior_hearth' || p.type === 'forge_furnace'),
+      `${key} should include cozy hearth or roaring forge furnace`,
+    );
     assert.ok(def.props.some((p) => p.type === 'interior_doormat'), `${key} should include welcome doormat`);
     assert.ok(def.props.some((p) => p.type === 'town_npc'), `${key} should include an animated town NPC`);
   }
+  const smithy = VILLAGE_COTTAGES.VillageSmithy.buildMap();
+  assert.equal(smithy.floorTexture, 'sf_tile_interior_stone');
+  assert.ok(smithy.props.some((p) => p.type === 'forge_furnace'));
+  assert.ok(smithy.props.some((p) => p.type === 'forge_anvil'));
+  assert.ok(smithy.props.some((p) => p.type === 'weapon_rack'));
+  assert.ok(smithy.props.some((p) => p.type === 'town_npc' && p.npcType === 'guard'));
+
+  const shop = VILLAGE_COTTAGES.VillageShop.buildMap();
+  assert.equal(shop.floorTexture, 'sf_tile_interior_wood');
+  assert.ok(shop.props.some((p) => p.type === 'inn_stove'));
+  assert.ok(shop.props.some((p) => p.type === 'potted_plant'));
 });
 
 test('TOWN_DIALOGUES and COTTAGE_INSPECTABLES have complete bilingual ZH/EN copy', () => {
@@ -71,6 +88,7 @@ test('buildVillage wires two enterable cottages + outdoor villager without mutat
   const enterable = def.props.filter((p) => p.type === 'cottage' && p.enterTo);
   assert.deepEqual(enterable.map((c) => c.enterTo).sort(), ['VillageShop', 'VillageSmithy']);
   assert.ok(def.props.some((p) => p.type === 'town_npc' && p.npcType === 'villager'));
+  assert.ok(def.props.some((p) => p.type === 'town_npc' && p.npcType === 'guard' && Array.isArray(p.waypoints) && p.waypoints.length >= 4));
 
   // Minimap marks enterable cottage doors as cyan portal markers
   const markers = computeMinimapMarkers({
@@ -83,4 +101,48 @@ test('buildVillage wires two enterable cottages + outdoor villager without mutat
     portals: [],
   });
   assert.ok(markers.some((m) => m.kind === 'portal'));
+});
+
+test('stepTownNpc & resolveTownNpcAnim handle 4-way waypoint patrol, polite pause, and dialogue lock', () => {
+  assert.equal(npcFacingFromDelta(50, 10), 'east');
+  assert.equal(npcFacingFromDelta(-50, 10), 'west');
+  assert.equal(npcFacingFromDelta(5, 50), 'south');
+  assert.equal(npcFacingFromDelta(5, -50), 'north');
+
+  const npc = {
+    x: 200,
+    y: 200,
+    facing: 'south',
+    moving: false,
+    idleAnim: 'sf_guard_idle',
+    talkAnim: 'sf_guard_talk',
+    walkPrefix: 'sf_guard_walk',
+    waypoints: [[200, 200], [100, 200], [100, 300], [200, 300]],
+    waypointIdx: 1,
+    pauseTimer: 0,
+    pauseDuration: 1.0,
+    speed: 200,
+    politeRadius: 120,
+  };
+
+  const rWest = stepTownNpc(npc, { heroX: 900, heroY: 900, dtSec: 0.05 });
+  assert.equal(rWest.moved, true);
+  assert.equal(npc.facing, 'west');
+  assert.equal(rWest.animKey, 'sf_guard_walk_side');
+  assert.equal(rWest.flipX, true);
+
+  const rPolite = stepTownNpc(npc, { heroX: npc.x + 60, heroY: npc.y, dtSec: 0.05 });
+  assert.equal(rPolite.moved, false);
+  assert.equal(npc.moving, false);
+  assert.equal(rPolite.animKey, 'sf_guard_idle');
+  assert.equal(rPolite.flipX, false);
+
+  const rTalk = stepTownNpc(npc, { heroX: npc.x - 40, heroY: npc.y, talking: true, dtSec: 0.05 });
+  assert.equal(rTalk.moved, false);
+  assert.equal(rTalk.animKey, 'sf_guard_talk');
+  assert.equal(rTalk.flipX, false);
+
+  assert.deepEqual(resolveTownNpcAnim({ ...npc, moving: true, facing: 'north' }), { animKey: 'sf_guard_walk_north', flipX: false });
+  assert.deepEqual(resolveTownNpcAnim({ ...npc, moving: true, facing: 'south' }), { animKey: 'sf_guard_walk_south', flipX: false });
+  assert.deepEqual(resolveTownNpcAnim({ ...npc, moving: true, facing: 'east' }), { animKey: 'sf_guard_walk_side', flipX: false });
 });
