@@ -81,34 +81,34 @@ export function astronomyBackdropPreset(def) {
   if (COSMIC_BACKDROP_KEYS.has(k)) {
     return {
       kind: 'cosmic',
-      skyColors: [0x090b24, 0x1a1746],
+      skyColors: [0x040412, 0x0d0b26],
       starColor: 0xeef6ff,
       farColor: 0x7b96ff,
-      nebulaStart: 0x090b24,
-      nebulaEnd: 0x3b2f8f,
-      overlayAlpha: 0.085,
+      nebulaStart: 0x020208,
+      nebulaEnd: 0x1a1444,
+      overlayAlpha: 0,
       chasmAlpha: 0.56,
     };
   }
   if (k === 'C5F' || k === 'C5L') {
     return {
       kind: 'forge',
-      skyColors: [0x220c08, 0x45170c],
+      skyColors: [0x140603, 0x2c0e07],
       starColor: 0xffd27a,
       farColor: 0xff6e3a,
-      nebulaStart: 0x260b06,
-      nebulaEnd: 0xb83c18,
+      nebulaStart: 0x160502,
+      nebulaEnd: 0x5c1c0a,
       overlayAlpha: 0,
       chasmAlpha: 0.52,
     };
   }
   return {
     kind: 'abyss',
-    skyColors: [0x0a091a, 0x1a1532],
+    skyColors: [0x03030a, 0x090818],
     starColor: 0xdbeeff,
     farColor: 0x6f7ec4,
-    nebulaStart: 0x0b0a1c,
-    nebulaEnd: 0x2a2454,
+    nebulaStart: 0x03030a,
+    nebulaEnd: 0x151232,
     overlayAlpha: 0,
     chasmAlpha: 0.48,
   };
@@ -140,55 +140,39 @@ export function attachAstronomyBackdrop(scene, def) {
   const chasms = computeVoidChasmRects(def.grid, def.w, def.h);
 
   for (const r of chasms) {
+    const cw = Math.max(64, r.width - 36);
+    const ch = Math.max(64, r.height - 36);
     if (preset.kind === 'forge' && canNoise) {
       const n = scene.add.noisesimplex2d({
         noiseCells: [3, 3],
         noiseIterations: 3,
         noiseColorStart: preset.nebulaStart,
         noiseColorEnd: preset.nebulaEnd,
-      }, r.x, r.y, r.width, r.height);
-      n.setDepth(-9.4).setBlendMode(BLEND_ADD).setAlpha(preset.chasmAlpha);
+      }, r.x, r.y, cw, ch);
+      n.setDepth(-9.4).setBlendMode(BLEND_ADD);
       objects.push(n);
       noises.push(n);
-    } else if (canSky) {
-      const sky = scene.add.sky(preset.skyColors, r.x - r.width / 2, r.y - r.height / 2, r.width, r.height);
-      sky.setOrigin?.(0, 0);
-      sky.setScrollFactor?.(1);
-      sky.setDepth?.(-9.4);
-      sky.setBlendMode?.(BLEND_ADD);
-      sky.setAlpha?.(preset.chasmAlpha);
-      sky.addStars?.({ count: 32, layers: 3, color: preset.starColor, farColor: preset.farColor });
-      objects.push(sky);
-    }
-  }
-
-  if (preset.overlayAlpha > 0) {
-    const cam = scene.cameras?.main;
-    const vw = Number(cam?.width) || 1920;
-    const vh = Number(cam?.height) || 1280;
-    if (canSky) {
-      const veil = scene.add.sky(preset.skyColors, 0, 0, vw, vh);
-      veil.setOrigin?.(0, 0);
-      veil.setScrollFactor?.(0);
-      veil.setDepth?.(-9.2);
-      veil.setBlendMode?.(BLEND_ADD);
-      veil.setAlpha?.(preset.overlayAlpha);
-      veil.addStars?.({ count: 54, layers: 3, color: preset.starColor, farColor: preset.farColor });
-      objects.push(veil);
-    }
-    if (canNoise) {
-      const neb = scene.add.noisesimplex2d({
-        noiseCells: [4, 3],
-        noiseIterations: 3,
-        noiseColorStart: preset.nebulaStart,
-        noiseColorEnd: preset.nebulaEnd,
-      }, vw / 2, vh / 2, vw, vh);
-      neb.setScrollFactor?.(0);
-      neb.setDepth?.(-9.15);
-      neb.setBlendMode?.(BLEND_ADD);
-      neb.setAlpha?.(preset.overlayAlpha * 0.82);
-      objects.push(neb);
-      noises.push(neb);
+    } else {
+      if (canSky) {
+        const sky = scene.add.sky(preset.skyColors, r.x, r.y, cw, ch);
+        sky.setScrollFactor?.(1);
+        sky.setDepth?.(-9.4);
+        sky.setBlendMode?.(BLEND_ADD);
+        sky.addStars?.({ count: preset.kind === 'cosmic' ? 36 : 28, layers: 3, color: preset.starColor, farColor: preset.farColor });
+        objects.push(sky);
+      }
+      if (preset.kind === 'cosmic' && canNoise) {
+        const neb = scene.add.noisesimplex2d({
+          noiseCells: [3, 3],
+          noiseIterations: 3,
+          noiseColorStart: preset.nebulaStart,
+          noiseColorEnd: preset.nebulaEnd,
+        }, r.x, r.y, cw, ch);
+        neb.setDepth?.(-9.35);
+        neb.setBlendMode?.(BLEND_ADD);
+        objects.push(neb);
+        noises.push(neb);
+      }
     }
   }
 

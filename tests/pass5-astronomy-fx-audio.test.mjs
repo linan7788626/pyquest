@@ -22,7 +22,7 @@ test('computeVoidChasmRects locates 2x2 T.VOID chasms in lairs and astronomyBack
   assert.equal(astronomyBackdropPreset({ key: 'Village', ambient: null }), null);
   assert.equal(astronomyBackdropPreset({ key: 'VillageInn', ambient: 0x24152e, interiorStyle: 'cottage' }), null);
   assert.equal(astronomyBackdropPreset(c8l).kind, 'cosmic');
-  assert.ok(astronomyBackdropPreset(c8l).overlayAlpha > 0);
+  assert.equal(astronomyBackdropPreset(c8l).overlayAlpha, 0);
   assert.equal(astronomyBackdropPreset({ key: 'C5L', ambient: 0x2a1412 }).kind, 'forge');
   assert.equal(astronomyBackdropPreset({ key: 'Dungeon', ambient: 0x2c2438 }).kind, 'abyss');
 });
@@ -66,8 +66,8 @@ test('attachAstronomyBackdrop guards Canvas/Node cleanly and mounts Sky + NoiseS
   };
   const handle = attachAstronomyBackdrop(webglScene, c8l);
   assert.equal(handle.enabled, true);
-  assert.ok(skies.length >= 2, 'cosmic lair mounts chasm Sky + parallax cosmic Sky');
-  assert.equal(noises.length, 1, 'cosmic lair mounts drifting NoiseSimplex2D nebula');
+  assert.ok(skies.length >= 1, 'cosmic lair mounts chasm Sky + SkyStars');
+  assert.ok(noises.length >= 1, 'cosmic lair mounts drifting NoiseSimplex2D nebula inside chasms');
   assert.ok(skies.every((s) => s.starsAdded === 1));
 
   handle.update(0.05);

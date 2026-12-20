@@ -1,0 +1,396 @@
+// ============================================================
+// WorldScene Interactions, Chests, Cracked Walls & Town NPCs (Pass 7 / M27)
+// Extracted from WorldScene to keep scene orchestration concise while
+// keeping every interaction radius, prompt badge, and invariant identical.
+// ============================================================
+import Phaser from 'phaser';
+import { G, updateHud, healHearts, cp } from '../core/state.js';
+import { openSecretChest } from '../core/treasures.js';
+import { unlockBounty } from '../core/bounties.js';
+import { findNearestLiftableBarrel } from '../core/dungeonPuzzles.js';
+import { createDojoState, buildDojoSignLines } from '../core/trainingDojo.js';
+import { isConfirmOpen } from '../ui/confirmModal.js';
+import { isTaConsoleOpen } from '../ui/TaConsole.js';
+import { saveGame } from '../core/save.js';
+import { sfx } from '../audio/sfx.js';
+import { transitionRunning } from '../ui/wipe.js';
+import { TOWN_DIALOGUES, COTTAGE_INSPECTABLES, stepTownNpc } from '../data/cottageInteriors.js';
+import { t, getLang, localizeDoorLabel } from '../core/i18n.js';
+import { fixedFxDepth } from '../display/nliDisplay.js';
+import { spawnGroundImpact, spawnHitSparks, spawnPickupFlipbook } from '../display/softVfx.js';
+import { hardcoreModifiers } from '../core/combat.js';
+import { pulseCameraImpact, retireObjectGpuFx } from '../display/phaser4Fx.js';
+import { buildTownDialogueChoices } from '../core/dialogueChoices.js';
+
+// ---------- 交互判定半径（玩法冻结：数值即原字面量，勿改） ----------
+export const INTERACT_RUNE_RADIUS = 260;
+export const INTERACT_GATE_RADIUS = 340;
+
+export function tryWorldInteract(scene) {
+  if (transitionRunning() || scene.settling || scene.quiz.isOpen || scene.dialogue.isOpen || scene.pauseMenu?.isOpen || scene.worldmap?.isOpen || isConfirmOpen() || isTaConsoleOpen() || scene.player.dying) return;
+  const px = scene.player.x, py = scene.player.y;
+  const dist = (x, y) => Phaser.Math.Distance.Between(px, py, x, y);
+
+  if (scene.npc && dist(scene.npc.x, scene.npc.y) < 300) {
+    scene.talkToElder();
+    return;
+  }
+  // Prioritize living Town NPCs over adjacent counters/bars so players can talk across a shop/tavern bar
+  for (const it of scene.interactables) {
+    if (it.kind === 'town_npc' && it.alive && dist(it.x, it.y) < 240) {
+      const dlg = TOWN_DIALOGUES[it.dialogId];
+      if (!dlg) return;
+      scene._activeTownNpc = it;
+      if (it.sprite?.active) {
+        it.sprite.setFlipX(false);
+        if (scene.anims?.exists(it.talkAnim)) it.sprite.play(it.talkAnim, true);
+      }
+      const isEn = getLang() === 'en';
+      const rawChoices = buildTownDialogueChoices(it.dialogId, getLang());
+      const choices = rawChoices ? rawChoices.map((c) => {
+        if (c.effect !== 'cider_heal') return c;
+        return {
+          ...c,
+          onSelect: () => {
+            const hcSealed = hardcoreModifiers(G.hardcore).healRunesSealed;
+            if (hcSealed && scene.player) {
+              scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 6000);
+              sfx.potionDrink?.();
+              spawnHitSparks(scene, it.x, it.y - 40, { tint: 0xffd27a, size: 200, duration: 380 });
+              scene.floatText(it.x, it.y - 165, t('🍵 星光苹果饮 · 疾风赋能！', '🍵 Starlight Cider · Surge!'), '#ffd257');
+            } else {
+              if (G.hearts < G.maxHearts) healHearts(2);
+              sfx.potionDrink?.();
+              spawnPickupFlipbook(scene, it.x, it.y - 40, { tint: 0xffc88a, size: 190 });
+              scene.floatText(it.x, it.y - 165, t('🍵 热星光苹果饮 +2 ❤', '🍵 Starlight Cider +2 ❤'), '#ff9eb5');
+            }
+          },
+        };
+      }) : null;
+      scene.dialogue.say({
+        name: isEn ? dlg.nameEn : dlg.nameZh,
+        lines: isEn ? dlg.linesEn : dlg.linesZh,
+        choices,
+      });
+      if (dlg.healsOneHeart && G.hearts < G.maxHearts && !hardcoreModifiers(G.hardcore).healRunesSealed) {
+        healHearts(1);
+        sfx.heal();
+        scene.floatText(it.x, it.y - 170, t('+1 ❤ 星光花茶', '+1 ❤ Starlight Tea'), '#ff8aa0');
+      }
+      return;
+    }
+  }
+  for (const it of scene.interactables) {
+    if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
+      scene.openChest(it);
+      return;
+    }
+    if (it.kind === 'cracked_wall' && it.alive && !it.planting && dist(it.x, it.y + 42) < 210) {
+      scene.plantBombOnCrackedWall(it);
+      return;
+    }
+    if (it.kind === 'signpost' && dist(it.x, it.y) < 210) {
+      scene.dialogue.say({
+        name: t('🎯 诺瓦村演武木牌', '🎯 Village Training Post'),
+        lines: buildDojoSignLines(scene.dojoState || createDojoState(), getLang()),
+      });
+      return;
+    }
+    if (it.kind === 'cottage_door' && it.alive && dist(it.x, it.y) < 155) {
+      sfx.doorStep?.();
+      scene.usePortal({ to: it.to, spawn: 'fromDoor', returnX: it.returnX, returnY: it.returnY });
+      return;
+    }
+    if (it.kind === 'cottage_exit' && it.alive && dist(it.x, it.y) < 150) {
+      sfx.doorStep?.();
+      scene.usePortal({ to: it.to, spawn: 'start', spawnX: it.spawnX, spawnY: it.spawnY, facing: 'down' });
+      return;
+    }
+    if (it.kind === 'inspectable' && it.alive && dist(it.x, it.y) < 215) {
+      const spec = COTTAGE_INSPECTABLES[it.inspectId];
+      if (!spec) return;
+      const isEn = getLang() === 'en';
+      const hcSealed = !!(spec.restFullHeal || spec.healsTwoHearts) && hardcoreModifiers(G.hardcore).healRunesSealed;
+      scene.dialogue.say({
+        name: isEn ? spec.nameEn : spec.nameZh,
+        lines: hcSealed
+          ? (isEn ? spec.hardcoreLinesEn : spec.hardcoreLinesZh)
+          : (isEn ? spec.linesEn : spec.linesZh),
+      });
+      if (spec.restFullHeal && !hcSealed && G.hearts < G.maxHearts) {
+        healHearts(G.maxHearts);
+        sfx.heal();
+        scene.floatText(it.x, it.y - 160, t('💖 炉火小憩 · 生命全满！', '💖 Rested by the Hearth · HP Restored!'), '#ff9ec0');
+      }
+      if (spec.healsTwoHearts && scene.player) {
+        if (hcSealed) {
+          scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 6000);
+          sfx.potionDrink?.();
+          spawnHitSparks(scene, it.x, it.y - 40, { tint: 0xff7a9e, size: 200, duration: 380 });
+          scene.floatText(it.x, it.y - 155, t('🧪 星芒红药 · 疾风赋能！', '🧪 Ruby Potion · Starlight Surge!'), '#ffd257');
+        } else if (G.hearts < G.maxHearts) {
+          healHearts(2);
+          sfx.potionDrink?.();
+          spawnPickupFlipbook(scene, it.x, it.y - 40, { tint: 0xff8ab0, size: 190 });
+          scene.floatText(it.x, it.y - 155, t('🧪 红药水 +2 ❤', '🧪 Ruby Potion +2 ❤'), '#ff7a9e');
+        }
+      }
+      if (spec.grantsEmpower && scene.player) {
+        scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 12000);
+        sfx.shieldBlock?.();
+        spawnHitSparks(scene, it.x, it.y - 36, { tint: 0xffb84d, size: 220, duration: 420 });
+        scene.floatText(it.x, it.y - 155, t('⚒️ 星铁淬火！攻击+1（12秒）', '⚒️ Starforged Blade! +1 DMG (12s)'), '#ffd257');
+      }
+      return;
+    }
+    if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
+      if (!it.alive) { scene.floatText(it.x, it.y - 300, t('咒语已领悟 ✓', 'Spell learned ✓'), '#3ddad7'); return; }
+      scene.openRuneQuiz(it);
+      return;
+    }
+    if (it.kind === 'doorlink' && it.locked && dist(it.x, it.y) < 280) {
+      scene.onDoorLocked(it);
+      return;
+    }
+  }
+  if (scene.gate && !cp(scene.ch.id).gateOpen && dist(scene.gate.x, scene.gate.y + 140) < INTERACT_GATE_RADIUS) {
+    scene.tryOpenGate();
+    return;
+  }
+  if (scene.player?.carryingProp) {
+    scene.throwCarriedBarrel();
+    return;
+  }
+  const nearBarrel = findNearestLiftableBarrel(scene.breakables, px, py);
+  if (nearBarrel) {
+    scene.liftBarrel(nearBarrel);
+  }
+}
+
+export function openWorldChest(scene, it) {
+  if (!it?.alive) return;
+  const chest = openSecretChest(G, it.id);
+  if (!chest) return;
+  it.alive = false;
+  if (it.swayTween) { it.swayTween.stop(); it.swayTween = null; }
+  if (it.gpuFx) { retireObjectGpuFx(it.gpuFx); it.gpuFx = null; }
+  scene.pointLightRig?.removeLight(`chest:${it.id}`);
+  if (it.sprite?.active) {
+    const openKey = scene.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
+    it.sprite.setTexture(openKey);
+    it.sprite.setDisplaySize(132, 118);
+  }
+  if (it.glow?.active) { it.glow.destroy(); it.glow = null; }
+  sfx.chestOpen();
+  spawnGroundImpact(scene, it.x, it.y + 12, { tint: 0xffd257, size: 320 });
+  spawnPickupFlipbook(scene, it.x, it.y - 42, { tint: 0xfff0a8, size: 220 });
+  spawnHitSparks(scene, it.x, it.y - 36, { tint: 0xfff0a8, size: 280, duration: 580 });
+  scene.shakeCamera('medium', 150, 0.003);
+  const label = chest.reward === 'heart'
+    ? t('💖 获得心之容器！最大生命 +1', '💖 Heart Container! Max HP +1')
+    : t(`🧥 解锁披风：${chest.nameZh}！`, `🧥 Cloak Unlocked: ${chest.nameEn}!`);
+  scene.floatText(it.x, it.y - 160, label, '#ffe066');
+  scene.triggerHeroHoist(chest.reward === 'heart' ? 'sf_hud_heart_full' : 'sf_quest_key');
+  unlockBounty(G, 'treasure_hunter');
+  updateHud();
+  saveGame();
+}
+
+export function plantWorldBombOnCrackedWall(scene, it) {
+  if (!it?.alive || it.planting) return;
+  it.planting = true;
+  const bombKey = scene.textures?.exists('sf_item_bomb') ? 'sf_item_bomb' : 'particle';
+  const bomb = scene.add.image(it.x, it.y + 38, bombKey)
+    .setOrigin(0.5, 0.85)
+    .setDisplaySize(84, 96)
+    .setDepth(it.y + 45);
+  sfx.talk();
+  spawnHitSparks(scene, it.x + 12, it.y - 26, { tint: 0xffd257, size: 120, duration: 360 });
+  scene.tweens?.add({
+    targets: bomb,
+    scaleX: bomb.scaleX * 1.18,
+    scaleY: bomb.scaleY * 0.88,
+    duration: 140,
+    yoyo: true,
+    repeat: 2,
+    ease: 'Sine.easeInOut',
+  });
+  scene.time?.delayedCall(440, () => {
+    if (!scene.sys?.isActive()) return;
+    if (bomb?.active) bomb.destroy();
+    if (it.glint?.active) { it.glint.destroy(); it.glint = null; }
+    it.alive = false;
+    it.planting = false;
+    sfx.bombBlast?.();
+    sfx.secretDiscover?.();
+    if (scene.anims?.exists('sf_fx_bomb_explosion') && scene.textures?.exists('sf_vfx_bomb_explosion')) {
+      const exp = scene.add.sprite(it.x, it.y + 18, 'sf_vfx_bomb_explosion')
+        .setDisplaySize(250, 250)
+        .setDepth(fixedFxDepth(scene, 1920));
+      exp.play('sf_fx_bomb_explosion');
+      exp.once('animationcomplete', () => exp.destroy());
+    }
+    spawnGroundImpact(scene, it.x, it.y + 44, { tint: 0xffb84d, size: 320 });
+    spawnHitSparks(scene, it.x, it.y + 16, { tint: 0xffe066, size: 260, duration: 520 });
+    scene.shakeCamera('medium', 210, 0.0045);
+    pulseCameraImpact(scene, { zoomBump: 0.015, bloomBump: 0.18, durationMs: 160 });
+    if (it.sprite?.active) {
+      it.sprite.setTint(0x22192e).setAlpha(0.95);
+    }
+    scene.pointLightRig?.addLight({
+      id: `niche:${it.id}`,
+      x: it.x,
+      y: it.y + 12,
+      preset: 'shrine',
+      radius: 155,
+      intensity: 0.18,
+    });
+    if (scene.player) {
+      scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 8000);
+    }
+    if (!hardcoreModifiers(G.hardcore).healRunesSealed) {
+      scene.spawnHeartDrop(it.x, it.y + 84);
+    }
+    scene.floatText(
+      it.x,
+      it.y - 84,
+      t('💣 暗格炸开！发现秘藏祝福！', '💣 Secret Niche Blasted! Hidden Blessing!'),
+      '#ffe066',
+    );
+  });
+}
+
+export function stepWorldTownNpcs(scene, delta) {
+  if (!scene.townNpcs?.length) return;
+  const dtSec = (delta || 16) / 1000;
+  const def = scene.def;
+  const heroX = scene.player?.x;
+  const heroY = scene.player?.y;
+  const canOccupy = (nx, ny) => {
+    const tx = Math.floor(nx / 128);
+    const ty = Math.floor((ny + 28) / 128);
+    const tile = def?.grid?.[ty]?.[tx];
+    return tile !== undefined && !def.colliding.includes(tile);
+  };
+  for (const npc of scene.townNpcs) {
+    if (!npc.sprite?.active) continue;
+    const talking = !!(scene.dialogue?.isOpen && scene._activeTownNpc === npc);
+    const res = stepTownNpc(npc, { heroX, heroY, talking, dtSec, canOccupy });
+    if (res.moved) {
+      npc.sprite.setPosition(npc.x, npc.y + 42).setDepth(npc.y + 1);
+      const sh = npc.shadows || [];
+      if (sh.length >= 2) {
+        sh[0]?.setPosition(npc.x + 15, npc.y + 54);
+        sh[1]?.setPosition(npc.x, npc.y + 46).setDepth(npc.y - 0.8);
+      } else if (sh.length === 1) {
+        sh[0]?.setPosition(npc.x, npc.y + 46).setDepth(npc.y - 0.8);
+      }
+    }
+    npc.sprite.setFlipX(!!res.flipX);
+    if (res.animKey && scene.anims?.exists(res.animKey) && npc.sprite.anims?.currentAnim?.key !== res.animKey) {
+      npc.sprite.play(res.animKey, true);
+    }
+  }
+}
+
+export function updateWorldInteractHint(scene) {
+  const px = scene.player.x, py = scene.player.y;
+  const dist = (x, y) => Phaser.Math.Distance.Between(px, py, x, y);
+  let hint = null;
+  let promptTarget = null;
+
+  if (scene.npc && dist(scene.npc.x, scene.npc.y) < 300) {
+    hint = scene.npc.id === 'elder' ? t('按 <kbd>E</kbd> 与长老对话', 'Press <kbd>E</kbd> to talk to the Elder') : t('按 <kbd>E</kbd> 阅读石碑', 'Press <kbd>E</kbd> to read the tablet');
+    promptTarget = { x: scene.npc.x, y: scene.npc.y - 235, label: 'E', key: `npc:${scene.npc.id}` };
+  } else {
+    for (const it of scene.interactables) {
+      if (it.kind === 'town_npc' && it.alive && dist(it.x, it.y) < 240) {
+        const dlg = TOWN_DIALOGUES[it.dialogId];
+        const label = dlg ? t(dlg.nameZh, dlg.nameEn) : t('村民', 'Villager');
+        hint = t(`按 <kbd>E</kbd> 与${label}对话`, `Press <kbd>E</kbd> to talk to ${label}`);
+        promptTarget = { x: it.x, y: it.y - 155, label: 'E', key: `town:${it.dialogId}` };
+        break;
+      }
+    }
+    if (!hint) for (const it of scene.interactables) {
+      if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
+        hint = t('按 <kbd>E</kbd> 开启隐藏宝箱', 'Press <kbd>E</kbd> to open treasure chest');
+        promptTarget = { x: it.x, y: it.y - 135, label: 'E', key: `chest:${it.id}` };
+        break;
+      }
+      if (it.kind === 'cracked_wall' && it.alive && !it.planting && dist(it.x, it.y + 42) < 210) {
+        hint = t('按 <kbd>E</kbd> 安放奥术炸弹', 'Press <kbd>E</kbd> to plant Arcane Bomb');
+        promptTarget = { x: it.x, y: it.y - 72, label: 'E', key: `crack:${it.id}` };
+        break;
+      }
+      if (it.kind === 'signpost' && dist(it.x, it.y) < 210) {
+        hint = t('按 <kbd>E</kbd> 查看新手演武木牌', 'Press <kbd>E</kbd> to read Training Post');
+        promptTarget = { x: it.x, y: it.y - 145, label: 'E', key: 'signpost:dojo' };
+        break;
+      }
+      if (it.kind === 'cottage_door' && it.alive && dist(it.x, it.y) < 155) {
+        hint = t(`按 <kbd>E</kbd> 进入${it.labelZh}`, `Press <kbd>E</kbd> to enter ${it.labelEn}`);
+        promptTarget = { x: it.x, y: it.y - 125, label: 'E', key: `cottage:${it.to}` };
+        break;
+      }
+      if (it.kind === 'cottage_exit' && it.alive && dist(it.x, it.y) < 150) {
+        hint = t('按 <kbd>E</kbd> 离开小屋', 'Press <kbd>E</kbd> to step outside');
+        promptTarget = { x: it.x, y: it.y - 96, label: 'E', key: 'cottage:exit' };
+        break;
+      }
+      if (it.kind === 'inspectable' && it.alive && dist(it.x, it.y) < 215) {
+        const spec = COTTAGE_INSPECTABLES[it.inspectId];
+        const label = spec ? t(spec.nameZh, spec.nameEn) : t('物品', 'Object');
+        hint = spec?.restFullHeal
+          ? t(`按 <kbd>E</kbd> 在${label}小憩`, `Press <kbd>E</kbd> to rest on ${label}`)
+          : spec?.grantsEmpower
+            ? t(`按 <kbd>E</kbd> 在${label}淬炼剑刃`, `Press <kbd>E</kbd> to temper blade at ${label}`)
+            : spec?.healsTwoHearts
+              ? t(`按 <kbd>E</kbd> 品尝${label}`, `Press <kbd>E</kbd> to sample ${label}`)
+              : t(`按 <kbd>E</kbd> 翻阅${label}`, `Press <kbd>E</kbd> to inspect ${label}`);
+        promptTarget = { x: it.x, y: it.y - 140, label: 'E', key: `inspect:${it.inspectId}` };
+        break;
+      }
+      if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
+        hint = it.alive ? t('按 <kbd>E</kbd> 解读符文石', 'Press <kbd>E</kbd> to read the rune stone') : null;
+        if (it.alive) promptTarget = { x: it.x, y: it.y - 268, label: 'E', key: `rune:${it.qid}` };
+        break;
+      }
+      if (it.kind === 'doorlink' && it.locked && dist(it.x, it.y) < 280) {
+        hint = t(`按 <kbd>E</kbd> 检查${localizeDoorLabel(it.prop, scene.ch) || '封印之门'}`, `Press <kbd>E</kbd> to inspect the ${localizeDoorLabel(it.prop, scene.ch) || 'Sealed Gate'}`);
+        promptTarget = { x: it.x, y: it.y - 230, label: 'E', key: `door:${it.x}` };
+        break;
+      }
+    }
+  }
+  if (!hint && scene.gate && !cp(scene.ch.id).gateOpen && dist(scene.gate.x, scene.gate.y + 140) < INTERACT_GATE_RADIUS) {
+    hint = t('按 <kbd>E</kbd> 检查石门', 'Press <kbd>E</kbd> to inspect the stone gate');
+    promptTarget = { x: scene.gate.x, y: scene.gate.y - 140, label: 'E', key: 'gate' };
+  }
+  if (!hint && scene.player?.carryingProp) {
+    hint = t('按 <kbd>F</kbd> / <kbd>J</kbd> 投掷木桶', 'Press <kbd>F</kbd> / <kbd>J</kbd> to hurl barrel');
+  } else if (!hint) {
+    const barrel = findNearestLiftableBarrel(scene.breakables, px, py);
+    if (barrel) {
+      hint = t('按 <kbd>F</kbd> 举起木桶', 'Press <kbd>F</kbd> to lift barrel');
+      promptTarget = {
+        x: barrel.x,
+        y: barrel.y - 96,
+        label: 'F',
+        key: `barrel:${Math.round(barrel.x)}_${Math.round(barrel.y)}`,
+      };
+    }
+  }
+  const blocked = scene.quiz?.isOpen || scene.dialogue?.isOpen || scene.pauseMenu?.isOpen || scene.worldmap?.isOpen || scene.spellbook?.isOpen || isTaConsoleOpen() || scene.settling || scene.transitioning;
+  scene.hud.hint(blocked ? null : hint);
+  const interactKey = scene.inputMode?.promptBadge('interact') || 'E';
+  const liftKey = scene.inputMode?.promptBadge('lift') || 'F';
+  if (scene.worldPrompt) {
+    if (promptTarget && !blocked) {
+      const badge = promptTarget.label === 'F' ? liftKey : interactKey;
+      scene.worldPrompt.show(promptTarget.x, promptTarget.y, badge, promptTarget.key);
+    } else {
+      scene.worldPrompt.hide();
+    }
+  }
+}

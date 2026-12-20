@@ -1,5 +1,23 @@
 # 项目变更记录
 
+## 四轮全栈演进：P2.6 全图双网格 Wang 地形与星光旅店、Phaser 4.3 星空深渊与自适应战斗音乐、分支对话/战术 AI/笔记本全键盘体验及深模块架构拆分（Milestone 24–27，2026-12-20）
+
+- **Pass 4 · 无损 32-bit P2.5/P2.6 美术资产、全 11 章（含第 1 章诺瓦村）双网格 Wang 自动地砖与可进入「星光旅店」（Milestone 24）**（`scripts/check-build.mjs`、`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/data/maps.js`、`src/data/cottageInteriors.js`、`src/display/dioramaLighting.js`、`src/display/phaser4Fx.js`、`src/ui/Minimap.js`、`src/scenes/WorldScene.js`、`tests/cottage-interiors.test.mjs`、`tests/pass4-wang-and-inn.test.mjs`）：
+  - **解除 20 MiB 人为预算限制并全量无损导出 P2.5 & P2.6 资产**：`scripts/check-build.mjs` 上限提升至 `64 MiB`，全量无损 32-bit RGBA 导出 6 张 `1024×1024` 官方 4×4 Wang 角点自动地砖（`sf_wang_grass_dirt`、`sf_wang_grass_water`、`sf_wang_sand_water`、`sf_wang_grass_sand`、`sf_wang_grass_moss`、`sf_wang_floor_pit`）、4 向行走店主/铁匠条带（统一 `pixelScale × 1.423`）与 4 项星光旅店室内家具（吧台、宴饮长桌、酒桶架、悬垂烛台吊灯），`public/anim/` 共 `150` 项 `10.09 MB`。
+  - **第 1 章诺瓦村 + 第 2–11 章无缝双网格 Wang 自动地砖与室内 50° 倒角深渊裂谷**：在 `softTerrain.js` 新增零 Phaser 依赖纯逻辑 `computeDualWangMask`/`wangCellSourceRect` 与独立离屏单元格切分 `sliceWangSheetCells`（彻底消除图集双线性采样 1px 接缝），为第 1 章诺瓦村及全部野外草地/林地/海岸应用草↔土路、草↔水岸、草↔林苔、草↔沙滩与沙↔水岸双网格 Wang 地砖，同时 100% 保持全部 7 项冻结视觉不变量与 `buildVillage` 基线快照；在 `maps.js` 新增安全避让后处理 `carveSafeAbyssChasms` 与 `ground.js` 室内 `sf_wang_floor_pit` 50° 倒角深渊边缘。
+  - **第三座可进入诺瓦村民居 `VillageInn`（「星光旅店」）与 4 向巡逻工匠**：在诺瓦村新增暖暮氛围（`moodPreset: 'evening'`、`INDOOR_AMBIENT_RGB.VillageInn = [212, 182, 168]`）的星光旅店，配备悬垂烛台吊灯、吧台、橡木酒桶架、长餐桌、4 向行走掌柜莱拉与观星旅人顾辰，并同步为 `VillageShop` 店主波利与 `VillageSmithy` 铁匠铁锤大叔启用 4 向巡逻。
+- **Pass 5 · Phaser 4.3 原生 WebGL 星空/星云深渊、定向地牢提灯、BOSS 地面弹道预警与小节量化自适应战斗音乐（Milestone 25）**（`src/display/phaser4Fx.js`、`src/display/dioramaLighting.js`、`src/entities/BossCaster.js`、`src/entities/BossMirror.js`、`src/audio/bgm.js`、`src/audio/sfx.js`、`src/scenes/WorldScene.js`、`src/scenes/worldHazards.js`、`tests/pass5-astronomy-fx-audio.test.mjs`）：
+  - **Phaser 4.3 WebGL `Sky`/`SkyStars` & `NoiseSimplex2D` 深渊星海背景**：在每个 `2×2` `T.VOID` 室内深渊内嵌 WebGL 守卫的深空星场/飘动星云（第 5 章熔炉为炽热岩浆噪波），支持暂停菜单景深开关实时切换与切场景完整销毁。
+  - **主角定向地牢暖光提灯与 BOSS 地面弹道/分身预警**：`dioramaLighting.js` 新增 `heroLanternOffset` 平滑朝向投影，使地牢探险时暖光自然照亮前方视野；为 `BossCaster` 与 `BossMirror` 增加半透明地面射线与分身光环蓄力预警并在施法/死亡/切场景时清理。
+  - **小节边界量化自适应战斗鼓点与 5 音钢片琴秘藏发现音效**：`bgm.js` 新增纯逻辑 `createAdaptiveCombatController`（`barSteps = 4`、`holdMs = 3400`），仅在 4 拍小节边界平滑切入/退出额外战斗打击层；`sfx.js` 新增 `secretDiscover()` 5 音钢片琴旋律并接入压力板机关与炸裂暗格。
+- **Pass 6 · 双语分支对话与章节 Python 锦囊、公平战术敌人 AI 与笔记本键盘极致打磨（Milestone 26）**（`src/core/dialogueChoices.js`、`src/core/enemyAi.js`、`src/core/laptopUx.js`、`src/ui/DialogueBox.js`、`src/entities/Slime.js`、`src/scenes/ChapterScene.js`、`src/scenes/WorldScene.js`、`src/scenes/BossRushScene.js`、`src/ui/modal.js`、`index.html`、`tests/pass6-dialogue-ai-laptop.test.mjs`）：
+  - **双语分支对话与第 2–11 章 Python 天文锦囊**：为星光旅店莱拉（热星光苹果饮回血/疾风赋能、观星选址秘闻）与顾辰（Python 调试避坑口诀、车轮战速通秘诀）以及第 2–11 章野外引导石碑接入可选分支菜单（保留第 1 章长老线性对话以兼容全部回归/E2E）；`DialogueBox` 支持 `↑`/`↓`/`W`/`S`、`1–3`、`Enter`/`E`/`Space`、`Esc`（`stopImmediatePropagation` 防误触暂停）及 `160ms` 选项初现防误触保护，抬升 `#dialogue` 层级至 `z-index: 22` 避免被小地图遮挡并在弹窗打开时自动隐藏底部 `#hint` 提示条。
+  - **公平战术敌人 AI（网格视线 DDA + 仇恨迟滞 + 远程放风筝 + 贴墙滑移）**：在 `src/core/enemyAi.js` 实现零 Phaser 依赖纯逻辑并接入 `Slime.js`，使地牢实体墙体阻挡仇恨视线（水池/深渊保持通透）、消除仇恨边界抖动、赋予哥布林后撤/侧移放风筝走位与贴柱滑移防卡墙。
+  - **UCAS 笔记本键盘人体工学优化**：全局新增 `H` 键快速呼出操控说明面板，`BossRush` 结算弹窗支持 `Enter`/`R` 再战与 `Esc` 返回，`Victory` 胜利封印页支持 `350ms` 稳定延迟后 `Enter`/`Space` 续关；实时追踪键盘/手柄设备并在世界 `[E]`/`[F]` 与 `[A]`/`[X]` 提示气泡间无缝切换；`worldInteractions.js` 优先响应相邻城镇 NPC 便于隔柜台/吧台直接对话。
+- **Pass 7 · 深模块架构拆解、Vite Phaser Vendor 分包与全量多分辨率发布验证（Milestone 27）**（`src/scenes/worldProps.js`、`src/scenes/worldInteractions.js`、`src/scenes/WorldScene.js`、`vite.config.js`、`tests/pass7-architecture-perf.test.mjs`）：
+  - **`WorldScene.js` 瘦身至 `1,205` 行与 `phaser` 独立 Vendor Chunk**：将全部 34+ 道具生成与交互/宝箱/炸墙/城镇巡逻逻辑分别抽离至 `src/scenes/worldProps.js` 与 `src/scenes/worldInteractions.js`（保持 `applyAttack` 直挂 `WorldScene.prototype` 守住冻结不变量），在 `vite.config.js` 启用 `manualChunks` 将 `phaser` 独立分包（`index` `845.6 kB` + `phaser` `1,573.1 kB`，显著提升课堂浏览器二次缓存命中率）。
+  - **全门禁绿灯**：`159/159` 单元测试 + `smoke.mjs`、`7/7` 视觉不变量、`276/276` i18n、`139+11+276` 题库实跑审计、`15/15` 回归、全部 4 组 E2E、四档笔记本分辨率（`1280×800` / `1440×900` / `1512×982` / `1920×1080`）零报错实测与截图审查通过。
+
 ## 三轮深度打磨：任天堂级操控与音频、Phaser 4 GPU 粒子/虹膜转场与免触控板键盘体验（Milestone 21–23，2026-12-20）
 
 - **Pass 1 · 任天堂级操控手感与音频氛围（Milestone 21）**（`src/core/gameFeel.js`、`src/audio/sfx.js`、`src/audio/bgm.js`、`src/display/phaser4Fx.js`、`src/entities/Player.js`、`src/entities/Slime.js`、`src/scenes/WorldScene.js`、`src/ui/PauseMenu.js`、`src/ui/QuizOverlay.js`、`src/ui/DialogueBox.js`、`src/ui/Spellbook.js`、`src/ui/WorldMap.js`、`index.html`、`tests/pass1-control-audio.test.mjs`）：

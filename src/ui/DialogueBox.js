@@ -75,6 +75,7 @@ export class DialogueBox {
     this.choices = null;
     this.showingChoices = false;
     this.selectedChoice = 0;
+    this._choicesShownAt = 0;
     this.timer = null;
 
     // 「继续」提示：像素下箭头 + 键帽（▼ emoji → 像素图标；写死内容，重复调用幂等）
@@ -104,6 +105,9 @@ export class DialogueBox {
             this._syncChoiceHighlight();
             sfx.talk('default');
           } else if (res.action === 'confirm') {
+            // Brief 160ms settle guard prevents a rapid typewriter-skip E tap from auto-picking Choice 0
+            const isAdvanceKey = e.key === 'e' || e.key === 'E' || e.key === ' ' || e.key === 'Enter';
+            if (isAdvanceKey && Date.now() - (this._choicesShownAt || 0) < 160) return;
             this._pickChoice(res.index);
           } else if (res.action === 'cancel') {
             this.close();
@@ -160,6 +164,7 @@ export class DialogueBox {
     if (!this.choicesEl || !this.choices?.length) return;
     this.showingChoices = true;
     this.selectedChoice = 0;
+    this._choicesShownAt = Date.now();
     this.choicesEl.innerHTML = this.choices.map((c, i) => (
       `<button type="button" class="dlg-choice${i === 0 ? ' selected' : ''}" role="menuitem" data-choice-idx="${i}" aria-selected="${i === 0 ? 'true' : 'false'}">` +
       `<span class="dlg-choice-num">${i + 1}</span><span>${esc(c.label || '')}</span></button>`
