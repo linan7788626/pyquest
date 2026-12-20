@@ -1,5 +1,12 @@
 # 项目变更记录
 
+## 100% 官方动画图集覆盖：四向举桶投掷、星钥高举庆典、地牢节拍地刺与星芒红药水（Milestone 20，2026-12-20）
+
+- **Milestone 20 · 完成 `soft-fantasy-arpg-assets` `35/35`（100%）官方 `animSheets` 覆盖：4 向力量手镯举桶投掷（`F`）、星钥/宝箱高举庆典、全 11 章地牢三段式节拍地刺与星芒红药水（`+2 ❤`）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/core/dungeonPuzzles.js`、`src/audio/sfx.js`、`src/entities/Player.js`、`src/scenes/WorldScene.js`、`src/data/cottageInteriors.js`、`src/data/maps.js`、`src/ui/PauseMenu.js`、`src/core/i18n.js`、`index.html`、`tests/anim-sheets.test.mjs`、`tests/m18-mechanics.test.mjs`、`tests/cottage-interiors.test.mjs`）：
+  - **4 项官方 `prototype_kit` 资产轻量导出（合计仅 `+29.8 KB`）**：从只读外部仓导出 4 向高举姿态条带 `hero_lift_4dir.png`（按方向键名重排为标准 `south/north/east/west`，补齐最后 1 组官方 `animSheets` 至 **35/35 = 100%**）、地牢钢刺石板 `sf_floor_spikes.png`、星芒红药水瓶 `sf_item_potion.png` 与星纹黄金钥匙 `sf_quest_key.png`（`public/anim/` 达 `134` 项 `4.45 MB`）。
+  - **4 向举桶/负重行走/抛物线投掷（`F` 或低优先级 `E`）& 庆典高举**：在 `src/core/dungeonPuzzles.js` 新增零 Phaser 依赖纯逻辑 `findNearestLiftableBarrel`、`computeThrownArc` 与 `evaluateSpikeTrap`；按 `F` 举起木桶时以 `0.86×` 步速切入 4 向 `sf_hero_lift_*` 姿态并将木桶高举于掌心上方（`y - 186`，自动清除地面残留投影），按 `F` / `J` / `Space` 沿抛物线投出造成 **3 点范围砸伤**（同步可震碎裂墙、触发星光水晶开关与诺瓦村演武草人）并掉落星芒红药水；集齐章节全部必需代码碎片或开启隐藏宝箱时触发非阻塞 `sf_hero_lift_south` + `sf_quest_key` / 心之容器高举庆典（任意移动即时取消）。
+  - **全 11 章地牢三段式节拍地刺 & 星芒红药水（`+2 ❤` / 极限模式疾风赋能）**：在 `buildDungeon` / `buildCave` / `buildLair` 侧翼通道布设错相 `floor_spikes`（收回安全 → 金色反光预警 → 钢刺弹出，可用 `Shift`/`K` 幻影冲刺无敌帧丝滑掠过）及战术木桶，并在诺瓦村演武场与集市旁增添可举木桶（零改动冻结 `buildVillage` 基线）；红药水掉落标准模式瞬回 `+2 ❤`、极限模式化作 5 秒星光疾风赋能；`VillageShop` 店主波利柜台右角陈设可按 `E` 品尝的**星芒红药水柜台**；暂停菜单快捷键表合并为 `E / F`（`0px` 高度增量）；全门禁绿灯（`124/124` 单元测试 + 冒烟、`7/7` 视觉不变量、`276/276` i18n、`78+11` Python 实跑、`15/15` 回归、全部 4 组 E2E、`84/84` 演示校验 0 报错、`dist/` = **`19.39 MiB < 20.00 MiB`**）。
+
 ## P2.4 四向巡逻城镇 NPC 与铁匠锻冶工坊 / 旅店室内升级（Milestone 19，2026-12-20）
 
 - **Milestone 19 · 官方 `soft-fantasy-arpg-assets@ab0bfcd` P2.4 全部 11 项资产接入：4 向路径巡逻城镇 NPC（卫兵 + 村民）与砂岩地砖铁匠锻冶工坊**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/data/cottageInteriors.js`、`src/textures/ground.js`、`src/ui/Minimap.js`、`src/display/phaser4Fx.js`、`src/scenes/WorldScene.js`、`src/data/maps.js`、`tests/cottage-interiors.test.mjs`、`tests/anim-sheets.test.mjs`、`tests/phaser4-compat.test.mjs`）：

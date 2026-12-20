@@ -183,7 +183,7 @@ export class PauseMenu {
       ['L / C', t('举盾格挡 / 弹幕盾反', 'Shield Guard & Parry')],
       ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)')],
       ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)')],
-      ['E', t('解读符文 / 对话 / 炸弹', 'Interact / Talk / Bomb')],
+      ['E / F', t('交互对话 / 举桶投掷', 'Interact / Lift & Throw')],
       ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review')],
       ['N', t('显示 / 隐藏小地图', 'Toggle Corner Minimap')],
       ['Tab', t('打开 / 关闭世界地图', 'Toggle World Map')],

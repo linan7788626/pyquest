@@ -9,6 +9,16 @@ export const CRATE_PUSH_SPEED = 360;
 export const PLATE_SNAP_RADIUS = 46;
 export const FX_PREF_KEY = 'pyquest:fx';
 
+export const SPIKE_CYCLE_MS = 3200;
+export const SPIKE_WARN_AT_MS = 1550;
+export const SPIKE_OUT_AT_MS = 2100;
+
+export const BARREL_LIFT_RADIUS = 165;
+export const BARREL_THROW_RANGE = 430;
+export const BARREL_THROW_DURATION_MS = 270;
+export const BARREL_SPLASH_RADIUS = 156;
+export const BARREL_THROW_DMG = 3;
+
 export const FACING_VECTORS = Object.freeze({
   down: [0, 1],
   up: [0, -1],
@@ -144,4 +154,84 @@ export function saveDioramaFxEnabled(enabled, storage = globalThis.localStorage)
     /* ignore storage quota / privacy mode */
   }
   return flag;
+}
+
+/**
+ * Evaluates a rhythmic 3-phase Link's Awakening floor spike trap:
+ * - retracted (0..1549ms): safe recessed floor plate
+ * - telegraph (1550..2099ms): golden metallic glint warning
+ * - extended (2100..3199ms): lethal spikes extended (dash i-frames glide over safely)
+ */
+export function evaluateSpikeTrap(now = 0, phaseOffsetMs = 0) {
+  const t = (((now + phaseOffsetMs) % SPIKE_CYCLE_MS) + SPIKE_CYCLE_MS) % SPIKE_CYCLE_MS;
+  if (t < SPIKE_WARN_AT_MS) {
+    return {
+      phase: 'retracted',
+      lethal: false,
+      cycleMs: t,
+      progress: t / SPIKE_WARN_AT_MS,
+    };
+  }
+  if (t < SPIKE_OUT_AT_MS) {
+    return {
+      phase: 'telegraph',
+      lethal: false,
+      cycleMs: t,
+      progress: (t - SPIKE_WARN_AT_MS) / (SPIKE_OUT_AT_MS - SPIKE_WARN_AT_MS),
+    };
+  }
+  return {
+    phase: 'extended',
+    lethal: true,
+    cycleMs: t,
+    progress: (t - SPIKE_OUT_AT_MS) / (SPIKE_CYCLE_MS - SPIKE_OUT_AT_MS),
+  };
+}
+
+/**
+ * Finds the closest unbroken barrel within BARREL_LIFT_RADIUS of the hero.
+ */
+export function findNearestLiftableBarrel(
+  breakables = [],
+  heroX = 0,
+  heroY = 0,
+  maxDist = BARREL_LIFT_RADIUS,
+) {
+  let best = null;
+  let bestDist = maxDist;
+  for (const b of (breakables || [])) {
+    if (!b || b.kind !== 'barrel' || b.broken) continue;
+    const d = Math.hypot(b.x - heroX, b.y - heroY);
+    if (d <= bestDist) {
+      bestDist = d;
+      best = b;
+    }
+  }
+  return best;
+}
+
+/**
+ * Computes the parabolic trajectory of a hurled barrel from the hero's lifted
+ * hands (arcLiftY=108 at t=0) across range pixels down to floor impact (t=1).
+ */
+export function computeThrownArc(
+  startX,
+  startY,
+  facing = 'down',
+  progress = 0,
+  range = BARREL_THROW_RANGE,
+) {
+  const t = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+  const [fx, fy] = FACING_VECTORS[facing] || FACING_VECTORS.down;
+  const groundX = startX + fx * range * t;
+  const groundY = startY + fy * range * t;
+  const arcLiftY = (1 - t) * 186 + Math.sin(Math.PI * t) * 54;
+  return {
+    groundX,
+    groundY,
+    drawX: groundX,
+    drawY: groundY - arcLiftY,
+    arcLiftY,
+    t,
+  };
 }

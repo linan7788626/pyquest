@@ -68,6 +68,7 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     assert.ok(created.has(`sf_hero_shield_${dir}`), `missing shield ${dir}`);
     assert.ok(created.has(`sf_hero_push_${dir}`), `missing push ${dir}`);
     assert.equal(created.get(`sf_hero_push_${dir}`).frames.length, 4, `push ${dir} should be 4 frames`);
+    assert.ok(created.has(`sf_hero_lift_${dir}`), `missing lift ${dir}`);
   }
   assert.ok(created.has('sf_hero_defeat'), 'missing hero defeat anim');
   for (const enemy of ['mushroom', 'slime', 'bat', 'goblin', 'boar', 'skeleton']) {
@@ -122,7 +123,8 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_npc_villager_walk_side_4f', 'sf_npc_villager_walk_ns_4f',
     'sf_tile_interior_stone', 'sf_forge_furnace', 'sf_forge_anvil',
     'sf_weapon_rack', 'sf_inn_stove', 'sf_potted_plant',
+    'sf_hero_lift_4dir', 'sf_floor_spikes', 'sf_item_potion', 'sf_quest_key',
   ]) {
-    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16/M17/M18/M19 asset key ${k}`);
+    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16/M17/M18/M19/M20 asset key ${k}`);
   }
 });

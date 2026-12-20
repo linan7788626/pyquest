@@ -35,7 +35,7 @@ const STATIC_EN = {
   'lg-open': 'Open',
   'lg-lock': 'Locked',
   subtitle: 'Learn Python for Astronomy in a Zelda-Style Adventure',
-  keys: `<kbd>Arrows</kbd> / <kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>Space</kbd> attack &nbsp;·&nbsp; <kbd>L</kbd> / <kbd>C</kbd> shield &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> dash &nbsp;·&nbsp; <kbd>E</kbd> interact &nbsp;·&nbsp; <kbd>B</kbd> spellbook &nbsp;·&nbsp; <kbd>Tab</kbd> map &nbsp;·&nbsp; <kbd>Esc</kbd> pause<br />
+  keys: `<kbd>Arrows</kbd> / <kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>Space</kbd> attack &nbsp;·&nbsp; <kbd>L</kbd> / <kbd>C</kbd> shield &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> dash &nbsp;·&nbsp; <kbd>E</kbd> interact &nbsp;·&nbsp; <kbd>F</kbd> lift &nbsp;·&nbsp; <kbd>B</kbd> spellbook &nbsp;·&nbsp; <kbd>Tab</kbd> map &nbsp;·&nbsp; <kbd>Esc</kbd> pause<br />
         Part I (Ch. 1–8): basics → functions → NumPy → astro packages → speed-up → numerical methods → signals → dark matter · Part II (Ch. 9–11): statistics → vibe coding → graduation trial!`,
   'btn-restart': 'Abandon & Restart',
   'btn-copy-summary': '📋 Copy Progress',

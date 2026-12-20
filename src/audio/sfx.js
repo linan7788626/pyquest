@@ -206,6 +206,23 @@ export const sfx = {
     softTone(110, 0.28, { type: 'triangle', vol: 0.16, slide: -55, cutoff: 540 });
     softTone(310, 0.16, { type: 'sine', vol: 0.08, delay: 0.05, slide: -140, cutoff: 1600 });
   },
+  liftBarrel: () => {
+    softNoise(0.06, { vol: 0.06, freq: 520, q: 0.9, filterType: 'lowpass' });
+    softTone(240, 0.12, { type: 'triangle', vol: 0.12, slide: 130, cutoff: 1400 });
+  },
+  throwBarrel: () => {
+    softNoise(0.1, { vol: 0.1, freq: 1200, q: 1.1 });
+    softTone(380, 0.12, { type: 'triangle', vol: 0.11, slide: -150, cutoff: 1700 });
+  },
+  spikeSnap: () => {
+    softNoise(0.05, { vol: 0.075, freq: 3100, q: 1.8 });
+    softTone(920, 0.06, { type: 'triangle', vol: 0.07, slide: 160, cutoff: 3400 });
+  },
+  potionDrink: () => {
+    [587.33, 783.99, 1174.66].forEach((f, i) => {
+      softTone(f, 0.18, { type: 'sine', vol: 0.12, delay: i * 0.055, cutoff: 3600 });
+    });
+  },
   toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
   isMuted: () => prefs.muted,
   setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },

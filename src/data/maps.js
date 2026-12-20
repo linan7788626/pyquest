@@ -133,6 +133,8 @@ export function buildVillage(ch) {
         pauseDuration: 1.0,
       },
       { type: 'market_stall', x: pc(15.3), y: pc(10.2) },
+      { type: 'barrel', x: pc(16.8), y: pc(10.4) },
+      { type: 'barrel', x: pc(17.2), y: pc(19.1) },
       { type: 'well', x: pc(10.1), y: pc(15.9) },
       { type: 'flowers_crates', x: pc(10.1), y: pc(10.6) },
       { type: 'flowers_crates', x: pc(21.3), y: pc(15.0) },
@@ -194,6 +196,10 @@ export function buildDungeon(ch) {
       { type: 'pressure_plate', id: 'plate_d1', x: pc(4), y: pc(16.5) },
       { type: 'push_crate', id: 'crate_d1', x: pc(6), y: pc(16.5), minX: pc(2.5), maxX: pc(10.5), minY: pc(15.5), maxY: pc(17.5) },
       { type: 'cracked_wall', id: 'crack_d1', x: pc(3), y: Math.round(14.68 * 128) },
+      { type: 'barrel', x: pc(18.5), y: pc(16.5) },
+      { type: 'barrel', x: pc(16.5), y: pc(11.5) },
+      { type: 'floor_spikes', id: 'spikes_d1_a', x: pc(7), y: pc(11), phaseOffsetMs: 0 },
+      { type: 'floor_spikes', id: 'spikes_d1_b', x: pc(19.5), y: pc(13.2), phaseOffsetMs: 1600 },
       { type: 'door', x: pc(13.5), y: px(18.6) },
     ],
     slimes: [
@@ -370,6 +376,10 @@ export function buildCave(ch) {
       { type: 'pressure_plate', id: 'plate_c2', x: pc(3), y: pc(21) },
       { type: 'push_crate', id: 'crate_c2', x: pc(5), y: pc(21), minX: pc(2.2), maxX: pc(6.4), minY: pc(19), maxY: pc(23) },
       { type: 'cracked_wall', id: 'crack_c2', x: pc(4), y: Math.round(17.68 * 128) },
+      { type: 'barrel', x: pc(23), y: pc(22.5) },
+      { type: 'barrel', x: pc(14), y: pc(14.5) },
+      { type: 'floor_spikes', id: 'spikes_c2_a', x: pc(8.5), y: pc(10.5), phaseOffsetMs: 0 },
+      { type: 'floor_spikes', id: 'spikes_c2_b', x: pc(22.5), y: pc(15), phaseOffsetMs: 1600 },
       { type: 'door', x: pc(15.5), y: px(24.3) },
     ],
     slimes: [
@@ -652,8 +662,12 @@ export function buildLair(ch) {
   const torches = [[3, 2], [w - 4, 2], [3, h - 3], [w - 4, h - 3], [midX, 2], [4, 11], [w - 5, 11]]
     .map(([tx, ty]) => ({ type: 'torch', x: pc(tx), y: pc(ty) + 32 }));
 
-  // 大厅水晶（避开中央门洞与符文位）
-  const used = new Set(['5,11', `${w - 6},11`, `6,${h - 4}`, `${w - 7},${h - 4}`, `${midX},8`, `${midX + 1},8`, `${midX},9`, `${midX + 1},9`]);
+  // 大厅水晶（避开中央门洞与符文位、机关与地刺位）
+  const used = new Set([
+    '5,11', `${w - 6},11`, `6,${h - 4}`, `${w - 7},${h - 4}`,
+    `${midX},8`, `${midX + 1},8`, `${midX},9`, `${midX + 1},9`,
+    '8,15', `${midX - 5},13`, `${midX + 6},13`,
+  ]);
   const crystals = [];
   for (let i = 0; i < 7; i++) {
     const tx = 3 + Math.floor(rand() * (w - 6)), ty = 8 + Math.floor(rand() * (h - 14));
@@ -721,6 +735,10 @@ export function buildLair(ch) {
       { type: 'pressure_plate', id: `plate_c${ch.id}`, x: pc(midX + 6), y: pc(h - 4.7) },
       { type: 'push_crate', id: `crate_c${ch.id}`, x: pc(midX + 4), y: pc(h - 4.7), minX: pc(midX + 2.5), maxX: pc(w - 3.2), minY: pc(h - 5), maxY: pc(h - 2.3) },
       { type: 'cracked_wall', id: `crack_c${ch.id}`, x: pc(9), y: Math.round((h - 6 + 0.68) * 128) },
+      { type: 'barrel', x: pc(8), y: pc(15) },
+      ...(layout !== 'forge' ? [{ type: 'barrel', x: pc(3), y: pc(h - 4) }] : []),
+      { type: 'floor_spikes', id: `spikes_c${ch.id}_a`, x: pc(midX - 5), y: pc(13), phaseOffsetMs: 0 },
+      { type: 'floor_spikes', id: `spikes_c${ch.id}_b`, x: pc(midX + 6), y: pc(13), phaseOffsetMs: 1600 },
       { type: 'door', x: pc(midX + 0.5), y: px(h - 1.6) },
     ],
     slimes: [

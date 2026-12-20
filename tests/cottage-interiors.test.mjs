@@ -68,6 +68,7 @@ test('VILLAGE_COTTAGES build valid 14x11 cottage interior maps with safe spawn-t
   assert.equal(shop.floorTexture, 'sf_tile_interior_wood');
   assert.ok(shop.props.some((p) => p.type === 'inn_stove'));
   assert.ok(shop.props.some((p) => p.type === 'potted_plant'));
+  assert.ok(shop.props.some((p) => p.inspectId === 'shop_potion_counter'));
 });
 
 test('TOWN_DIALOGUES and COTTAGE_INSPECTABLES have complete bilingual ZH/EN copy', () => {

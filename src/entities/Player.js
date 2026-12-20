@@ -57,6 +57,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.shieldRaisedAt = 0;
     this.guardCdUntil = 0;
     this.pushingUntil = 0;
+    this.carryingProp = null;
+    this.celebrateUntil = 0;
     this.moveIntentX = 0;
     this.moveIntentY = 0;
     this._p4RimMode = 'none';
@@ -80,6 +82,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.events?.once('shutdown', () => {
       if (typeof document !== 'undefined') document.removeEventListener('pyquest:cloak', this._onCloak);
       if (this.sunShadow) { this.sunShadow.destroy(); this.sunShadow = null; }
+      if (this.carryingProp?.sprite?.active) this.carryingProp.sprite.destroy();
+      this.carryingProp = null;
     });
   }
 
@@ -115,6 +119,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (now < this.knockUntil) {
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+      if (this.carryingProp?.sprite?.active) {
+        this.carryingProp.sprite.setPosition(this.x, this.y - 186).setDepth(this.y + 3);
+      }
       return;
     }
 
@@ -123,6 +130,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
       this.sunShadow?.setPosition(this.x + 18, this.y + 10).setDepth(this.y - 0.8);
+      if (this.carryingProp?.sprite?.active) {
+        this.carryingProp.sprite.setPosition(this.x, this.y - 186).setDepth(this.y + 3);
+      }
       if (now > this.nextGhost) {
         this.nextGhost = now + 48;
         this._spawnDashGhost();
@@ -132,7 +142,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const empowered = now < (this.empowerUntil || 0);
-    const wantShield = !!(keys?.l?.isDown || keys?.c?.isDown) && now >= this.attackAnimUntil && now >= this.hurtAnimUntil;
+    const wantShield = !this.carryingProp && !!(keys?.l?.isDown || keys?.c?.isDown) && now >= this.attackAnimUntil && now >= this.hurtAnimUntil;
     if (wantShield && !this.shielding) {
       this.shielding = true;
       this.shieldRaisedAt = now;
@@ -154,7 +164,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const baseSpeed = empowered ? this.speed * 1.22 : this.speed;
-    const speed = this.shielding ? baseSpeed * 0.52 : baseSpeed;
+    const speed = this.shielding ? baseSpeed * 0.52 : (this.carryingProp ? baseSpeed * 0.86 : baseSpeed);
     if (empowered && now >= this.invulUntil && now >= this.dashUntil) {
       this.setTint(0xfff1a8);
     } else if (!empowered && this.tintTopLeft === 0xfff1a8) {
@@ -173,6 +183,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(vx, vy);
 
     const moving = vx !== 0 || vy !== 0;
+    if (moving || this.shielding || this.carryingProp) this.celebrateUntil = 0;
     if (vx > 0) this.facing = 'right';
     else if (vx < 0) this.facing = 'left';
     else if (vy > 0) this.facing = 'down';
@@ -183,8 +194,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       const d = this._dirSuffix();
       if (now < this.hurtAnimUntil) this.anims.play(`sf_hero_hurt_${d}`, true);
       else if (now < this.attackAnimUntil) this.anims.play(`sf_hero_attack_${d}`, true);
+      else if (this.carryingProp && this.scene.anims?.exists?.(`sf_hero_lift_${d}`)) this.anims.play(`sf_hero_lift_${d}`, true);
       else if (this.shielding && this.scene.anims?.exists?.(`sf_hero_shield_${d}`)) this.anims.play(`sf_hero_shield_${d}`, true);
       else if (now < (this.pushingUntil || 0) && moving && this.scene.anims?.exists?.(`sf_hero_push_${d}`)) this.anims.play(`sf_hero_push_${d}`, true);
+      else if (!moving && now < (this.celebrateUntil || 0) && this.scene.anims?.exists?.('sf_hero_lift_south')) this.anims.play('sf_hero_lift_south', true);
       else this.anims.play(moving ? `sf_hero_walk_${d}` : `sf_hero_idle_${d}`, true);
     } else {
       this.setFlipX(this.facing === 'left');
@@ -195,6 +208,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
     this.sunShadow?.setPosition(this.x + 18, this.y + 10).setDepth(this.y - 0.8);
+    if (this.carryingProp?.sprite?.active) {
+      const bob = moving ? Math.sin(now * 0.018) * 5 : 0;
+      this.carryingProp.sprite.setPosition(this.x, this.y - 186 + bob).setDepth(this.y + 3);
+    }
 
     // Walk-cycle-synced terrain-aware footfalls (frames 1 & 4 plant feet -> dust on paths/stone, leaf on turf, ripple by ponds!)
     if (moving) {
@@ -284,6 +301,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const scene = this.scene;
     const now = scene.time.now;
     if (this.dying || transitionRunning() || scene.settling || now < this.attackCdUntil) return;
+    if (this.carryingProp) {
+      scene.throwCarriedBarrel?.();
+      return;
+    }
     const step = nextComboStep(this.comboStep, this.lastAttackAt, now);
     this.comboStep = step;
     this.lastAttackAt = now;
@@ -417,6 +438,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   die() {
     if (this.dying) return;
     this.dying = true;
+    if (this.carryingProp?.sprite?.active) this.carryingProp.sprite.destroy();
+    this.carryingProp = null;
     this.setVelocity(0, 0);
     sfx.die();
     if (this.scene.anims?.exists('sf_hero_defeat')) {

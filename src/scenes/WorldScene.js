@@ -9,7 +9,17 @@ import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires 
 import { openSecretChest } from '../core/treasures.js';
 import { unlockBounty } from '../core/bounties.js';
 import { hardcoreModifiers } from '../core/combat.js';
-import { isWithinShieldArc, stepPushCrate, loadDioramaFxEnabled } from '../core/dungeonPuzzles.js';
+import {
+  isWithinShieldArc,
+  stepPushCrate,
+  loadDioramaFxEnabled,
+  evaluateSpikeTrap,
+  findNearestLiftableBarrel,
+  computeThrownArc,
+  BARREL_THROW_DURATION_MS,
+  BARREL_SPLASH_RADIUS,
+  BARREL_THROW_DMG,
+} from '../core/dungeonPuzzles.js';
 import {
   createDojoState,
   loadDojoState,
@@ -172,6 +182,8 @@ export class WorldScene extends Phaser.Scene {
     this.crystalSwitches = [];
     this.pushCrates = [];
     this.pressurePlates = [];
+    this.spikeTraps = [];
+    this.thrownBarrels = [];
     this.trainingDummy = null;
     this.npc = null;
     this.gate = null;
@@ -304,6 +316,12 @@ export class WorldScene extends Phaser.Scene {
       this._activeTownNpc = null;
       this.pushCrates = [];
       this.pressurePlates = [];
+      this.spikeTraps = [];
+      for (const tb of (this.thrownBarrels || [])) {
+        if (tb.sprite?.active) tb.sprite.destroy();
+        if (tb.shadow?.active) tb.shadow.destroy();
+      }
+      this.thrownBarrels = [];
       if (this._syncLens) {
         document.removeEventListener('pyquest:hud', this._syncLens);
         this._syncLens = null;
@@ -324,13 +342,14 @@ export class WorldScene extends Phaser.Scene {
     // ---------- 输入 ----------
     this.keys = this.input.keyboard.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
-      w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', j: 'J', m: 'M', l: 'L', c: 'C',
+      w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', f: 'F', j: 'J', m: 'M', l: 'L', c: 'C',
     });
     const modalBlocked = () => (
       this.quiz?.isOpen || this.dialogue?.isOpen || this.worldmap?.isOpen ||
       this.pauseMenu?.isOpen || this.spellbook?.isOpen || isConfirmOpen() || isTaConsoleOpen()
     );
     this.input.keyboard.on('keydown-E', () => this.tryInteract());
+    this.input.keyboard.on('keydown-F', () => { if (!modalBlocked()) this.tryLiftOrThrow(); });
     this.input.keyboard.on('keydown-J', () => { if (!modalBlocked()) this.player.tryAttack(); });
     this.input.keyboard.on('keydown-SPACE', () => { if (!modalBlocked()) this.player.tryAttack(); });
     this.input.keyboard.on('keydown-SHIFT', () => { if (!modalBlocked()) this.player.tryDash(); });
@@ -790,8 +809,8 @@ export class WorldScene extends Phaser.Scene {
         b.setDepth(p.y);
         this.solids.add(b);
         b.body.setSize(68, 42).setOffset(17, 56);
-        attachDioramaShadow(this, p.x, p.y + 22, 96, 42, { depth: p.y - 1, indoor: !!this.def?.ambient });
-        this.breakables.push({ kind: 'barrel', sprite: b, x: p.x, y: p.y, broken: false });
+        const shadows = attachDioramaShadow(this, p.x, p.y + 22, 96, 42, { depth: p.y - 1, indoor: !!this.def?.ambient });
+        this.breakables.push({ kind: 'barrel', sprite: b, shadows, x: p.x, y: p.y, broken: false });
         break;
       }
       case 'pillar': {
@@ -1124,6 +1143,15 @@ export class WorldScene extends Phaser.Scene {
         cnt.body.setSize(206, 62).setOffset((w - 206) / 2, h - 72);
         attachDioramaShadow(this, p.x, p.y + 18, 224, 58, { depth: p.y - 1.2, indoor: true });
         this.pointLightRig?.addLight({ x: p.x - 56, y: p.y - 24, preset: 'crystal_blue', radius: 136, intensity: 0.11 });
+        if (this.textures?.exists('sf_item_potion')) {
+          this.add.image(p.x + 68, p.y - 42, 'sf_item_potion')
+            .setOrigin(0.5, 0.9)
+            .setDisplaySize(46, 56)
+            .setDepth(p.y + 4);
+        }
+        if (p.inspectId) {
+          this.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x + 76, y: p.y + 18, sprite: cnt, alive: true });
+        }
         break;
       }
       case 'interior_bed': {
@@ -1332,6 +1360,24 @@ export class WorldScene extends Phaser.Scene {
         });
         break;
       }
+      case 'floor_spikes': {
+        if (!this.textures?.exists('sf_floor_spikes')) break;
+        const sp = this.add.image(p.x, p.y, 'sf_floor_spikes')
+          .setOrigin(0.5, 0.5)
+          .setDisplaySize(108, 108)
+          .setDepth(-6.7);
+        this.spikeTraps.push({
+          id: p.id || `spikes_${this.spikeTraps.length}`,
+          x: p.x,
+          y: p.y,
+          phaseOffsetMs: p.phaseOffsetMs || 0,
+          sprite: sp,
+          baseScaleX: sp.scaleX,
+          baseScaleY: sp.scaleY,
+          phase: '',
+        });
+        break;
+      }
       default: break;
     }
   }
@@ -1396,7 +1442,7 @@ export class WorldScene extends Phaser.Scene {
         const spec = COTTAGE_INSPECTABLES[it.inspectId];
         if (!spec) return;
         const isEn = getLang() === 'en';
-        const hcSealed = !!spec.restFullHeal && hardcoreModifiers(G.hardcore).healRunesSealed;
+        const hcSealed = !!(spec.restFullHeal || spec.healsTwoHearts) && hardcoreModifiers(G.hardcore).healRunesSealed;
         this.dialogue.say({
           name: isEn ? spec.nameEn : spec.nameZh,
           lines: hcSealed
@@ -1407,6 +1453,19 @@ export class WorldScene extends Phaser.Scene {
           healHearts(G.maxHearts);
           sfx.heal();
           this.floatText(it.x, it.y - 160, t('💖 炉火小憩 · 生命全满！', '💖 Rested by the Hearth · HP Restored!'), '#ff9ec0');
+        }
+        if (spec.healsTwoHearts && this.player) {
+          if (hcSealed) {
+            this.player.empowerUntil = Math.max(this.player.empowerUntil || 0, this.time.now + 6000);
+            sfx.potionDrink?.();
+            spawnHitSparks(this, it.x, it.y - 40, { tint: 0xff7a9e, size: 200, duration: 380 });
+            this.floatText(it.x, it.y - 155, t('🧪 星芒红药 · 疾风赋能！', '🧪 Ruby Potion · Starlight Surge!'), '#ffd257');
+          } else if (G.hearts < G.maxHearts) {
+            healHearts(2);
+            sfx.potionDrink?.();
+            spawnPickupFlipbook(this, it.x, it.y - 40, { tint: 0xff8ab0, size: 190 });
+            this.floatText(it.x, it.y - 155, t('🧪 红药水 +2 ❤', '🧪 Ruby Potion +2 ❤'), '#ff7a9e');
+          }
         }
         if (spec.grantsEmpower && this.player) {
           this.player.empowerUntil = Math.max(this.player.empowerUntil || 0, this.time.now + 12000);
@@ -1428,6 +1487,15 @@ export class WorldScene extends Phaser.Scene {
     }
     if (this.gate && !cp(this.ch.id).gateOpen && dist(this.gate.x, this.gate.y + 140) < INTERACT_GATE_RADIUS) {
       this.tryOpenGate();
+      return;
+    }
+    if (this.player?.carryingProp) {
+      this.throwCarriedBarrel();
+      return;
+    }
+    const nearBarrel = findNearestLiftableBarrel(this.breakables, px, py);
+    if (nearBarrel) {
+      this.liftBarrel(nearBarrel);
     }
   }
 
@@ -1454,6 +1522,7 @@ export class WorldScene extends Phaser.Scene {
       ? t('💖 获得心之容器！最大生命 +1', '💖 Heart Container! Max HP +1')
       : t(`🧥 解锁披风：${chest.nameZh}！`, `🧥 Cloak Unlocked: ${chest.nameEn}!`);
     this.floatText(it.x, it.y - 160, label, '#ffe066');
+    this.triggerHeroHoist(chest.reward === 'heart' ? 'sf_hud_heart_full' : 'sf_quest_key');
     unlockBounty(G, 'treasure_hunter');
     updateHud();
     saveGame();
@@ -1642,6 +1711,11 @@ export class WorldScene extends Phaser.Scene {
           addShards(1, this.ch.id);
           this.floatText(it.x, it.y - 300, t(`+1 ${this.ch.shardLabel}`, `+1 ${L(this.ch).shardLabel}`), '#ffd257');
           this.spawnShardFx(it.x, it.y - 88);
+          const prog = cp(this.ch.id);
+          if (prog.shards === prog.shardsNeeded) {
+            this.triggerHeroHoist('sf_quest_key');
+            this.floatText(this.player.x, this.player.y - 210, t('🗝️ 集齐星钥碎片！封印可开启！', '🗝️ Astral Key Complete! Seal Ready!'), '#ffe066');
+          }
         }
       },
     });
@@ -1713,6 +1787,8 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.transitioning = true;
+    if (this.player.carryingProp?.sprite?.active) this.player.carryingProp.sprite.destroy();
+    this.player.carryingProp = null;
     this.player.setVelocity(0, 0);
     // 传送期间免疫伤害，避免死亡与传送竞态
     // Damage is gated by the shared transition lock.
@@ -1768,6 +1844,269 @@ export class WorldScene extends Phaser.Scene {
       spawnHitSparks(this, h.x, h.y - 24, { tint: 0xff8ab0, size: 190, duration: 420 });
       h.destroy();
     });
+  }
+
+  /** Brewed Ruby Healing Potion (+2 ❤ in Standard; 5s Starlight Surge in Hardcore) */
+  spawnPotionDrop(x, y) {
+    const key = this.textures?.exists('sf_item_potion')
+      ? 'sf_item_potion'
+      : (this.textures?.exists('sf_hud_heart_full') ? 'sf_hud_heart_full' : 'heart_full');
+    const pot = this.add.image(x, y, key).setDisplaySize(15, 13);
+    this.physics.add.existing(pot, true);
+    pot.setDisplaySize(84, 96).setDepth(fixedFxDepth(this, 1510));
+    this.tweens?.add({ targets: pot, y: pot.y - 26, duration: 540, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.physics.add.overlap(this.player, pot, () => {
+      if (!pot.active) return;
+      if (hardcoreModifiers(G.hardcore).healRunesSealed) {
+        if (this.player) {
+          this.player.empowerUntil = Math.max(this.player.empowerUntil || 0, this.time.now + 5000);
+        }
+        sfx.potionDrink?.();
+        spawnPickupFlipbook(this, pot.x, pot.y - 20, { tint: 0xffe066, size: 185 });
+        spawnHitSparks(this, pot.x, pot.y - 20, { tint: 0xff8ab0, size: 195, duration: 420 });
+        this.floatText(pot.x, pot.y - 110, t('🧪 星芒红药 · 疾风赋能！', '🧪 Ruby Potion · Starlight Surge!'), '#ffd257');
+        pot.destroy();
+        return;
+      }
+      if (G.hearts >= G.maxHearts) {
+        const now = this.time.now;
+        if (now < (pot._fullCd || 0)) return;
+        pot._fullCd = now + 1200;
+        this.floatText(pot.x, pot.y - 100, t('生命已满', 'HP Full'), '#9fb8ff');
+        return;
+      }
+      healHearts(2);
+      sfx.potionDrink?.();
+      spawnPickupFlipbook(this, pot.x, pot.y - 20, { tint: 0xff8ab0, size: 195 });
+      spawnHitSparks(this, pot.x, pot.y - 24, { tint: 0xff7a9e, size: 210, duration: 440 });
+      this.floatText(pot.x, pot.y - 110, t('🧪 红药水 +2 ❤', '🧪 Ruby Potion +2 ❤'), '#ff7a9e');
+      pot.destroy();
+    });
+  }
+
+  /** Non-blocking celebratory overhead treasure / quest-key hoist (cancelled immediately by movement) */
+  triggerHeroHoist(texKey = 'sf_quest_key', tint = null) {
+    const p = this.player;
+    if (!p || p.dying) return;
+    const now = this.time?.now || 0;
+    p.celebrateUntil = now + 650;
+    if (!p.carryingProp && p.use4Dir && this.anims?.exists('sf_hero_lift_south')) {
+      p.anims.play('sf_hero_lift_south', true);
+    }
+    const key = this.textures?.exists(texKey) ? texKey : 'particle';
+    const icon = this.add.image(p.x, p.y - 186, key)
+      .setOrigin(0.5, 0.5)
+      .setDisplaySize(86, 92)
+      .setDepth(fixedFxDepth(this, 1960));
+    if (tint) icon.setTint(tint);
+    spawnPickupFlipbook(this, p.x, p.y - 186, { tint: tint || 0xffe066, size: 190 });
+    this.tweens?.add({
+      targets: icon,
+      y: p.y - 232,
+      alpha: 0,
+      duration: 680,
+      ease: 'Cubic.easeOut',
+      onComplete: () => { if (icon.active) icon.destroy(); },
+    });
+  }
+
+  /** F key: lift nearest unbroken barrel overhead OR hurl currently carried barrel */
+  tryLiftOrThrow() {
+    if (transitionRunning() || this.settling || this.player?.dying) return;
+    if (this.player.carryingProp) {
+      this.throwCarriedBarrel();
+      return;
+    }
+    const b = findNearestLiftableBarrel(this.breakables, this.player.x, this.player.y);
+    if (b) this.liftBarrel(b);
+  }
+
+  liftBarrel(b) {
+    if (!b || b.broken || !this.player || this.player.carryingProp) return;
+    b.broken = true;
+    if (b.sprite?.body) b.sprite.body.enable = false;
+    if (this.solids && b.sprite) this.solids.remove(b.sprite, true, true);
+    else if (b.sprite?.active) b.sprite.destroy();
+    if (b.shadows) {
+      b.shadows.forEach((sh) => sh?.destroy?.());
+      b.shadows = null;
+    }
+    const p = this.player;
+    p.shielding = false;
+    p.celebrateUntil = 0;
+    const carried = this.add.image(p.x, p.y - 186, 'sf_prop_barrel')
+      .setOrigin(0.5, 0.5)
+      .setDisplaySize(96, 100)
+      .setDepth(p.y + 3);
+    p.carryingProp = { kind: 'barrel', sprite: carried };
+    sfx.liftBarrel?.();
+    spawnRunDust(this, b.x, b.y + 12, b.y - 0.5, 118);
+    if (p.use4Dir && this.anims?.exists(`sf_hero_lift_${p._dirSuffix()}`)) {
+      p.anims.play(`sf_hero_lift_${p._dirSuffix()}`, true);
+    }
+  }
+
+  throwCarriedBarrel() {
+    const p = this.player;
+    if (!p?.carryingProp) return;
+    const carried = p.carryingProp.sprite;
+    p.carryingProp = null;
+    const now = this.time?.now || 0;
+    p.attackAnimUntil = now + 180;
+    p.attackCdUntil = now + 240;
+    sfx.throwBarrel?.();
+    const shadow = this.textures?.exists('ts_shadow')
+      ? this.add.image(p.x, p.y + 8, 'ts_shadow')
+        .setDisplaySize(86, 36).setTint(0x1f160e).setAlpha(0.36).setDepth(p.y - 0.5)
+      : null;
+    this.thrownBarrels.push({
+      sprite: carried,
+      shadow,
+      startX: p.x,
+      startY: p.y,
+      facing: p.facing || 'down',
+      bornAt: now,
+      durationMs: BARREL_THROW_DURATION_MS,
+    });
+  }
+
+  _detonateThrownBarrel(tb, gx, gy) {
+    if (tb.sprite?.active) tb.sprite.destroy();
+    if (tb.shadow?.active) tb.shadow.destroy();
+    sfx.hitEnemy();
+    spawnBreakableFlipbook(this, gx, gy - 12, 'barrel');
+    spawnSmokePoof(this, gx, gy - 10, 195);
+    spawnGroundImpact(this, gx, gy, { tint: 0xe6a95c, size: 270 });
+    spawnHitSparks(this, gx, gy - 20, { tint: 0xffe066, size: 230, duration: 420 });
+    spawnPaintedLeafBurst(this, gx, gy - 12, { count: 6, key: 'sf_petal_mote', tint: 0xc88a4b, spread: 145 });
+
+    let hitEnemy = false;
+    eachGroupMember(this.slimeGroup, (s) => {
+      if (!s || !s.active || s.dead) return;
+      if (Phaser.Math.Distance.Between(gx, gy, s.x, s.y) <= BARREL_SPLASH_RADIUS) {
+        if (s === this.boss) {
+          const shielded = this.ch && cp(this.ch.id).bossShielded;
+          if (!shielded) {
+            s.hurt(BARREL_THROW_DMG, gx, gy, { comboStep: 3 });
+            hitEnemy = true;
+          }
+        } else {
+          s.hurt(BARREL_THROW_DMG, gx, gy, { comboStep: 3 });
+          hitEnemy = true;
+        }
+      }
+    });
+    if (this.trainingDummy?.sprite?.active) {
+      if (Phaser.Math.Distance.Between(gx, gy, this.trainingDummy.x, this.trainingDummy.y) <= BARREL_SPLASH_RADIUS) {
+        this._hitTrainingDummy(BARREL_THROW_DMG, { comboStep: 3 });
+        hitEnemy = true;
+      }
+    }
+    for (const it of (this.interactables || [])) {
+      if (it.kind === 'cracked_wall' && it.alive && !it.planting) {
+        if (Phaser.Math.Distance.Between(gx, gy, it.x, it.y + 32) <= 140) {
+          this.plantBombOnCrackedWall?.(it);
+        }
+      }
+    }
+    const now = this.time?.now || 0;
+    for (const sw of (this.crystalSwitches || [])) {
+      if (!sw.sprite?.active || now < sw.cdUntil) continue;
+      if (Phaser.Math.Distance.Between(gx, gy, sw.x, sw.y) <= 136) {
+        this.applyAttack(new Phaser.Geom.Rectangle(sw.x - 60, sw.y - 60, 120, 120), 1);
+      }
+    }
+    for (const b of (this.breakables || [])) {
+      if (b.broken || !b.sprite?.active) continue;
+      if (Phaser.Math.Distance.Between(gx, gy, b.x, b.y) <= 120) {
+        this._shatterBreakable(b);
+      }
+    }
+    if (hitEnemy) {
+      this.hitstop(42);
+      this.cameras?.main?.shake?.(110, 0.0036);
+      pulseCameraImpact(this, { zoomBump: 0.012, bloomBump: 0.14, durationMs: 130 });
+    } else {
+      this.cameras?.main?.shake?.(70, 0.002);
+    }
+    const injured = G.hearts < G.maxHearts;
+    if (hitEnemy || Math.random() < (injured ? 0.35 : 0.15)) {
+      this.spawnPotionDrop(gx, gy);
+    }
+    G.bushSlashCount = (G.bushSlashCount || 0) + 1;
+    if (G.bushSlashCount >= 5 && unlockBounty(G, 'bush_harvester')) saveGame();
+  }
+
+  _updateThrownBarrels(delta) {
+    if (!this.thrownBarrels?.length) return;
+    const now = this.time?.now || 0;
+    const dt = Math.min(0.05, (delta || 16) / 1000);
+    const def = this.def;
+    for (let i = this.thrownBarrels.length - 1; i >= 0; i--) {
+      const tb = this.thrownBarrels[i];
+      if (!tb.sprite?.active || this.settling) {
+        if (tb.sprite?.active) tb.sprite.destroy();
+        if (tb.shadow?.active) tb.shadow.destroy();
+        this.thrownBarrels.splice(i, 1);
+        continue;
+      }
+      const progress = (now - tb.bornAt) / tb.durationMs;
+      const arc = computeThrownArc(tb.startX, tb.startY, tb.facing, progress);
+      tb.sprite.setPosition(arc.drawX, arc.drawY).setDepth(arc.groundY + 12);
+      tb.sprite.angle += (tb.facing === 'left' ? -1 : 1) * 520 * dt;
+      tb.shadow?.setPosition(arc.groundX, arc.groundY + 8).setDepth(arc.groundY - 0.5);
+
+      const tx = Math.floor(arc.groundX / 128);
+      const ty = Math.floor(arc.groundY / 128);
+      const tile = def?.grid?.[ty]?.[tx];
+      const hitWall = tile === undefined || def.colliding.includes(tile);
+      let hitFoe = false;
+      if (!hitWall && progress > 0.12) {
+        eachGroupMember(this.slimeGroup, (s) => {
+          if (hitFoe || !s || !s.active || s.dead) return;
+          if (Phaser.Math.Distance.Between(arc.groundX, arc.groundY, s.x, s.y) < 92) hitFoe = true;
+        });
+        if (!hitFoe && this.trainingDummy?.sprite?.active) {
+          if (Phaser.Math.Distance.Between(arc.groundX, arc.groundY, this.trainingDummy.x, this.trainingDummy.y) < 92) {
+            hitFoe = true;
+          }
+        }
+      }
+      if (hitWall || hitFoe || progress >= 1) {
+        this.thrownBarrels.splice(i, 1);
+        this._detonateThrownBarrel(tb, arc.groundX, arc.groundY);
+      }
+    }
+  }
+
+  /** Rhythmic 3-phase dungeon floor spike traps (retracted -> glint telegraph -> extended) */
+  _updateSpikeTraps(now) {
+    if (!this.spikeTraps?.length) return;
+    const p = this.player;
+    for (const tr of this.spikeTraps) {
+      if (!tr.sprite?.active) continue;
+      const st = evaluateSpikeTrap(now, tr.phaseOffsetMs);
+      if (st.phase !== tr.phase) {
+        const prev = tr.phase;
+        tr.phase = st.phase;
+        if (st.phase === 'retracted') {
+          tr.sprite.setScale(tr.baseScaleX * 0.88, tr.baseScaleY * 0.88).setAlpha(0.42).setTint(0x564e68);
+        } else if (st.phase === 'telegraph') {
+          tr.sprite.setScale(tr.baseScaleX * 0.95, tr.baseScaleY * 0.95).setAlpha(0.78).setTint(0xffcf70);
+        } else {
+          tr.sprite.clearTint().setScale(tr.baseScaleX, tr.baseScaleY).setAlpha(1);
+          if (prev && p && Phaser.Math.Distance.Between(p.x, p.y, tr.x, tr.y) < 900) {
+            sfx.spikeSnap?.();
+            spawnHitSparks(this, tr.x, tr.y - 6, { tint: 0xe6f2ff, size: 110, duration: 180 });
+          }
+        }
+      }
+      if (st.lethal && !this.settling && !transitionRunning() && p && !p.dying) {
+        if (Phaser.Math.Distance.Between(p.x, p.y, tr.x, tr.y) < 54) {
+          p.takeDamage(1, tr.x, tr.y);
+        }
+      }
+    }
   }
 
   spawnSlime(x, y, variant = 'red') {
@@ -1921,6 +2260,10 @@ export class WorldScene extends Phaser.Scene {
     if (b.sprite?.body) b.sprite.body.enable = false;
     if (b.kind === 'barrel' && this.solids && b.sprite) this.solids.remove(b.sprite, true, true);
     else if (b.sprite?.active) b.sprite.destroy();
+    if (b.shadows) {
+      b.shadows.forEach((sh) => sh?.destroy?.());
+      b.shadows = null;
+    }
 
     const injured = G.hearts < G.maxHearts;
     const dropChance = injured ? (b.kind === 'barrel' ? 0.45 : 0.30) : (b.kind === 'barrel' ? 0.14 : 0.06);
@@ -2145,9 +2488,11 @@ export class WorldScene extends Phaser.Scene {
   update(_time, delta) {
     this.player.update(this.keys);
     this._updatePushCrates(delta);
+    this._updateThrownBarrels(delta);
     eachGroupMember(this.slimeGroup, (s) => { if (s && s.update && s.active) s.update(); });
     this._updateProjectiles(delta);
     const now = this.time?.now || 0;
+    this._updateSpikeTraps(now);
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
     if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);
     this.pointLightRig?.update(now * 0.001, this.cameras?.main?.worldView);
@@ -2251,7 +2596,9 @@ export class WorldScene extends Phaser.Scene {
             ? t(`按 <kbd>E</kbd> 在${label}小憩`, `Press <kbd>E</kbd> to rest on ${label}`)
             : spec?.grantsEmpower
               ? t(`按 <kbd>E</kbd> 在${label}淬炼剑刃`, `Press <kbd>E</kbd> to temper blade at ${label}`)
-              : t(`按 <kbd>E</kbd> 翻阅${label}`, `Press <kbd>E</kbd> to inspect ${label}`);
+              : spec?.healsTwoHearts
+                ? t(`按 <kbd>E</kbd> 品尝${label}`, `Press <kbd>E</kbd> to sample ${label}`)
+                : t(`按 <kbd>E</kbd> 翻阅${label}`, `Press <kbd>E</kbd> to inspect ${label}`);
           promptTarget = { x: it.x, y: it.y - 140, label: 'E', key: `inspect:${it.inspectId}` };
           break;
         }
@@ -2270,6 +2617,20 @@ export class WorldScene extends Phaser.Scene {
     if (!hint && this.gate && !cp(this.ch.id).gateOpen && dist(this.gate.x, this.gate.y + 140) < INTERACT_GATE_RADIUS) {
       hint = t('按 <kbd>E</kbd> 检查石门', 'Press <kbd>E</kbd> to inspect the stone gate');
       promptTarget = { x: this.gate.x, y: this.gate.y - 140, label: 'E', key: 'gate' };
+    }
+    if (!hint && this.player?.carryingProp) {
+      hint = t('按 <kbd>F</kbd> / <kbd>J</kbd> 投掷木桶', 'Press <kbd>F</kbd> / <kbd>J</kbd> to hurl barrel');
+    } else if (!hint) {
+      const barrel = findNearestLiftableBarrel(this.breakables, px, py);
+      if (barrel) {
+        hint = t('按 <kbd>F</kbd> 举起木桶', 'Press <kbd>F</kbd> to lift barrel');
+        promptTarget = {
+          x: barrel.x,
+          y: barrel.y - 96,
+          label: 'F',
+          key: `barrel:${Math.round(barrel.x)}_${Math.round(barrel.y)}`,
+        };
+      }
     }
     this.hud.hint(hint);
     if (this.worldPrompt) {

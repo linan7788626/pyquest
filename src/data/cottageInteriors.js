@@ -301,6 +301,25 @@ export const COTTAGE_INSPECTABLES = Object.freeze({
       '(A note tucked beside the ladle reads: "Write one Python assert, sip some soup, then debug with a clear mind!")',
     ],
   }),
+  shop_potion_counter: Object.freeze({
+    nameZh: '星芒红药水柜台',
+    nameEn: 'Astral Ruby Potion Counter',
+    healsTwoHearts: true,
+    linesZh: [
+      '柜台右角摆着一瓶刚酿好的「星芒红药水」，可瞬间恢复 2 颗心！',
+      '波利附赠贴士：靠近木桶按 F 键可高举并投掷砸晕敌人，击中敌人或裂墙还有机会爆出红药水哦。',
+    ],
+    linesEn: [
+      'A freshly brewed Astral Ruby Potion gleams at the counter corner — restoring 2 full hearts in a single sip!',
+      'Boli’s tip: Press [F] near any wooden barrel to hoist and hurl it for heavy splash damage and bonus Ruby Potion drops.',
+    ],
+    hardcoreLinesZh: [
+      '「★ 极限观星」模式下红药水会化作星光疾风赋能——按下 F 举起地牢木桶砸向敌人吧！',
+    ],
+    hardcoreLinesEn: [
+      'In ★ Hardcore Mode, Ruby Potions channel into Starlight Speed Surges instead of healing — press [F] to hurl dungeon barrels!',
+    ],
+  }),
 });
 
 function makeCottageGrid(w = 14, h = 11) {
@@ -346,8 +365,8 @@ export const VILLAGE_COTTAGES = Object.freeze({
           { type: 'interior_hearth', x: pc(5.8), y: pc(1.55) },
           { type: 'inn_stove', x: pc(8.7), y: pc(1.68), inspectId: 'shop_stove' },
           { type: 'interior_bookshelf', x: pc(11.3), y: pc(1.65), inspectId: 'shop_bookshelf_east' },
-          { type: 'interior_counter', x: pc(3.8), y: pc(4.8) },
           { type: 'town_npc', npcType: 'shopkeeper', dialogId: 'shopkeeper_boli', x: pc(3.8), y: pc(3.45) },
+          { type: 'interior_counter', x: pc(3.8), y: pc(4.8), inspectId: 'shop_potion_counter' },
           { type: 'interior_table_set', x: pc(10.3), y: pc(5.4) },
           { type: 'potted_plant', x: pc(11.8), y: pc(5.8) },
           {

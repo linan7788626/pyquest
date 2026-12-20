@@ -552,6 +552,20 @@ def export_hero_sheets(manifest: dict, sheets_by_id: dict) -> list[Path]:
             )
     saved.append(save_sheet(push_frames, "hero_push_4dir.png", quantize_colors=256))
 
+    # M20: 4-dir Hero Lift/Carry (map by direction name; catalog order is east, south, west, north)
+    lift_sheet = sheets_by_id["hero_lift"]
+    lift_im = load_im(ASSET_ROOT / lift_sheet["file"])
+    lift_by_dir = {fr["name"].split("_")[2]: fr for fr in lift_sheet["frames"]}
+    lift_scale = float(lift_sheet["pixelScale"]) * HERO_SCALE_MULT
+    lift_frames = [
+        place_calibrated_frame(
+            lift_im, lift_by_dir[direction]["rect"], lift_by_dir[direction]["pivot"],
+            lift_scale, HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y,
+        )
+        for direction in ("south", "north", "east", "west")
+    ]
+    saved.append(save_sheet(lift_frames, "hero_lift_4dir.png", quantize_colors=256))
+
     for im in cache.values():
         im.close()
     return saved
@@ -779,6 +793,15 @@ def export_m19_p24_forge_and_wandering_npcs(assets_by_id: dict, sheets_by_id: di
     for aid, dst_name, max_dim in prop_specs:
         saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=256))
 
+    return saved
+
+
+def export_m20_lift_spikes_and_potions(assets_by_id: dict) -> list[Path]:
+    """Export M20 dungeon floor spikes, ruby healing potion & golden quest key (completing 35/35 animSheets!)."""
+    saved: list[Path] = []
+    saved.append(export_catalog_prop(assets_by_id["floor_spikes"], "sf_floor_spikes.png", 120, quantize_colors=256))
+    saved.append(export_catalog_prop(assets_by_id["item_potion"], "sf_item_potion.png", 112, quantize_colors=256))
+    saved.append(export_catalog_prop(assets_by_id["quest_key"], "sf_quest_key.png", 116, quantize_colors=256))
     return saved
 
 
@@ -1084,6 +1107,7 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.extend(export_m17_p23_interiors_and_npcs(assets_by_id, sheets_by_id))
     saved.extend(export_m18_mechanics_and_ui(assets_by_id))
     saved.extend(export_m19_p24_forge_and_wandering_npcs(assets_by_id, sheets_by_id))
+    saved.extend(export_m20_lift_spikes_and_potions(assets_by_id))
     return saved
 
 
