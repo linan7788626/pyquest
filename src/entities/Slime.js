@@ -18,6 +18,7 @@ import { t } from '../core/i18n.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact, burstPooledSparks } from '../display/softVfx.js';
 import { setActorRimGlow } from '../display/phaser4Fx.js';
+import { hasGridLineOfSight, stepAggroHysteresis, computeTacticalMove } from '../core/enemyAi.js';
 
 const SCALE = 2;
 const FOOT_Y = 134;
@@ -75,6 +76,9 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.teleUntil = 0;
     this.chargeUntil = 0;
     this.phaseOffset = Math.random() * Math.PI * 2;
+    this.isChasing = false;
+    this.aggroMemoryUntil = 0;
+    this.flankSign = Math.random() < 0.5 ? 1 : -1;
 
     if (hasSf) {
       this.animIdle = `${sfKey}_idle`;
@@ -212,6 +216,19 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
     const p = this.scene.player;
     const dist = p ? Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) : 9999;
+    const hasLos = !!(p && !p.dying && dist < this.chaseRange * 1.35)
+      ? hasGridLineOfSight(this.scene.def?.grid, this.x, this.y, p.x, p.y)
+      : false;
+    const aggro = stepAggroHysteresis({
+      chasing: this.isChasing,
+      dist: p && !p.dying ? dist : 9999,
+      chaseRange: this.chaseRange,
+      hasLos,
+      nowMs: now,
+      memoryUntilMs: this.aggroMemoryUntil,
+    });
+    this.isChasing = aggro.chasing;
+    this.aggroMemoryUntil = aggro.memoryUntilMs;
 
     // Universal attack wind-up telegraph (Boar charge, Goblin throw, Skeleton/Mushroom lunge)
     if (now < this.teleUntil) {
@@ -221,9 +238,9 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     } else if (this.spec.charger && now < this.chargeUntil) {
       if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
       if (Math.random() < 0.35) spawnRunDust(this.scene, this.x, this.y + 6, this.y - 0.4, 120);
-    } else if (p && !p.dying && dist < this.chaseRange) {
+    } else if (p && !p.dying && this.isChasing) {
       if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
-      if (this.spec.charger && dist < 680 && now > this.actionCdUntil) {
+      if (this.spec.charger && hasLos && dist < 680 && now > this.actionCdUntil) {
         this.actionCdUntil = now + 3400;
         this.teleUntil = now + 380;
         this.chargeUntil = now + 820;
@@ -237,7 +254,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
           this.setVelocity(Math.cos(angle) * chargeSpd, Math.sin(angle) * chargeSpd);
           spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 155);
         });
-      } else if (this.spec.ranged && dist > 360 && dist < 780 && now > this.actionCdUntil && this.scene.spawnEnemyProjectile) {
+      } else if (this.spec.ranged && hasLos && dist > 320 && dist < 780 && now > this.actionCdUntil && this.scene.spawnEnemyProjectile) {
         // Goblin wind-up glint (200ms) -> hand-painted stone projectile throw!
         this.actionCdUntil = now + 2600;
         this.teleUntil = now + 200;
@@ -270,7 +287,18 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
             this.attackAnimUntil = this.scene.time.now + 320;
           });
         }
-        this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
+        const move = computeTacticalMove({
+          x: this.x,
+          y: this.y,
+          targetX: p.x,
+          targetY: p.y,
+          speed: this.chaseSpeed,
+          ranged: !!this.spec.ranged,
+          flankSign: this.flankSign,
+          blockedX: Boolean(this.body?.blocked?.left || this.body?.blocked?.right),
+          blockedY: Boolean(this.body?.blocked?.up || this.body?.blocked?.down),
+        });
+        this.setVelocity(move.vx, move.vy);
       }
     } else if (now > this.wanderUntil) {
       if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);

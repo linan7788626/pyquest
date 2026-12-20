@@ -13,7 +13,8 @@ import { WorldScene } from './WorldScene.js';
 import { showVictory, hideVictory } from '../ui/modal.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
-import { L, t, localizeDoorLabel, localizeLockLines } from '../core/i18n.js';
+import { L, t, getLang, localizeDoorLabel, localizeLockLines } from '../core/i18n.js';
+import { buildScholarChoices } from '../core/dialogueChoices.js';
 import { attachPortalVortex, spawnGroundImpact, spawnShieldShatter } from '../display/softVfx.js';
 import { setActorRimGlow, pulseCameraImpact, focusCameraMoment } from '../display/phaser4Fx.js';
 import { emitBossHp } from '../ui/BossBar.js';
@@ -36,9 +37,10 @@ export class FieldScene extends WorldScene {
     bgm.setTrack('field');
   }
 
-  /** 引导 NPC（长老/石碑）：跨章问候优先，台词按章内阶段查表（core/phase.js） */
+  /** 引导 NPC（长老/石碑）：跨章问候优先，台词按章内阶段查表（core/phase.js）；第 2–11 章附可选 Python 天文锦囊 */
   talkToElder() {
-    this.dialogue.say({ name: L(this.ch).npcName, lines: npcLinesFor(L(this.ch), G) });
+    const choices = this.ch.id >= 2 ? buildScholarChoices(this.ch.id, getLang()) : null;
+    this.dialogue.say({ name: L(this.ch).npcName, lines: npcLinesFor(L(this.ch), G), choices });
   }
 
   /** 封印之门被按 E 检查：集齐碎片则当场解锁 */

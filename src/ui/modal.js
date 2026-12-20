@@ -11,8 +11,16 @@ import { parseClassroomWeek } from '../core/classroom.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { getLang, L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
-import { showConfirm } from './confirmModal.js';
+import { showConfirm, isConfirmOpen } from './confirmModal.js';
 import { openTaConsole } from './TaConsole.js';
+
+let _victoryKeyHandler = null;
+function unbindVictoryKeys() {
+  if (_victoryKeyHandler && typeof window !== 'undefined') {
+    window.removeEventListener('keydown', _victoryKeyHandler);
+    _victoryKeyHandler = null;
+  }
+}
 
 // 标题里的 emoji 前缀（chapters.js 的 victory.title 仍写着 🎉👑⚡…）
 // 在此剥掉，胜利封印页（#13）标题为纯文字 + 独立大金印
@@ -191,7 +199,9 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart } = {}) {
   }
 
   // 用 onclick 赋值（覆盖式），避免多章通关后监听器叠加
+  unbindVictoryKeys();
   btnNext.onclick = () => {
+    unbindVictoryKeys();
     el.classList.add('hidden');
     if (onNext) onNext();
   };
@@ -205,13 +215,26 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart } = {}) {
       danger: true,
     });
     if (!ok) return;
+    unbindVictoryKeys();
     clearSave();
     location.reload();
   };
+  const openedAt = Date.now();
+  _victoryKeyHandler = (e) => {
+    if (el.classList.contains('hidden') || isConfirmOpen()) return;
+    if (Date.now() - openedAt < 350) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      btnNext.click();
+    }
+  };
+  window.addEventListener('keydown', _victoryKeyHandler);
   el.classList.remove('hidden');
 }
 
 export function hideVictory() {
+  unbindVictoryKeys();
   document.getElementById('victory').classList.add('hidden');
   document.getElementById('btn-next').onclick = null;
   const btnCopy = document.getElementById('btn-copy-summary');

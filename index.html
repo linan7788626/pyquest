@@ -454,6 +454,32 @@
     }
     #dlg-name { color: #c2404a; font-size: var(--fs-body); margin-bottom: 4px; }
     #dlg-text { font-family: var(--font-kai); font-size: var(--fs-body-lg); line-height: 1.55; min-height: 52px; }
+    #dlg-choices {
+      display: none; flex-direction: column; gap: 6px;
+      margin: 10px 0 4px;
+    }
+    #dlg-choices.show { display: flex; }
+    .dlg-choice {
+      display: flex; align-items: center; gap: 8px; width: 100%;
+      text-align: left; font-family: var(--font-kai); font-size: 15px; color: var(--ink);
+      background: #fffdf7; border: 2px solid #d5bc8e; border-radius: 10px;
+      padding: 7px 12px; cursor: pointer;
+      transition: transform .08s, border-color .12s, background .12s, box-shadow .12s;
+    }
+    .dlg-choice:hover, .dlg-choice.selected, .dlg-choice:focus-visible {
+      border-color: #c78b2e; background: #fff2cc; color: #3a2308;
+      box-shadow: 0 0 0 2px rgba(255, 210, 87, .55);
+      transform: translateX(3px); outline: none;
+    }
+    .dlg-choice-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 20px; height: 20px; border-radius: 6px;
+      background: #f1dfba; border: 1.5px solid #b98a4e;
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; font-weight: 700; color: #5b3b12;
+    }
+    .dlg-choice.selected .dlg-choice-num {
+      background: #ffd257; border-color: #9e6b1b; color: #382106;
+    }
     #dlg-next { text-align: right; font-family: var(--font-kai); font-size: var(--fs-caption); color: #7a5f3c; animation: blink 1s infinite; }
     @keyframes blink { 50% { opacity: .25; } }
 
@@ -1917,6 +1943,7 @@
         <div id="dialogue">
           <div id="dlg-name"></div>
           <div id="dlg-text"></div>
+          <div id="dlg-choices" role="menu" aria-label="对话选项"></div>
           <div id="dlg-next">按 E / 点击 继续</div>
         </div>
 

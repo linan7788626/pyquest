@@ -92,6 +92,8 @@ import {
 import {
   initReactiveFoliage, updateReactiveFoliage, reactFoliageToAttack, spawnPaintedLeafBurst,
 } from '../display/worldReactivity.js';
+import { buildTownDialogueChoices } from '../core/dialogueChoices.js';
+import { createInputModeTracker } from '../core/laptopUx.js';
 
 // ---------- 交互判定半径（玩法冻结：数值即原字面量，勿改） ----------
 /** 符文石可交互/提示半径（px，世界坐标距离） */
@@ -375,10 +377,12 @@ export class WorldScene extends Phaser.Scene {
     });
 
     // ---------- 输入 ----------
+    this.inputMode = createInputModeTracker('keyboard');
     this.keys = this.input.keyboard.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
       w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', f: 'F', j: 'J', m: 'M', l: 'L', c: 'C',
     });
+    this.input.keyboard.on('keydown', () => this.inputMode?.recordKeyboard());
     const modalBlocked = () => (
       this.quiz?.isOpen || this.dialogue?.isOpen || this.worldmap?.isOpen ||
       this.pauseMenu?.isOpen || this.spellbook?.isOpen || isConfirmOpen() || isTaConsoleOpen()
@@ -396,6 +400,10 @@ export class WorldScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-SHIFT', () => bufferOrRun('dash', () => this.player.tryDash()));
     this.input.keyboard.on('keydown-K', () => bufferOrRun('dash', () => this.player.tryDash()));
     this.input.keyboard.on('keydown-Q', () => bufferOrRun('skill', () => this.player.trySkill()));
+    this.input.keyboard.on('keydown-H', () => {
+      if (modalBlocked() || this.settling || transitionRunning()) return;
+      this.pauseMenu?.toggle();
+    });
     this.input.keyboard.on('keydown-M', () => {
       if (modalBlocked()) return;
       const muted = sfx.toggleMute();
@@ -1547,9 +1555,31 @@ export class WorldScene extends Phaser.Scene {
           if (this.anims?.exists(it.talkAnim)) it.sprite.play(it.talkAnim, true);
         }
         const isEn = getLang() === 'en';
+        const rawChoices = buildTownDialogueChoices(it.dialogId, getLang());
+        const choices = rawChoices ? rawChoices.map((c) => {
+          if (c.effect !== 'cider_heal') return c;
+          return {
+            ...c,
+            onSelect: () => {
+              const hcSealed = hardcoreModifiers(G.hardcore).healRunesSealed;
+              if (hcSealed && this.player) {
+                this.player.empowerUntil = Math.max(this.player.empowerUntil || 0, this.time.now + 6000);
+                sfx.potionDrink?.();
+                spawnHitSparks(this, it.x, it.y - 40, { tint: 0xffd27a, size: 200, duration: 380 });
+                this.floatText(it.x, it.y - 165, t('🍵 星光苹果饮 · 疾风赋能！', '🍵 Starlight Cider · Surge!'), '#ffd257');
+              } else {
+                if (G.hearts < G.maxHearts) healHearts(2);
+                sfx.potionDrink?.();
+                spawnPickupFlipbook(this, it.x, it.y - 40, { tint: 0xffc88a, size: 190 });
+                this.floatText(it.x, it.y - 165, t('🍵 热星光苹果饮 +2 ❤', '🍵 Starlight Cider +2 ❤'), '#ff9eb5');
+              }
+            },
+          };
+        }) : null;
         this.dialogue.say({
           name: isEn ? dlg.nameEn : dlg.nameZh,
           lines: isEn ? dlg.linesEn : dlg.linesZh,
+          choices,
         });
         if (dlg.healsOneHeart && G.hearts < G.maxHearts && !hardcoreModifiers(G.hardcore).healRunesSealed) {
           healHearts(1);
@@ -2305,6 +2335,9 @@ export class WorldScene extends Phaser.Scene {
     // Optional HTML5 Gamepad polling (no-op when no controller is connected)
     const gp = pollStandardGamepad(typeof navigator !== 'undefined' ? navigator : null, this._gpMask || 0);
     this._gpMask = gp.mask;
+    if (gp.connected && (Math.hypot(gp.moveX, gp.moveY) > 0.25 || gp.mask !== 0)) {
+      this.inputMode?.recordGamepad(true);
+    }
     if (this.player) {
       this.player.gamepadInput = { moveX: gp.moveX, moveY: gp.moveY, shield: gp.held.shield };
     }
@@ -2487,10 +2520,16 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     this.hud.hint(hint);
+    const interactKey = this.inputMode?.promptBadge('interact') || 'E';
+    const liftKey = this.inputMode?.promptBadge('lift') || 'F';
     if (this.worldPrompt) {
       const blocked = this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.worldmap?.isOpen || this.spellbook?.isOpen || isTaConsoleOpen() || this.settling || this.transitioning;
-      if (promptTarget && !blocked) this.worldPrompt.show(promptTarget.x, promptTarget.y, promptTarget.label, promptTarget.key);
-      else this.worldPrompt.hide();
+      if (promptTarget && !blocked) {
+        const badge = promptTarget.label === 'F' ? liftKey : interactKey;
+        this.worldPrompt.show(promptTarget.x, promptTarget.y, badge, promptTarget.key);
+      } else {
+        this.worldPrompt.hide();
+      }
     }
   }
 

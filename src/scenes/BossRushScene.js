@@ -170,6 +170,7 @@ export default class BossRushScene extends WorldScene {
     });
 
     this.events.once('shutdown', () => {
+      this._unbindRushResultKeys?.();
       this._stageTimers.forEach((id) => clearTimeout(id));
       this._stageTimers = [];
       hideBossIntro();
@@ -378,9 +379,11 @@ export default class BossRushScene extends WorldScene {
         rankChip +
         bestLine;
     }
+    const unbindKeys = () => this._unbindRushResultKeys?.();
     if (retryBtn) {
-      retryBtn.textContent = t('↻ 再次挑战', '↻ Retry Gauntlet');
+      retryBtn.textContent = t('↻ 再次挑战 (Enter / R)', '↻ Retry Gauntlet (Enter / R)');
       retryBtn.onclick = () => {
+        unbindKeys();
         backdrop.classList.remove('show');
         this.scene.restart({
           returnScene: this.returnScene,
@@ -391,9 +394,10 @@ export default class BossRushScene extends WorldScene {
     }
     if (exitBtn) {
       exitBtn.textContent = this.returnScene
-        ? t('返回冒险', 'Return to Adventure')
-        : t('返回标题', 'Return to Title');
+        ? t('返回冒险 (Esc)', 'Return to Adventure (Esc)')
+        : t('返回标题 (Esc)', 'Return to Title (Esc)');
       exitBtn.onclick = () => {
+        unbindKeys();
         backdrop.classList.remove('show');
         if (this.returnScene) {
           const target = this.returnScene;
@@ -404,6 +408,29 @@ export default class BossRushScene extends WorldScene {
         }
       };
     }
+    unbindKeys();
+    const openedAt = Date.now();
+    this._rushKeyHandler = (e) => {
+      if (!backdrop.classList.contains('show')) return;
+      if (Date.now() - openedAt < 250) return;
+      if (e.key === 'Enter' || e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        retryBtn?.click();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        exitBtn?.click();
+      }
+    };
+    window.addEventListener('keydown', this._rushKeyHandler);
     backdrop.classList.add('show');
+  }
+
+  _unbindRushResultKeys() {
+    if (this._rushKeyHandler) {
+      window.removeEventListener('keydown', this._rushKeyHandler);
+      this._rushKeyHandler = null;
+    }
   }
 }

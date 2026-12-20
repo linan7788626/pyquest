@@ -6,6 +6,7 @@
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
+import { resolveChoiceKey } from '../core/dialogueChoices.js';
 import { ICON } from './icons.js';
 
 // 文本先转义再拼 kbd 标记，防注入
@@ -64,12 +65,16 @@ export class DialogueBox {
     this.el = document.getElementById('dialogue');
     this.nameEl = document.getElementById('dlg-name');
     this.textEl = document.getElementById('dlg-text');
+    this.choicesEl = document.getElementById('dlg-choices');
     this.nextEl = document.getElementById('dlg-next');
     this.isOpen = false;
     this.lines = [];
     this.lineIndex = 0;
     this.typing = false;
     this.voice = 'default';
+    this.choices = null;
+    this.showingChoices = false;
+    this.selectedChoice = 0;
     this.timer = null;
 
     // 「继续」提示：像素下箭头 + 键帽（▼ emoji → 像素图标；写死内容，重复调用幂等）
@@ -81,10 +86,37 @@ export class DialogueBox {
     };
     document.addEventListener('pyquest:lang', this._onLang);
 
-    this._clickHandler = () => this.advance();
+    this._clickHandler = (e) => {
+      if (e.target?.closest?.('.dlg-choice')) return;
+      if (this.showingChoices) return;
+      this.advance();
+    };
     this.el.addEventListener('click', this._clickHandler);
     this._keyHandler = (e) => {
       if (!this.isOpen) return;
+      if (this.showingChoices && this.choices?.length) {
+        const res = resolveChoiceKey(e.key, this.selectedChoice, this.choices.length);
+        if (res.action !== 'none') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (res.action === 'move') {
+            this.selectedChoice = res.index;
+            this._syncChoiceHighlight();
+            sfx.talk('default');
+          } else if (res.action === 'confirm') {
+            this._pickChoice(res.index);
+          } else if (res.action === 'cancel') {
+            this.close();
+          }
+          return;
+        }
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.close();
+        return;
+      }
       if (e.key === 'e' || e.key === 'E' || e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         this.advance();
@@ -94,7 +126,78 @@ export class DialogueBox {
   }
 
   _renderNextHint() {
+    if (this.showingChoices) {
+      this.nextEl.innerHTML = t(
+        '<kbd>↑</kbd><kbd>↓</kbd> / <kbd>1–3</kbd> 选择 · <kbd>Enter</kbd>/<kbd>E</kbd> 确认 · <kbd>Esc</kbd> 关闭',
+        '<kbd>↑</kbd><kbd>↓</kbd> / <kbd>1–3</kbd> choose · <kbd>Enter</kbd>/<kbd>E</kbd> confirm · <kbd>Esc</kbd> close',
+      );
+      return;
+    }
     this.nextEl.innerHTML = `${ICON.chevron}${t('按 <kbd>E</kbd> / 点击 继续', 'Press <kbd>E</kbd> / click to continue')}`;
+  }
+
+  _clearChoices() {
+    this.showingChoices = false;
+    this.selectedChoice = 0;
+    if (this.choicesEl) {
+      this.choicesEl.innerHTML = '';
+      this.choicesEl.classList.remove('show');
+    }
+    this._renderNextHint();
+  }
+
+  _syncChoiceHighlight() {
+    if (!this.choicesEl) return;
+    const btns = [...this.choicesEl.querySelectorAll('.dlg-choice')];
+    btns.forEach((b, idx) => {
+      const sel = idx === this.selectedChoice;
+      b.classList.toggle('selected', sel);
+      b.setAttribute('aria-selected', String(sel));
+    });
+  }
+
+  _renderChoices() {
+    if (!this.choicesEl || !this.choices?.length) return;
+    this.showingChoices = true;
+    this.selectedChoice = 0;
+    this.choicesEl.innerHTML = this.choices.map((c, i) => (
+      `<button type="button" class="dlg-choice${i === 0 ? ' selected' : ''}" role="menuitem" data-choice-idx="${i}" aria-selected="${i === 0 ? 'true' : 'false'}">` +
+      `<span class="dlg-choice-num">${i + 1}</span><span>${esc(c.label || '')}</span></button>`
+    )).join('');
+    this.choicesEl.classList.add('show');
+    this.choicesEl.querySelectorAll('.dlg-choice').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this._pickChoice(Number(btn.dataset.choiceIdx));
+      });
+      btn.addEventListener('mouseenter', () => {
+        this.selectedChoice = Number(btn.dataset.choiceIdx);
+        this._syncChoiceHighlight();
+      });
+    });
+    this._renderNextHint();
+  }
+
+  _pickChoice(idx) {
+    const list = this.choices;
+    if (!list || idx < 0 || idx >= list.length) {
+      this.close();
+      return;
+    }
+    const chosen = list[idx];
+    this.choices = null;
+    this._clearChoices();
+    sfx.talk(this.voice);
+    if (typeof chosen.onSelect === 'function') {
+      chosen.onSelect(chosen);
+    }
+    if (Array.isArray(chosen.lines) && chosen.lines.length > 0) {
+      this.lines = chosen.lines;
+      this.lineIndex = 0;
+      this._showLine();
+    } else {
+      this.close();
+    }
   }
 
   /** 立即完整显示当前行（跳过打字机；语言切换复用） */
@@ -102,13 +205,15 @@ export class DialogueBox {
     if (this._steps) this.textEl.innerHTML = renderTokens(this._steps.flat());
   }
 
-  /** say({ name, lines: [], voice }, onDone) */
-  say({ name = '', lines = [], voice = null }, onDone) {
+  /** say({ name, lines: [], voice, choices }, onDone) */
+  say({ name = '', lines = [], voice = null, choices = null }, onDone) {
     this.isOpen = true;
     bgm.setModalDucked('dialogue', true);
     this.lines = lines;
     this.lineIndex = 0;
     this.voice = voice || inferSpeakerVoice(name);
+    this.choices = Array.isArray(choices) && choices.length ? choices : null;
+    this._clearChoices();
     this.onDone = onDone || null;
     this.nameEl.textContent = name;
     this.nameEl.style.display = name ? 'block' : 'none';
@@ -145,6 +250,9 @@ export class DialogueBox {
       if (i >= steps.length) {
         this.typing = false;
         this.timer = null;
+        if (this.choices?.length && this.lineIndex === this.lines.length - 1) {
+          this._renderChoices();
+        }
         return;
       }
       this.timer = setTimeout(stepNext, charCadenceDelayMs(stepTokens));
@@ -160,6 +268,13 @@ export class DialogueBox {
       this.timer = null;
       this.textEl.innerHTML = renderTokens(this._steps.flat());
       this.typing = false;
+      if (this.choices?.length && this.lineIndex === this.lines.length - 1) {
+        this._renderChoices();
+      }
+      return;
+    }
+    if (this.showingChoices && this.choices?.length) {
+      this._pickChoice(this.selectedChoice);
       return;
     }
     this.lineIndex++;
@@ -172,6 +287,8 @@ export class DialogueBox {
 
   close() {
     this.isOpen = false;
+    this.choices = null;
+    this._clearChoices();
     bgm.setModalDucked('dialogue', false);
     clearTimeout(this.timer);
     this.timer = null;
@@ -186,6 +303,8 @@ export class DialogueBox {
     this.el.removeEventListener('click', this._clickHandler);
     clearTimeout(this.timer);
     this.timer = null;
+    this.choices = null;
+    this._clearChoices();
     this.el.classList.remove('show');
     bgm.setModalDucked('dialogue', false);
     this.isOpen = false;
