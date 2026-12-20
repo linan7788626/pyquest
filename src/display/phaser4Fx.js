@@ -1015,115 +1015,119 @@ export function createDioramaPointLightRig(scene, { depth = 9000, intensityScale
 }
 
 // ------------------------------------------------------------
-// Pass 10 (M30): Phaser 4 WebGL Inverted Mask Dark Chambers
-// - World-space dark veil (never scrollFactor(0) so 0.7x zoom has zero seam!)
-// - Uses veil.enableFilters() + filters.internal.addMask(holeGfx, true)
-// - Dynamic holes carve around hero lantern, runes, wall torches & lit braziers
-// - Lighting all Dungeon Braziers smoothly banishes the dark veil
+// Pass 10 (M30): Low-VRAM Dynamic Darkness Mask for Deep Chambers
+// - Compact 320x214 CanvasTexture (~0.27 MB) world-aligned to cam.worldView
+//   (zero 0.7x zoom seam, zero 3840x3072 WebGL Filter FBO OOM on laptops!)
+// - Smooth destination-out radial gradient holes around hero lantern,
+//   unsolved runes, wall torches & newly ignited Dungeon Braziers
+// - Lighting all braziers smoothly banishes the shadow veil
 // ------------------------------------------------------------
 const DARK_MASK_KEYS = new Set(['Cave', 'C8L', 'C10L']);
+const DM_W = 320;
+const DM_H = 214;
 
-/** Pure classifier: true for deep subterranean chambers using Phaser 4 WebGL darkness masks */
+/** Pure classifier: true for deep subterranean chambers using dynamic darkness masks */
 export function isDarkMaskChamber(def) {
   return Boolean(def?.key && DARK_MASK_KEYS.has(def.key));
 }
 
-export function attachChamberDarknessMask(scene, def, PhaserNS = null) {
+export function attachChamberDarknessMask(scene, def) {
   if (!isDarkMaskChamber(def)) return null;
-  const webglType = PhaserNS?.WEBGL ?? 2;
-  if (scene?.game?.renderer?.type !== webglType) return null;
-  if (typeof scene.add?.rectangle !== 'function' || typeof scene.make?.graphics !== 'function') return null;
+  if (!scene?.textures?.createCanvas || typeof scene.add?.image !== 'function') return null;
 
   const worldW = (def.w || 30) * 128;
   const worldH = (def.h || 24) * 128;
-  const baseAlpha = 0.44;
-  const veil = scene.add.rectangle(worldW / 2, worldH / 2, worldW, worldH, 0x070613, baseAlpha)
-    .setDepth(worldH + 11);
-  const holeGfx = scene.make.graphics({ add: false });
-
-  try {
-    if (typeof veil.enableFilters !== 'function') throw new Error('enableFilters unavailable');
-    veil.enableFilters();
-    if (typeof veil.filters?.internal?.addMask !== 'function') throw new Error('addMask unavailable');
-    veil.filters.internal.addMask(holeGfx, true);
-  } catch {
-    veil.destroy();
-    holeGfx.destroy();
-    return null;
+  const texKey = `__pyquest_dm_${scene.scene?.key || def.key || 'dark'}`;
+  if (scene.textures.exists?.(texKey)) {
+    scene.textures.remove(texKey);
   }
+  const canvasTex = scene.textures.createCanvas(texKey, DM_W, DM_H);
+  const ctx = canvasTex?.getContext?.();
+  if (!ctx) return null;
+
+  const veil = scene.add.image(0, 0, texKey)
+    .setOrigin(0, 0)
+    .setDepth(worldH + 15);
 
   let enabled = true;
   let banished = false;
-  let lastHeroX = -99999;
-  let lastHeroY = -99999;
-  let lastStateHash = '';
 
-  const drawSoftHole = (cx, cy, r) => {
-    holeGfx.fillStyle(0xffffff, 0.36);
-    holeGfx.fillCircle(cx, cy, r);
-    holeGfx.fillStyle(0xffffff, 0.68);
-    holeGfx.fillCircle(cx, cy, r * 0.72);
-    holeGfx.fillStyle(0xffffff, 1.0);
-    holeGfx.fillCircle(cx, cy, r * 0.48);
+  const punchHole = (view, wx, wy, worldRadius, strength = 1) => {
+    const px = ((wx - view.x) / view.width) * DM_W;
+    const py = ((wy - view.y) / view.height) * DM_H;
+    const pr = (worldRadius / view.width) * DM_W;
+    if (pr <= 0.5 || px + pr < 0 || py + pr < 0 || px - pr > DM_W || py - pr > DM_H) return;
+    const grad = ctx.createRadialGradient(px, py, pr * 0.08, px, py, pr);
+    grad.addColorStop(0, `rgba(0,0,0,${strength.toFixed(3)})`);
+    grad.addColorStop(0.52, `rgba(0,0,0,${(strength * 0.62).toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
   };
 
-  const redraw = (force = false) => {
+  const renderMask = () => {
     if (!enabled || !veil.active) return;
-    const p = scene.player;
-    const hx = p ? Math.round(p.x) : 0;
-    const hy = p ? Math.round(p.y) : 0;
-    const litBraziers = (scene.braziers || []).filter((b) => b?.lit);
-    const activeRunes = (scene.interactables || []).filter((it) => it?.kind === 'rune' && it.alive);
-    const torches = scene.torches || [];
-    const hash = `${litBraziers.length}:${activeRunes.length}:${torches.length}:${p?.facing || 'down'}`;
-    if (!force && hash === lastStateHash && Math.hypot(hx - lastHeroX, hy - lastHeroY) < 4) return;
-    lastHeroX = hx;
-    lastHeroY = hy;
-    lastStateHash = hash;
+    const view = scene.cameras?.main?.worldView;
+    if (!view || view.width <= 0 || view.height <= 0) return;
 
-    holeGfx.clear();
+    veil.setPosition(view.x, view.y).setDisplaySize(view.width, view.height);
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, DM_W, DM_H);
+    ctx.fillStyle = 'rgba(7, 6, 19, 0.50)';
+    ctx.fillRect(0, 0, DM_W, DM_H);
+
+    ctx.globalCompositeOperation = 'destination-out';
+    const p = scene.player;
     if (p) {
       const f = p.facing || 'down';
-      const ldx = f === 'right' ? 68 : f === 'left' ? -68 : 0;
-      const ldy = f === 'down' ? 48 : f === 'up' ? -68 : -14;
-      drawSoftHole(p.x + ldx * 0.45, p.y - 24 + ldy * 0.45, 340);
+      const ldx = f === 'right' ? 92 : f === 'left' ? -92 : 0;
+      const ldy = f === 'down' ? 62 : f === 'up' ? -96 : -14;
+      punchHole(view, p.x, p.y - 24, 350, 1.0);
+      punchHole(view, p.x + ldx, p.y - 18 + ldy, 260, 0.85);
     }
-    for (let i = 0; i < activeRunes.length; i++) {
-      drawSoftHole(activeRunes[i].x, activeRunes[i].y - 28, 200);
+    const interactables = scene.interactables || [];
+    for (let i = 0; i < interactables.length; i++) {
+      const it = interactables[i];
+      if (it?.kind === 'rune' && it.alive) punchHole(view, it.x, it.y - 28, 210, 0.90);
     }
+    const torches = scene.torches || [];
     for (let i = 0; i < torches.length; i++) {
       const tr = torches[i];
-      drawSoftHole(tr.flameX ?? tr.x, tr.flameY ?? tr.y, 175);
+      punchHole(view, tr.flameX ?? tr.x, tr.flameY ?? tr.y, 185, 0.82);
     }
-    for (let i = 0; i < litBraziers.length; i++) {
-      drawSoftHole(litBraziers[i].x, litBraziers[i].y - 24, 330);
+    const braziers = scene.braziers || [];
+    for (let i = 0; i < braziers.length; i++) {
+      const br = braziers[i];
+      if (br?.lit) punchHole(view, br.x, br.y - 24, 360, 1.0);
     }
+    canvasTex.refresh?.();
   };
 
-  redraw(true);
+  renderMask();
 
   return {
     veil,
-    holeGfx,
+    texKey,
     isBanished: () => banished,
 
     update() {
-      redraw(false);
+      renderMask();
     },
 
     onAllBraziersLit() {
       if (banished) return;
       banished = true;
-      redraw(true);
+      renderMask();
       if (scene.tweens && veil.active) {
         scene.tweens.add({
           targets: veil,
-          alpha: 0.08,
+          alpha: 0.10,
           duration: 750,
           ease: 'Cubic.easeOut',
         });
       } else if (veil.active) {
-        veil.setAlpha(0.08);
+        veil.setAlpha(0.10);
       }
       scene.floatText?.(
         scene.player?.x ?? worldW / 2,
@@ -1136,13 +1140,14 @@ export function attachChamberDarknessMask(scene, def, PhaserNS = null) {
     setEnabled(on) {
       enabled = !!on;
       if (veil.active) veil.setVisible(enabled);
-      if (enabled) redraw(true);
+      if (enabled) renderMask();
     },
 
     destroy() {
-      try { veil.filters?.internal?.clear?.(); } catch {}
       if (veil.active) veil.destroy();
-      holeGfx.destroy();
+      if (scene.textures?.exists?.(texKey)) {
+        scene.textures.remove(texKey);
+      }
     },
   };
 }

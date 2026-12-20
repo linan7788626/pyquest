@@ -1090,9 +1090,9 @@ def export_m28_p27_p28_sanctum_portraits_actions(assets_by_id: dict, sheets_by_i
 
     # 7. P2.7 Animated 3-frame Dungeon Brazier & 3-frame Arcane Orb VFX
     br_sh = sheets_by_id["prop_brazier_lit"]
-    br_ps = float(br_sh["pixelScale"]) * 0.62
+    br_ps = float(br_sh["pixelScale"]) * 1.60
     br_frames = load_catalog_sheet_frames(
-        sheets_by_id, "prop_brazier_lit", 192, 160, 96, 174, uniform_scale=br_ps,
+        sheets_by_id, "prop_brazier_lit", 192, 180, 96, 184, uniform_scale=br_ps,
     )
     saved.append(save_sheet(br_frames, "sf_brazier_lit_3f.png", quantize_colors=0))
 
@@ -1427,6 +1427,51 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     return saved
 
 
+KEEP_PNG_NAMES = frozenset({
+    # CSS url("./anim/sf_ui_*.png") in index.html
+    "sf_ui_panel_stone.png",
+    "sf_ui_minimap_frame.png",
+    "sf_ui_btn_slot.png",
+    "sf_ui_bar_track.png",
+    "sf_ui_btn_bag.png",
+    "sf_ui_btn_settings.png",
+    # SVG <image href="./anim/sf_hud_*.png"/> in src/ui/HUD.js
+    "sf_hud_heart_full.png",
+    "sf_hud_heart_half.png",
+    "sf_hud_heart_empty.png",
+    "sf_hud_shard.png",
+})
+
+
+def convert_anim_dir_to_webp(out_dir: Path) -> tuple[int, int]:
+    """Convert non-CSS/SVG PNGs to bit-exact lossless WebP and JPGs to Q92 WebP,
+    removing replaced PNG/JPG files so zero orphan duplicates remain in public/anim/."""
+    converted = 0
+    saved_bytes = 0
+    for p in sorted(out_dir.iterdir()):
+        if not p.is_file():
+            continue
+        ext = p.suffix.lower()
+        if ext == ".png" and p.name in KEEP_PNG_NAMES:
+            continue
+        if ext not in (".png", ".jpg", ".jpeg"):
+            continue
+        dst = p.with_suffix(".webp")
+        before = p.stat().st_size
+        with Image.open(p) as im:
+            if ext == ".png":
+                # Lossless 32-bit RGBA/RGB WebP (MAE = 0.000, bit-exact pixel parity!)
+                mode = "RGBA" if ("A" in im.getbands() or im.mode == "P") else "RGB"
+                im.convert(mode).save(dst, "WEBP", lossless=True, quality=100, method=4)
+            else:
+                im.convert("RGB").save(dst, "WEBP", quality=92, method=4)
+        after = dst.stat().st_size
+        p.unlink()
+        converted += 1
+        saved_bytes += max(0, before - after)
+    return converted, saved_bytes
+
+
 def main() -> None:
     manifest_path = KIT_ROOT / "Documentation" / "manifest.json"
     catalog_path = KIT_ROOT / "Documentation" / "sprite-catalog.json"
@@ -1448,13 +1493,12 @@ def main() -> None:
     else:
         print("NOTE: Legacy manifest.json pruned upstream; exporting M28 P2.7 + P2.8 catalog assets incrementally.")
         outputs = export_m28_p27_p28_sanctum_portraits_actions(assets_by_id, sheets_by_id)
-    total = 0
-    for p in outputs:
-        sz = p.stat().st_size
-        total += sz
-        with Image.open(p) as im:
-            print(f"  {p.name:<28s} {im.size[0]:4d}x{im.size[1]:<4d} {im.mode:<4s} {sz/1024:6.1f} KB")
-    print(f"TOTAL exported to {OUT_DIR}: {total/1024:.1f} KB ({total/1024/1024:.2f} MB, {len(outputs)} files)")
+
+    converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
+    all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))
+    total = sum(p.stat().st_size for p in all_files)
+    print(f"WebP conversion: {converted} files converted, saved {saved_bytes/1024/1024:.2f} MB")
+    print(f"TOTAL in {OUT_DIR}: {total/1024:.1f} KB ({total/1024/1024:.2f} MB, {len(all_files)} files; {len(outputs)} newly exported)")
     if total > 32.0 * 1024 * 1024:
         print(f"ERROR: anim bundle exceeds 32.0 MB safety cap ({total/1024/1024:.2f} MB)", file=sys.stderr)
         sys.exit(2)

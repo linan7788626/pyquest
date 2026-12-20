@@ -68,60 +68,71 @@ test('attachBiomeWeather allocates fixed pool once, toggles visibility, wraps, a
   assert.ok(sprites.every((s) => s.active === false));
 });
 
-test('isDarkMaskChamber and attachChamberDarknessMask guard WebGL and handle brazier banish', () => {
+test('isDarkMaskChamber and attachChamberDarknessMask carve radial CanvasTexture holes and banish on all braziers lit', () => {
   assert.equal(isDarkMaskChamber({ key: 'Cave' }), true);
   assert.equal(isDarkMaskChamber({ key: 'C8L' }), true);
   assert.equal(isDarkMaskChamber({ key: 'C10L' }), true);
   assert.equal(isDarkMaskChamber({ key: 'Village' }), false);
   assert.equal(isDarkMaskChamber({ key: 'C11L' }), false);
 
-  // Canvas renderer safely skips WebGL mask
-  const canvasScene = { game: { renderer: { type: 1 } } };
-  assert.equal(attachChamberDarknessMask(canvasScene, { key: 'C8L', w: 30, h: 24 }, { WEBGL: 2 }), null);
+  // Headless scene without createCanvas safely returns null
+  assert.equal(attachChamberDarknessMask({ textures: {} }, { key: 'C8L', w: 30, h: 24 }), null);
 
-  // WebGL renderer mounts world-space inverted mask and banishes on all braziers lit
-  let maskArgs = null;
-  let circleCount = 0;
+  let holeCount = 0;
+  let refreshed = 0;
+  const createdKeys = new Set();
   const veilObj = {
-    alpha: 0.44, visible: true, active: true,
+    alpha: 1, visible: true, active: true, x: 0, y: 0, w: 0, h: 0,
+    setOrigin() { return this; },
     setDepth() { return this; },
+    setPosition(nx, ny) { this.x = nx; this.y = ny; return this; },
+    setDisplaySize(nw, nh) { this.w = nw; this.h = nh; return this; },
     setAlpha(a) { this.alpha = a; return this; },
     setVisible(v) { this.visible = v; return this; },
-    enableFilters() {
-      this.filters = {
-        internal: {
-          addMask(gfx, invert) { maskArgs = { gfx, invert }; },
-          clear() {},
-        },
-      };
-    },
     destroy() { this.active = false; },
   };
-  const gfxObj = {
-    destroyed: false,
-    clear() { circleCount = 0; },
-    fillStyle() {},
-    fillCircle() { circleCount += 1; },
-    destroy() { this.destroyed = true; },
+  const ctxMock = {
+    globalCompositeOperation: 'source-over',
+    clearRect() {},
+    fillRect() {},
+    createRadialGradient() {
+      holeCount += 1;
+      return { addColorStop() {} };
+    },
   };
-  const webglScene = {
-    game: { renderer: { type: 2 } },
+  const sceneMock = {
+    scene: { key: 'C8L' },
+    cameras: { main: { worldView: { x: 0, y: 0, width: 2000, height: 1400 } } },
+    textures: {
+      exists: (k) => createdKeys.has(k),
+      remove: (k) => createdKeys.delete(k),
+      createCanvas: (k) => {
+        createdKeys.add(k);
+        return { getContext: () => ctxMock, refresh: () => { refreshed += 1; } };
+      },
+    },
     player: { x: 800, y: 900, facing: 'up' },
     braziers: [{ id: 'b1', x: 600, y: 700, lit: true }],
     interactables: [{ kind: 'rune', x: 1000, y: 600, alive: true }],
     torches: [{ x: 400, y: 400, flameX: 400, flameY: 360 }],
-    add: { rectangle: () => veilObj },
-    make: { graphics: () => gfxObj },
+    add: { image: () => veilObj },
   };
-  const mask = attachChamberDarknessMask(webglScene, { key: 'C8L', w: 30, h: 24 }, { WEBGL: 2 });
+  const mask = attachChamberDarknessMask(sceneMock, { key: 'C8L', w: 30, h: 24 });
   assert.ok(mask);
-  assert.equal(maskArgs.invert, true);
-  assert.equal(circleCount, 12, '4 light sources x 3 concentric soft rings = 12 circles');
+  assert.equal(holeCount, 5, 'hero + forward cone + 1 rune + 1 torch + 1 lit brazier = 5 radial holes');
+  assert.ok(refreshed >= 1);
   assert.equal(mask.isBanished(), false);
+
   mask.onAllBraziersLit();
   assert.equal(mask.isBanished(), true);
-  assert.equal(veilObj.alpha, 0.08);
+  assert.equal(veilObj.alpha, 0.10);
+
+  mask.setEnabled(false);
+  assert.equal(veilObj.visible, false);
+  mask.setEnabled(true);
+  assert.equal(veilObj.visible, true);
+
   mask.destroy();
   assert.equal(veilObj.active, false);
-  assert.equal(gfxObj.destroyed, true);
+  assert.equal(createdKeys.has(mask.texKey), false);
 });

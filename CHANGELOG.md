@@ -1,5 +1,21 @@
 # 项目变更记录
 
+## `v1.0` 四轮收官演进：手绘对话半身像与皇家星辰圣殿、羽毛跳跃/星辰弓/浅水游泳/奥术法师与火盆解谜、生态天气与暗殿光罩及无损 WebP 极速加载管线（Milestone 28–31，2026-12-21）
+
+- **Pass 8 · 6 组手绘对话半身像框、诺瓦村可进入「星辰圣殿（`VillageSanctum`）」与第 11 章象牙金大理石毕业圣殿（Milestone 28）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`index.html`、`src/ui/DialogueBox.js`、`src/data/cottageInteriors.js`、`src/core/dialogueChoices.js`、`src/scenes/worldProps.js`、`src/scenes/worldInteractions.js`、`src/data/maps.js`、`src/textures/ground.js`、`src/textures/nliGroundProfiles.js`、`src/display/dioramaLighting.js`、`src/ui/Minimap.js`、`tests/pass8-portraits-and-sanctum.test.mjs`）：
+  - **23 项官方 P2.7 + P2.8 美术资产增量导出**：从 `soft-fantasy-arpg-assets` `sprite-catalog.json` 全彩导出 6 组 `160×160` 对话半身像（勇者、长老/司祭、掌柜、铁匠、村民、卫兵）、皇家圣殿无缝大理石地砖与金饰墙面、圣坛/彩绘花窗/女神像/大理石柱、主角 4 向拉弓/跳跃/游泳条带（按方向键名重排为 `south/north/east/west`）、长老 4 向行走、第 7 族敌人奥术法师（侧向 9 帧 + 南北 4 帧）、未燃/3 帧燃烧地牢火盆与 3 帧奥术法球。
+  - **手绘对话半身像系统**：在 `#dialogue` 左侧新增羊皮金框半身像与逐行说话轻弹动效，`inferSpeakerPortrait` 自动依据中英说话人名称匹配角色头像并在石碑/石门/家具等静物旁自动隐藏头像框。
+  - **诺瓦村第 4 座可进入建筑 `VillageSanctum` 与第 11 章 `C11L` 皇家圣殿升级**：在不改动冻结 `buildVillage` 基线前提下，于诺瓦村北侧修道院台阶处接入 `[E]` 门垫通往象牙金大理石「星辰圣殿」，内设彩绘光束花窗、星辉圣坛、可随时存档并全满回血（极限模式赐 12 秒星光赋能）的「星辰女神像」及 4 向巡逻分支对话司祭艾琳；同步为第 11 章毕业圣殿 `C11L` 全面换装圣殿大理石地砖、金饰墙面、光束花窗与柱廊。
+- **Pass 9 · 羽毛跳跃（`U`/`Z`）、星辰弓（`I`/`X`）、海岸浅水游泳、第 7 族敌人奥术法师、4 向巡逻野外学者与地牢火盆机关（Milestone 29）**（`src/core/zeldaActions.js`、`src/entities/Player.js`、`src/entities/Slime.js`、`src/scenes/worldHazards.js`、`src/scenes/worldProps.js`、`src/scenes/WorldScene.js`、`src/audio/sfx.js`、`src/data/maps.js`、`src/data/chapters.js`、`src/ui/PauseMenu.js`、`index.html`、`src/core/i18n.js`、`tests/pass9-actions-mage-braziers.test.mjs`）：
+  - **经典塞尔达双拓展动作（保留 `J`/`Space` 挥剑肌肉记忆）**：新增零 Phaser 依赖纯逻辑 `src/core/zeldaActions.js`；按 `U`/`Z` 触发 `420ms` 抛物线「羽毛跳跃」（通过等距同步补偿 `originY` 与 `body.offset.y` 实现物理零漂移视觉升空 `54px`，可丝滑跃过地牢节拍地刺与小型地面史莱姆，落回精确恢复 `(66, 132)` 碰撞体基线）；按 `I`/`X` 拉动「星辰弓」射出可越过 `T.VOID` 深渊与水面的星光箭矢，支持远程击敌、触发水晶信标与跨谷点燃地牢火盆；在 `C9F`/`C11F` 海岸浅滩开放 `T.WATER2` 游泳涉水（`0.74×` 步速 + `sf_hero_swim_*` + 水波纹，第 1 章诺瓦村保持原状）。
+  - **第 7 族敌人奥术法师（`mage`）、4 向散步野外学者与地牢火盆解谜**：在 `Slime.js` 接入 4 向悬浮施法奥术法师（施放可盾反/剑弹的 3 帧旋转 `sf_vfx_arcane_orb_3f` 奥术球，出没于第 7–11 章）；第 2–11 章野外引导学者启用短程 4 向巡逻；全 11 章地牢/洞窟/巢穴布设双座未燃火盆，以星辰弓/挥剑/战技/木桶点燃全部火盆触发 5 音钢片琴秘藏奖励、10 秒赋能与红药水并驱散暗殿阴影。
+- **Pass 10 · 零分配池化生态微缩天气与低显存暗殿动态光罩（Milestone 30）**（`src/display/dioramaWeather.js`、`src/display/phaser4Fx.js`、`src/scenes/WorldScene.js`、`tests/pass10-weather-and-masks.test.mjs`）：
+  - **5 类生态池化微缩天气**：新增 `dioramaWeather.js`，按章节自动挂载零每帧 GC 分配的视口循环精灵池（村庄/高原 `sunmotes`、森林/神殿 `leaves`、星图/信号高原 `snow`、熔炉 `embers`、第 8–11 章深空/圣殿 `fireflies`），实时响应暂停菜单 `✨ 微缩景深` 开关。
+  - **低显存动态暗殿光罩（`Cave` / `C8L` / `C10L`）**：以紧凑 `320×214` `CanvasTexture`（仅 ~`0.27 MB` 显存，彻底杜绝大尺寸 Filter FBO 在集显/笔记本上 OOM，并在 `0.7×` 缩放下 100% 覆盖视口零接缝）绘制柔边径向 `destination-out` 提灯、符文、火把与已燃火盆透光孔，全火盆点燃后平滑驱散暗雾。
+- **Pass 11 · 无损/Q92 WebP 极速加载管线、架构自检与全分辨率实机发布验证（Milestone 31）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`scripts/check-build.mjs`、`tests/quiz-and-gate-polish.test.mjs`、`tests/pass11-webp-and-audit.test.mjs`）：
+  - **163 项资产无损/Q92 WebP 化（立省 `3.59 MB`、`dist/` 降至 `23.67 MB`）**：保留 10 项由 CSS/SVG 直接引用的 `sf_ui_*.png` / `sf_hud_*.png`（~65 KB），其余 163 项角色/道具/半身像/Wang 地形全部无损 32-bit WebP（`MAE = 0.000`）与 Q92 无缝地砖 WebP 导出，显著加快 UCAS 课堂 Wi-Fi 首屏加载。
+  - **全门禁与多分辨率绿灯**：`172/172` 单元测试 + `smoke.mjs`、`7/7` 视觉不变量、`276/276` i18n、`139+11+276` Python 题库实跑、`check-build`（`/` 与 `/pyquest/` 双挂载 0 错）、`15/15` 回归、4 组完整 E2E 与 `1024×600`–`1920×1080` 实机按键 playtest 全部 0 报错通过。
+
 ## 四轮全栈演进：P2.6 全图双网格 Wang 地形与星光旅店、Phaser 4.3 星空深渊与自适应战斗音乐、分支对话/战术 AI/笔记本全键盘体验及深模块架构拆分（Milestone 24–27，2026-12-20）
 
 - **Pass 4 · 无损 32-bit P2.5/P2.6 美术资产、全 11 章（含第 1 章诺瓦村）双网格 Wang 自动地砖与可进入「星光旅店」（Milestone 24）**（`scripts/check-build.mjs`、`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/data/maps.js`、`src/data/cottageInteriors.js`、`src/display/dioramaLighting.js`、`src/display/phaser4Fx.js`、`src/ui/Minimap.js`、`src/scenes/WorldScene.js`、`tests/cottage-interiors.test.mjs`、`tests/pass4-wang-and-inn.test.mjs`）：

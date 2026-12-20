@@ -401,8 +401,8 @@ export function igniteWorldBrazier(scene, br) {
   if (br.sprite?.active) {
     if (scene.textures?.exists('sf_brazier_lit_3f') && scene.anims?.exists('sf_brazier_flame')) {
       const lit = scene.add.sprite(br.x, br.y + 18, 'sf_brazier_lit_3f')
-        .setOrigin(0.5, 0.90)
-        .setDisplaySize(160, 160)
+        .setOrigin(0.5, 184 / 192)
+        .setDisplaySize(188, 196)
         .setDepth(br.y + 3);
       lit.play('sf_brazier_flame');
       br.sprite.setVisible(false);
