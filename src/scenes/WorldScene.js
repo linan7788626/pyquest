@@ -26,7 +26,11 @@ import {
   spawnWorldProjectile,
   clearWorldProjectiles,
   stepWorldProjectiles,
+  igniteWorldBrazier,
+  spawnWorldHeroArrow,
+  stepWorldHeroArrows,
 } from './worldHazards.js';
+import { stepTownNpc } from '../data/cottageInteriors.js';
 import { spawnWorldProp } from './worldProps.js';
 import {
   tryWorldInteract,
@@ -165,8 +169,11 @@ export class WorldScene extends Phaser.Scene {
     });
     this.treeProps = [];
     this.mentorScholar = null;
+    this.mentorScholarPatrol = null;
     this.townNpcs = [];
     this._activeTownNpc = null;
+    this.braziers = [];
+    this.heroArrows = [];
 
     this.physics.world.setBounds(0, 0, def.w * 128, def.h * 128);
     this.solids = this.physics.add.staticGroup();
@@ -216,7 +223,7 @@ export class WorldScene extends Phaser.Scene {
     this.physics.add.collider(this.slimeGroup, this.solids);
     this.physics.add.collider(this.slimeGroup, this.slimeGroup);
     this.physics.add.overlap(this.player, this.slimeGroup, (pl, s) => {
-      if (!s.dead) pl.takeDamage(1, s.x, s.y);
+      if (!s.dead && (s.isBoss || !pl.clearsFloorHazards?.())) pl.takeDamage(1, s.x, s.y);
     });
     if (def.boss) {
       const BossMap = {
@@ -342,8 +349,10 @@ export class WorldScene extends Phaser.Scene {
       this.reactiveTufts = [];
       this.treeProps = [];
       this.mentorScholar = null;
+      this.mentorScholarPatrol = null;
       this.townNpcs = [];
       this._activeTownNpc = null;
+      this.braziers = [];
       this.pushCrates = [];
       this.pressurePlates = [];
       this.spikeTraps = [];
@@ -392,6 +401,10 @@ export class WorldScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-SPACE', () => bufferOrRun('attack', () => this.player.tryAttack()));
     this.input.keyboard.on('keydown-SHIFT', () => bufferOrRun('dash', () => this.player.tryDash()));
     this.input.keyboard.on('keydown-K', () => bufferOrRun('dash', () => this.player.tryDash()));
+    this.input.keyboard.on('keydown-U', () => bufferOrRun('jump', () => this.player.tryJump()));
+    this.input.keyboard.on('keydown-Z', () => bufferOrRun('jump', () => this.player.tryJump()));
+    this.input.keyboard.on('keydown-I', () => bufferOrRun('bow', () => this.player.tryBow()));
+    this.input.keyboard.on('keydown-X', () => bufferOrRun('bow', () => this.player.tryBow()));
     this.input.keyboard.on('keydown-Q', () => bufferOrRun('skill', () => this.player.trySkill()));
     this.input.keyboard.on('keydown-H', () => {
       if (modalBlocked() || this.settling || transitionRunning()) return;
@@ -814,6 +827,11 @@ export class WorldScene extends Phaser.Scene {
     spawnWorldProjectile(this, x, y, angle, opts);
   }
 
+  /** 星辰弓箭矢（可越过深渊点燃火盆或远程击敌） */
+  spawnHeroArrow(x, y, facing, empowered = false) {
+    spawnWorldHeroArrow(this, x, y, facing, empowered);
+  }
+
   _clearProjectiles() {
     clearWorldProjectiles(this);
   }
@@ -997,6 +1015,13 @@ export class WorldScene extends Phaser.Scene {
         this._shatterBreakable(b);
       }
     }
+    // Sword slash or Python Q-skill ignites unlit Dungeon Braziers
+    for (const br of (this.braziers || [])) {
+      if (br.lit || !br.sprite?.active) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(rect, br.sprite.getBounds())) {
+        igniteWorldBrazier(this, br);
+      }
+    }
     // Reactive meadow tufts & nearby tree canopies (optional-chained for invariant mockWorld safety!)
     if (this.reactiveTufts?.length || this.treeProps?.length) {
       reactFoliageToAttack(this, rect);
@@ -1133,14 +1158,18 @@ export class WorldScene extends Phaser.Scene {
         if (gp.justPressed.lift) this.actionBuffer?.press('lift', nowPerf);
       }
     }
-    // Drain 115ms buffered actions in fixed priority order (dash > skill > attack > lift)
+    // Drain 115ms buffered actions in fixed priority order (dash > jump > skill > attack > bow > lift)
     if (!modalOpen && !this._hitstopActive && !this.settling && !transitionRunning() && this.actionBuffer?.size()) {
       if (this.actionBuffer.consumeIf('dash', nowPerf, () => this.player?.canDash?.())) {
         this.player.tryDash();
+      } else if (this.actionBuffer.consumeIf('jump', nowPerf, () => this.player?.canJump?.())) {
+        this.player.tryJump();
       } else if (this.actionBuffer.consumeIf('skill', nowPerf, () => this.player?.canSkill?.())) {
         this.player.trySkill();
       } else if (this.actionBuffer.consumeIf('attack', nowPerf, () => this.player?.canAttack?.())) {
         this.player.tryAttack();
+      } else if (this.actionBuffer.consumeIf('bow', nowPerf, () => this.player?.canBow?.())) {
+        this.player.tryBow();
       } else if (this.actionBuffer.consumeIf('lift', nowPerf, () => !this.player?.dying)) {
         this.tryLiftOrThrow();
       }
@@ -1160,6 +1189,7 @@ export class WorldScene extends Phaser.Scene {
     });
     bgm.setCombatActive?.(enemyEngaged && !modalOpen, Date.now());
     this._updateProjectiles(delta);
+    stepWorldHeroArrows(this, delta);
     const now = this.time?.now || 0;
     this._updateSpikeTraps(now);
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
@@ -1169,7 +1199,25 @@ export class WorldScene extends Phaser.Scene {
     updateAdventureCamera(this, delta, { modalOpen });
     syncVisibleRuneGlows(this);
     syncModalCameraBlur(this, !!(this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen));
-    if (this.mentorScholar?.active) {
+    if (this.mentorScholarPatrol?.sprite?.active) {
+      const m = this.mentorScholarPatrol;
+      const talking = !!this.dialogue?.isOpen;
+      const res = stepTownNpc(m, {
+        heroX: this.player?.x,
+        heroY: this.player?.y,
+        talking,
+        dtSec: (delta || 16) / 1000,
+      });
+      if (res.moved) {
+        m.sprite.setPosition(m.x, m.y + 42).setDepth(m.y + 8);
+        if (m.shadows?.contact?.active) m.shadows.contact.setPosition(m.x, m.y + 46).setDepth(m.y + 6.5);
+        if (m.shadows?.sun?.active) m.shadows.sun.setPosition(m.x + 16, m.y + 52).setDepth(m.y + 6.2);
+      }
+      m.sprite.setFlipX(!!res.flipX);
+      if (res.animKey && this.anims?.exists(res.animKey) && m.sprite.anims?.currentAnim?.key !== res.animKey) {
+        m.sprite.play(res.animKey, true);
+      }
+    } else if (this.mentorScholar?.active) {
       const want = this.dialogue?.isOpen ? 'sf_elder_talk' : 'sf_elder_idle';
       if (this.anims?.exists(want) && this.mentorScholar.anims?.currentAnim?.key !== want) {
         this.mentorScholar.play(want, true);

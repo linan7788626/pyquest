@@ -210,12 +210,12 @@ export class PauseMenu {
       ['WASD / ↑↓←→', t('移动角色', 'Move')],
       ['J / Space', t('挥剑攻击', 'Sword Attack')],
       ['L / C', t('举盾格挡 / 弹幕盾反', 'Shield Guard & Parry')],
+      ['U/Z · I/X', t('羽毛跳跃 · 星辰弓', 'Feather Jump · Astral Bow')],
       ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)')],
       ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)')],
       ['E / F', t('交互对话 / 举桶投掷', 'Interact / Lift & Throw')],
       ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review')],
-      ['N', t('显示 / 隐藏小地图', 'Toggle Corner Minimap')],
-      ['Tab', t('打开 / 关闭世界地图', 'Toggle World Map')],
+      ['N / Tab', t('小地图 / 世界地图', 'Minimap / World Map')],
       ['M / Esc', t('静音 / 暂停菜单', 'Mute & Pause Menu')],
     ];
     this.controlsEl.innerHTML = rows.map(([k, desc]) => (

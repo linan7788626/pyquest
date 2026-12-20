@@ -250,6 +250,8 @@ export function buildDungeon(ch) {
       { type: 'barrel', x: pc(16.5), y: pc(11.5) },
       { type: 'floor_spikes', id: 'spikes_d1_a', x: pc(7), y: pc(11), phaseOffsetMs: 0 },
       { type: 'floor_spikes', id: 'spikes_d1_b', x: pc(19.5), y: pc(13.2), phaseOffsetMs: 1600 },
+      { type: 'brazier', id: 'brazier_d1_w', x: pc(11), y: pc(10.5) },
+      { type: 'brazier', id: 'brazier_d1_e', x: pc(16), y: pc(10.5) },
       { type: 'door', x: pc(13.5), y: px(18.6) },
     ],
     slimes: [
@@ -432,6 +434,8 @@ export function buildCave(ch) {
       { type: 'barrel', x: pc(14), y: pc(14.5) },
       { type: 'floor_spikes', id: 'spikes_c2_a', x: pc(8.5), y: pc(10.5), phaseOffsetMs: 0 },
       { type: 'floor_spikes', id: 'spikes_c2_b', x: pc(22.5), y: pc(15), phaseOffsetMs: 1600 },
+      { type: 'brazier', id: 'brazier_c2_w', x: pc(13), y: pc(12.2) },
+      { type: 'brazier', id: 'brazier_c2_e', x: pc(18), y: pc(12.2) },
       { type: 'door', x: pc(15.5), y: px(24.3) },
     ],
     slimes: [
@@ -700,12 +704,28 @@ export function buildField(ch) {
       label: ch.nextDoorLabel || '前往下一章', requires: { ch: ch.id, flag: 'done' }, lockHint: '迷雾封锁着前方……' });
   }
 
+  const allowShallowSwim = !dungeonStyle && (ch.fieldKey === 'C9F' || ch.fieldKey === 'C11F');
+  if (allowShallowSwim) {
+    // Convert shore-bordering water cells to swimmable shallow T.WATER2 while keeping deep interior T.WATER solid
+    const toShallow = [];
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        if (grid[y][x] !== T.WATER) continue;
+        const touchesLand = [grid[y - 1][x], grid[y + 1][x], grid[y][x - 1], grid[y][x + 1]]
+          .some((nb) => nb !== T.WATER && nb !== T.WATER2 && nb !== T.WATER3);
+        if (touchesLand) toShallow.push([x, y]);
+      }
+    }
+    for (const [sx, sy] of toShallow) grid[sy][sx] = T.WATER2;
+  }
+
   const fieldDef = {
     key: ch.fieldKey,
     name: ch.fieldName,
     w, h,
     grid,
-    colliding: dungeonStyle ? [T.DWALL, T.VOID] : [T.WATER, T.WATER2],
+    colliding: dungeonStyle ? [T.DWALL, T.VOID] : (allowShallowSwim ? [T.WATER] : [T.WATER, T.WATER2]),
+    allowShallowSwim,
     ambient: dungeonStyle ? (th.ambient ?? 0x241f33) : null,
     spawns,
     props,
@@ -734,10 +754,11 @@ export function buildLair(ch) {
   const torches = [[3, 2], [w - 4, 2], [3, h - 3], [w - 4, h - 3], [midX, 2], [4, 11], [w - 5, 11]]
     .map(([tx, ty]) => ({ type: 'torch', x: pc(tx), y: pc(ty) + 32 }));
 
-  // 大厅水晶（避开中央门洞与符文位、机关与地刺位）
+  // 大厅水晶（避开中央门洞与符文位、机关、火盆与地刺位）
   const used = new Set([
     '5,11', `${w - 6},11`, `6,${h - 4}`, `${w - 7},${h - 4}`,
     `${midX},8`, `${midX + 1},8`, `${midX},9`, `${midX + 1},9`,
+    `${midX - 3},9`, `${midX + 4},9`,
     '8,15', `${midX - 5},13`, `${midX + 6},13`,
   ]);
   const crystals = [];
@@ -826,6 +847,8 @@ export function buildLair(ch) {
       ...(layout !== 'forge' ? [{ type: 'barrel', x: pc(3), y: pc(h - 4) }] : []),
       { type: 'floor_spikes', id: `spikes_c${ch.id}_a`, x: pc(midX - 5), y: pc(13), phaseOffsetMs: 0 },
       { type: 'floor_spikes', id: `spikes_c${ch.id}_b`, x: pc(midX + 6), y: pc(13), phaseOffsetMs: 1600 },
+      { type: 'brazier', id: `brazier_c${ch.id}_w`, x: pc(midX - 3), y: pc(9) },
+      { type: 'brazier', id: `brazier_c${ch.id}_e`, x: pc(midX + 4), y: pc(9) },
       { type: 'door', x: pc(midX + 0.5), y: px(h - 1.6) },
     ],
     slimes: [

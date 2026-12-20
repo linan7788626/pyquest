@@ -109,11 +109,30 @@ export function spawnWorldProp(scene, p) {
         scene.tweens.add({ targets: wispB, x: p.x - 86, y: p.y - 170, angle: -120, duration: 2600, yoyo: true, repeat: -1, ease: 'sine.inout' });
         // Companion animated 4-frame Astral Scholar beside the field tablet (Village monk_idle stays 100% untouched!)
         if (scene.textures?.exists('sf_npc_elder_4f') && scene.anims?.exists('sf_elder_idle')) {
-          const sch = scene.add.sprite(p.x + 108, p.y + 38, 'sf_npc_elder_4f')
+          const schX = p.x + 108;
+          const schY = p.y + 38;
+          const sch = scene.add.sprite(schX, schY, 'sf_npc_elder_4f')
             .setOrigin(0.5, 136 / 192).setScale(1.82).setDepth(p.y + 8);
           sch.play('sf_elder_idle');
-          attachDioramaShadow(scene, p.x + 108, p.y + 42, 110, 50, { depth: p.y + 6.5, indoor: isIndoor });
+          const shadows = attachDioramaShadow(scene, schX, schY + 4, 110, 50, { depth: p.y + 6.5, indoor: isIndoor });
           scene.mentorScholar = sch;
+          scene.mentorScholarPatrol = {
+            x: schX,
+            y: schY - 42,
+            sprite: sch,
+            shadows,
+            idleAnim: 'sf_elder_idle',
+            talkAnim: 'sf_elder_talk',
+            walkPrefix: scene.anims?.exists('sf_elder_walk_side') ? 'sf_elder_walk' : null,
+            waypoints: [[schX, schY - 42], [schX + 106, schY - 42], [schX + 106, schY + 18], [schX, schY + 18]],
+            waypointIdx: 1,
+            pauseTimer: 1.4,
+            pauseDuration: 1.8,
+            speed: 86,
+            politeRadius: 210,
+            facing: 'south',
+            moving: false,
+          };
         }
         scene.npc = { x: p.x, y: p.y, id: p.id, sprite: e };
         scene.pointLightRig?.addLight({ id: 'npc:tablet', x: p.x, y: p.y - 72, preset: 'shrine' });
@@ -1091,6 +1110,26 @@ export function spawnWorldProp(scene, p) {
         baseScaleX: sp.scaleX,
         baseScaleY: sp.scaleY,
         phase: '',
+      });
+      break;
+    }
+    case 'brazier': {
+      const tex = scene.textures?.exists('sf_brazier_unlit') ? 'sf_brazier_unlit' : 'sf_wall_torch';
+      if (!scene.textures?.exists(tex)) break;
+      const w = 118, h = 148;
+      const br = scene.add.image(p.x, p.y + 18, tex).setOrigin(0.5, 0.90).setDisplaySize(w, h);
+      br.setDepth(p.y + 2);
+      scene.solids.add(br);
+      br.body.setSize(80, 48).setOffset((w - 80) / 2, h - 58);
+      attachDioramaShadow(scene, p.x, p.y + 18, 114, 48, { depth: p.y - 1.2, indoor: true });
+      scene.braziers?.push({
+        id: p.id || `brazier_${scene.braziers.length}`,
+        x: p.x,
+        y: p.y,
+        sprite: br,
+        litSprite: null,
+        lit: false,
+        litAt: 0,
       });
       break;
     }

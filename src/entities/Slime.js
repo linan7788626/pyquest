@@ -31,6 +31,7 @@ const VARIANT_SPECS = {
   bat:      { family: 'bat',      hp: 2, chaseRange: 940, chaseSpeed: 540, wanderSpeed: 320, knockMult: 1.15, shadow: 82, flying: true },
   boar:     { family: 'boar',     hp: 3, chaseRange: 900, chaseSpeed: 430, wanderSpeed: 260, knockMult: 0.72, shadow: 126, charger: true },
   skeleton: { family: 'skeleton', hp: 4, chaseRange: 860, chaseSpeed: 410, wanderSpeed: 220, knockMult: 0.55, shadow: 112 },
+  mage:     { family: 'mage',     hp: 3, chaseRange: 960, chaseSpeed: 420, wanderSpeed: 240, knockMult: 0.92, shadow: 102, ranged: true, arcane: true },
 };
 
 export class Slime extends Phaser.Physics.Arcade.Sprite {
@@ -254,21 +255,30 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
           this.setVelocity(Math.cos(angle) * chargeSpd, Math.sin(angle) * chargeSpd);
           spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 155);
         });
-      } else if (this.spec.ranged && hasLos && dist > 320 && dist < 780 && now > this.actionCdUntil && this.scene.spawnEnemyProjectile) {
-        // Goblin wind-up glint (200ms) -> hand-painted stone projectile throw!
-        this.actionCdUntil = now + 2600;
-        this.teleUntil = now + 200;
-        this.setTint(0xffd480);
+      } else if (this.spec.ranged && hasLos && dist > 300 && dist < 840 && now > this.actionCdUntil && this.scene.spawnEnemyProjectile) {
+        // Goblin rock throw or Arcane Mage wand orb cast
+        const isArcane = !!this.spec.arcane;
+        this.actionCdUntil = now + (isArcane ? 2800 : 2600);
+        this.teleUntil = now + (isArcane ? 240 : 200);
+        this.setTint(isArcane ? 0xd99eff : 0xffd480);
         this.setVelocity(0, 0);
-        spawnHitSparks(this.scene, this.x, this.y - 68, { tint: 0xffe082, size: 95, duration: 180 });
-        this.scene.time.delayedCall(200, () => {
+        spawnHitSparks(this.scene, this.x, this.y - 68, { tint: isArcane ? 0xd98cff : 0xffe082, size: isArcane ? 115 : 95, duration: 190 });
+        this.scene.time.delayedCall(isArcane ? 240 : 200, () => {
           if (this.dead || !this.active || !this.scene?.player) return;
           this.clearTint();
           const tp = this.scene.player;
-          this.attackAnimUntil = this.scene.time.now + 340;
+          this.attackAnimUntil = this.scene.time.now + 360;
           const a = Phaser.Math.Angle.Between(this.x, this.y, tp.x, tp.y);
-          this.setVelocity(Math.cos(a) * 120, Math.sin(a) * 120);
-          this.scene.spawnEnemyProjectile(this.x, this.y - 26, a, { speed: 620, tint: 0xffd28a, radius: 22, lifeMs: 1600, kind: 'rock' });
+          this.setVelocity(Math.cos(a) * 100, Math.sin(a) * 100);
+          if (isArcane) {
+            this.scene.spawnEnemyProjectile(this.x, this.y - 34, a, {
+              speed: 540, tint: 0xd98cff, radius: 26, lifeMs: 2200, waveAmp: 34, kind: 'arcane',
+            });
+          } else {
+            this.scene.spawnEnemyProjectile(this.x, this.y - 26, a, {
+              speed: 620, tint: 0xffd28a, radius: 22, lifeMs: 1600, kind: 'rock',
+            });
+          }
         });
       } else if (this.spec.flying) {
         // Bat swoops with a sinusoidal weave

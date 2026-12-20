@@ -259,6 +259,21 @@ export const sfx = {
       softTone(f, last ? 0.42 : 0.14, { type: last ? 'sine' : 'triangle', vol: 0.11, delay: i * 0.072, cutoff: 3800 });
     });
   },
+  jumpFeather: () => {
+    softTone(360, 0.11, { type: 'triangle', vol: 0.10, slide: 760, cutoff: 3200 });
+    softTone(720, 0.08, { type: 'sine', vol: 0.06, slide: 1080, delay: 0.03, cutoff: 3600 });
+  },
+  bowShoot: () => {
+    softNoise(0.035, { vol: 0.06, freq: 2600, q: 1.5 });
+    softTone(240, 0.07, { type: 'triangle', vol: 0.10, slide: 120, cutoff: 2600 });
+    softTone(920, 0.10, { type: 'sine', vol: 0.07, slide: 1480, delay: 0.02, cutoff: 4200 });
+  },
+  brazierIgnite: () => {
+    softNoise(0.11, { vol: 0.09, freq: 1400, q: 0.9 });
+    softTone(220, 0.16, { type: 'triangle', vol: 0.09, slide: 460, cutoff: 2800 });
+    softTone(587.33, 0.15, { type: 'sine', vol: 0.08, delay: 0.06, cutoff: 3600 });
+    softTone(880.0, 0.22, { type: 'sine', vol: 0.07, delay: 0.12, cutoff: 3800 });
+  },
   toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
   isMuted: () => prefs.muted,
   setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },

@@ -308,7 +308,7 @@ export const CHAPTERS = [
     pools: { shard: 'w7shard', heal: 'w7lair', lair: 'w7lair', boss: 'w7boss' },
     theme: {
       palette: 'grass', layout: 'observatory', seed: 20270701, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'goblin', lairVariant: 'bat', slimes: 5,
+      healRunes: 2, slimeVariant: 'goblin', lairVariant: 'mage', slimes: 5,
       lairHealRunes: 3, lairAmbient: 0x141026,
     },
     npcLines: {
@@ -346,7 +346,7 @@ export const CHAPTERS = [
     pools: { shard: 'w8shard', heal: 'w8lair', lair: 'w8lair', boss: 'w8boss' },
     theme: {
       palette: 'dungeon', layout: 'sanctum', seed: 20280801, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'skeleton', lairVariant: 'bat', slimes: 4,
+      healRunes: 2, slimeVariant: 'mage', lairVariant: 'bat', slimes: 4,
       lairHealRunes: 3, lairAmbient: 0x0a0a1e,
     },
     npcLines: {
@@ -384,7 +384,7 @@ export const CHAPTERS = [
     pools: { shard: 'w9shard', heal: 'w9lair', lair: 'w9lair', boss: 'w9boss' },
     theme: {
       palette: 'grass', layout: 'observatory', seed: 20290901, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'boar', lairVariant: 'skeleton', slimes: 4,
+      healRunes: 2, slimeVariant: 'boar', lairVariant: 'mage', slimes: 4,
       lairHealRunes: 3, lairAmbient: 0x16142a,
     },
     npcLines: {
@@ -422,7 +422,7 @@ export const CHAPTERS = [
     pools: { shard: 'w10shard', heal: 'w10lair', lair: 'w10lair', boss: 'w10boss' },
     theme: {
       palette: 'dungeon', layout: 'forge', seed: 20301001, w: 30, h: 24,
-      healRunes: 2, slimeVariant: 'goblin', lairVariant: 'skeleton', slimes: 4,
+      healRunes: 2, slimeVariant: 'goblin', lairVariant: 'mage', slimes: 4,
       ambient: 0x1b1a2e, lairHealRunes: 3, lairAmbient: 0x121226,
     },
     npcLines: {
@@ -461,7 +461,7 @@ export const CHAPTERS = [
     final: true,
     theme: {
       palette: 'grass', layout: 'sanctum', seed: 20311102, w: 32, h: 24,
-      healRunes: 2, slimeVariant: 'skeleton', lairVariant: 'bat', slimes: 5,
+      healRunes: 2, slimeVariant: 'skeleton', lairVariant: 'mage', slimes: 5,
       lairHealRunes: 3, lairAmbient: 0x0f1024,
     },
     npcLines: {

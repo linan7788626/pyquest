@@ -21,6 +21,11 @@ import {
   BARREL_SPLASH_RADIUS,
   BARREL_THROW_DMG,
 } from '../core/dungeonPuzzles.js';
+import {
+  computeArrowSpec,
+  doesTileBlockArrow,
+  igniteBrazierState,
+} from '../core/zeldaActions.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { transitionRunning } from '../ui/wipe.js';
@@ -241,6 +246,12 @@ export function detonateWorldBarrel(scene, tb, gx, gy) {
       scene.applyAttackBox?.(sw.x - 60, sw.y - 60, 120, 120, 1);
     }
   }
+  for (const br of (scene.braziers || [])) {
+    if (br.lit || !br.sprite?.active) continue;
+    if (dist2d(gx, gy, br.x, br.y) <= 150) {
+      igniteWorldBrazier(scene, br);
+    }
+  }
   for (const b of (scene.breakables || [])) {
     if (b.broken || !b.sprite?.active) continue;
     if (dist2d(gx, gy, b.x, b.y) <= 120) {
@@ -326,7 +337,7 @@ export function stepWorldSpikeTraps(scene, now) {
         }
       }
     }
-    if (st.lethal && !scene.settling && !transitionRunning() && p && !p.dying) {
+    if (st.lethal && !scene.settling && !transitionRunning() && p && !p.dying && !p.clearsFloorHazards?.(now)) {
       if (dist2d(p.x, p.y, tr.x, tr.y) < 54) {
         p.takeDamage(1, tr.x, tr.y);
       }
@@ -334,17 +345,26 @@ export function stepWorldSpikeTraps(scene, now) {
   }
 }
 
-/** 生成可闪避的敌方投射物（Goblin 石子 sf_proj_rock / BossCaster 弹幕 sf_proj_orb） */
+/** 生成可闪避的敌方投射物（Goblin 石子 sf_proj_rock / Mage 奥术球 sf_vfx_arcane_orb_3f / BossCaster 弹幕 sf_proj_orb） */
 export function spawnWorldProjectile(scene, x, y, angle, { speed = 540, tint = 0xb78fff, radius = 24, lifeMs = 2000, waveAmp = 0, kind = 'orb' } = {}) {
   if (!scene.enemyProjectiles || scene.settling) return;
   const isRock = kind === 'rock';
-  const texKey = isRock
-    ? (scene.textures?.exists('sf_proj_rock') ? 'sf_proj_rock' : (scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'))
-    : (scene.textures?.exists('sf_proj_orb') ? 'sf_proj_orb' : (scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'));
-  const orb = scene.add.image(x, y, texKey)
-    .setDisplaySize(radius * (isRock ? 2.7 : 3.2), radius * (isRock ? 2.7 : 3.2))
-    .setDepth(fixedFxDepth(scene, 1820));
-  if (!isRock || texKey !== 'sf_proj_rock') orb.setTint(tint);
+  const isArcane = kind === 'arcane';
+  let orb;
+  if (isArcane && scene.textures?.exists('sf_vfx_arcane_orb_3f') && scene.anims?.exists('sf_fx_arcane_orb')) {
+    orb = scene.add.sprite(x, y, 'sf_vfx_arcane_orb_3f')
+      .setDisplaySize(radius * 3.0, radius * 3.0)
+      .setDepth(fixedFxDepth(scene, 1820));
+    orb.play('sf_fx_arcane_orb');
+  } else {
+    const texKey = isRock
+      ? (scene.textures?.exists('sf_proj_rock') ? 'sf_proj_rock' : (scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'))
+      : (scene.textures?.exists('sf_proj_orb') ? 'sf_proj_orb' : (scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'));
+    orb = scene.add.image(x, y, texKey)
+      .setDisplaySize(radius * (isRock ? 2.7 : 3.2), radius * (isRock ? 2.7 : 3.2))
+      .setDepth(fixedFxDepth(scene, 1820));
+    if (!isRock || texKey !== 'sf_proj_rock') orb.setTint(tint);
+  }
   scene.enemyProjectiles.push({
     sprite: orb,
     x,
@@ -365,6 +385,187 @@ export function clearWorldProjectiles(scene) {
     if (pr.sprite?.active) pr.sprite.destroy();
   }
   scene.enemyProjectiles = [];
+  for (const ar of (scene.heroArrows || [])) {
+    if (ar.sprite?.active) ar.sprite.destroy();
+  }
+  scene.heroArrows = [];
+}
+
+/** Ignite a Dungeon Brazier (sword, Astral Bow, Q skill, or thrown barrel) */
+export function igniteWorldBrazier(scene, br) {
+  if (!br || br.lit) return false;
+  const now = scene.time?.now || 0;
+  const res = igniteBrazierState(scene.braziers, br.id, now);
+  if (!res.ignited) return false;
+
+  if (br.sprite?.active) {
+    if (scene.textures?.exists('sf_brazier_lit_3f') && scene.anims?.exists('sf_brazier_flame')) {
+      const lit = scene.add.sprite(br.x, br.y + 18, 'sf_brazier_lit_3f')
+        .setOrigin(0.5, 0.90)
+        .setDisplaySize(160, 160)
+        .setDepth(br.y + 3);
+      lit.play('sf_brazier_flame');
+      br.sprite.setVisible(false);
+      br.litSprite = lit;
+    } else {
+      br.sprite.setTint(0xffc966);
+    }
+  }
+  scene.torches?.push({ x: br.x, y: br.y, flameX: br.x, flameY: br.y - 42 });
+  scene.dioramaLighting?.registerLantern?.(br.x, br.y - 16, 0xffb85c);
+  scene.pointLightRig?.addLight?.({
+    id: `brazier:${br.id}`,
+    x: br.x,
+    y: br.y - 34,
+    preset: 'torch',
+    radius: 295,
+    intensity: 0.28,
+  });
+  sfx.brazierIgnite?.();
+  spawnGroundImpact(scene, br.x, br.y + 10, { tint: 0xffb84d, size: 240 });
+  spawnHitSparks(scene, br.x, br.y - 36, { tint: 0xffe066, size: 210, duration: 420 });
+
+  if (res.allLit) {
+    sfx.secretDiscover?.();
+    if (scene.player) {
+      scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, now + 10000);
+    }
+    scene.spawnPotionDrop?.(br.x, br.y + 84);
+    scene.darknessMask?.onAllBraziersLit?.();
+    scene.floatText?.(
+      br.x,
+      br.y - 135,
+      t('🔥 火盆全燃！星光赋能与秘藏药水！', '🔥 All Braziers Lit! Starlight Empowered!'),
+      '#ffe066',
+    );
+    if (unlockBounty(G, 'crystal_spark')) saveGame();
+  } else {
+    scene.floatText?.(
+      br.x,
+      br.y - 125,
+      t(`🔥 火盆点燃 (${res.litCount}/${res.totalCount})`, `🔥 Brazier Lit (${res.litCount}/${res.totalCount})`),
+      '#ffd27a',
+    );
+  }
+  return true;
+}
+
+/** Fire an Astral Recurve Bow starlight arrow that crosses chasms & ignites braziers */
+export function spawnWorldHeroArrow(scene, x, y, facing = 'down', empowered = false) {
+  if (!scene.heroArrows || scene.settling) return;
+  const spec = computeArrowSpec(facing, empowered);
+  const startX = x + spec.dx * 48;
+  const startY = y + spec.dy * 42;
+  const texKey = scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
+  const sprite = scene.add.image(startX, startY, texKey)
+    .setDisplaySize(empowered ? 74 : 58, empowered ? 30 : 24)
+    .setAngle(spec.angleDeg)
+    .setTint(empowered ? 0xffe066 : 0x8cf5ff)
+    .setDepth(fixedFxDepth(scene, 1840));
+  scene.heroArrows.push({
+    sprite,
+    x: startX,
+    y: startY,
+    vx: spec.vx,
+    vy: spec.vy,
+    dmg: spec.dmg,
+    empowered,
+    expiresAt: (scene.time?.now || 0) + spec.lifeMs,
+    nextSparkAt: 0,
+  });
+}
+
+export function stepWorldHeroArrows(scene, delta) {
+  if (!scene.heroArrows?.length) return;
+  const now = scene.time?.now || 0;
+  const dt = Math.min(0.05, (delta || 16) / 1000);
+  const def = scene.def;
+  for (let i = scene.heroArrows.length - 1; i >= 0; i--) {
+    const ar = scene.heroArrows[i];
+    if (!ar.sprite?.active || now >= ar.expiresAt || scene.settling) {
+      if (ar.sprite?.active) ar.sprite.destroy();
+      scene.heroArrows.splice(i, 1);
+      continue;
+    }
+    ar.x += ar.vx * dt;
+    ar.y += ar.vy * dt;
+    ar.sprite.setPosition(ar.x, ar.y);
+    if (now > ar.nextSparkAt) {
+      ar.nextSparkAt = now + 75;
+      spawnHitSparks(scene, ar.x, ar.y, { tint: ar.empowered ? 0xffe066 : 0x8cf5ff, size: 70, duration: 150 });
+    }
+
+    // Arrows cross T.VOID chasms & water freely; stop only on solid walls / map bounds
+    const tx = Math.floor(ar.x / 128);
+    const ty = Math.floor(ar.y / 128);
+    const tile = def?.grid?.[ty]?.[tx];
+    if (doesTileBlockArrow(def, tile)) {
+      spawnHitSparks(scene, ar.x, ar.y, { tint: 0xffe066, size: 120, duration: 220 });
+      ar.sprite.destroy();
+      scene.heroArrows.splice(i, 1);
+      continue;
+    }
+
+    let consumed = false;
+    // 1. Ignite unlit Dungeon Braziers from range (including across chasms!)
+    for (const br of (scene.braziers || [])) {
+      if (br.lit) continue;
+      if (dist2d(ar.x, ar.y, br.x, br.y - 24) < 76) {
+        igniteWorldBrazier(scene, br);
+        consumed = true;
+        break;
+      }
+    }
+    // 2. Activate Crystal Beacons from range
+    if (!consumed) {
+      for (const sw of (scene.crystalSwitches || [])) {
+        if (!sw.sprite?.active || now < sw.cdUntil) continue;
+        if (dist2d(ar.x, ar.y, sw.x, sw.y - 24) < 74) {
+          scene.applyAttackBox?.(sw.x - 60, sw.y - 60, 120, 120, 1);
+          consumed = true;
+          break;
+        }
+      }
+    }
+    // 3. Damage enemies / unshielded bosses
+    if (!consumed) {
+      eachGroupMember(scene.slimeGroup, (s) => {
+        if (consumed || !s || !s.active || s.dead) return;
+        if (dist2d(ar.x, ar.y, s.x, s.y - 36) < 74) {
+          if (s === scene.boss) {
+            const shielded = scene.ch && cp(scene.ch.id).bossShielded;
+            if (!shielded) s.hurt(ar.dmg, ar.x, ar.y);
+            else scene.floatText?.(s.x, s.y - 160, t('🛡️ 护盾免疫！先解符文', '🛡️ Shielded! Solve rune first'), '#9fb8ff');
+          } else {
+            s.hurt(ar.dmg, ar.x, ar.y);
+          }
+          spawnHitSparks(scene, ar.x, ar.y, { tint: 0xffe066, size: 185, duration: 300 });
+          consumed = true;
+        }
+      });
+    }
+    // 4. Training Dummy & Breakables
+    if (!consumed && scene.trainingDummy?.sprite?.active) {
+      if (dist2d(ar.x, ar.y, scene.trainingDummy.x, scene.trainingDummy.y - 36) < 74) {
+        scene._hitTrainingDummy?.(ar.dmg, { comboStep: 1 });
+        consumed = true;
+      }
+    }
+    if (!consumed) {
+      for (const b of (scene.breakables || [])) {
+        if (b.broken || !b.sprite?.active) continue;
+        if (dist2d(ar.x, ar.y, b.x, b.y) < 62) {
+          scene._shatterBreakable?.(b);
+          consumed = true;
+          break;
+        }
+      }
+    }
+    if (consumed) {
+      ar.sprite.destroy();
+      scene.heroArrows.splice(i, 1);
+    }
+  }
 }
 
 export function stepWorldProjectiles(scene, delta) {
