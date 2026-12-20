@@ -918,6 +918,18 @@
       outline-offset: 3px;
     }
     .map-node.locked:focus-visible .mn-plate { outline-color: #7b6a89; }
+    .btn:focus-visible,
+    .opt:focus-visible,
+    .sb-tab:focus-visible,
+    .sb-filter:focus-visible,
+    .quiz-mode-btn:focus-visible,
+    .hud-icon-btn:focus-visible,
+    .cloak-pill:focus-visible,
+    .cw-pill:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px rgba(255, 210, 87, .24);
+    }
 
     /* ---- 图例 ---- */
     .map-foot {
@@ -947,6 +959,11 @@
        字号统一放大约 1.6~1.8 倍：竖屏下整体缩放系数仅约 0.39，
        设计 15px 只有 6px 视觉高度，不放大则不可读。 */
     .portrait #hud-top { top: calc(10px + var(--cam-pad)); }
+    .portrait #area-banner { top: calc(64px + var(--cam-pad)); }
+    .portrait #bounty-toast { top: calc(64px + var(--cam-pad)); }
+    .portrait #bossrush-hud { top: calc(14px + var(--cam-pad)); }
+    .portrait #minimap-wrap { bottom: calc(12px + var(--cam-pad)); }
+    .portrait #boss-bar { bottom: calc(56px + var(--cam-pad)); }
     .portrait #hint { bottom: calc(12px + var(--cam-pad)); font-size: 26px; }
     .portrait #dialogue { bottom: calc(46px + var(--cam-pad)); width: min(860px, 96%); }
     .portrait #vignette { top: var(--cam-pad); bottom: var(--cam-pad); }

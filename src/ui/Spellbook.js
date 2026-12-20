@@ -57,9 +57,38 @@ export class Spellbook {
     this.copyFeedbackEl = document.getElementById('sb-copy-feedback');
 
     this._onKey = (e) => {
-      if (e.key !== 'b' && e.key !== 'B') return;
       const tag = document.activeElement?.tagName;
-      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+      const inInput = tag === 'TEXTAREA' || tag === 'INPUT';
+      if (this.isOpen && !inInput && !isConfirmOpen()) {
+        const tabs = ['codex', 'mistakes', 'report'];
+        const tabBtns = [this.tabCodexBtn, this.tabMistakesBtn, this.tabReportBtn];
+        const onTabBtn = tabBtns.includes(document.activeElement);
+        if (e.key === ']' || (onTabBtn && e.key === 'ArrowRight')) {
+          e.preventDefault();
+          const next = (tabs.indexOf(this.tab) + 1) % tabs.length;
+          this.tab = tabs[next];
+          this.render();
+          tabBtns[next]?.focus?.();
+          sfx.talk('default');
+          return;
+        }
+        if (e.key === '[' || (onTabBtn && e.key === 'ArrowLeft')) {
+          e.preventDefault();
+          const next = (tabs.indexOf(this.tab) - 1 + tabs.length) % tabs.length;
+          this.tab = tabs[next];
+          this.render();
+          tabBtns[next]?.focus?.();
+          sfx.talk('default');
+          return;
+        }
+        if (e.key === '/' && this.searchInput && this.tab !== 'report') {
+          e.preventDefault();
+          this.searchInput.focus();
+          return;
+        }
+      }
+      if (e.key !== 'b' && e.key !== 'B') return;
+      if (inInput) return;
       if (isConfirmOpen()) return;
       if (this.isOpen) { e.preventDefault(); this.close(); }
       else {
@@ -113,6 +142,10 @@ export class Spellbook {
       sfx.talk();
     }
     this.render();
+    const activeTabBtn = this.tab === 'mistakes'
+      ? this.tabMistakesBtn
+      : (this.tab === 'report' ? this.tabReportBtn : this.tabCodexBtn);
+    activeTabBtn?.focus?.();
   }
 
   close() {

@@ -114,9 +114,42 @@ export class QuizOverlay {
 
     this._keyHandler = (e) => {
       if (!this.isOpen) return;
-      if (this.mode === 'code') return;
+      if (this.mode === 'code') {
+        if (e.key === 'Escape' && document.activeElement !== this.codeEditorEl && this.phase === 'answering' && !this.recastLocked) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.close(true);
+        }
+        return;
+      }
+      if (e.key === 'Escape' && this.phase === 'answering' && !this.recastLocked) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.close(true);
+        return;
+      }
+      if (this.phase === 'answering' && !this.recastLocked) {
+        const count = this.q?.options?.length || 0;
+        if (count > 0 && (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S')) {
+          e.preventDefault();
+          const next = this.selected < 0 ? 0 : (this.selected + 1) % count;
+          this.select(next);
+          this.optionsEl?.children?.[next]?.focus?.();
+          return;
+        }
+        if (count > 0 && (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W')) {
+          e.preventDefault();
+          const next = this.selected < 0 ? count - 1 : (this.selected - 1 + count) % count;
+          this.select(next);
+          this.optionsEl?.children?.[next]?.focus?.();
+          return;
+        }
+      }
       if (/^[1-4]$/.test(e.key)) this.select(parseInt(e.key, 10) - 1);
-      else if (e.key === 'Enter') this.confirm();
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        this.confirm();
+      }
     };
     document.addEventListener('keydown', this._keyHandler);
     this._onLang = () => this._applyLang();

@@ -1,5 +1,19 @@
 # 项目变更记录
 
+## 三轮深度打磨：任天堂级操控与音频、Phaser 4 GPU 粒子/虹膜转场与免触控板键盘体验（Milestone 21–23，2026-12-20）
+
+- **Pass 1 · 任天堂级操控手感与音频氛围（Milestone 21）**（`src/core/gameFeel.js`、`src/audio/sfx.js`、`src/audio/bgm.js`、`src/display/phaser4Fx.js`、`src/entities/Player.js`、`src/entities/Slime.js`、`src/scenes/WorldScene.js`、`src/ui/PauseMenu.js`、`src/ui/QuizOverlay.js`、`src/ui/DialogueBox.js`、`src/ui/Spellbook.js`、`src/ui/WorldMap.js`、`index.html`、`tests/pass1-control-audio.test.mjs`）：
+  - **115ms 动作输入缓冲、真实时钟顿帧合并与标准手柄支持**：新增纯 ESM 零 Phaser 依赖模块 `src/core/gameFeel.js`（`createActionBuffer`、`createTraumaShaker`、`createHitstopClock`、`loadScreenShakeEnabled`/`saveScreenShakeEnabled`、`applyRadialDeadzone`、`pollStandardGamepad`）；挥剑/冲刺/战技/举桶在顿帧或收招末期按键自动缓存 115ms 并在首合法帧按固定优先级（冲刺 > 战技 > 挥剑 > 举桶）顺滑触发，重叠命中安全延展顿帧截止时间并在切场景时彻底清理，同时支持即插即用 HTML5 标准游戏手柄（径向死区 + 边沿按键检测）。
+  - **二次衰减 Trauma 镜头震屏与舒适度开关（`#pause-shake-toggle`）**：在 `phaser4Fx.js` 相机偏移层接入基于真实时钟衰减的 `trauma²` 镜头微震，并在 `#pause-modal` 与静音/景深开关同行加入 `📳 震屏：开/关`（`0px` 弹窗增高、独立持久化 `pyquest:shake`、首次未设时尊重 `prefers-reduced-motion`）。
+  - **重复音效微音高抖动与弹窗平滑 BGM Ducking**：为 `step`/`swing`/`hitEnemy`/`pushScrape`/`talk` 注入 `±4–6%` 音高与滤波微扰消除机械重复感，并新增 5 组角色音色画像（`elder`/`villager`/`boss`/`tablet`/`default`）；在 `bgm.js` 实现多来源引用计数安全的 `setModalDucked`（弹窗打开时自动衰减至 `0.42×` 音量与 `0.72×` 柔和低通滤波，关闭全部弹窗后自然回升）。
+- **Pass 2 · 主角中心虹膜转场、Phaser 4 池化粒子发射器与章节/对话打磨（Milestone 22）**（`src/ui/wipe.js`、`src/display/softVfx.js`、`src/entities/Slime.js`、`src/entities/BossTitan.js`、`src/core/skills.js`、`src/data/maps.js`、`src/ui/DialogueBox.js`、`src/scenes/WorldScene.js`、`tests/pass2-gpu-and-dialogue.test.mjs`）：
+  - **主角屏幕投影中心圆形虹膜转场**：`wipe.js` 新增 `projectWorldToScreenPct` 与 `computeIrisCoverRadiusPct`，传送门切换时以主角所在屏幕位置为中心收拢并在目标场景出生位置展开，结束后恒定复位为 `circle(0% at 50% 50%)`。
+  - **Phaser 4.3 场景级池化 `ParticleEmitter` 与 `GravityWell` 暗物质爆发**：`softVfx.js` 移除顶层 Phaser 依赖实现纯 Node 可测，并在场景内通过 `WeakMap` 复用于命中星芒（`sparks`）、BOSS 爆炎（`embers`）及第 8 章暗物质 BOSS / `scipy` 星陨冲击专属的 `GravityWell` 向心引力粒子爆发（`spawnDarkMatterBurst`），切场景自动 `destroy`。
+  - **敌人攻击前摇闪光预警、第 3–11 章北门视线引导与标点节奏对话**：为哥布林投石（`200ms`）与近战挥击（`160ms`）添加金橙预警微闪与蓄力挤压；在第 3–11 章野外北侧地牢拱门两侧增加对称灯柱/火把视线引导（不改动冻结 `buildVillage` 与既有符文/宝箱随机坐标）；`DialogueBox` 依据说话者自动匹配音色并在标点处加入自然停顿（按键/点击随时 `0ms` 瞬跳）。
+- **Pass 3 · 免触控板全键盘模态交互、竖屏画布锚定优化与 `worldHazards` 深模块拆解（Milestone 23）**（`index.html`、`src/ui/QuizOverlay.js`、`src/ui/WorldMap.js`、`src/ui/PauseMenu.js`、`src/ui/Spellbook.js`、`src/scenes/worldHazards.js`、`src/scenes/WorldScene.js`、`tests/pass3-ui-and-hazards.test.mjs`）：
+  - **全弹窗纯键盘导航与统一金色 `:focus-visible` 焦点环**：`QuizOverlay` 支持 `↑`/`↓`/`W`/`S` 切换选项与 `Esc` 取消（`stopImmediatePropagation` 防误开暂停菜单），`PauseMenu` 打开即聚焦继续按钮并支持 `↑`/`↓` 导航，`WorldMap` 自动聚焦当前章并支持方向键切换已解锁章节，`Spellbook` 支持 `[`/`]` 切页与 `/` 聚焦搜索；同步补齐 `.portrait` 竖屏下 `#area-banner`、`#bounty-toast`、`#bossrush-hud`、`#minimap-wrap`、`#boss-bar` 的 `--cam-pad` 画布边缘锚定。
+  - **`src/scenes/worldHazards.js` 深模块拆解与零分配热循环优化**：将弹幕更新（以零分配数值 `pointInBody` 取代每帧 `new Phaser.Geom.Rectangle`）、木桶举起/投掷/爆裂、地刺节拍与推箱踩板从 `WorldScene.js` 抽离为纯 ESM 单元测试覆盖的独立模块，`WorldScene.js` 精简 `341` 行；全套门禁绿灯（`141/141` 单元测试 + 冒烟、`7/7` 视觉不变量、`276/276` i18n、`139+11+276` 题库实跑审计、`15/15` 回归、全部 4 组 E2E、`84/84` 演示校验、`1024×600`/`1366×768`/`1920×1080`/`390×844` 四分辨率键盘实测 0 报错、`dist/` = **`19.46 MiB < 20.00 MiB`**）。
+
 ## 地牢入口门框对齐、符文石放大显眼化与全 276 题代码显示/连字修复（2026-12-20）
 
 - **修复三项视觉与题库显示问题**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/display/nliDisplay.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/display/softVfx.js`、`src/display/phaser4Fx.js`、`index.html`、`src/data/quizBank.js`、`src/data/quizBank-en.js`、`scripts/verify-quiz.mjs`、`tests/quiz-and-gate-polish.test.mjs`）：

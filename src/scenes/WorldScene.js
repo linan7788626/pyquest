@@ -4,7 +4,7 @@
 //       交互系统（符文石/NPC/石门）、传送门、HUD 与 UI
 // ============================================================
 import Phaser from 'phaser';
-import { eachGroupMember, groupMembers } from '../core/groupIter.js';
+import { eachGroupMember } from '../core/groupIter.js';
 import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
 import { unlockBounty } from '../core/bounties.js';
@@ -16,16 +16,21 @@ import {
   pollStandardGamepad,
 } from '../core/gameFeel.js';
 import {
-  isWithinShieldArc,
-  stepPushCrate,
   loadDioramaFxEnabled,
-  evaluateSpikeTrap,
   findNearestLiftableBarrel,
-  computeThrownArc,
-  BARREL_THROW_DURATION_MS,
-  BARREL_SPLASH_RADIUS,
-  BARREL_THROW_DMG,
 } from '../core/dungeonPuzzles.js';
+import {
+  stepWorldPushCrates,
+  tryWorldLiftOrThrow,
+  liftWorldBarrel,
+  throwWorldBarrel,
+  detonateWorldBarrel,
+  stepWorldThrownBarrels,
+  stepWorldSpikeTraps,
+  spawnWorldProjectile,
+  clearWorldProjectiles,
+  stepWorldProjectiles,
+} from './worldHazards.js';
 import {
   createDojoState,
   loadDojoState,
@@ -1659,83 +1664,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Step pushable dungeon crates and snap/trigger floor pressure plates */
   _updatePushCrates(delta) {
-    if (!this.pushCrates?.length || !this.player || this.player.dying || this.settling || transitionRunning()) return;
-    const p = this.player;
-    if (p.shielding) return;
-    const now = this.time?.now || 0;
-    const dtSec = (delta || 16) / 1000;
-    const def = this.def;
-    const canOccupy = (nx, ny) => {
-      const pts = [
-        [nx - 40, ny - 26], [nx + 40, ny - 26],
-        [nx - 40, ny + 26], [nx + 40, ny + 26],
-      ];
-      for (const [cx, cy] of pts) {
-        const tx = Math.floor(cx / 128);
-        const ty = Math.floor(cy / 128);
-        const tile = def?.grid?.[ty]?.[tx];
-        if (tile === undefined || def.colliding.includes(tile)) return false;
-      }
-      return true;
-    };
-
-    for (const crate of this.pushCrates) {
-      if (crate.locked) continue;
-      const res = stepPushCrate(crate, {
-        playerX: p.x,
-        playerY: p.y,
-        intentX: p.moveIntentX || 0,
-        intentY: p.moveIntentY || 0,
-        dtSec,
-        plates: this.pressurePlates || [],
-        canOccupy,
-      });
-      if (!res.moved) continue;
-      crate.x = res.x;
-      crate.y = res.y;
-      crate.sprite?.setPosition(res.x, res.y + 22).setDepth(res.y);
-      crate.shadow?.setPosition(res.x, res.y + 24).setDepth(res.y - 1);
-      if (crate.hitbox) {
-        crate.hitbox.setPosition(res.x, res.y);
-        crate.hitbox.body?.updateFromGameObject();
-      }
-      p.pushingUntil = now + 130;
-      if (now > (crate.nextDustAt || 0)) {
-        crate.nextDustAt = now + 220;
-        spawnRunDust(this, res.x, res.y + 22, res.y - 0.6, 126);
-        sfx.pushScrape?.();
-      }
-      if (res.snappedPlate) {
-        const pl = res.snappedPlate;
-        crate.locked = true;
-        pl.pressed = true;
-        if (pl.sprite?.active && this.textures?.exists('sf_pressure_plate_pressed')) {
-          pl.sprite.setTexture('sf_pressure_plate_pressed').setDisplaySize(108, 92);
-        }
-        this.pointLightRig?.addLight({
-          id: `plate:${pl.id}`,
-          x: pl.x,
-          y: pl.y - 8,
-          preset: 'crystal_blue',
-          radius: 190,
-          intensity: 0.24,
-        });
-        p.empowerUntil = Math.max(p.empowerUntil || 0, now + 8000);
-        if (!hardcoreModifiers(G.hardcore).healRunesSealed) {
-          this.spawnHeartDrop(pl.x, pl.y + 82);
-        }
-        sfx.resonance();
-        spawnGroundImpact(this, pl.x, pl.y, { tint: 0x80f0ff, size: 280 });
-        spawnHitSparks(this, pl.x, pl.y - 24, { tint: 0xffe066, size: 230, duration: 460 });
-        this.floatText(
-          pl.x,
-          pl.y - 120,
-          t('⚙️ 机关触发！星光赋能！', '⚙️ Plate Activated! Starlight Empowered!'),
-          '#8cf5ff',
-        );
-        if (unlockBounty(G, 'crystal_spark')) saveGame();
-      }
-    }
+    stepWorldPushCrates(this, delta);
   }
 
   openRuneQuiz(it) {
@@ -1981,205 +1910,28 @@ export class WorldScene extends Phaser.Scene {
 
   /** F key: lift nearest unbroken barrel overhead OR hurl currently carried barrel */
   tryLiftOrThrow() {
-    if (transitionRunning() || this.settling || this.player?.dying) return false;
-    if (this.player.carryingProp) {
-      this.throwCarriedBarrel();
-      return true;
-    }
-    const b = findNearestLiftableBarrel(this.breakables, this.player.x, this.player.y);
-    if (b) {
-      this.liftBarrel(b);
-      return true;
-    }
-    return false;
+    return tryWorldLiftOrThrow(this);
   }
 
   liftBarrel(b) {
-    if (!b || b.broken || !this.player || this.player.carryingProp) return;
-    b.broken = true;
-    if (b.sprite?.body) b.sprite.body.enable = false;
-    if (this.solids && b.sprite) this.solids.remove(b.sprite, true, true);
-    else if (b.sprite?.active) b.sprite.destroy();
-    if (b.shadows) {
-      b.shadows.forEach((sh) => sh?.destroy?.());
-      b.shadows = null;
-    }
-    const p = this.player;
-    p.shielding = false;
-    p.celebrateUntil = 0;
-    const carried = this.add.image(p.x, p.y - 186, 'sf_prop_barrel')
-      .setOrigin(0.5, 0.5)
-      .setDisplaySize(96, 100)
-      .setDepth(p.y + 3);
-    p.carryingProp = { kind: 'barrel', sprite: carried };
-    sfx.liftBarrel?.();
-    spawnRunDust(this, b.x, b.y + 12, b.y - 0.5, 118);
-    if (p.use4Dir && this.anims?.exists(`sf_hero_lift_${p._dirSuffix()}`)) {
-      p.anims.play(`sf_hero_lift_${p._dirSuffix()}`, true);
-    }
+    liftWorldBarrel(this, b);
   }
 
   throwCarriedBarrel() {
-    const p = this.player;
-    if (!p?.carryingProp) return;
-    const carried = p.carryingProp.sprite;
-    p.carryingProp = null;
-    const now = this.time?.now || 0;
-    p.attackAnimUntil = now + 180;
-    p.attackCdUntil = now + 240;
-    sfx.throwBarrel?.();
-    const shadow = this.textures?.exists('ts_shadow')
-      ? this.add.image(p.x, p.y + 8, 'ts_shadow')
-        .setDisplaySize(86, 36).setTint(0x1f160e).setAlpha(0.36).setDepth(p.y - 0.5)
-      : null;
-    this.thrownBarrels.push({
-      sprite: carried,
-      shadow,
-      startX: p.x,
-      startY: p.y,
-      facing: p.facing || 'down',
-      bornAt: now,
-      durationMs: BARREL_THROW_DURATION_MS,
-    });
+    throwWorldBarrel(this);
   }
 
   _detonateThrownBarrel(tb, gx, gy) {
-    if (tb.sprite?.active) tb.sprite.destroy();
-    if (tb.shadow?.active) tb.shadow.destroy();
-    sfx.hitEnemy();
-    spawnBreakableFlipbook(this, gx, gy - 12, 'barrel');
-    spawnSmokePoof(this, gx, gy - 10, 195);
-    spawnGroundImpact(this, gx, gy, { tint: 0xe6a95c, size: 270 });
-    spawnHitSparks(this, gx, gy - 20, { tint: 0xffe066, size: 230, duration: 420 });
-    spawnPaintedLeafBurst(this, gx, gy - 12, { count: 6, key: 'sf_petal_mote', tint: 0xc88a4b, spread: 145 });
-
-    let hitEnemy = false;
-    eachGroupMember(this.slimeGroup, (s) => {
-      if (!s || !s.active || s.dead) return;
-      if (Phaser.Math.Distance.Between(gx, gy, s.x, s.y) <= BARREL_SPLASH_RADIUS) {
-        if (s === this.boss) {
-          const shielded = this.ch && cp(this.ch.id).bossShielded;
-          if (!shielded) {
-            s.hurt(BARREL_THROW_DMG, gx, gy, { comboStep: 3 });
-            hitEnemy = true;
-          }
-        } else {
-          s.hurt(BARREL_THROW_DMG, gx, gy, { comboStep: 3 });
-          hitEnemy = true;
-        }
-      }
-    });
-    if (this.trainingDummy?.sprite?.active) {
-      if (Phaser.Math.Distance.Between(gx, gy, this.trainingDummy.x, this.trainingDummy.y) <= BARREL_SPLASH_RADIUS) {
-        this._hitTrainingDummy(BARREL_THROW_DMG, { comboStep: 3 });
-        hitEnemy = true;
-      }
-    }
-    for (const it of (this.interactables || [])) {
-      if (it.kind === 'cracked_wall' && it.alive && !it.planting) {
-        if (Phaser.Math.Distance.Between(gx, gy, it.x, it.y + 32) <= 140) {
-          this.plantBombOnCrackedWall?.(it);
-        }
-      }
-    }
-    const now = this.time?.now || 0;
-    for (const sw of (this.crystalSwitches || [])) {
-      if (!sw.sprite?.active || now < sw.cdUntil) continue;
-      if (Phaser.Math.Distance.Between(gx, gy, sw.x, sw.y) <= 136) {
-        this.applyAttack(new Phaser.Geom.Rectangle(sw.x - 60, sw.y - 60, 120, 120), 1);
-      }
-    }
-    for (const b of (this.breakables || [])) {
-      if (b.broken || !b.sprite?.active) continue;
-      if (Phaser.Math.Distance.Between(gx, gy, b.x, b.y) <= 120) {
-        this._shatterBreakable(b);
-      }
-    }
-    if (hitEnemy) {
-      this.hitstop(42);
-      this.shakeCamera('medium', 110, 0.0036);
-      pulseCameraImpact(this, { zoomBump: 0.012, bloomBump: 0.14, durationMs: 130 });
-    } else {
-      this.shakeCamera('small', 70, 0.002);
-    }
-    const injured = G.hearts < G.maxHearts;
-    if (hitEnemy || Math.random() < (injured ? 0.35 : 0.15)) {
-      this.spawnPotionDrop(gx, gy);
-    }
-    G.bushSlashCount = (G.bushSlashCount || 0) + 1;
-    if (G.bushSlashCount >= 5 && unlockBounty(G, 'bush_harvester')) saveGame();
+    detonateWorldBarrel(this, tb, gx, gy);
   }
 
   _updateThrownBarrels(delta) {
-    if (!this.thrownBarrels?.length) return;
-    const now = this.time?.now || 0;
-    const dt = Math.min(0.05, (delta || 16) / 1000);
-    const def = this.def;
-    for (let i = this.thrownBarrels.length - 1; i >= 0; i--) {
-      const tb = this.thrownBarrels[i];
-      if (!tb.sprite?.active || this.settling) {
-        if (tb.sprite?.active) tb.sprite.destroy();
-        if (tb.shadow?.active) tb.shadow.destroy();
-        this.thrownBarrels.splice(i, 1);
-        continue;
-      }
-      const progress = (now - tb.bornAt) / tb.durationMs;
-      const arc = computeThrownArc(tb.startX, tb.startY, tb.facing, progress);
-      tb.sprite.setPosition(arc.drawX, arc.drawY).setDepth(arc.groundY + 12);
-      tb.sprite.angle += (tb.facing === 'left' ? -1 : 1) * 520 * dt;
-      tb.shadow?.setPosition(arc.groundX, arc.groundY + 8).setDepth(arc.groundY - 0.5);
-
-      const tx = Math.floor(arc.groundX / 128);
-      const ty = Math.floor(arc.groundY / 128);
-      const tile = def?.grid?.[ty]?.[tx];
-      const hitWall = tile === undefined || def.colliding.includes(tile);
-      let hitFoe = false;
-      if (!hitWall && progress > 0.12) {
-        eachGroupMember(this.slimeGroup, (s) => {
-          if (hitFoe || !s || !s.active || s.dead) return;
-          if (Phaser.Math.Distance.Between(arc.groundX, arc.groundY, s.x, s.y) < 92) hitFoe = true;
-        });
-        if (!hitFoe && this.trainingDummy?.sprite?.active) {
-          if (Phaser.Math.Distance.Between(arc.groundX, arc.groundY, this.trainingDummy.x, this.trainingDummy.y) < 92) {
-            hitFoe = true;
-          }
-        }
-      }
-      if (hitWall || hitFoe || progress >= 1) {
-        this.thrownBarrels.splice(i, 1);
-        this._detonateThrownBarrel(tb, arc.groundX, arc.groundY);
-      }
-    }
+    stepWorldThrownBarrels(this, delta);
   }
 
   /** Rhythmic 3-phase dungeon floor spike traps (retracted -> glint telegraph -> extended) */
   _updateSpikeTraps(now) {
-    if (!this.spikeTraps?.length) return;
-    const p = this.player;
-    for (const tr of this.spikeTraps) {
-      if (!tr.sprite?.active) continue;
-      const st = evaluateSpikeTrap(now, tr.phaseOffsetMs);
-      if (st.phase !== tr.phase) {
-        const prev = tr.phase;
-        tr.phase = st.phase;
-        if (st.phase === 'retracted') {
-          tr.sprite.setScale(tr.baseScaleX * 0.88, tr.baseScaleY * 0.88).setAlpha(0.42).setTint(0x564e68);
-        } else if (st.phase === 'telegraph') {
-          tr.sprite.setScale(tr.baseScaleX * 0.95, tr.baseScaleY * 0.95).setAlpha(0.78).setTint(0xffcf70);
-        } else {
-          tr.sprite.clearTint().setScale(tr.baseScaleX, tr.baseScaleY).setAlpha(1);
-          if (prev && p && Phaser.Math.Distance.Between(p.x, p.y, tr.x, tr.y) < 900) {
-            sfx.spikeSnap?.();
-            spawnHitSparks(this, tr.x, tr.y - 6, { tint: 0xe6f2ff, size: 110, duration: 180 });
-          }
-        }
-      }
-      if (st.lethal && !this.settling && !transitionRunning() && p && !p.dying) {
-        if (Phaser.Math.Distance.Between(p.x, p.y, tr.x, tr.y) < 54) {
-          p.takeDamage(1, tr.x, tr.y);
-        }
-      }
-    }
+    stepWorldSpikeTraps(this, now);
   }
 
   spawnSlime(x, y, variant = 'red') {
@@ -2187,109 +1939,16 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** 生成可闪避的敌方投射物（Goblin 石子 sf_proj_rock / BossCaster 弹幕 sf_proj_orb） */
-  spawnEnemyProjectile(x, y, angle, { speed = 540, tint = 0xb78fff, radius = 24, lifeMs = 2000, waveAmp = 0, kind = 'orb' } = {}) {
-    if (!this.enemyProjectiles || this.settling) return;
-    const isRock = kind === 'rock';
-    const texKey = isRock
-      ? (this.textures?.exists('sf_proj_rock') ? 'sf_proj_rock' : (this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'))
-      : (this.textures?.exists('sf_proj_orb') ? 'sf_proj_orb' : (this.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'));
-    const orb = this.add.image(x, y, texKey)
-      .setDisplaySize(radius * (isRock ? 2.7 : 3.2), radius * (isRock ? 2.7 : 3.2))
-      .setDepth(fixedFxDepth(this, 1820));
-    if (!isRock || texKey !== 'sf_proj_rock') orb.setTint(tint);
-    this.enemyProjectiles.push({
-      sprite: orb,
-      x, y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      px: -Math.sin(angle),
-      py: Math.cos(angle),
-      waveAmp,
-      radius,
-      bornAt: this.time.now,
-      expiresAt: this.time.now + lifeMs,
-    });
+  spawnEnemyProjectile(x, y, angle, opts) {
+    spawnWorldProjectile(this, x, y, angle, opts);
   }
 
   _clearProjectiles() {
-    for (const pr of (this.enemyProjectiles || [])) {
-      if (pr.sprite?.active) pr.sprite.destroy();
-    }
-    this.enemyProjectiles = [];
+    clearWorldProjectiles(this);
   }
 
   _updateProjectiles(delta) {
-    if (!this.enemyProjectiles?.length) return;
-    const now = this.time.now;
-    const dt = Math.min(0.05, (delta || 16) / 1000);
-    const p = this.player;
-    const def = this.def;
-    for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
-      const pr = this.enemyProjectiles[i];
-      if (!pr.sprite?.active || now >= pr.expiresAt || this.settling) {
-        if (pr.sprite?.active) pr.sprite.destroy();
-        this.enemyProjectiles.splice(i, 1);
-        continue;
-      }
-      pr.x += pr.vx * dt;
-      pr.y += pr.vy * dt;
-      const age = (now - pr.bornAt) / 1000;
-      const wave = pr.waveAmp ? Math.sin(age * 9) * pr.waveAmp : 0;
-      const wx = pr.x + pr.px * wave;
-      const wy = pr.y + pr.py * wave;
-      pr.sprite.setPosition(wx, wy);
-      pr.sprite.angle += 240 * dt;
-
-      // Wall / solid tile collision stops projectiles cleanly (pillars & walls provide cover!)
-      const tx = Math.floor(wx / 128);
-      const ty = Math.floor(wy / 128);
-      const tile = def.grid[ty]?.[tx];
-      const hitWall = tile === undefined || def.colliding.includes(tile);
-      const hitPillar = !hitWall && groupMembers(this.solids).some((s) => (
-        s.active && s.body && Phaser.Geom.Rectangle.Contains(
-          new Phaser.Geom.Rectangle(s.body.x, s.body.y, s.body.width, s.body.height), wx, wy,
-        )
-      ));
-      if (hitWall || hitPillar) {
-        spawnHitSparks(this, wx, wy, { tint: pr.sprite.tintTopLeft || 0xffffff, size: 110, duration: 220 });
-        pr.sprite.destroy();
-        this.enemyProjectiles.splice(i, 1);
-        continue;
-      }
-
-      if (pr.reflected) {
-        // Reflected golden orb damages enemies & unshielded bosses!
-        let hitTarget = null;
-        eachGroupMember(this.slimeGroup, (s) => {
-          if (hitTarget || !s || !s.active || s.dead) return;
-          if (Phaser.Math.Distance.Between(wx, wy, s.x, s.y - 40) < pr.radius + 76) hitTarget = s;
-        });
-        if (hitTarget) {
-          hitTarget.hurt(2, wx, wy);
-          spawnHitSparks(this, wx, wy, { tint: 0xffe066, size: 190, duration: 320 });
-          pr.sprite.destroy();
-          this.enemyProjectiles.splice(i, 1);
-        }
-      } else if (p && !p.dying && Phaser.Math.Distance.Between(wx, wy, p.x, p.y - 36) < pr.radius + 46) {
-        if (p.shielding && isWithinShieldArc(p.facing, p.x, p.y - 24, wx, wy)) {
-          pr.reflected = true;
-          pr.vx = -pr.vx * 1.45;
-          pr.vy = -pr.vy * 1.45;
-          pr.waveAmp = 0;
-          pr.expiresAt = now + 2200;
-          pr.sprite.setTint(0x8cf5ff).setScale(pr.sprite.scaleX * 1.25);
-          sfx.shieldBlock?.();
-          spawnHitSparks(this, wx, wy, { tint: 0x8cf5ff, size: 220, duration: 340 });
-          this.hitstop(38);
-          this.floatText(wx, wy - 70, t('🛡️ 盾反！', '🛡️ SHIELD PARRY!'), '#8cf5ff');
-          if (unlockBounty(G, 'orb_parry')) saveGame();
-          continue;
-        }
-        p.takeDamage(1, wx, wy);
-        pr.sprite.destroy();
-        this.enemyProjectiles.splice(i, 1);
-      }
-    }
+    stepWorldProjectiles(this, delta);
   }
 
   /** 简洁伤害浮字（战斗反馈） */

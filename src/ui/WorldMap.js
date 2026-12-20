@@ -72,9 +72,24 @@ export class WorldMap {
     this.pathEl = document.getElementById('map-path');
     this.subEl = document.getElementById('map-sub');
     this._keyHandler = (e) => {
-      if (e.key !== 'Tab') return;
-      e.preventDefault();
-      this.toggle();
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        this.toggle();
+        return;
+      }
+      if (!this.isOpen) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        const nodes = [...this.pathEl.querySelectorAll('.map-node:not(.locked)')];
+        if (!nodes.length) return;
+        e.preventDefault();
+        const delta = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+        const idx = nodes.indexOf(document.activeElement);
+        const nextIdx = idx < 0
+          ? (delta > 0 ? 0 : nodes.length - 1)
+          : (idx + delta + nodes.length) % nodes.length;
+        nodes[nextIdx]?.focus?.();
+        sfx.talk('default');
+      }
     };
     document.addEventListener('keydown', this._keyHandler);
     this._onLang = () => {
@@ -122,6 +137,9 @@ export class WorldMap {
     this.render();
     this.backdrop.classList.add('show');
     this._fit();
+    const initialNode = this.pathEl.querySelector('.map-node.here:not(.locked)')
+      || this.pathEl.querySelector('.map-node:not(.locked)');
+    initialNode?.focus?.();
     sfx.talk();
   }
 

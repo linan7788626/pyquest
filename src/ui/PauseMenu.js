@@ -39,8 +39,26 @@ export class PauseMenu {
     this.cloakListEl = document.getElementById('pause-cloak-list');
 
     this._onKey = (e) => {
+      if (this.isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isConfirmOpen()) {
+        const modal = document.getElementById('pause-modal');
+        const controls = modal
+          ? [...modal.querySelectorAll('button:not([disabled]), input[type="range"]:not([disabled])')]
+            .filter((el) => el.offsetParent !== null)
+          : [];
+        if (controls.length) {
+          e.preventDefault();
+          const delta = e.key === 'ArrowDown' ? 1 : -1;
+          const idx = controls.indexOf(document.activeElement);
+          const next = idx < 0
+            ? (delta > 0 ? 0 : controls.length - 1)
+            : (idx + delta + controls.length) % controls.length;
+          controls[next]?.focus?.();
+          return;
+        }
+      }
       if (e.key !== 'Escape') return;
       if (isConfirmOpen()) return;
+      if (this.scene.quiz?.isOpen) return;
       if (this.scene.worldmap?.isOpen) {
         e.preventDefault();
         this.scene.worldmap.close();
@@ -275,6 +293,7 @@ export class PauseMenu {
     s.scene.pause();
     this.renderLabels();
     this.backdrop.classList.add('show');
+    this.resumeBtn?.focus?.();
     sfx.talk();
   }
 
