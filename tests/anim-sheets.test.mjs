@@ -65,6 +65,9 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     assert.ok(created.has(`sf_hero_walk_${dir}`), `missing walk ${dir}`);
     assert.ok(created.has(`sf_hero_attack_${dir}`), `missing attack ${dir}`);
     assert.ok(created.has(`sf_hero_hurt_${dir}`), `missing hurt ${dir}`);
+    assert.ok(created.has(`sf_hero_shield_${dir}`), `missing shield ${dir}`);
+    assert.ok(created.has(`sf_hero_push_${dir}`), `missing push ${dir}`);
+    assert.equal(created.get(`sf_hero_push_${dir}`).frames.length, 4, `push ${dir} should be 4 frames`);
   }
   assert.ok(created.has('sf_hero_defeat'), 'missing hero defeat anim');
   for (const enemy of ['mushroom', 'slime', 'bat', 'goblin', 'boar', 'skeleton']) {
@@ -109,7 +112,10 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_tile_interior_wood', 'sf_tile_interior_wall_face', 'sf_tile_interior_wall_cap',
     'sf_interior_hearth', 'sf_interior_bookshelf', 'sf_interior_counter',
     'sf_interior_bed', 'sf_interior_table_set', 'sf_interior_doormat',
+    'sf_hero_shield_4dir', 'sf_hero_push_4dir',
+    'sf_crate_push', 'sf_pressure_plate', 'sf_pressure_plate_pressed', 'sf_item_bomb',
+    'sf_ui_btn_settings', 'sf_ui_btn_bag',
   ]) {
-    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16/M17 asset key ${k}`);
+    assert.ok(ANIM_KEYS.includes(k), `missing P5/M16/M17/M18 asset key ${k}`);
   }
 });

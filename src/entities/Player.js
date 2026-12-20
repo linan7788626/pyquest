@@ -11,6 +11,7 @@ import { HERO_DIR_MAP } from '../assets/animSheets.js';
 import { activeSkill, castSkill } from '../core/skills.js';
 import { getActiveCloak } from '../core/treasures.js';
 import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js';
+import { evaluateShieldGuard } from '../core/dungeonPuzzles.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact } from '../display/softVfx.js';
@@ -52,6 +53,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.comboStep = 0;
     this.lastAttackAt = 0;
     this._squashTween = null;
+    this.shielding = false;
+    this.shieldRaisedAt = 0;
+    this.guardCdUntil = 0;
+    this.pushingUntil = 0;
+    this.moveIntentX = 0;
+    this.moveIntentY = 0;
+    this._p4RimMode = 'none';
     this.setDepth(this.y);
     this.play(use4Dir ? 'sf_hero_idle_south' : 'ts_warrior_idle');
 
@@ -124,21 +132,42 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const empowered = now < (this.empowerUntil || 0);
-    if (empowered !== !!this._p4Empowered) {
-      this._p4Empowered = empowered;
-      setActorRimGlow(this.scene, this, { active: empowered, color: 0xffe47a, outerStrength: 2.2 });
+    const wantShield = !!(keys?.l?.isDown || keys?.c?.isDown) && now >= this.attackAnimUntil && now >= this.hurtAnimUntil;
+    if (wantShield && !this.shielding) {
+      this.shielding = true;
+      this.shieldRaisedAt = now;
+      sfx.shieldRaise?.();
+    } else if (!wantShield && this.shielding) {
+      this.shielding = false;
     }
-    const speed = empowered ? this.speed * 1.22 : this.speed;
+
+    const rimMode = this.shielding ? 'shield' : (empowered ? 'empower' : 'none');
+    if (rimMode !== this._p4RimMode) {
+      this._p4RimMode = rimMode;
+      if (rimMode === 'shield') {
+        setActorRimGlow(this.scene, this, { active: true, color: 0x7fd8ff, outerStrength: 2.0 });
+      } else if (rimMode === 'empower') {
+        setActorRimGlow(this.scene, this, { active: true, color: 0xffe47a, outerStrength: 2.2 });
+      } else {
+        setActorRimGlow(this.scene, this, { active: false });
+      }
+    }
+
+    const baseSpeed = empowered ? this.speed * 1.22 : this.speed;
+    const speed = this.shielding ? baseSpeed * 0.52 : baseSpeed;
     if (empowered && now >= this.invulUntil && now >= this.dashUntil) {
       this.setTint(0xfff1a8);
     } else if (!empowered && this.tintTopLeft === 0xfff1a8) {
       this.applyBaseTint();
     }
-    let vx = 0, vy = 0;
-    if (keys.left.isDown || keys.a.isDown) vx = -speed;
-    else if (keys.right.isDown || keys.d.isDown) vx = speed;
-    if (keys.up.isDown || keys.w.isDown) vy = -speed;
-    else if (keys.down.isDown || keys.s.isDown) vy = speed;
+    let ix = 0, iy = 0;
+    if (keys?.left?.isDown || keys?.a?.isDown) ix = -1;
+    else if (keys?.right?.isDown || keys?.d?.isDown) ix = 1;
+    if (keys?.up?.isDown || keys?.w?.isDown) iy = -1;
+    else if (keys?.down?.isDown || keys?.s?.isDown) iy = 1;
+    this.moveIntentX = ix;
+    this.moveIntentY = iy;
+    let vx = ix * speed, vy = iy * speed;
     const length = Math.hypot(vx, vy);
     if (length) { vx = vx / length * speed; vy = vy / length * speed; }
     this.setVelocity(vx, vy);
@@ -154,6 +183,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       const d = this._dirSuffix();
       if (now < this.hurtAnimUntil) this.anims.play(`sf_hero_hurt_${d}`, true);
       else if (now < this.attackAnimUntil) this.anims.play(`sf_hero_attack_${d}`, true);
+      else if (this.shielding && this.scene.anims?.exists?.(`sf_hero_shield_${d}`)) this.anims.play(`sf_hero_shield_${d}`, true);
+      else if (now < (this.pushingUntil || 0) && moving && this.scene.anims?.exists?.(`sf_hero_push_${d}`)) this.anims.play(`sf_hero_push_${d}`, true);
       else this.anims.play(moving ? `sf_hero_walk_${d}` : `sf_hero_idle_${d}`, true);
     } else {
       this.setFlipX(this.facing === 'left');
@@ -211,6 +242,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       const len = Math.hypot(dx, dy);
       dx /= len; dy /= len;
     }
+    this.shielding = false;
     this.dashUntil = now + 175;
     this.dashCdUntil = now + 820;
     this.invulUntil = Math.max(this.invulUntil, now + 240);
@@ -227,6 +259,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dying || transitionRunning() || scene.settling || now < this.skillCdUntil) return;
     const sk = activeSkill(G);
     if (!sk) return;
+    this.shielding = false;
     this.skillCdUntil = now + sk.cooldownMs;
     this.attackAnimUntil = now + 280;
     sfx.skillCast();
@@ -256,6 +289,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.lastAttackAt = now;
     const spec = COMBO_SPECS[step] || COMBO_SPECS[1];
 
+    this.shielding = false;
     this.attackCdUntil = now + 340;
     this.attackAnimUntil = now + 260;
     sfx.swing(step);
@@ -313,6 +347,40 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const scene = this.scene;
     const now = scene.time.now;
     if (this.dying || transitionRunning() || scene.settling || now < this.invulUntil) return;
+
+    const guard = evaluateShieldGuard({
+      shielding: this.shielding,
+      shieldRaisedAt: this.shieldRaisedAt,
+      guardCdUntil: this.guardCdUntil,
+      now,
+      facing: this.facing,
+      heroX: this.x,
+      heroY: this.y,
+      sourceX: sx,
+      sourceY: sy,
+    });
+    if (guard.blocked) {
+      this.guardCdUntil = guard.nextGuardCdUntil;
+      this.invulUntil = Math.max(this.invulUntil, now + (guard.perfect ? 380 : 260));
+      sfx.shieldBlock?.();
+      spawnHitSparks(scene, this.x, this.y - 36, {
+        tint: guard.perfect ? 0xffe066 : 0x8cf5ff,
+        size: guard.perfect ? 220 : 175,
+        duration: 320,
+      });
+      const angle = Phaser.Math.Angle.Between(sx ?? this.x, sy ?? this.y, this.x, this.y);
+      this.knockUntil = now + 90;
+      this.setVelocity(Math.cos(angle) * 440, Math.sin(angle) * 440);
+      scene.time?.delayedCall?.(90, () => { if (!this.dying && this.active) this.setVelocity(0, 0); });
+      scene.hitstop?.(guard.perfect ? 45 : 28);
+      if (guard.perfect) {
+        this.empowerUntil = Math.max(this.empowerUntil || 0, now + 4000);
+        scene.floatText?.(this.x, this.y - 150, t('🛡️ 完美格挡！', '🛡️ PERFECT GUARD!'), '#ffe066');
+      } else {
+        scene.floatText?.(this.x, this.y - 150, t('🛡️ 格挡！', '🛡️ BLOCKED!'), '#8cf5ff');
+      }
+      return;
+    }
 
     G.hearts -= amount;
     if (scene.onPlayerDamaged) scene.onPlayerDamaged(amount);

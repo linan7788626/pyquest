@@ -190,6 +190,22 @@ export const sfx = {
       softTone(f, 0.34, { type: 'sine', vol: 0.12, delay: i * 0.045, cutoff: 4200 });
     });
   },
+  shieldRaise: () => {
+    softTone(420, 0.07, { type: 'triangle', vol: 0.1, slide: 75, cutoff: 1900 });
+  },
+  shieldBlock: () => {
+    softNoise(0.08, { vol: 0.12, freq: 2400, q: 1.5 });
+    softTone(784, 0.14, { type: 'triangle', vol: 0.13, slide: 120, cutoff: 3400 });
+    softTone(1174.66, 0.12, { type: 'sine', vol: 0.09, delay: 0.03, cutoff: 3800 });
+  },
+  pushScrape: () => {
+    softNoise(0.09, { vol: 0.07, freq: 420, q: 0.9, filterType: 'lowpass' });
+  },
+  bombBlast: () => {
+    softNoise(0.3, { vol: 0.16, freq: 220, q: 0.8, filterType: 'lowpass' });
+    softTone(110, 0.28, { type: 'triangle', vol: 0.16, slide: -55, cutoff: 540 });
+    softTone(310, 0.16, { type: 'sine', vol: 0.08, delay: 0.05, slide: -140, cutoff: 1600 });
+  },
   toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
   isMuted: () => prefs.muted,
   setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },

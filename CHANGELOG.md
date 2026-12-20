@@ -1,5 +1,13 @@
 # 项目变更记录
 
+## 四向举盾格挡/盾反、地牢推箱踩板/裂墙炸弹机关与景深开关（Milestone 18，2026-12-20）
+
+- **Milestone 18 · 官方 `soft-fantasy-arpg-assets` 四向举盾/推箱动作、全 11 章地牢解谜机关、暂停菜单微缩景深开关与手绘 HUD 工具图标**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/core/dungeonPuzzles.js`、`src/audio/sfx.js`、`src/entities/Player.js`、`src/scenes/WorldScene.js`、`src/data/maps.js`、`src/ui/PauseMenu.js`、`src/core/i18n.js`、`index.html`、`tests/m18-mechanics.test.mjs`、`tests/anim-sheets.test.mjs`）：
+  - **8 项官方动作与机关/UI 资产轻量导出（合计仅 `+88.3 KB`）**：从只读外部仓按统一 `HERO_SCALE_MULT` 导出 4 向持盾条带 `hero_shield_4dir.png`（修正图集 `east/south/west/north` 序为规范 `south/north/east/west`）、16 帧 4 向推箱条带 `hero_push_4dir.png`、铁铆木箱 `sf_crate_push.png`、未踩/发光压力板 `sf_pressure_plate.png` / `sf_pressure_plate_pressed.png`、奥术炸弹 `sf_item_bomb.png` 及手绘 HUD 工具按钮 `sf_ui_btn_settings.png` / `sf_ui_btn_bag.png`（`public/anim/` 共 `119` 项 `4.25 MB`）。
+  - **4 向举盾格挡 & 弹幕盾反（`L` / `C`）**：新增零 Phaser 依赖纯逻辑模块 `src/core/dungeonPuzzles.js`（`isWithinShieldArc`、`evaluateShieldGuard`、`stepPushCrate`、`loadDioramaFxEnabled`/`saveDioramaFxEnabled`）；按住 `L`/`C` 举盾进入 `0.52×` 稳步姿态并点亮青蓝外发光，正面弹幕自动盾反（`🛡️ 盾反！` + `orb_parry` 悬赏），260ms 内迎击触发 **完美格挡**（0 伤 + 4 秒星光赋能），持续举盾提供 1.1s 冷却稳定格挡，同时 100% 保留 `Player.body (60×26)` 与 `250×170` 攻击矩形冻结不变量。
+  - **全 11 章地牢推箱踩板 & 裂墙炸弹暗格**：在 `buildDungeon` / `buildCave` / `buildLair` 入口侧翼放置无阻挡的 `push_crate` + `pressure_plate` 与 `cracked_wall`（零改动 `buildVillage`）；推动木箱自动播放 4 向 `sf_hero_push_*` 动作并吸附触发 `sf_pressure_plate_pressed` 青蓝 `PointLight`、星光赋能与红心掉落（解锁 `crystal_spark`）；按 `E` 或三连终结斩在裂墙安放 `sf_item_bomb` 触发 4 帧 `sf_fx_bomb_explosion` 爆破暗格并掉落祝福红心（严守极限模式不掉落红心规则）。
+  - **暂停菜单 `✨ 微缩景深` 开关 & 手绘 HUD 图标**：在 `#pause-modal` 与静音按钮同行加入 `#pause-fx-toggle`（0px 高度增量，独立持久化 `pyquest:fx`，不改动 `pyquest:save:v2`），实时联动 `phaser4CameraFx.setEnabled()` 与 `#diorama-lens`；HUD `#btn-hud-book` / `#btn-hud-pause` 换装官方 `Button_Bag` / `Button_Settings` 手绘按钮并保留 `#book-mistake-dot` 红点；全门禁绿灯（`120/120` 单元测试 + 冒烟、`7/7` 视觉不变量、`276/276` i18n、`78+11` Python 实跑、`15/15` 回归、全部 4 组 E2E、`79/79` 演示校验 0 报错、`dist/` = **`19.17 MiB < 20.00 MiB`**）。
+
 ## P2.3 可进入诺瓦村民居室内与 4 帧城镇 NPC（Milestone 17，2026-12-19）
 
 - **Milestone 17 · 官方 `soft-fantasy-arpg-assets` P2.3 可进入 2.5D 木屋室内（`VillageShop` / `VillageSmithy`）+ 4 帧动画城镇 NPC**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/data/cottageInteriors.js`、`src/scenes/CottageScene.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/main.js`、`src/data/maps.js`、`src/textures/ground.js`、`src/textures/nliGroundProfiles.js`、`src/display/softVfx.js`、`src/display/dioramaLighting.js`、`src/display/phaser4Fx.js`、`src/ui/AreaBanner.js`、`src/ui/Minimap.js`、`src/ui/RuneCompass.js`、`src/audio/sfx.js`、`tests/cottage-interiors.test.mjs`、`tests/anim-sheets.test.mjs`）：

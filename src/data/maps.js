@@ -171,6 +171,9 @@ export function buildDungeon(ch) {
       { type: 'rune', x: pc(9), y: pc(13), qid: 'd4', healRune: true },
       { type: 'rune', x: pc(22), y: pc(16), qid: 'd5', healRune: true },
       { type: 'rune', x: pc(9), y: pc(6), qid: 'boss', bossRune: true },
+      { type: 'pressure_plate', id: 'plate_d1', x: pc(4), y: pc(16.5) },
+      { type: 'push_crate', id: 'crate_d1', x: pc(6), y: pc(16.5), minX: pc(2.5), maxX: pc(10.5), minY: pc(15.5), maxY: pc(17.5) },
+      { type: 'cracked_wall', id: 'crack_d1', x: pc(3), y: Math.round(14.68 * 128) },
       { type: 'door', x: pc(13.5), y: px(18.6) },
     ],
     slimes: [
@@ -344,6 +347,9 @@ export function buildCave(ch) {
       { type: 'rune', x: pc(11), y: pc(15), qid: 'l5', healRune: true },
       { type: 'rune', x: pc(26), y: pc(21), qid: 'l6', healRune: true },
       { type: 'rune', x: pc(15.5), y: pc(10.5), qid: 'boss2', bossRune: true },
+      { type: 'pressure_plate', id: 'plate_c2', x: pc(3), y: pc(21) },
+      { type: 'push_crate', id: 'crate_c2', x: pc(5), y: pc(21), minX: pc(2.2), maxX: pc(6.4), minY: pc(19), maxY: pc(23) },
+      { type: 'cracked_wall', id: 'crack_c2', x: pc(4), y: Math.round(17.68 * 128) },
       { type: 'door', x: pc(15.5), y: px(24.3) },
     ],
     slimes: [
@@ -692,6 +698,9 @@ export function buildLair(ch) {
       ...biomeProps,
       ...heal,
       { type: 'rune', x: pc(midX + 0.5), y: pc(9), qid: `c${ch.id}boss`, bossRune: true },
+      { type: 'pressure_plate', id: `plate_c${ch.id}`, x: pc(midX + 6), y: pc(h - 4.7) },
+      { type: 'push_crate', id: `crate_c${ch.id}`, x: pc(midX + 4), y: pc(h - 4.7), minX: pc(midX + 2.5), maxX: pc(w - 3.2), minY: pc(h - 5), maxY: pc(h - 2.3) },
+      { type: 'cracked_wall', id: `crack_c${ch.id}`, x: pc(9), y: Math.round((h - 6 + 0.68) * 128) },
       { type: 'door', x: pc(midX + 0.5), y: px(h - 1.6) },
     ],
     slimes: [

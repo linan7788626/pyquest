@@ -10,6 +10,7 @@ import { isConfirmOpen, showConfirm } from './confirmModal.js';
 import { saveGame, exportSaveJson, importSaveJson } from '../core/save.js';
 import { G } from '../core/state.js';
 import { HERO_CLOAKS, equipCloak } from '../core/treasures.js';
+import { loadDioramaFxEnabled, saveDioramaFxEnabled } from '../core/dungeonPuzzles.js';
 
 export class PauseMenu {
   constructor(scene) {
@@ -22,6 +23,7 @@ export class PauseMenu {
     this.rushBtn = document.getElementById('pause-bossrush');
     this.titleBtn = document.getElementById('pause-title-btn');
     this.muteBtn = document.getElementById('pause-mute');
+    this.fxToggleBtn = document.getElementById('pause-fx-toggle');
     this.masterSlider = document.getElementById('vol-master');
     this.bgmSlider = document.getElementById('vol-bgm');
     this.sfxSlider = document.getElementById('vol-sfx');
@@ -93,6 +95,13 @@ export class PauseMenu {
       sfx.toggleMute();
       this.syncAudioUI();
     };
+    this._onFxToggle = () => {
+      const next = !loadDioramaFxEnabled();
+      saveDioramaFxEnabled(next);
+      this.scene?.applyDioramaFxPref?.(next);
+      sfx.talk();
+      this.syncAudioUI();
+    };
     this._onMaster = (e) => { sfx.setVolume('master', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onBgm = (e) => { sfx.setVolume('bgm', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onSfx = (e) => { sfx.setVolume('sfx', Number(e.target.value) / 100); this.syncAudioUI(); };
@@ -153,6 +162,7 @@ export class PauseMenu {
     this.rushBtn?.addEventListener('click', this._onBossRush);
     this.titleBtn?.addEventListener('click', this._onTitle);
     this.muteBtn?.addEventListener('click', this._onMute);
+    this.fxToggleBtn?.addEventListener('click', this._onFxToggle);
     this.masterSlider?.addEventListener('input', this._onMaster);
     this.bgmSlider?.addEventListener('input', this._onBgm);
     this.sfxSlider?.addEventListener('input', this._onSfx);
@@ -170,14 +180,14 @@ export class PauseMenu {
     const rows = [
       ['WASD / ↑↓←→', t('移动角色', 'Move')],
       ['J / Space', t('挥剑攻击', 'Sword Attack')],
+      ['L / C', t('举盾格挡 / 弹幕盾反', 'Shield Guard & Parry')],
       ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)')],
       ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)')],
-      ['E', t('解读符文 / 对话 / 开门', 'Interact / Talk / Open')],
+      ['E', t('解读符文 / 对话 / 炸弹', 'Interact / Talk / Bomb')],
       ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review')],
       ['N', t('显示 / 隐藏小地图', 'Toggle Corner Minimap')],
       ['Tab', t('打开 / 关闭世界地图', 'Toggle World Map')],
-      ['M', t('快速静音开关', 'Quick Mute')],
-      ['Esc', t('暂停菜单 / 控制说明', 'Pause & Controls')],
+      ['M / Esc', t('静音 / 暂停菜单', 'Mute & Pause Menu')],
     ];
     this.controlsEl.innerHTML = rows.map(([k, desc]) => (
       `<div class="ctrl-row"><kbd>${k}</kbd><span>${desc}</span></div>`
@@ -228,6 +238,13 @@ export class PauseMenu {
         ? t('🔇 已静音（点击恢复）', '🔇 Muted (Click to Unmute)')
         : t('🔊 声音已开启（点击静音）', '🔊 Sound On (Click to Mute)');
     }
+    if (this.fxToggleBtn) {
+      const fxOn = loadDioramaFxEnabled();
+      this.fxToggleBtn.setAttribute('aria-pressed', String(fxOn));
+      this.fxToggleBtn.textContent = fxOn
+        ? t('✨ 微缩景深：开', '✨ Diorama FX: ON')
+        : t('✨ 微缩景深：关', '✨ Diorama FX: OFF');
+    }
   }
 
   open() {
@@ -264,6 +281,7 @@ export class PauseMenu {
     this.rushBtn?.removeEventListener('click', this._onBossRush);
     this.titleBtn?.removeEventListener('click', this._onTitle);
     this.muteBtn?.removeEventListener('click', this._onMute);
+    this.fxToggleBtn?.removeEventListener('click', this._onFxToggle);
     this.masterSlider?.removeEventListener('input', this._onMaster);
     this.bgmSlider?.removeEventListener('input', this._onBgm);
     this.sfxSlider?.removeEventListener('input', this._onSfx);

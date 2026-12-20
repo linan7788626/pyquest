@@ -9,6 +9,7 @@ import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires 
 import { openSecretChest } from '../core/treasures.js';
 import { unlockBounty } from '../core/bounties.js';
 import { hardcoreModifiers } from '../core/combat.js';
+import { isWithinShieldArc, stepPushCrate, loadDioramaFxEnabled } from '../core/dungeonPuzzles.js';
 import {
   createDojoState,
   loadDojoState,
@@ -49,7 +50,7 @@ import { t, L, getLang, localizeDoorLabel, localizeLockLines, localizeLockHint }
 import { initNliDisplay, fixedFxDepth, addVillageCastle, createDoorlinkImage, registerDoorOcclusion, framePoint, torchFlamePoint } from '../display/nliDisplay.js';
 import {
   decorateDioramaDungeon, attachRuneAura, attachPortalVortex, attachTorchHalo,
-  spawnGroundImpact, spawnHitSparks, spawnSmokePoof, spawnBreakableFlipbook, spawnPickupFlipbook,
+  spawnGroundImpact, spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnBreakableFlipbook, spawnPickupFlipbook,
 } from '../display/softVfx.js';
 import {
   attachSunbeams, spawnOutdoorLife, attachFloorLightPool, attachToySway,
@@ -169,6 +170,8 @@ export class WorldScene extends Phaser.Scene {
     this.interactables = [];
     this.breakables = [];
     this.crystalSwitches = [];
+    this.pushCrates = [];
+    this.pressurePlates = [];
     this.trainingDummy = null;
     this.npc = null;
     this.gate = null;
@@ -249,6 +252,7 @@ export class WorldScene extends Phaser.Scene {
       this._lensEl.classList.toggle('low-hp', G.hearts <= 1);
     };
     this._syncLens();
+    this.applyDioramaFxPref(loadDioramaFxEnabled());
     document.addEventListener('pyquest:hud', this._syncLens);
     this.events.on('pause', () => {
       this.worldPrompt?.hide();
@@ -298,6 +302,8 @@ export class WorldScene extends Phaser.Scene {
       this.mentorScholar = null;
       this.townNpcs = [];
       this._activeTownNpc = null;
+      this.pushCrates = [];
+      this.pressurePlates = [];
       if (this._syncLens) {
         document.removeEventListener('pyquest:hud', this._syncLens);
         this._syncLens = null;
@@ -318,7 +324,7 @@ export class WorldScene extends Phaser.Scene {
     // ---------- 输入 ----------
     this.keys = this.input.keyboard.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
-      w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', j: 'J', m: 'M',
+      w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', j: 'J', m: 'M', l: 'L', c: 'C',
     });
     const modalBlocked = () => (
       this.quiz?.isOpen || this.dialogue?.isOpen || this.worldmap?.isOpen ||
@@ -1184,6 +1190,69 @@ export class WorldScene extends Phaser.Scene {
         this.interactables.push(entry);
         break;
       }
+      case 'pressure_plate': {
+        const key = this.textures?.exists('sf_pressure_plate') ? 'sf_pressure_plate' : 'crystal';
+        const pl = this.add.image(p.x, p.y, key)
+          .setOrigin(0.5, 0.5).setDisplaySize(108, 92).setDepth(-6.8);
+        this.pressurePlates.push({
+          id: p.id || `plate_${this.pressurePlates.length}`,
+          x: p.x,
+          y: p.y,
+          sprite: pl,
+          pressed: false,
+        });
+        break;
+      }
+      case 'push_crate': {
+        if (!this.textures?.exists('sf_crate_push')) break;
+        const sprite = this.add.image(p.x, p.y + 22, 'sf_crate_push')
+          .setOrigin(0.5, 0.88).setDisplaySize(116, 122).setDepth(p.y);
+        const shadow = this.textures?.exists('ts_shadow')
+          ? this.add.image(p.x, p.y + 24, 'ts_shadow')
+            .setDisplaySize(114, 48).setTint(0x140d1e).setAlpha(0.46).setDepth(p.y - 1)
+          : null;
+        // Dedicated unscaled static hitbox prevents updateFromGameObject() from overwriting displaySize
+        const hitbox = this.add.rectangle(p.x, p.y, 84, 58).setVisible(false);
+        this.solids.add(hitbox);
+        this.pushCrates.push({
+          id: p.id || `crate_${this.pushCrates.length}`,
+          x: p.x,
+          y: p.y,
+          minX: p.minX,
+          maxX: p.maxX,
+          minY: p.minY,
+          maxY: p.maxY,
+          sprite,
+          shadow,
+          hitbox,
+          locked: false,
+          nextDustAt: 0,
+        });
+        break;
+      }
+      case 'cracked_wall': {
+        if (!this.textures?.exists('sf_wall_cracked')) break;
+        const cw = this.add.image(p.x, p.y, 'sf_wall_cracked')
+          .setOrigin(0.5, 0.5).setDisplaySize(124, 104).setAlpha(0.94).setDepth(-6.6);
+        const glowKey = this.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        const glint = this.add.image(p.x, p.y + 4, glowKey)
+          .setDisplaySize(124, 104).setAlpha(0.14).setTint(0xffd27a)
+          .setBlendMode(Phaser.BlendModes.ADD).setDepth(-6.5);
+        this.tweens.add({
+          targets: glint, alpha: 0.26, duration: 1200, yoyo: true, repeat: -1, ease: 'sine.inout',
+        });
+        this.interactables.push({
+          kind: 'cracked_wall',
+          id: p.id || `crack_${this.interactables.length}`,
+          x: p.x,
+          y: p.y,
+          sprite: cw,
+          glint,
+          alive: true,
+          planting: false,
+        });
+        break;
+      }
       default: break;
     }
   }
@@ -1201,6 +1270,10 @@ export class WorldScene extends Phaser.Scene {
     for (const it of this.interactables) {
       if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
         this.openChest(it);
+        return;
+      }
+      if (it.kind === 'cracked_wall' && it.alive && !it.planting && dist(it.x, it.y + 42) < 210) {
+        this.plantBombOnCrackedWall(it);
         return;
       }
       if (it.kind === 'signpost' && dist(it.x, it.y) < 210) {
@@ -1296,6 +1369,158 @@ export class WorldScene extends Phaser.Scene {
     unlockBounty(G, 'treasure_hunter');
     updateHud();
     saveGame();
+  }
+
+  /** Toggle Diorama tilt-shift WebGL grading & CSS lens overlay live without touching save v2 */
+  applyDioramaFxPref(enabled = loadDioramaFxEnabled()) {
+    const on = !!enabled;
+    this.phaser4CameraFx?.setEnabled?.(on);
+    if (this._lensEl) this._lensEl.style.display = on ? '' : 'none';
+  }
+
+  /** Plant an Arcane Bomb (sf_item_bomb) on a dungeon cracked wall -> 4f explosion & hidden niche */
+  plantBombOnCrackedWall(it) {
+    if (!it?.alive || it.planting) return;
+    it.planting = true;
+    const bombKey = this.textures?.exists('sf_item_bomb') ? 'sf_item_bomb' : 'particle';
+    const bomb = this.add.image(it.x, it.y + 38, bombKey)
+      .setOrigin(0.5, 0.85)
+      .setDisplaySize(84, 96)
+      .setDepth(it.y + 45);
+    sfx.talk();
+    spawnHitSparks(this, it.x + 12, it.y - 26, { tint: 0xffd257, size: 120, duration: 360 });
+    this.tweens?.add({
+      targets: bomb,
+      scaleX: bomb.scaleX * 1.18,
+      scaleY: bomb.scaleY * 0.88,
+      duration: 140,
+      yoyo: true,
+      repeat: 2,
+      ease: 'Sine.easeInOut',
+    });
+    this.time?.delayedCall(440, () => {
+      if (!this.sys?.isActive()) return;
+      if (bomb?.active) bomb.destroy();
+      if (it.glint?.active) { it.glint.destroy(); it.glint = null; }
+      it.alive = false;
+      it.planting = false;
+      sfx.bombBlast?.();
+      if (this.anims?.exists('sf_fx_bomb_explosion') && this.textures?.exists('sf_vfx_bomb_explosion')) {
+        const exp = this.add.sprite(it.x, it.y + 18, 'sf_vfx_bomb_explosion')
+          .setDisplaySize(250, 250)
+          .setDepth(fixedFxDepth(this, 1920));
+        exp.play('sf_fx_bomb_explosion');
+        exp.once('animationcomplete', () => exp.destroy());
+      }
+      spawnGroundImpact(this, it.x, it.y + 44, { tint: 0xffb84d, size: 320 });
+      spawnHitSparks(this, it.x, it.y + 16, { tint: 0xffe066, size: 260, duration: 520 });
+      this.cameras?.main?.shake?.(210, 0.0045);
+      pulseCameraImpact(this, { zoomBump: 0.015, bloomBump: 0.18, durationMs: 160 });
+      if (it.sprite?.active) {
+        it.sprite.setTint(0x22192e).setAlpha(0.95);
+      }
+      this.pointLightRig?.addLight({
+        id: `niche:${it.id}`,
+        x: it.x,
+        y: it.y + 12,
+        preset: 'shrine',
+        radius: 155,
+        intensity: 0.18,
+      });
+      if (this.player) {
+        this.player.empowerUntil = Math.max(this.player.empowerUntil || 0, this.time.now + 8000);
+      }
+      if (!hardcoreModifiers(G.hardcore).healRunesSealed) {
+        this.spawnHeartDrop(it.x, it.y + 84);
+      }
+      this.floatText(
+        it.x,
+        it.y - 84,
+        t('💣 暗格炸开！发现秘藏祝福！', '💣 Secret Niche Blasted! Hidden Blessing!'),
+        '#ffe066',
+      );
+    });
+  }
+
+  /** Step pushable dungeon crates and snap/trigger floor pressure plates */
+  _updatePushCrates(delta) {
+    if (!this.pushCrates?.length || !this.player || this.player.dying || this.settling || transitionRunning()) return;
+    const p = this.player;
+    if (p.shielding) return;
+    const now = this.time?.now || 0;
+    const dtSec = (delta || 16) / 1000;
+    const def = this.def;
+    const canOccupy = (nx, ny) => {
+      const pts = [
+        [nx - 40, ny - 26], [nx + 40, ny - 26],
+        [nx - 40, ny + 26], [nx + 40, ny + 26],
+      ];
+      for (const [cx, cy] of pts) {
+        const tx = Math.floor(cx / 128);
+        const ty = Math.floor(cy / 128);
+        const tile = def?.grid?.[ty]?.[tx];
+        if (tile === undefined || def.colliding.includes(tile)) return false;
+      }
+      return true;
+    };
+
+    for (const crate of this.pushCrates) {
+      if (crate.locked) continue;
+      const res = stepPushCrate(crate, {
+        playerX: p.x,
+        playerY: p.y,
+        intentX: p.moveIntentX || 0,
+        intentY: p.moveIntentY || 0,
+        dtSec,
+        plates: this.pressurePlates || [],
+        canOccupy,
+      });
+      if (!res.moved) continue;
+      crate.x = res.x;
+      crate.y = res.y;
+      crate.sprite?.setPosition(res.x, res.y + 22).setDepth(res.y);
+      crate.shadow?.setPosition(res.x, res.y + 24).setDepth(res.y - 1);
+      if (crate.hitbox) {
+        crate.hitbox.setPosition(res.x, res.y);
+        crate.hitbox.body?.updateFromGameObject();
+      }
+      p.pushingUntil = now + 130;
+      if (now > (crate.nextDustAt || 0)) {
+        crate.nextDustAt = now + 220;
+        spawnRunDust(this, res.x, res.y + 22, res.y - 0.6, 126);
+        sfx.pushScrape?.();
+      }
+      if (res.snappedPlate) {
+        const pl = res.snappedPlate;
+        crate.locked = true;
+        pl.pressed = true;
+        if (pl.sprite?.active && this.textures?.exists('sf_pressure_plate_pressed')) {
+          pl.sprite.setTexture('sf_pressure_plate_pressed').setDisplaySize(108, 92);
+        }
+        this.pointLightRig?.addLight({
+          id: `plate:${pl.id}`,
+          x: pl.x,
+          y: pl.y - 8,
+          preset: 'crystal_blue',
+          radius: 190,
+          intensity: 0.24,
+        });
+        p.empowerUntil = Math.max(p.empowerUntil || 0, now + 8000);
+        if (!hardcoreModifiers(G.hardcore).healRunesSealed) {
+          this.spawnHeartDrop(pl.x, pl.y + 82);
+        }
+        sfx.resonance();
+        spawnGroundImpact(this, pl.x, pl.y, { tint: 0x80f0ff, size: 280 });
+        spawnHitSparks(this, pl.x, pl.y - 24, { tint: 0xffe066, size: 230, duration: 460 });
+        this.floatText(
+          pl.x,
+          pl.y - 120,
+          t('⚙️ 机关触发！星光赋能！', '⚙️ Plate Activated! Starlight Empowered!'),
+          '#8cf5ff',
+        );
+        if (unlockBounty(G, 'crystal_spark')) saveGame();
+      }
+    }
   }
 
   openRuneQuiz(it) {
@@ -1545,7 +1770,21 @@ export class WorldScene extends Phaser.Scene {
           pr.sprite.destroy();
           this.enemyProjectiles.splice(i, 1);
         }
-      } else if (p && !p.dying && Phaser.Math.Distance.Between(wx, wy, p.x, p.y - 36) < pr.radius + 44) {
+      } else if (p && !p.dying && Phaser.Math.Distance.Between(wx, wy, p.x, p.y - 36) < pr.radius + 46) {
+        if (p.shielding && isWithinShieldArc(p.facing, p.x, p.y - 24, wx, wy)) {
+          pr.reflected = true;
+          pr.vx = -pr.vx * 1.45;
+          pr.vy = -pr.vy * 1.45;
+          pr.waveAmp = 0;
+          pr.expiresAt = now + 2200;
+          pr.sprite.setTint(0x8cf5ff).setScale(pr.sprite.scaleX * 1.25);
+          sfx.shieldBlock?.();
+          spawnHitSparks(this, wx, wy, { tint: 0x8cf5ff, size: 220, duration: 340 });
+          this.hitstop(38);
+          this.floatText(wx, wy - 70, t('🛡️ 盾反！', '🛡️ SHIELD PARRY!'), '#8cf5ff');
+          if (unlockBounty(G, 'orb_parry')) saveGame();
+          continue;
+        }
         p.takeDamage(1, wx, wy);
         pr.sprite.destroy();
         this.enemyProjectiles.splice(i, 1);
@@ -1681,11 +1920,16 @@ export class WorldScene extends Phaser.Scene {
         this.floatText(this.player.x, this.player.y - 210, t('⚡ 双晶共鸣！全屏星光冲击！', '⚡ Dual Crystal Resonance!'), '#8cf5ff');
       }
     }
-    // Sword slash can also open unopened treasure chests
+    // Sword slash can also open unopened treasure chests, and Step-3 Finisher blasts cracked walls
     for (const it of (this.interactables || [])) {
       if (it.kind === 'chest' && it.alive && it.sprite?.active) {
         if (Phaser.Geom.Intersects.RectangleToRectangle(rect, it.sprite.getBounds())) {
           this.openChest(it);
+        }
+      } else if (it.kind === 'cracked_wall' && it.alive && !it.planting && opts.comboStep === 3) {
+        const box = new Phaser.Geom.Rectangle(it.x - 70, it.y - 40, 140, 140);
+        if (Phaser.Geom.Intersects.RectangleToRectangle(rect, box)) {
+          this.plantBombOnCrackedWall?.(it);
         }
       }
     }
@@ -1812,6 +2056,7 @@ export class WorldScene extends Phaser.Scene {
   // ---------- 每帧 ----------
   update(_time, delta) {
     this.player.update(this.keys);
+    this._updatePushCrates(delta);
     eachGroupMember(this.slimeGroup, (s) => { if (s && s.update && s.active) s.update(); });
     this._updateProjectiles(delta);
     const now = this.time?.now || 0;
@@ -1855,6 +2100,11 @@ export class WorldScene extends Phaser.Scene {
         if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
           hint = t('按 <kbd>E</kbd> 开启隐藏宝箱', 'Press <kbd>E</kbd> to open treasure chest');
           promptTarget = { x: it.x, y: it.y - 135, label: 'E', key: `chest:${it.id}` };
+          break;
+        }
+        if (it.kind === 'cracked_wall' && it.alive && !it.planting && dist(it.x, it.y + 42) < 210) {
+          hint = t('按 <kbd>E</kbd> 安放奥术炸弹', 'Press <kbd>E</kbd> to plant Arcane Bomb');
+          promptTarget = { x: it.x, y: it.y - 72, label: 'E', key: `crack:${it.id}` };
           break;
         }
         if (it.kind === 'signpost' && dist(it.x, it.y) < 210) {

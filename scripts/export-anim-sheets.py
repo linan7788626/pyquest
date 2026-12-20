@@ -524,6 +524,34 @@ def export_hero_sheets(manifest: dict, sheets_by_id: dict) -> list[Path]:
     ]
     saved.append(save_sheet(defeat_frames, "hero_defeat.png"))
 
+    # M18: 4-dir Hero Shield Guard (map by direction name; catalog order is east, south, west, north)
+    shield_sheet = sheets_by_id["hero_shield"]
+    shield_im = load_im(ASSET_ROOT / shield_sheet["file"])
+    shield_by_dir = {fr["name"].split("_")[2]: fr for fr in shield_sheet["frames"]}
+    shield_scale = float(shield_sheet["pixelScale"]) * HERO_SCALE_MULT
+    shield_frames = [
+        place_calibrated_frame(
+            shield_im, shield_by_dir[direction]["rect"], shield_by_dir[direction]["pivot"],
+            shield_scale, HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y,
+        )
+        for direction in ("south", "north", "east", "west")
+    ]
+    saved.append(save_sheet(shield_frames, "hero_shield_4dir.png", quantize_colors=256))
+
+    # M18: 4-dir × 4-frame Hero Push strip (16 frames: south 0..3, north 4..7, east 8..11, west 12..15)
+    push_frames: list[Image.Image] = []
+    for direction in ("south", "north", "east", "west"):
+        spec = manifest["pushes"][direction]
+        im = load_im(KIT_ROOT / spec["file"])
+        for fr in spec["frames"]:
+            push_frames.append(
+                place_calibrated_frame(
+                    im, fr["rect"], fr["pivot"], spec["pixel_scale"] * HERO_SCALE_MULT,
+                    HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y,
+                )
+            )
+    saved.append(save_sheet(push_frames, "hero_push_4dir.png", quantize_colors=256))
+
     for im in cache.values():
         im.close()
     return saved
@@ -699,6 +727,18 @@ def export_m17_p23_interiors_and_npcs(assets_by_id: dict, sheets_by_id: dict) ->
     for aid, dst_name, max_dim in prop_specs:
         saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=256))
 
+    return saved
+
+
+def export_m18_mechanics_and_ui(assets_by_id: dict) -> list[Path]:
+    """Export M18 dungeon puzzle props (push crate, pressure plates, arcane bomb) & painted HUD button icons."""
+    saved: list[Path] = []
+    saved.append(export_catalog_prop(assets_by_id["crate"], "sf_crate_push.png", 138, quantize_colors=256))
+    saved.append(export_catalog_prop(assets_by_id["plate"], "sf_pressure_plate.png", 116, quantize_colors=256))
+    saved.append(export_catalog_prop(assets_by_id["plate_pressed"], "sf_pressure_plate_pressed.png", 116, quantize_colors=256))
+    saved.append(export_catalog_prop(assets_by_id["item_bomb"], "sf_item_bomb.png", 132, quantize_colors=256))
+    saved.append(export_exact_rect_rgba(assets_by_id["ui_button_settings"], "sf_ui_btn_settings.png", 72, 72, quantize_colors=256))
+    saved.append(export_exact_rect_rgba(assets_by_id["ui_button_bag"], "sf_ui_btn_bag.png", 72, 72, quantize_colors=256))
     return saved
 
 
@@ -1002,6 +1042,7 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.extend(export_m14_harmony_props(assets_by_id))
     saved.extend(export_m16_painted_ui_skins(assets_by_id))
     saved.extend(export_m17_p23_interiors_and_npcs(assets_by_id, sheets_by_id))
+    saved.extend(export_m18_mechanics_and_ui(assets_by_id))
     return saved
 
 

@@ -1366,7 +1366,15 @@
     .btn.danger:hover { background: #e35d5d; }
 
     /* ---- HUD Spellbook mistake dot & WorldMap rank badges ---- */
-    #btn-hud-book { position: relative; }
+    #btn-hud-book {
+      position: relative;
+      font-size: 0;
+      background-image: url("./anim/sf_ui_btn_bag.png");
+    }
+    #btn-hud-pause {
+      font-size: 0;
+      background-image: url("./anim/sf_ui_btn_settings.png");
+    }
     #book-mistake-dot {
       position: absolute; top: -5px; right: -5px;
       min-width: 16px; height: 16px; padding: 0 4px;
@@ -1928,7 +1936,7 @@
           <h1>PyQuest</h1>
           <div class="subtitle" data-i18n="subtitle">用塞尔达式动作冒险学习 Python 天文应用</div>
           <div class="keys" data-i18n="keys">
-            <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> 闪避 &nbsp;·&nbsp; <kbd>E</kbd> 交互 &nbsp;·&nbsp; <kbd>B</kbd> 魔典 &nbsp;·&nbsp; <kbd>Tab</kbd> 地图 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停<br />
+            <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>L</kbd> / <kbd>C</kbd> 举盾 &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> 闪避 &nbsp;·&nbsp; <kbd>E</kbd> 交互 &nbsp;·&nbsp; <kbd>B</kbd> 魔典 &nbsp;·&nbsp; <kbd>Tab</kbd> 地图 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停<br />
             第一部（1–8章）：基础 → 函数 → NumPy → 天文包 → 加速 → 数值方法 → 信号 → 暗物质 · 第二部（9–11章）：统计 → 灵思验证 → 毕业试炼！
           </div>
           <button class="btn primary" id="btn-start">开始冒险</button>
@@ -1971,8 +1979,9 @@
               <div class="vol-row"><label for="vol-master" data-i18n="vol-master-lbl">总音量</label><input id="vol-master" type="range" min="0" max="100" value="55" /></div>
               <div class="vol-row"><label for="vol-bgm" data-i18n="vol-bgm-lbl">背景音乐</label><input id="vol-bgm" type="range" min="0" max="100" value="35" /></div>
               <div class="vol-row"><label for="vol-sfx" data-i18n="vol-sfx-lbl">战斗音效</label><input id="vol-sfx" type="range" min="0" max="100" value="70" /></div>
-              <div style="text-align:center;margin-top:4px">
-                <button class="btn" id="pause-mute" type="button" style="padding:4px 14px">🔊 声音已开启（点击静音）</button>
+              <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:4px">
+                <button class="btn" id="pause-mute" type="button" style="padding:4px 12px">🔊 声音已开启（点击静音）</button>
+                <button class="btn" id="pause-fx-toggle" type="button" style="padding:4px 12px" aria-pressed="true">✨ 微缩景深：开</button>
               </div>
             </div>
             <div class="pause-section">

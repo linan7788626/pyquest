@@ -26,6 +26,9 @@ export const ANIM_SHEETS = Object.freeze({
   sf_hero_combat_east: [anim('hero_combat_east.png'), 192, 192],
   sf_hero_combat_west: [anim('hero_combat_west.png'), 192, 192],
   sf_hero_defeat: [anim('hero_defeat.png'), 192, 192],
+  // M18 4-Dir Hero Shield Guard & Push Sheets
+  sf_hero_shield_4dir: [anim('hero_shield_4dir.png'), 192, 192],
+  sf_hero_push_4dir: [anim('hero_push_4dir.png'), 192, 192],
   sf_enemy_mushroom: [anim('enemy_mushroom.png'), 192, 192],
   sf_enemy_slime: [anim('enemy_slime.png'), 192, 192],
   sf_enemy_bat: [anim('enemy_bat.png'), 192, 192],
@@ -139,6 +142,13 @@ export const ANIM_IMAGES = Object.freeze({
   sf_interior_bed: anim('sf_interior_bed.png'),
   sf_interior_table_set: anim('sf_interior_table_set.png'),
   sf_interior_doormat: anim('sf_interior_doormat.png'),
+  // M18 Dungeon Puzzle Props & Painted HUD Button Icons
+  sf_crate_push: anim('sf_crate_push.png'),
+  sf_pressure_plate: anim('sf_pressure_plate.png'),
+  sf_pressure_plate_pressed: anim('sf_pressure_plate_pressed.png'),
+  sf_item_bomb: anim('sf_item_bomb.png'),
+  sf_ui_btn_settings: anim('sf_ui_btn_settings.png'),
+  sf_ui_btn_bag: anim('sf_ui_btn_bag.png'),
 });
 
 export const ANIM_KEYS = Object.freeze([
@@ -184,6 +194,8 @@ export function createAnimSheetAnims(scene) {
     reg(`sf_hero_walk_${dir}`, `sf_hero_walk_${dir}`, { start: 0, end: 5 }, 11, -1);
     reg(`sf_hero_attack_${dir}`, `sf_hero_combat_${dir}`, [0, 1, 2], 14, 0);
     reg(`sf_hero_hurt_${dir}`, `sf_hero_combat_${dir}`, [3, 4], 10, 0);
+    reg(`sf_hero_shield_${dir}`, 'sf_hero_shield_4dir', [idx], 4, -1);
+    reg(`sf_hero_push_${dir}`, 'sf_hero_push_4dir', [idx * 4, idx * 4 + 1, idx * 4 + 2, idx * 4 + 3], 9, -1);
   });
   reg('sf_hero_defeat', 'sf_hero_defeat', [0, 1, 2], 5, 0);
 
