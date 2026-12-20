@@ -56,7 +56,10 @@ import { isTaConsoleOpen } from '../ui/TaConsole.js';
 import { pickQuestion } from '../data/quizData.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
-import { wipeTransition, transitionRunning, transitionPhase, currentTransitionId, cancelTransition } from '../ui/wipe.js';
+import {
+  wipeTransition, transitionRunning, transitionPhase, currentTransitionId, cancelTransition,
+  projectWorldToScreenPct,
+} from '../ui/wipe.js';
 import { T } from '../data/maps.js';
 import { TOWN_NPC_SPECS, TOWN_DIALOGUES, COTTAGE_INSPECTABLES, stepTownNpc } from '../data/cottageInteriors.js';
 import { makeGroundTexture, makeIndoorForegroundTexture } from '../textures/ground.js';
@@ -1852,6 +1855,7 @@ export class WorldScene extends Phaser.Scene {
     // 塞尔达式圆形揭示转场（按场景代次隔离旧回调，异常时走统一取消清理）
     const gen = this._sceneGen;
     const clearFlag = () => { if (this._sceneGen === gen) this.transitioning = false; };
+    const closeOrigin = projectWorldToScreenPct(this.player.x, this.player.y - 36, this.cameras?.main?.worldView);
     if (wipeTransition(() => this.scene.start(p.to, {
       spawn: p.spawn,
       spawnX: p.spawnX,
@@ -1860,6 +1864,14 @@ export class WorldScene extends Phaser.Scene {
       returnY: p.returnY,
       facing: p.facing,
     }), {
+      originX: closeOrigin.x,
+      originY: closeOrigin.y,
+      getOpenOrigin: () => {
+        const active = this.game?.scene?.getScenes?.(true)?.[0];
+        return active?.player
+          ? projectWorldToScreenPct(active.player.x, active.player.y - 36, active.cameras?.main?.worldView)
+          : null;
+      },
       onFinish: clearFlag,
       onCancel: clearFlag,
     })) {

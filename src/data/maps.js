@@ -591,6 +591,20 @@ export function buildField(ch) {
     }
   }
 
+  // Sightline-framing twin beacons flanking the northern Lair Archway (placed after seeded rolls so rune/chest coords never shift)
+  const gateFlankCols = [[cx - 1, 2], [cx + 2, 2]];
+  for (const [tx, ty] of gateFlankCols) {
+    const tile = grid[ty]?.[tx];
+    if (tile === undefined || forbidden.has(`${tx},${ty}`)) continue;
+    if (tile === T.PATH || tile === T.WATER || tile === T.WATER2 || tile === T.WALL || tile === T.WALL_TOP) continue;
+    props.push({
+      type: dungeonStyle ? 'torch' : 'lantern',
+      x: pc(tx),
+      y: pc(ty) + (dungeonStyle ? 24 : 0),
+    });
+    blockTile(tx, ty);
+  }
+
   // Independent seeded outdoor biome landmarks (ruins, mossy boulders, stumps, wells)
   if (!dungeonStyle) {
     const decorRand = lcg((th.seed || 1000 + ch.id * 77) + 2027);

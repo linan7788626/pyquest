@@ -13,6 +13,40 @@ export const transitionRunning = () => running;
 export const transitionPhase = () => phase;
 export const currentTransitionId = () => activeId;
 
+const clampPct = (v, lo = 12, hi = 88) => Math.max(lo, Math.min(hi, v));
+
+/**
+ * Project a world point into clamped viewport percentage coordinates (12%..88%)
+ * for hero-centered circular iris wipes. Falls back to { x: 50, y: 50 }.
+ */
+export function projectWorldToScreenPct(worldX, worldY, worldView) {
+  if (
+    !worldView ||
+    !Number.isFinite(worldX) ||
+    !Number.isFinite(worldY) ||
+    !Number.isFinite(worldView.width) ||
+    !Number.isFinite(worldView.height) ||
+    worldView.width <= 0 ||
+    worldView.height <= 0
+  ) {
+    return { x: 50, y: 50 };
+  }
+  const rx = ((worldX - worldView.x) / worldView.width) * 100;
+  const ry = ((worldY - worldView.y) / worldView.height) * 100;
+  return {
+    x: Math.round(clampPct(rx) * 10) / 10,
+    y: Math.round(clampPct(ry) * 10) / 10,
+  };
+}
+
+/** Minimum circle() radius percentage guaranteed to cover all four corners from (ox%, oy%) */
+export function computeIrisCoverRadiusPct(ox = 50, oy = 50) {
+  if (ox === 50 && oy === 50) return 78;
+  const dx = Math.max(ox, 100 - ox);
+  const dy = Math.max(oy, 100 - oy);
+  return Math.ceil(Math.hypot(dx, dy) + 8);
+}
+
 function resetMask(el, instant) {
   if (!el) return;
   if (instant) el.style.transition = 'none';
@@ -43,7 +77,19 @@ export function cancelTransition(expectedId, reason) {
   return true;
 }
 
-export function wipeTransition(mid, { closeMs = 420, openMs = 460, onFinish, onCancel, onError } = {}) {
+export function wipeTransition(
+  mid,
+  {
+    closeMs = 420,
+    openMs = 460,
+    originX = 50,
+    originY = 50,
+    getOpenOrigin = null,
+    onFinish,
+    onCancel,
+    onError,
+  } = {},
+) {
   if (running) return false;
   const id = ++seq;
   running = true;
@@ -53,12 +99,16 @@ export function wipeTransition(mid, { closeMs = 420, openMs = 460, onFinish, onC
   activeEl = el;
   activeOnCancel = onCancel || null;
 
+  const ox = Number.isFinite(originX) ? clampPct(originX, 0, 100) : 50;
+  const oy = Number.isFinite(originY) ? clampPct(originY, 0, 100) : 50;
+  const coverR = computeIrisCoverRadiusPct(ox, oy);
+
   const isCurrent = () => running && activeId === id;
 
   const finish = () => {
     if (!isCurrent()) return;
     clearState();
-    resetMask(el, false);
+    resetMask(el, true);
     onFinish?.();
   };
 
@@ -77,9 +127,14 @@ export function wipeTransition(mid, { closeMs = 420, openMs = 460, onFinish, onC
     return true;
   }
 
+  if (ox !== 50 || oy !== 50) {
+    el.style.transition = 'none';
+    el.style.clipPath = `circle(0% at ${ox}% ${oy}%)`;
+    void el.offsetWidth;
+  }
   el.style.transition = `clip-path ${closeMs}ms ease-in`;
   void el.offsetWidth;
-  el.style.clipPath = 'circle(78% at 50% 50%)';
+  el.style.clipPath = `circle(${coverR}% at ${ox}% ${oy}%)`;
 
   activeTimer = setTimeout(() => {
     if (!isCurrent()) return;
@@ -95,8 +150,25 @@ export function wipeTransition(mid, { closeMs = 420, openMs = 460, onFinish, onC
       return;
     }
     if (!isCurrent()) return;
+    let openOx = ox;
+    let openOy = oy;
+    if (typeof getOpenOrigin === 'function') {
+      try {
+        const pt = getOpenOrigin();
+        if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+          openOx = clampPct(pt.x, 0, 100);
+          openOy = clampPct(pt.y, 0, 100);
+        }
+      } catch { /* fallback to close origin */ }
+    }
+    if (openOx !== ox || openOy !== oy) {
+      const openCoverR = computeIrisCoverRadiusPct(openOx, openOy);
+      el.style.transition = 'none';
+      el.style.clipPath = `circle(${openCoverR}% at ${openOx}% ${openOy}%)`;
+      void el.offsetWidth;
+    }
     el.style.transition = `clip-path ${openMs}ms ease-out`;
-    el.style.clipPath = 'circle(0% at 50% 50%)';
+    el.style.clipPath = `circle(0% at ${openOx}% ${openOy}%)`;
     activeTimer = setTimeout(finish, openMs);
   }, closeMs + 40);
 

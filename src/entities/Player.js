@@ -14,7 +14,7 @@ import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js
 import { evaluateShieldGuard } from '../core/dungeonPuzzles.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
-import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact } from '../display/softVfx.js';
+import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact, spawnDarkMatterBurst } from '../display/softVfx.js';
 import { setActorRimGlow, addCameraTrauma } from '../display/phaser4Fx.js';
 import { loadScreenShakeEnabled } from '../core/gameFeel.js';
 import { spawnPaintedLeafBurst, spawnWaterRipple, isNearWaterTile } from '../display/worldReactivity.js';
@@ -308,6 +308,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     castSkill(scene, this, sk.id, {
       fxDepth: fixedFxDepth,
       groundImpact: spawnGroundImpact,
+      darkMatterBurst: spawnDarkMatterBurst,
       healPlayer: (n) => {
         if (G.hearts < G.maxHearts) {
           healHearts(n);

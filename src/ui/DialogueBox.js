@@ -1,6 +1,7 @@
 // ============================================================
 // 对话框：底部面板，打字机效果，E / 点击推进
 // 台词支持【E】/【J】/【空格】键帽标记，渲染成与提示条同款的 <kbd>
+// Milestone 22: 角色音色画像 + 标点自然停顿节奏（按键随时 0ms 跳满）
 // ============================================================
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
@@ -11,6 +12,26 @@ import { ICON } from './icons.js';
 const esc = (s) => s
   .replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Infer expressive voice timbre profile from speaker display name (ZH/EN) */
+export function inferSpeakerVoice(name = '') {
+  const s = String(name || '');
+  if (/长老|学者|Elder|Scholar|Sage/i.test(s)) return 'elder';
+  if (/巨蟒|魔像|领主|牛头怪|暗物质|Boss|Dragon|Serpent|Titan|Golem|Phantom|Slime King/i.test(s)) return 'boss';
+  if (/石碑|木牌|石门|封印|祭坛|炉|铁砧|书架|Tablet|Sign|Post|Gate|Seal|Anvil|Ledger|Altar/i.test(s)) return 'tablet';
+  if (/村|铁匠|草药|守卫|店主|茶|Villager|Smith|Herbalist|Guard|Shopkeeper|Merchant/i.test(s)) return 'villager';
+  return 'default';
+}
+
+/** Natural typewriter cadence pause (ms) after punctuation marks */
+export function charCadenceDelayMs(stepTokens) {
+  const first = Array.isArray(stepTokens) ? stepTokens[0] : stepTokens;
+  if (!first || first.key) return 26;
+  const ch = String(first.s || '');
+  if (/[。！？.!?…—]/.test(ch)) return 128;
+  if (/[，、,;；：:]/.test(ch)) return 72;
+  return 22;
+}
 
 /** 把一行台词拆成词元：普通文本段 或 【键帽】（如【E】、【空格】） */
 function tokenize(line) {
@@ -34,7 +55,7 @@ function tokenize(line) {
 
 /** 词元 → HTML：文本转义，键帽 → <kbd>（与提示条同款式） */
 function renderTokens(tokens) {
-  return tokens.map((t) => (t.key ? `<kbd>${esc(t.s)}</kbd>` : esc(t.s))).join('');
+  return tokens.map((tok) => (tok.key ? `<kbd>${esc(tok.s)}</kbd>` : esc(tok.s))).join('');
 }
 
 export class DialogueBox {
@@ -48,6 +69,7 @@ export class DialogueBox {
     this.lines = [];
     this.lineIndex = 0;
     this.typing = false;
+    this.voice = 'default';
     this.timer = null;
 
     // 「继续」提示：像素下箭头 + 键帽（▼ emoji → 像素图标；写死内容，重复调用幂等）
@@ -80,12 +102,13 @@ export class DialogueBox {
     if (this._steps) this.textEl.innerHTML = renderTokens(this._steps.flat());
   }
 
-  /** say({ name, lines: [] }, onDone) */
-  say({ name = '', lines = [] }, onDone) {
+  /** say({ name, lines: [], voice }, onDone) */
+  say({ name = '', lines = [], voice = null }, onDone) {
     this.isOpen = true;
     bgm.setModalDucked('dialogue', true);
     this.lines = lines;
     this.lineIndex = 0;
+    this.voice = voice || inferSpeakerVoice(name);
     this.onDone = onDone || null;
     this.nameEl.textContent = name;
     this.nameEl.style.display = name ? 'block' : 'none';
@@ -100,30 +123,41 @@ export class DialogueBox {
     this.typing = true;
     // 打字机以「步」为单位：普通字符 1 步 1 字，【键帽】整组 1 步（按键一次落下）
     const steps = [];
-    for (const t of tokenize(line)) {
-      if (t.key) steps.push([t]);
-      else for (const ch of t.s) steps.push([{ key: false, s: ch }]);
+    for (const tok of tokenize(line)) {
+      if (tok.key) steps.push([tok]);
+      else for (const ch of tok.s) steps.push([{ key: false, s: ch }]);
     }
     this._steps = steps;
     this.textEl.innerHTML = '';
+    clearTimeout(this.timer);
+    if (!steps.length) {
+      this.typing = false;
+      return;
+    }
     let i = 0;
-    clearInterval(this.timer);
-    this.timer = setInterval(() => {
+    const stepNext = () => {
+      if (!this.isOpen || !this.typing) return;
       i++;
+      const stepTokens = steps[i - 1];
       this.textEl.innerHTML = renderTokens(steps.slice(0, i).flat());
-      if (i % 3 === 0) sfx.talk();
+      const ch = stepTokens?.[0]?.s || '';
+      if (i % 3 === 0 && ch.trim()) sfx.talk(this.voice);
       if (i >= steps.length) {
-        clearInterval(this.timer);
         this.typing = false;
+        this.timer = null;
+        return;
       }
-    }, 24);
+      this.timer = setTimeout(stepNext, charCadenceDelayMs(stepTokens));
+    };
+    this.timer = setTimeout(stepNext, 22);
   }
 
   advance() {
     if (!this.isOpen) return;
     if (this.typing) {
       // 立即显示整行（含键帽）
-      clearInterval(this.timer);
+      clearTimeout(this.timer);
+      this.timer = null;
       this.textEl.innerHTML = renderTokens(this._steps.flat());
       this.typing = false;
       return;
@@ -139,7 +173,8 @@ export class DialogueBox {
   close() {
     this.isOpen = false;
     bgm.setModalDucked('dialogue', false);
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
+    this.timer = null;
     this.el.classList.remove('show');
     this.scene.scene.resume();
     if (this.onDone) { const cb = this.onDone; this.onDone = null; cb(); }
@@ -149,7 +184,8 @@ export class DialogueBox {
     document.removeEventListener('keydown', this._keyHandler);
     document.removeEventListener('pyquest:lang', this._onLang);
     this.el.removeEventListener('click', this._clickHandler);
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
+    this.timer = null;
     this.el.classList.remove('show');
     bgm.setModalDucked('dialogue', false);
     this.isOpen = false;

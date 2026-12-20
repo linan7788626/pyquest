@@ -3,11 +3,127 @@
 // Layered smoothly on top of Phaser 3 entities & scenes using
 // exported assets from public/vfx/ (graceful no-op if unloaded).
 // ============================================================
-import Phaser from 'phaser';
 import { T } from '../data/maps.js';
 import { fixedFxDepth } from './nliDisplay.js';
 
 const has = (scene, key) => !!scene?.textures?.exists(key);
+const BLEND_ADD = 1; // Phaser.BlendModes.ADD === 1 (verified in Phaser 4.3.0)
+const TINT_FILL = 1; // Phaser.TintModes.FILL === 1 (verified in Phaser 4.3.0)
+const randInt = (lo, hi) => Math.floor(Math.random() * (hi - lo + 1)) + lo;
+
+// ============================================================
+// Pooled Scene-Level Phaser 4.3 ParticleEmitters (Milestone 22)
+// Built following official phaserjs/phaser `particles` skill:
+//   - `scene.add.particles(0, 0, texKey, { emitting: false, ... })`
+//     returns a ParticleEmitter Game Object directly (no manager)
+//   - `emitter.explode(count, worldX, worldY)` bursts with 0 per-hit alloc
+//   - Cleaned up automatically on Scene `shutdown`
+// ============================================================
+const _sceneEmitterPools = new WeakMap();
+
+export function getSceneParticlePool(scene) {
+  if (!scene || typeof scene.add?.particles !== 'function') return null;
+  let pool = _sceneEmitterPools.get(scene);
+  if (!pool) {
+    pool = { emitters: new Map(), well: null };
+    _sceneEmitterPools.set(scene, pool);
+    scene.events?.once?.('shutdown', () => destroySceneParticlePool(scene));
+  }
+  return pool;
+}
+
+export function destroySceneParticlePool(scene) {
+  const pool = scene ? _sceneEmitterPools.get(scene) : null;
+  if (!pool) return;
+  for (const em of pool.emitters.values()) {
+    try { em?.destroy?.(); } catch {}
+  }
+  pool.emitters.clear();
+  pool.well = null;
+  _sceneEmitterPools.delete(scene);
+}
+
+function getOrCreateBurstEmitter(scene, name, texKey, config) {
+  const pool = getSceneParticlePool(scene);
+  if (!pool || !has(scene, texKey)) return null;
+  const existing = pool.emitters.get(name);
+  if (existing && existing.active !== false) return existing;
+  const em = scene.add.particles(0, 0, texKey, { emitting: false, ...config });
+  if (!em) return null;
+  em.setDepth?.(fixedFxDepth(scene, config.depthOffset ?? 1860));
+  pool.emitters.set(name, em);
+  return em;
+}
+
+/** Burst pooled Phaser 4.3 star sparks at (x, y) — returns true if pooled emitter handled it */
+export function burstPooledSparks(scene, x, y, { count = 5, tint = 0xffffff } = {}) {
+  const texKey = has(scene, 'vfx_star_sparks') ? 'vfx_star_sparks' : (has(scene, 'particle') ? 'particle' : null);
+  if (!texKey) return false;
+  const em = getOrCreateBurstEmitter(scene, 'sparks', texKey, {
+    lifespan: 380,
+    speed: { min: 90, max: 250 },
+    scale: texKey === 'particle' ? { start: 3.0, end: 0.4 } : { start: 0.22, end: 0.04 },
+    alpha: { start: 0.92, end: 0 },
+    rotate: { min: -140, max: 140 },
+    blendMode: BLEND_ADD,
+    depthOffset: 1858,
+  });
+  if (!em || typeof em.explode !== 'function') return false;
+  if (tint != null && tint !== 0xffffff && typeof em.setParticleTint === 'function') {
+    em.setParticleTint(tint);
+  }
+  em.explode(count, x, y);
+  return true;
+}
+
+/** Burst pooled fiery embers at (x, y) for boss explosions */
+function burstPooledEmbers(scene, x, y, count = 10) {
+  const texKey = has(scene, 'vfx_fire_burst') ? 'vfx_fire_burst' : (has(scene, 'vfx_star_sparks') ? 'vfx_star_sparks' : null);
+  if (!texKey) return false;
+  const em = getOrCreateBurstEmitter(scene, 'embers', texKey, {
+    lifespan: 460,
+    speed: { min: 75, max: 230 },
+    gravityY: -90,
+    scale: { start: 0.24, end: 0.05 },
+    alpha: { start: 0.9, end: 0 },
+    rotate: { min: -120, max: 120 },
+    blendMode: BLEND_ADD,
+    depthOffset: 1878,
+  });
+  if (!em || typeof em.explode !== 'function') return false;
+  em.explode(count, x, y);
+  return true;
+}
+
+/**
+ * Pooled Phaser 4.3 GravityWell dark-matter implosion burst for Ch. 8 NFW Boss
+ * and Ch. 6+ Starfall Nova impacts.
+ */
+export function spawnDarkMatterBurst(scene, x, y, count = 14) {
+  const texKey = has(scene, 'vfx_star_sparks') ? 'vfx_star_sparks' : (has(scene, 'particle') ? 'particle' : null);
+  if (!texKey) return false;
+  const pool = getSceneParticlePool(scene);
+  const em = getOrCreateBurstEmitter(scene, 'darkMatter', texKey, {
+    lifespan: 540,
+    speed: { min: 140, max: 290 },
+    scale: texKey === 'particle' ? { start: 3.4, end: 0.5 } : { start: 0.26, end: 0.04 },
+    alpha: { start: 0.95, end: 0 },
+    color: [0xe9d5ff, 0x8b5cf6, 0x38bdf8],
+    rotate: { min: -180, max: 180 },
+    blendMode: BLEND_ADD,
+    depthOffset: 1882,
+  });
+  if (!em || typeof em.explode !== 'function') return false;
+  if (pool && !pool.well && typeof em.createGravityWell === 'function') {
+    pool.well = em.createGravityWell({ x, y, power: 2.6, epsilon: 80, gravity: 110 });
+  }
+  if (pool?.well) {
+    pool.well.x = x;
+    pool.well.y = y;
+  }
+  em.explode(count, x, y);
+  return true;
+}
 
 /** Play a one-shot P3 multi-frame animated diorama VFX flipbook and auto-destroy safely */
 function playOneShotFlipbook(
@@ -92,14 +208,14 @@ export function spawnSwordSlash(scene, x, y, facing, depth, { step = 1, tint = n
 export function spawnRunDust(scene, x, y, depth, size = 132) {
   if (!has(scene, 'vfx_dust_cloud')) return;
   const img = scene.add.image(
-    x + Phaser.Math.Between(-18, 18),
-    y + Phaser.Math.Between(-6, 10),
+    x + randInt(-18, 18),
+    y + randInt(-6, 10),
     'vfx_dust_cloud',
   )
     .setDisplaySize(size * 0.65, size * 0.65)
     .setDepth(depth)
     .setAlpha(0.76)
-    .setAngle(Phaser.Math.Between(-14, 14));
+    .setAngle(randInt(-14, 14));
 
   scene.tweens.add({
     targets: img,
@@ -115,12 +231,13 @@ export function spawnRunDust(scene, x, y, depth, size = 132) {
 
 /** Crisp painterly hit / pickup / rune-solve star sparks */
 export function spawnHitSparks(scene, x, y, { tint = 0xffffff, size = 180, duration = 380 } = {}) {
+  burstPooledSparks(scene, x, y, { count: 4, tint });
   if (!has(scene, 'vfx_star_sparks')) return;
   const img = scene.add.image(x, y, 'vfx_star_sparks')
     .setDisplaySize(size * 0.6, size * 0.6)
     .setDepth(fixedFxDepth(scene, 1850))
     .setAlpha(1)
-    .setAngle(Phaser.Math.Between(-30, 30));
+    .setAngle(randInt(-30, 30));
   if (tint !== 0xffffff) img.setTint(tint);
 
   scene.tweens.add({
@@ -244,6 +361,7 @@ export function spawnBossExplosion(scene, x, y, scale = 1.0) {
   }
   spawnGroundImpact(scene, x, y, { tint: 0xffbe55, size: 300 * scale });
   spawnHitSparks(scene, x, y - 50, { tint: 0xffe484, size: 220 * scale, duration: 500 });
+  burstPooledEmbers(scene, x, y - 34, Math.max(8, Math.round(10 * scale)));
 }
 
 /** P3 4-frame animated cut-bush leaves or barrel burst flipbook */
@@ -302,7 +420,7 @@ export function attachRuneAura(scene, x, y, { bossRune = false, healRune = false
       .setDisplaySize(poolSize, Math.round(poolSize * 0.68))
       .setTint(tint)
       .setAlpha(0.24)
-      .setBlendMode(Phaser.BlendModes.ADD)
+      .setBlendMode(BLEND_ADD)
       .setDepth(depth - 1.1);
     scene.tweens.add({
       targets: pool,
@@ -362,7 +480,7 @@ export function attachPortalVortex(scene, x, y, depth) {
     const vortex = scene.add.image(x, y - 82, 'vfx_portal_vortex')
       .setDisplaySize(166, 166)
       .setAlpha(0.84)
-      .setBlendMode(Phaser.BlendModes.ADD)
+      .setBlendMode(BLEND_ADD)
       .setDepth(depth + 0.3);
     scene.tweens.add({
       targets: vortex,
@@ -410,7 +528,7 @@ export function attachTorchHalo(scene, x, y, depth) {
   const glow = scene.add.image(x, y - 6, key)
     .setDisplaySize(148, 148)
     .setTint(0xffbe5c)
-    .setBlendMode(Phaser.BlendModes.ADD)
+    .setBlendMode(BLEND_ADD)
     .setAlpha(0.46)
     .setDepth(depth);
   scene.tweens.add({
@@ -474,7 +592,7 @@ export function decorateDioramaDungeon(scene, def) {
         .setTint(0x160e08)
         .setAlpha(0.26)
         .setDepth(-8.4);
-      rugShadow.setTintMode?.(Phaser.TintModes?.FILL ?? 1);
+      rugShadow.setTintMode?.(TINT_FILL);
       scene.add.image(cx, cy, 'diorama_rug')
         .setDisplaySize(rw * 128, rh * 128)
         .setAlpha(0.96)

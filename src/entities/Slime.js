@@ -16,7 +16,7 @@ import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
-import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact } from '../display/softVfx.js';
+import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact, burstPooledSparks } from '../display/softVfx.js';
 import { setActorRimGlow } from '../display/phaser4Fx.js';
 
 const SCALE = 2;
@@ -213,8 +213,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     const p = this.scene.player;
     const dist = p ? Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) : 9999;
 
-    // Boar telegraphed linear charge
-    if (this.spec.charger && now < this.teleUntil) {
+    // Universal attack wind-up telegraph (Boar charge, Goblin throw, Skeleton/Mushroom lunge)
+    if (now < this.teleUntil) {
       this.setVelocity(0, 0);
       const pulse = 1 + Math.sin(now / 26) * 0.06;
       if (!this._recoiling) this.setScale(this.baseScale * pulse, this.baseScale * (2 - pulse));
@@ -228,30 +228,47 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
         this.teleUntil = now + 380;
         this.chargeUntil = now + 820;
         this.setTint(0xffaa88);
+        spawnHitSparks(this.scene, this.x, this.y - 68, { tint: 0xffaa88, size: 110, duration: 240 });
         const angle = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
         const chargeSpd = Math.round(1080 * hardcoreModifiers(G.hardcore).enemySpeedMult);
         this.scene.time.delayedCall(380, () => {
-          if (this.dead) return;
+          if (this.dead || !this.active) return;
           this.clearTint();
           this.setVelocity(Math.cos(angle) * chargeSpd, Math.sin(angle) * chargeSpd);
           spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 155);
         });
       } else if (this.spec.ranged && dist > 360 && dist < 780 && now > this.actionCdUntil && this.scene.spawnEnemyProjectile) {
-        // Goblin tosses a hand-painted stone projectile + plays dedicated throw animation!
+        // Goblin wind-up glint (200ms) -> hand-painted stone projectile throw!
         this.actionCdUntil = now + 2600;
-        this.attackAnimUntil = now + 380;
-        const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
-        this.setVelocity(Math.cos(a) * 120, Math.sin(a) * 120);
-        this.scene.spawnEnemyProjectile(this.x, this.y - 26, a, { speed: 620, tint: 0xffd28a, radius: 22, lifeMs: 1600, kind: 'rock' });
+        this.teleUntil = now + 200;
+        this.setTint(0xffd480);
+        this.setVelocity(0, 0);
+        spawnHitSparks(this.scene, this.x, this.y - 68, { tint: 0xffe082, size: 95, duration: 180 });
+        this.scene.time.delayedCall(200, () => {
+          if (this.dead || !this.active || !this.scene?.player) return;
+          this.clearTint();
+          const tp = this.scene.player;
+          this.attackAnimUntil = this.scene.time.now + 340;
+          const a = Phaser.Math.Angle.Between(this.x, this.y, tp.x, tp.y);
+          this.setVelocity(Math.cos(a) * 120, Math.sin(a) * 120);
+          this.scene.spawnEnemyProjectile(this.x, this.y - 26, a, { speed: 620, tint: 0xffd28a, radius: 22, lifeMs: 1600, kind: 'rock' });
+        });
       } else if (this.spec.flying) {
         // Bat swoops with a sinusoidal weave
         const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y) + Math.sin(now / 260 + this.phaseOffset) * 0.45;
         this.setVelocity(Math.cos(a) * this.chaseSpeed, Math.sin(a) * this.chaseSpeed);
       } else {
-        // Close-range melee lunge strike animation for Skeleton / Mushroom
+        // Close-range melee telegraph glint (160ms) -> strike animation for Skeleton / Mushroom
         if (this.animAttack && !this.spec.ranged && !this.spec.charger && dist < 175 && now > this.actionCdUntil) {
           this.actionCdUntil = now + 1900;
-          this.attackAnimUntil = now + 320;
+          this.teleUntil = now + 160;
+          this.setTint(0xffe082);
+          spawnHitSparks(this.scene, this.x, this.y - 64, { tint: 0xffe082, size: 88, duration: 150 });
+          this.scene.time.delayedCall(160, () => {
+            if (this.dead || !this.active) return;
+            this.clearTint();
+            this.attackAnimUntil = this.scene.time.now + 320;
+          });
         }
         this.scene.physics.moveTo(this, p.x, p.y, this.chaseSpeed);
       }
@@ -345,6 +362,9 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
   }
 
   burst(colors, count = 10) {
+    if (burstPooledSparks(this.scene, this.x, this.y - 20, { count: Math.max(4, Math.min(12, count)), tint: colors?.[0] ?? 0xffffff })) {
+      return;
+    }
     const tex = this.scene?.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
     const n = tex === 'particle' ? count : Math.min(8, Math.max(4, Math.ceil(count * 0.6)));
     for (let i = 0; i < n; i++) {

@@ -13,7 +13,7 @@ import { Slime } from './Slime.js';
 import { L, t } from '../core/i18n.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
-import { spawnBossExplosion, spawnGroundImpact } from '../display/softVfx.js';
+import { spawnBossExplosion, spawnGroundImpact, spawnDarkMatterBurst } from '../display/softVfx.js';
 
 const TITAN_TINTS = {
   5: 0xffb38a,  // Molten Forge glow
@@ -79,6 +79,7 @@ export class BossTitan extends Slime {
       this.gravityUntil = now + 1100;
       const bname = L(scene.ch)?.bossName || scene.ch?.bossName || 'NFW';
       scene.floatText(this.x, this.y - 160, t(`${bname}引力井启动！`, `${bname} Gravity Well!`), '#b8a8ff');
+      spawnDarkMatterBurst(scene, this.x, this.y - 24, 18);
     }
 
     const radius = this.enraged ? 375 : 330;
@@ -98,8 +99,10 @@ export class BossTitan extends Slime {
         this.slamAnimUntil = scene.time.now + 360;
         this.play('sf_boss_golem_slam', true);
       }
-      scene.cameras.main.shake(220, 0.006);
+      if (scene.shakeCamera) scene.shakeCamera('large', 220, 0.006);
+      else scene.cameras.main.shake(220, 0.006);
       spawnGroundImpact(scene, this.x, this.y, { tint: this.accentTint, size: 460 });
+      if (this.hasGravity) spawnDarkMatterBurst(scene, this.x, this.y - 20, 14);
       const p = scene.player;
       if (p && !p.dying && Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) < radius) {
         p.takeDamage(1, this.x, this.y);

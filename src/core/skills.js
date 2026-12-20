@@ -98,8 +98,10 @@ export function castSkill(scene, player, skillId, fx) {
     spawnNovaRing(scene, player, fx, {
       radius: 380, tint: 0xd0a8ff, size: 500, damage: SKILLS.starfall_nova.damage,
     });
+    fx.darkMatterBurst?.(scene, player.x, player.y - 24, 16);
     player.invulUntil = Math.max(player.invulUntil || 0, (scene.time?.now || 0) + SKILLS.starfall_nova.guardMs);
-    scene.cameras?.main?.shake(140, 0.004);
+    if (scene.shakeCamera) scene.shakeCamera('medium', 140, 0.004);
+    else scene.cameras?.main?.shake(140, 0.004);
     return true;
   }
 
