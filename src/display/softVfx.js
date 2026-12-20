@@ -291,22 +291,42 @@ export function spawnBlueSweep(scene, x, y, angleRad = 0) {
   spawnGroundImpact(scene, x, y, { tint: 0x74d4ff, size: 240 });
 }
 
-/** Persistent spinning magic aura for unsolved rune stones; returns array to destroy on solve */
+/** Persistent spinning magic aura + floor light pool for unsolved rune stones; returns array to destroy on solve */
 export function attachRuneAura(scene, x, y, { bossRune = false, healRune = false, depth = 0 } = {}) {
   const handles = [];
   const tint = bossRune ? 0xff7aa8 : healRune ? 0x5effb8 : 0xffe066;
 
-  if (has(scene, 'vfx_gold_ring')) {
-    const ring = scene.add.image(x, y + 6, 'vfx_gold_ring')
-      .setDisplaySize(188, 118)
+  if (has(scene, 'fx_light_pool')) {
+    const poolSize = bossRune ? 310 : 272;
+    const pool = scene.add.image(x, y + 10, 'fx_light_pool')
+      .setDisplaySize(poolSize, Math.round(poolSize * 0.68))
       .setTint(tint)
-      .setAlpha(0.84)
+      .setAlpha(0.24)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(depth - 1.1);
+    scene.tweens.add({
+      targets: pool,
+      scaleX: pool.scaleX * 1.09,
+      scaleY: pool.scaleY * 1.09,
+      alpha: 0.34,
+      duration: 1500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inout',
+    });
+    handles.push(pool);
+  }
+  if (has(scene, 'vfx_gold_ring')) {
+    const ring = scene.add.image(x, y + 10, 'vfx_gold_ring')
+      .setDisplaySize(252, 154)
+      .setTint(tint)
+      .setAlpha(0.90)
       .setDepth(depth - 0.8);
     scene.tweens.add({
       targets: ring,
-      scaleX: ring.scaleX * 1.12,
-      scaleY: ring.scaleY * 1.12,
-      alpha: 0.56,
+      scaleX: ring.scaleX * 1.13,
+      scaleY: ring.scaleY * 1.13,
+      alpha: 0.60,
       duration: 1350,
       yoyo: true,
       repeat: -1,
@@ -315,16 +335,16 @@ export function attachRuneAura(scene, x, y, { bossRune = false, healRune = false
     handles.push(ring);
   }
   if (has(scene, 'vfx_star_sparks')) {
-    const spark = scene.add.image(x, y - 134, 'vfx_star_sparks')
-      .setDisplaySize(128, 128)
+    const spark = scene.add.image(x, y - 182, 'vfx_star_sparks')
+      .setDisplaySize(166, 166)
       .setTint(tint)
-      .setAlpha(0.68)
+      .setAlpha(0.78)
       .setDepth(depth + 0.4);
     scene.tweens.add({
       targets: spark,
-      y: y - 150,
+      y: y - 198,
       angle: 28,
-      alpha: 0.34,
+      alpha: 0.40,
       duration: 1450,
       yoyo: true,
       repeat: -1,

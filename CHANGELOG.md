@@ -1,5 +1,12 @@
 # 项目变更记录
 
+## 地牢入口门框对齐、符文石放大显眼化与全 276 题代码显示/连字修复（2026-12-20）
+
+- **修复三项视觉与题库显示问题**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/display/nliDisplay.js`、`src/scenes/WorldScene.js`、`src/scenes/ChapterScene.js`、`src/display/softVfx.js`、`src/display/phaser4Fx.js`、`index.html`、`src/data/quizBank.js`、`src/data/quizBank-en.js`、`scripts/verify-quiz.mjs`、`tests/quiz-and-gate-polish.test.mjs`）：
+  - **全 11 章地牢入口门板与石拱外框 100% 正面视角对齐**：以官方正面 3/4 顶视素材 `Door_Open_v2.png` + `Door_Closed_v2.png` 在统一 `240×240` 画布空间导出三层夹心组件（`sf_gate_recess.png` 暗色地牢通道内腔 + `sf_gate_door.png` 精准贴合的蓝金铁栅双门 + `sf_stone_gate.png` 正面石拱外框），彻底取代旧版倾斜 22° 的等距门框与错位门板；同步接入第 1 章诺瓦村北门（`case 'gate':`）与第 2–11 章野外巢穴入口（`case 'doorlink':` 且 `unlockOnShards`），保留诺瓦村东侧 `480×480` 冻结地标传送门不动；解锁时铁栅门在盾徽拱石后平滑上收并点亮腔内传送漩涡。
+  - **野外与室内符文石显著放大增强辨识度**：将 `sf_rune_outdoor.png`（`192×256`）与 `sf_rune_indoor.png`（`192×248`）升级为高清 32-bit RGBA 贴图并加宽石座与鎏金符文宝石；场景显示尺寸放大约 `1.45×`（野外 `184×246`、室内 `176×228`、BOSS 护盾符文 `192×248`），同步放大落地投影、未破解地面光池（答对后随光环自动熄灭）、魔法光环（`252×154`）、顶部星芒（`166×166`）与 WebGL `PointLight` 半径，并上移 `[E]` 气泡至 `it.y - 268` 防遮挡。
+  - **彻底修复 `print("=" * 3)` 显示恒等号 `≡` 等连字误导并完成全 276 题审计**：在 `index.html` 全局及所有代码/选项/实操编辑器样式中禁用 OpenType 编程连字（`font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;`）并微调字距（`letter-spacing: 0.025em`），确保 `===`、`==`、`!=`、`<=`、`>=`、`//`、`**` 等 Python 运算符与输出（覆盖 51 题代码块与 5 题选项，含 `v9`）始终逐字符显示标准 ASCII 符号；为 `.opt code` 补齐 `white-space: pre-wrap` 修复 `v8` 选项 `'星\n图'` 被 HTML 折叠成与 `'星 图'` 完全相同的显示缺陷；修正 `vc14` 题干与解析中 Python 表达式的 Unicode 减号 `−` 为标准 ASCII `-`；将 `scripts/verify-quiz.mjs` 实跑覆盖从 78 题扩至 **139 题 Python 实跑 + 11 章 BOSS 实操代码 + 276 题全量结构与符号安全审计**。
+
 ## 主角四向静止呼吸动画平滑重制（2026-12-20）
 
 - **修复主角静止呼吸动画不协调问题**（`scripts/export-anim-sheets.py`、`public/anim/hero_idle_4dir.png`、`src/assets/animSheets.js`、`tests/anim-sheets.test.mjs`）：

@@ -15,14 +15,75 @@ const PYTHON = existsSync(ANACONDA) ? ANACONDA : 'python3';
 
 // { 题id: 期望 stdout }（尾随空白在比对时会被剥掉）
 const CASES = {
-  // ---- W1-W3 既有确定输出题（抽查）----
+  // ---- W1-W3 全部确定输出题（64 题）----
   v2: '10',
   v5: '3 2',
+  v6: '2',
+  v7: "<class 'int'>",
+  v8: '星图',
+  v9: '===',
+  v10: '8',
+  v11: '14',
+  v12: '3.0',
+  d1: '生命值: 3',
+  d2: '脆弱',
+  d3: 'A',
+  d4: '3',
+  d5: 'True',
+  d6: '皮皮 3',
+  d7: '倒下了',
   d8: '3\n2\n1',
+  d9: '2\n4\n6',
+  d10: 'True',
+  d11: '1\n2\n3',
+  f2: '你好, 皮皮',
+  f3: '8',
+  f4: '你好, 旅人',
+  f5: '5',
+  f8: '8',
+  f10: '你好, 皮皮',
   f12: '7',
+  f13: '5',
+  f14: '20',
+  f15: '1',
+  l2: '3',
+  l3: '圣剑',
+  l4: '[1, 2, 3]',
+  l5: 'True False',
+  l6: '6',
+  l7: '盾',
+  l8: '[0, 1]',
+  l9: '盗贼',
+  l11: '4',
+  l12: 'True False',
+  l13: '[1, 2, 3]',
+  l14: '6',
+  dd1: '2',
+  dd2: '2',
+  boss2: '膜2 核',
+  boss2_b: '3 3',
+  boss2_c: '3',
+  boss2_d: '13',
+  boss_b: '6',
+  boss_d: '盾盾盾',
   np1: '4',
   np2: '[2 4 6]',
+  np3: '(2, 3)',
+  np4: '6',
+  np5: '[1 4]',
+  np6: '[15 25 35]',
+  np7: '[0 1 2 3 4]',
+  np8: '(2, 3)',
+  np9: '2.5',
+  np10: '2',
+  np11: '5',
+  np12: '[2 4 6]',
+  np13: '1',
+  np14: '2',
   nb1: '10',
+  nb2: '30',
+  nb3: '(2, 3)',
+  nb4: '22',
   mp7: '2.0',
   // ---- W4-W8 本批次（结构改造 + 补空池）涉及的确定输出题 ----
   ap10: '3 (2, 2)',                       // HDUList append/insert 索引推理
@@ -139,6 +200,42 @@ for (const [chId, ch] of Object.entries(BOSS_CODING_CHALLENGES)) {
     ok(`bossCode ch.${chId} (${ch.titleEn}) → __PYQUEST_PASS__`);
   }
 }
+
+// ---- 全 276 题结构与显示一致性审计（无重复选项、纯输出答案对齐、无误导 Unicode 符号）----
+let audited = 0;
+for (const [id, q] of Object.entries(QUESTIONS)) {
+  audited++;
+  if (!Array.isArray(q.options) || q.answer < 0 || q.answer >= q.options.length) {
+    fail(`${id} 答案索引越界 (${q.answer})`);
+    continue;
+  }
+  if (new Set(q.options).size !== q.options.length) {
+    fail(`${id} 存在完全重复的选项: ${JSON.stringify(q.options)}`);
+  }
+  // 校验 CASES 中不含换行的纯输出题（排除“3 次/带解释后缀/多行展示”类），期望值必与 options[answer] 精确吻合或为其前缀
+  if (Object.hasOwn(CASES, id)) {
+    const exp = trimEnd(CASES[id]);
+    const normNp = (s) => s.replace(/\[\s+/g, '[').replace(/\s+/g, ' ');
+    const ans = q.options[q.answer];
+    if (!exp.includes('\n') && ans !== exp && !ans.startsWith(exp) && normNp(ans) !== normNp(exp)) {
+      // 允许数值格式化（如 dm6 公式题、st17/st21 概念题、vc14 锚点题）
+      const conceptualAllowed = new Set(['nm9', 'dm6', 'dm9', 'st17', 'st21', 'vc14']);
+      if (!conceptualAllowed.has(id)) {
+        fail(`${id} Python stdout=${JSON.stringify(exp)} 与 options[${q.answer}]=${JSON.stringify(ans)} 不一致`);
+      }
+    }
+  }
+  // 可执行代码非注释行禁止出现 Unicode 恒等/不等/减号等 lookalike 符号
+  if (Object.hasOwn(CASES, id)) {
+    for (const line of q.code.split('\n')) {
+      const codePart = line.split('#')[0].replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+      if (/[≡≠≤≥−]/.test(codePart)) {
+        fail(`${id} 可执行代码含非 ASCII 数学符号: ${line}`);
+      }
+    }
+  }
+}
+ok(`全量题库结构与显示安全审计完成 (${audited} 题, ${Object.keys(CASES).length} 题 Python 实跑校验)`);
 
 console.log(errors === 0 ? '\n全部通过 ✔' : `\n${errors} 个错误 ✘`);
 process.exit(errors === 0 ? 0 : 1);

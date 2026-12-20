@@ -683,32 +683,32 @@ def export_m14_harmony_props(assets_by_id: dict) -> list[Path]:
         )
         saved.append(dst_pit)
 
-    # 3. Crisp Outdoor Rune Shrine (full-res Standing_Rock + glowing inlaid golden rune gem)
-    ro = Image.new("RGBA", (320, 432), (0, 0, 0, 0))
-    rock = load_catalog_crop("nature_standing_rock", 344, 290)
-    ro.paste(rock, ((320 - rock.width) // 2, 416 - rock.height), rock)
-    glow_ro = Image.new("RGBA", (320, 432), (0, 0, 0, 0))
-    ImageDraw.Draw(glow_ro).ellipse([92, 42, 228, 178], fill=(255, 228, 128, 130))
-    glow_ro = glow_ro.filter(ImageFilter.GaussianBlur(18))
+    # 3. Crisp Enlarged Outdoor Rune Shrine (full-res Standing_Rock + prominent inlaid golden rune gem)
+    ro = Image.new("RGBA", (384, 512), (0, 0, 0, 0))
+    rock = load_catalog_crop("nature_standing_rock", 420, 356)
+    ro.paste(rock, ((384 - rock.width) // 2, 496 - rock.height), rock)
+    glow_ro = Image.new("RGBA", (384, 512), (0, 0, 0, 0))
+    ImageDraw.Draw(glow_ro).ellipse([96, 40, 288, 212], fill=(255, 228, 122, 148))
+    glow_ro = glow_ro.filter(ImageFilter.GaussianBlur(22))
     ro = Image.alpha_composite(ro, glow_ro)
-    gem = load_catalog_crop("loot_gem_gold", 112, 112)
-    ro.paste(gem, ((320 - gem.width) // 2, 68), gem)
+    gem = load_catalog_crop("loot_gem_gold", 142, 142)
+    ro.paste(gem, ((384 - gem.width) // 2, 66), gem)
     dst_ro = OUT_DIR / "sf_rune_outdoor.png"
-    ro.resize((160, 216), Image.Resampling.LANCZOS).save(dst_ro, "PNG", optimize=True, compress_level=9)
+    ro.resize((192, 256), Image.Resampling.LANCZOS).save(dst_ro, "PNG", optimize=True, compress_level=9)
     saved.append(dst_ro)
 
-    # 4. Crisp Indoor Dungeon Rune Pedestal (travertine Pillar_Connector_v2 + floating golden rune gem, ZERO ferns!)
-    ri = Image.new("RGBA", (320, 416), (0, 0, 0, 0))
-    ped = load_trimmed(KIT_ROOT / "Sprites" / "Pillar_Connector_v2.png", 268, 232)
-    ri.paste(ped, ((320 - ped.width) // 2, 404 - ped.height), ped)
-    glow_ri = Image.new("RGBA", (320, 416), (0, 0, 0, 0))
-    ImageDraw.Draw(glow_ri).ellipse([86, 26, 234, 174], fill=(255, 226, 122, 145))
-    glow_ri = glow_ri.filter(ImageFilter.GaussianBlur(20))
+    # 4. Crisp Enlarged Indoor Dungeon Rune Pedestal (wider Pillar_Connector_v2 + levitating golden rune crystal, ZERO ferns!)
+    ri = Image.new("RGBA", (384, 496), (0, 0, 0, 0))
+    ped = load_trimmed(KIT_ROOT / "Sprites" / "Pillar_Connector_v2.png", 326, 296)
+    ri.paste(ped, ((384 - ped.width) // 2, 482 - ped.height), ped)
+    glow_ri = Image.new("RGBA", (384, 496), (0, 0, 0, 0))
+    ImageDraw.Draw(glow_ri).ellipse([92, 22, 292, 206], fill=(255, 226, 118, 156))
+    glow_ri = glow_ri.filter(ImageFilter.GaussianBlur(22))
     ri = Image.alpha_composite(ri, glow_ri)
-    gem_i = load_catalog_crop("loot_gem_gold", 122, 122)
-    ri.paste(gem_i, ((320 - gem_i.width) // 2, 44), gem_i)
+    gem_i = load_catalog_crop("loot_gem_gold", 152, 152)
+    ri.paste(gem_i, ((384 - gem_i.width) // 2, 42), gem_i)
     dst_ri = OUT_DIR / "sf_rune_indoor.png"
-    ri.resize((160, 208), Image.Resampling.LANCZOS).save(dst_ri, "PNG", optimize=True, compress_level=9)
+    ri.resize((192, 248), Image.Resampling.LANCZOS).save(dst_ri, "PNG", optimize=True, compress_level=9)
     saved.append(dst_ri)
 
     # 5. Crisp Indoor Scholar Lectern (travertine Pillar_Connector_v2 + unfurled golden Scroll, ZERO ferns!)
@@ -865,6 +865,77 @@ def export_m19_p24_forge_and_wandering_npcs(assets_by_id: dict, sheets_by_id: di
     ]
     for aid, dst_name, max_dim in prop_specs:
         saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=256))
+
+    return saved
+
+
+def export_frontal_dungeon_gate_trio() -> list[Path]:
+    """Export 100% perspective-matched 3-layer frontal dungeon entrance archway trio
+    from official Door_Open_v2.png & Door_Closed_v2.png in shared 240x240 canvas space:
+      1. sf_gate_recess.png — dark shadowed dungeon passage inside the archway cavity (depth D)
+      2. sf_gate_door.png   — exact fitted royal-blue & gilded iron double gate (depth D+1)
+      3. sf_stone_gate.png  — frontal carved travertine & gold archway frame (depth D+2)
+    """
+    saved: list[Path] = []
+    bbox = (118, 41, 1195, 1114)
+    gate_sz = (240, 240)
+    open_path = KIT_ROOT / "Sprites" / "Door_Open_v2.png"
+    closed_path = KIT_ROOT / "Sprites" / "Door_Closed_v2.png"
+
+    with Image.open(open_path) as oim, Image.open(closed_path) as cim:
+        open_rgba = oim.convert("RGBA")
+        closed_rgba = cim.convert("RGBA")
+        w, h = open_rgba.size
+        oa = np.array(open_rgba)[:, :, 3]
+        ca = np.array(closed_rgba)
+
+        # Build exact inner archway cavity mask (restricted strictly inside stone piers & sill)
+        cav_region = np.zeros((h, w), dtype=bool)
+        cav_region[528:1001, 436:875] = True
+        cavity_open = cav_region & (oa < 245)
+
+        # Dilate by 4px strictly inside cav_region so inner recess/door tucks cleanly behind stone arch edges
+        cav_mask_img = Image.fromarray((cavity_open.astype(np.uint8) * 255), mode="L")
+        dilated = cav_mask_img.filter(ImageFilter.MaxFilter(9))
+        dil_arr = (np.array(dilated) > 128) & cav_region
+
+        # 1. sf_stone_gate.png (outer frontal carved stone archway with transparent cavity)
+        dst_frame = OUT_DIR / "sf_stone_gate.png"
+        open_rgba.crop(bbox).resize(gate_sz, Image.Resampling.LANCZOS).quantize(
+            colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE,
+        ).save(dst_frame, "PNG", optimize=True, compress_level=9)
+        saved.append(dst_frame)
+
+        # 2. sf_gate_recess.png (deep shadowed dungeon interior passage strictly inside dilated cavity)
+        rec_arr = np.zeros((h, w, 4), dtype=np.uint8)
+        ys_idx = np.arange(h, dtype=np.float32)[:, None]
+        t_y = np.clip((ys_idx - 528.0) / (1000.0 - 528.0), 0.0, 1.0)
+        # Subtle obsidian-indigo vertical gradient + gentle stone-step shading near bottom threshold
+        step_shade = np.where((ys_idx >= 928) & (ys_idx < 956), 0.86, np.where((ys_idx >= 956) & (ys_idx < 986), 1.10, 1.0))
+        r_ch = np.clip((16.0 + 20.0 * t_y) * step_shade, 0, 255).astype(np.uint8)
+        g_ch = np.clip((12.0 + 15.0 * t_y) * step_shade, 0, 255).astype(np.uint8)
+        b_ch = np.clip((28.0 + 28.0 * t_y) * step_shade, 0, 255).astype(np.uint8)
+        rec_arr[:, :, 0] = np.broadcast_to(r_ch, (h, w))
+        rec_arr[:, :, 1] = np.broadcast_to(g_ch, (h, w))
+        rec_arr[:, :, 2] = np.broadcast_to(b_ch, (h, w))
+        rec_arr[:, :, 3] = np.where(dil_arr, 255, 0).astype(np.uint8)
+        rec_img = Image.fromarray(rec_arr, mode="RGBA").crop(bbox).resize(gate_sz, Image.Resampling.LANCZOS)
+        # Keep edges crisp inside archway cavity (zero bleed outside stone frame)
+        dst_rec = OUT_DIR / "sf_gate_recess.png"
+        rec_img.quantize(
+            colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE,
+        ).save(dst_rec, "PNG", optimize=True, compress_level=9)
+        saved.append(dst_rec)
+
+        # 3. sf_gate_door.png (matched royal-blue & gilded iron double gate extracted strictly inside cavity)
+        door_arr = np.zeros((h, w, 4), dtype=np.uint8)
+        door_arr[dil_arr] = ca[dil_arr]
+        door_img = Image.fromarray(door_arr, mode="RGBA").crop(bbox).resize(gate_sz, Image.Resampling.LANCZOS)
+        dst_door = OUT_DIR / "sf_gate_door.png"
+        door_img.quantize(
+            colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE,
+        ).save(dst_door, "PNG", optimize=True, compress_level=9)
+        saved.append(dst_door)
 
     return saved
 
@@ -1116,7 +1187,6 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
         ("chest_closed", "sf_chest_closed.png", 144),
         ("chest_open", "sf_chest_open.png", 144),
         ("nature_sign_wood", "sf_sign_wood.png", 144),
-        ("nature_stone_gate", "sf_stone_gate.png", 240),
         ("door_closed", "sf_door_closed.png", 176),
         ("wall_torch", "sf_wall_torch.png", 144),
         ("prop_tree", "sf_tree_canopy.png", 224),
@@ -1181,6 +1251,7 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.extend(export_m18_mechanics_and_ui(assets_by_id))
     saved.extend(export_m19_p24_forge_and_wandering_npcs(assets_by_id, sheets_by_id))
     saved.extend(export_m20_lift_spikes_and_potions(assets_by_id))
+    saved.extend(export_frontal_dungeon_gate_trio())
     return saved
 
 

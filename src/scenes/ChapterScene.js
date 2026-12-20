@@ -50,21 +50,27 @@ export class FieldScene extends WorldScene {
       sfx.openGate();
       it.locked = false;
       it.sprite.clearTint();
+      const gateLayout = it.sprite?.getData?.('frontalGateLayout') || null;
       if (it.sealSprite?.active) {
         const seal = it.sealSprite;
         it.sealSprite = null;
         this.tweens?.add({
           targets: seal,
           alpha: 0,
-          scaleX: seal.scaleX * 1.15,
-          scaleY: seal.scaleY * 1.15,
-          duration: 320,
+          ...(gateLayout
+            ? { y: seal.y - 32 }
+            : { scaleX: seal.scaleX * 1.15, scaleY: seal.scaleY * 1.15 }),
+          duration: 360,
           ease: 'Cubic.easeOut',
           onComplete: () => seal.destroy(),
         });
       }
       if (it.body) it.body.body.enable = false;
-      attachPortalVortex(this, it.x, it.y, it.y - 1);
+      if (gateLayout) {
+        attachPortalVortex(this, gateLayout.x, gateLayout.y - Math.round(gateLayout.size * 0.24) + 82, gateLayout.baseDepth + 0.4);
+      } else {
+        attachPortalVortex(this, it.x, it.y, it.y - 1);
+      }
       this.pointLightRig?.addLight({ id: `doorlink:${it.x}:${it.y}`, x: it.x, y: it.y - 12, preset: 'portal' });
       spawnGroundImpact(this, it.x, it.y + 24, { tint: 0x52f0e8, size: 320 });
       this.cameras.main.shake(240, 0.004);

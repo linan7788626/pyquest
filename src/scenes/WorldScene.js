@@ -564,17 +564,19 @@ export class WorldScene extends Phaser.Scene {
         break;
       }
       case 'rune': {
-        // Environment-harmonized Rune Shrine: travertine pedestal indoors (zero ferns!), crisp mossy runestone outdoors
+        // Prominent Link's Awakening Rune Shrine: enlarged outdoor mossy monolith / indoor travertine pedestal
         const isIndoor = !!this.def?.ambient;
         const runeKey = isIndoor
           ? (this.textures?.exists('sf_rune_indoor') ? 'sf_rune_indoor' : 'tower')
           : (this.textures?.exists('sf_rune_outdoor') ? 'sf_rune_outdoor' : 'tower');
+        const runeW = isIndoor ? (p.bossRune ? 192 : 176) : (p.bossRune ? 198 : 184);
+        const runeH = isIndoor ? (p.bossRune ? 248 : 228) : (p.bossRune ? 264 : 246);
         const s = runeKey === 'tower'
           ? this.add.image(p.x, p.y + 16, 'tower').setOrigin(0.5, 0.94)
-          : this.add.image(p.x, p.y + 18, runeKey).setOrigin(0.5, 0.92).setDisplaySize(isIndoor ? 124 : 128, isIndoor ? 162 : 172);
+          : this.add.image(p.x, p.y + 22, runeKey).setOrigin(0.5, 0.92).setDisplaySize(runeW, runeH);
         s.setDepth(p.y);
-        attachDioramaShadow(this, p.x, p.y + 14, 118, 52, { depth: p.y - 1, indoor: isIndoor });
-        attachPlantedGrounding(this, p.x, p.y + 14, 52, { depth: p.y + 0.3, def: this.def, size: 38 });
+        attachDioramaShadow(this, p.x, p.y + 18, isIndoor ? 158 : 172, isIndoor ? 66 : 72, { depth: p.y - 1, indoor: isIndoor });
+        attachPlantedGrounding(this, p.x, p.y + 18, 72, { depth: p.y + 0.3, def: this.def, size: 46 });
         const it = {
           kind: 'rune', x: p.x, y: p.y, qid: p.qid,
           bossRune: !!p.bossRune, healRune: !!p.healRune, sprite: s, alive: true,
@@ -583,7 +585,7 @@ export class WorldScene extends Phaser.Scene {
           it.alive = false;
           s.setTint(0x928ca0); // 已破解：柔和石色
         } else {
-          // 软绘魔法光环与浮空星芒（答对后随符文破解清除）
+          // 软绘魔法光环、地面光池与浮空星芒（答对后随符文破解清除）
           it.auraHandles = attachRuneAura(this, p.x, p.y, {
             bossRune: !!p.bossRune, healRune: !!p.healRune, depth: p.y,
           });
@@ -593,7 +595,7 @@ export class WorldScene extends Phaser.Scene {
           this.pointLightRig?.addLight({
             id: `rune:${p.qid}`,
             x: p.x,
-            y: p.y - 36,
+            y: p.y - 54,
             preset: p.bossRune ? 'rune_boss' : p.healRune ? 'rune_heal' : 'rune_gold',
           });
           this.tweens.add({
@@ -608,22 +610,34 @@ export class WorldScene extends Phaser.Scene {
         const isOpen = !!cp(this.ch.id).gateOpen;
         const useSfGate = this.textures?.exists('sf_stone_gate');
         if (useSfGate) {
-          const g = this.add.image(p.x, p.y + 18, 'sf_stone_gate').setDisplaySize(392, 344);
+          const gx = p.x;
+          const gy = p.y + 8;
+          const gateSize = 384;
+          attachDioramaShadow(this, p.x, p.y + 184, 368, 76, { depth: p.y - 1.5, indoor: !!this.def?.ambient });
+          if (this.textures?.exists('sf_gate_recess')) {
+            this.add.image(gx, gy, 'sf_gate_recess').setDisplaySize(gateSize, gateSize).setDepth(p.y + 14);
+          }
+          const g = this.add.image(gx, gy, 'sf_stone_gate').setDisplaySize(gateSize, gateSize);
           g.setDepth(p.y + 16);
-          attachDioramaShadow(this, p.x, p.y + 168, 360, 82, { depth: p.y - 1.5, indoor: !!this.def?.ambient });
           let barrierSprite = null;
-          const doorLeafKey = this.textures?.exists('sf_door_boss')
-            ? 'sf_door_boss'
-            : (this.textures?.exists('sf_door_closed') ? 'sf_door_closed' : null);
+          const hasMatchedDoor = this.textures?.exists('sf_gate_door');
+          const doorLeafKey = hasMatchedDoor
+            ? 'sf_gate_door'
+            : (this.textures?.exists('sf_door_boss')
+              ? 'sf_door_boss'
+              : (this.textures?.exists('sf_door_closed') ? 'sf_door_closed' : null));
           if (!isOpen && doorLeafKey) {
-            barrierSprite = this.add.image(p.x, p.y + 52, doorLeafKey)
-              .setDisplaySize(180, 220)
-              .setDepth(p.y + 15);
+            barrierSprite = hasMatchedDoor
+              ? this.add.image(gx, gy, doorLeafKey).setDisplaySize(gateSize, gateSize).setDepth(p.y + 15)
+              : this.add.image(p.x, p.y + 52, doorLeafKey).setDisplaySize(180, 220).setDepth(p.y + 15);
+          }
+          if (isOpen) {
+            attachPortalVortex(this, p.x, p.y + 154, p.y + 14.3);
           }
           this.gate = { x: p.x, y: p.y, sprite: g, barrierSprite, useSfGate: true };
           if (!isOpen) {
             this.solids.add(g);
-            g.body.setSize(360, 320).setOffset(16, 18);
+            g.body.setSize(360, 320).setOffset(12, 32);
           }
         } else {
           const g = this.add.image(p.x, p.y, isOpen ? 'gate_open' : 'gate_closed').setDisplaySize(384, 384);
@@ -760,25 +774,37 @@ export class WorldScene extends Phaser.Scene {
         break;
       }
       case 'doorlink': {
-        // 带封印状态的传送门：locked 时叠加 P0.3 封印门板 + 实体阻挡，解锁后淡出并点亮传送漩涡
+        // 带封印状态的传送门：巢穴入口使用 100% 透视匹配的正面石门+铁栅双门板，解锁后向上收起并点亮传送漩涡
         const locked = !meetsRequires(p.requires);
         const d = createDoorlinkImage(this, p);
+        const gateLayout = d.getData?.('frontalGateLayout') || null;
         const it = { kind: 'doorlink', x: p.x, y: p.y, locked, prop: p, sprite: d, sealSprite: null, alive: true };
         if (locked) {
-          d.setTint(0xb8b2c8);
-          const sealKey = p.unlockOnShards
-            ? (this.textures?.exists('sf_door_boss') ? 'sf_door_boss' : null)
-            : (this.textures?.exists('sf_door_locked') ? 'sf_door_locked' : null);
-          if (sealKey && !(this.def.key === 'Village' && p.x === 4288 && p.y === 1344)) {
-            it.sealSprite = this.add.image(p.x, p.y - 72, sealKey)
-              .setOrigin(0.5, 0.5).setDisplaySize(116, 146).setDepth(p.y + 5);
+          if (gateLayout && this.textures?.exists('sf_gate_door')) {
+            it.sealSprite = this.add.image(gateLayout.x, gateLayout.y, 'sf_gate_door')
+              .setOrigin(0.5, 0.92)
+              .setDisplaySize(gateLayout.size, gateLayout.size)
+              .setDepth(gateLayout.baseDepth + 1);
+          } else {
+            d.setTint(0xb8b2c8);
+            const sealKey = p.unlockOnShards
+              ? (this.textures?.exists('sf_door_boss') ? 'sf_door_boss' : null)
+              : (this.textures?.exists('sf_door_locked') ? 'sf_door_locked' : null);
+            if (sealKey && !(this.def.key === 'Village' && p.x === 4288 && p.y === 1344)) {
+              it.sealSprite = this.add.image(p.x, p.y - 72, sealKey)
+                .setOrigin(0.5, 0.5).setDisplaySize(116, 146).setDepth(p.y + 5);
+            }
           }
           const body = this.add.rectangle(p.x, p.y - 80, 220, 160).setVisible(false);
           this.physics.add.existing(body, true);
           this.tileBodies.push(body);
           it.body = body;
         } else {
-          attachPortalVortex(this, p.x, p.y, p.y - 1);
+          if (gateLayout) {
+            attachPortalVortex(this, gateLayout.x, gateLayout.y - Math.round(gateLayout.size * 0.24) + 82, gateLayout.baseDepth + 0.4);
+          } else {
+            attachPortalVortex(this, p.x, p.y, p.y - 1);
+          }
           this.pointLightRig?.addLight({ id: `doorlink:${p.x}:${p.y}`, x: p.x, y: p.y - 12, preset: 'portal' });
         }
         this.interactables.push(it);
@@ -1750,8 +1776,9 @@ export class WorldScene extends Phaser.Scene {
         if (this.gate.barrierSprite?.active) {
           const b = this.gate.barrierSprite;
           this.gate.barrierSprite = null;
-          this.tweens.add({ targets: b, alpha: 0, y: b.y - 40, duration: 360, onComplete: () => b.destroy() });
+          this.tweens.add({ targets: b, alpha: 0, y: b.y - 38, duration: 380, ease: 'Cubic.easeOut', onComplete: () => b.destroy() });
         }
+        attachPortalVortex(this, this.gate.x, this.gate.y + 154, this.gate.y + 14.3);
       } else {
         this.gate.sprite.setTexture('gate_open');
       }
@@ -2604,7 +2631,7 @@ export class WorldScene extends Phaser.Scene {
         }
         if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
           hint = it.alive ? t('按 <kbd>E</kbd> 解读符文石', 'Press <kbd>E</kbd> to read the rune stone') : null;
-          if (it.alive) promptTarget = { x: it.x, y: it.y - 235, label: 'E', key: `rune:${it.qid}` };
+          if (it.alive) promptTarget = { x: it.x, y: it.y - 268, label: 'E', key: `rune:${it.qid}` };
           break;
         }
         if (it.kind === 'doorlink' && it.locked && dist(it.x, it.y) < 280) {

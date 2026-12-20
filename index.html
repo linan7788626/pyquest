@@ -38,7 +38,11 @@
          HUD / 提示 / 对话用它锚定画布边缘（横屏恒为 0） ---- */
       --cam-pad: 0px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after {
+      box-sizing: border-box; margin: 0; padding: 0;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
     html, body {
       width: 100%; height: 100%;
       background: #2c2438;
@@ -488,6 +492,9 @@
     #quiz-prompt { font-family: var(--font-kai); font-size: var(--fs-body-lg); line-height: 1.5; margin-bottom: 10px; }
     .code-block {
       font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+      letter-spacing: 0.025em;
       font-size: 15px; line-height: 1.6;
       background: #2f2a3d; color: #e8e3f5;
       border-radius: 10px; padding: 10px 14px; margin-bottom: 12px;
@@ -559,7 +566,18 @@
       .code-block.blessed, .shard-pulse, #dialogue.show { animation: none; }
     }
 
-    .opt code, .fill-preview { font-family: "JetBrains Mono", Consolas, monospace; font-size: 14px; }
+    .opt code, .fill-preview {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+      letter-spacing: 0.025em;
+      font-size: 14px;
+    }
+    .opt code {
+      white-space: pre-wrap;
+      display: inline-block;
+      vertical-align: top;
+    }
     /* ---- 答题反馈分层（#8）：首行结果（红/绿功能色），次行「提示/解析」内嵌条 ----
        提示是教学内容，独立成条：羊皮纸上略深一档的纸底 + 3px 左边线，文楷排版 */
     #quiz-feedback {
@@ -1416,7 +1434,10 @@
     #quiz-code-editor {
       width: 100%; min-height: 126px; resize: vertical;
       background: #221d2d; color: #f6eedd;
-      font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; line-height: 1.5;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+      font-size: 13px; line-height: 1.5;
       padding: 10px 12px; border-radius: 10px; border: 2px solid #6e5980;
       box-sizing: border-box; outline: none; tab-size: 4;
     }
@@ -1424,7 +1445,10 @@
     .code-lab-bar { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
     #quiz-code-output {
       margin-top: 8px; padding: 8px 10px; border-radius: 8px;
-      font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+      font-size: 12px;
       white-space: pre-wrap; max-height: 110px; overflow-y: auto;
       background: #f3e3c4; color: #4a3323; display: none;
     }

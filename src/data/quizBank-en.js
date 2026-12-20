@@ -1744,8 +1744,8 @@ export const QUESTIONS_EN = {
     options: ['11', '9', '10', '2'],
   },
   vc14: {
-    prompt: 'Designing a unit test for mag2flux(m) = 10**(−0.4*(m − 25)): which anchor test case most clearly catches a wrong zero-point (25)?',
-    explain: 'The zero-point anchor m = 25 → 10⁰ = 1.0 (paired with m = 20 → 100.0) can be verified mentally in seconds and immediately pins down both the zero-point and the −0.4 slope.',
+    prompt: 'Designing a unit test for mag2flux(m) = 10**(-0.4*(m - 25)): which anchor test case most clearly catches a wrong zero-point (25)?',
+    explain: 'The zero-point anchor m = 25 → 10⁰ = 1.0 (paired with m = 20 → 100.0) can be verified mentally in seconds and immediately pins down both the zero-point and the -0.4 slope.',
     options: [
       'm = 25 (must return exactly 1.0 at the zero-point)',
       'm = 13.72 (an arbitrary decimal hard to check by hand)',

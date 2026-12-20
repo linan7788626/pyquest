@@ -79,6 +79,8 @@ export const ANIM_IMAGES = Object.freeze({
   sf_sign_wood: anim('sf_sign_wood.png'),
   sf_training_dummy: anim('sf_training_dummy.png'),
   sf_stone_gate: anim('sf_stone_gate.png'),
+  sf_gate_door: anim('sf_gate_door.png'),
+  sf_gate_recess: anim('sf_gate_recess.png'),
   sf_door_closed: anim('sf_door_closed.png'),
   sf_wall_torch: anim('sf_wall_torch.png'),
   sf_tree_canopy: anim('sf_tree_canopy.png'),

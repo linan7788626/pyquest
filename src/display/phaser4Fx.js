@@ -674,16 +674,16 @@ export const LIGHT_PRESETS = Object.freeze({
     flickerAmp: 0.022, flickerHz: 1.1, radiusJitter: 8,
   }),
   rune_gold: Object.freeze({
-    color: 0xffd86b, radius: 192, intensity: 0.16, attenuation: 0.050,
-    flickerAmp: 0.024, flickerHz: 1.3, radiusJitter: 8,
+    color: 0xffd86b, radius: 248, intensity: 0.21, attenuation: 0.048,
+    flickerAmp: 0.026, flickerHz: 1.3, radiusJitter: 10,
   }),
   rune_boss: Object.freeze({
-    color: 0xff74ac, radius: 214, intensity: 0.19, attenuation: 0.052,
-    flickerAmp: 0.030, flickerHz: 1.7, radiusJitter: 10,
+    color: 0xff74ac, radius: 276, intensity: 0.24, attenuation: 0.048,
+    flickerAmp: 0.032, flickerHz: 1.7, radiusJitter: 12,
   }),
   rune_heal: Object.freeze({
-    color: 0x68ffc0, radius: 192, intensity: 0.16, attenuation: 0.050,
-    flickerAmp: 0.024, flickerHz: 1.3, radiusJitter: 8,
+    color: 0x68ffc0, radius: 248, intensity: 0.21, attenuation: 0.048,
+    flickerAmp: 0.026, flickerHz: 1.3, radiusJitter: 10,
   }),
 });
 

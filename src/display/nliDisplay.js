@@ -71,6 +71,22 @@ export function createDoorlinkImage(scene, p) {
     scene.nliOccluders.push({ image, footY: image.y, faded: false });
     return image;
   }
+  // Ch. 2-11 Field North Lair Entrances: 100% perspective-matched frontal stone dungeon archway
+  if (p.unlockOnShards && scene.textures?.exists('sf_stone_gate')) {
+    const sz = p.y < 260 ? 284 : 308;
+    const ay = Math.max(p.y + 38, 262);
+    const baseDepth = p.y + 3;
+    if (scene.textures?.exists('sf_gate_recess')) {
+      scene.add.image(p.x, ay, 'sf_gate_recess')
+        .setOrigin(0.5, 0.92).setDisplaySize(sz, sz).setDepth(baseDepth);
+    }
+    const image = scene.add.image(p.x, ay, 'sf_stone_gate')
+      .setOrigin(0.5, 0.92).setDisplaySize(sz, sz).setDepth(baseDepth + 2);
+    landmarkShadow(scene, p.x, ay + 12, Math.round(sz * 0.92), 62);
+    image.setData?.('frontalGateLayout', { x: p.x, y: ay, size: sz, baseDepth });
+    scene.nliOccluders.push({ image, footY: image.y, faded: false });
+    return image;
+  }
   if (scene.textures?.exists('portal_blue_gold')) {
     const image = scene.add.image(p.x, p.y + 38, 'portal_blue_gold')
       .setOrigin(0.5, 0.92).setDisplaySize(284, 284).setDepth(p.y + 4);
