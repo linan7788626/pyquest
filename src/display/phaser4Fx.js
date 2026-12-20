@@ -16,6 +16,7 @@ import { createTraumaShaker, loadScreenShakeEnabled } from '../core/gameFeel.js'
 const WEBGL_TYPE = 2; // Phaser.WEBGL === 2 (verified in Phaser 4.3.0)
 const BLEND_ADD = 1;  // Phaser.BlendModes.ADD === 1 (verified in Phaser 4.3.0)
 const isWaterTile = (v) => v === T.WATER || v === T.WATER2 || v === T.WATER3;
+const isVoidTile = (v) => v === T.VOID;
 
 /** Guard for WebGL-only Phaser 4 features (safe under Canvas fallback & headless Node stubs) */
 export function isWebGLScene(scene) {
@@ -64,6 +65,157 @@ export function computeWaterRects(grid, w, h, isWater = isWaterTile, { tileSize 
     }
   }
   return out;
+}
+
+/** Pure decomposition of contiguous T.VOID abyssal chasm tiles into maximal rectangles */
+export function computeVoidChasmRects(grid, w, h, { tileSize = 128, inset = 22 } = {}) {
+  return computeWaterRects(grid, w, h, isVoidTile, { tileSize, inset });
+}
+
+const COSMIC_BACKDROP_KEYS = new Set(['C4L', 'C7L', 'C8F', 'C8L', 'C9L', 'C10F', 'C10L', 'C11L', 'BossRush']);
+
+/** Calibrated Phaser 4.3 Sky/SkyStars + NoiseSimplex2D astronomy preset per indoor biome */
+export function astronomyBackdropPreset(def) {
+  if (!def?.ambient || def?.interiorStyle === 'cottage') return null;
+  const k = def.key || '';
+  if (COSMIC_BACKDROP_KEYS.has(k)) {
+    return {
+      kind: 'cosmic',
+      skyColors: [0x090b24, 0x1a1746],
+      starColor: 0xeef6ff,
+      farColor: 0x7b96ff,
+      nebulaStart: 0x090b24,
+      nebulaEnd: 0x3b2f8f,
+      overlayAlpha: 0.085,
+      chasmAlpha: 0.56,
+    };
+  }
+  if (k === 'C5F' || k === 'C5L') {
+    return {
+      kind: 'forge',
+      skyColors: [0x220c08, 0x45170c],
+      starColor: 0xffd27a,
+      farColor: 0xff6e3a,
+      nebulaStart: 0x260b06,
+      nebulaEnd: 0xb83c18,
+      overlayAlpha: 0,
+      chasmAlpha: 0.52,
+    };
+  }
+  return {
+    kind: 'abyss',
+    skyColors: [0x0a091a, 0x1a1532],
+    starColor: 0xdbeeff,
+    farColor: 0x6f7ec4,
+    nebulaStart: 0x0b0a1c,
+    nebulaEnd: 0x2a2454,
+    overlayAlpha: 0,
+    chasmAlpha: 0.48,
+  };
+}
+
+/**
+ * Mount Phaser 4.3 WebGL Sky/SkyStars & NoiseSimplex2D cosmic backdrops:
+ *   - Inside every 2x2 T.VOID abyssal chasm (deep-space starfield or molten forge glow)
+ *   - Restrained parallax cosmic nebula/starfield shimmer on cosmic chapters (C4L, C7L, C8F/L, C10F/L, C11L, BossRush)
+ * Strictly guarded for Canvas fallback & headless Node stubs; toggled live via setEnabled(on).
+ */
+export function attachAstronomyBackdrop(scene, def) {
+  const preset = astronomyBackdropPreset(def);
+  const canSky = Boolean(isWebGLScene(scene) && typeof scene?.add?.sky === 'function');
+  const canNoise = Boolean(isWebGLScene(scene) && typeof scene?.add?.noisesimplex2d === 'function');
+  if (!preset || (!canSky && !canNoise)) {
+    return {
+      enabled: false,
+      objects: [],
+      chasmCount: 0,
+      setEnabled() {},
+      update() {},
+      destroy() {},
+    };
+  }
+
+  const objects = [];
+  const noises = [];
+  const chasms = computeVoidChasmRects(def.grid, def.w, def.h);
+
+  for (const r of chasms) {
+    if (preset.kind === 'forge' && canNoise) {
+      const n = scene.add.noisesimplex2d({
+        noiseCells: [3, 3],
+        noiseIterations: 3,
+        noiseColorStart: preset.nebulaStart,
+        noiseColorEnd: preset.nebulaEnd,
+      }, r.x, r.y, r.width, r.height);
+      n.setDepth(-9.4).setBlendMode(BLEND_ADD).setAlpha(preset.chasmAlpha);
+      objects.push(n);
+      noises.push(n);
+    } else if (canSky) {
+      const sky = scene.add.sky(preset.skyColors, r.x - r.width / 2, r.y - r.height / 2, r.width, r.height);
+      sky.setOrigin?.(0, 0);
+      sky.setScrollFactor?.(1);
+      sky.setDepth?.(-9.4);
+      sky.setBlendMode?.(BLEND_ADD);
+      sky.setAlpha?.(preset.chasmAlpha);
+      sky.addStars?.({ count: 32, layers: 3, color: preset.starColor, farColor: preset.farColor });
+      objects.push(sky);
+    }
+  }
+
+  if (preset.overlayAlpha > 0) {
+    const cam = scene.cameras?.main;
+    const vw = Number(cam?.width) || 1920;
+    const vh = Number(cam?.height) || 1280;
+    if (canSky) {
+      const veil = scene.add.sky(preset.skyColors, 0, 0, vw, vh);
+      veil.setOrigin?.(0, 0);
+      veil.setScrollFactor?.(0);
+      veil.setDepth?.(-9.2);
+      veil.setBlendMode?.(BLEND_ADD);
+      veil.setAlpha?.(preset.overlayAlpha);
+      veil.addStars?.({ count: 54, layers: 3, color: preset.starColor, farColor: preset.farColor });
+      objects.push(veil);
+    }
+    if (canNoise) {
+      const neb = scene.add.noisesimplex2d({
+        noiseCells: [4, 3],
+        noiseIterations: 3,
+        noiseColorStart: preset.nebulaStart,
+        noiseColorEnd: preset.nebulaEnd,
+      }, vw / 2, vh / 2, vw, vh);
+      neb.setScrollFactor?.(0);
+      neb.setDepth?.(-9.15);
+      neb.setBlendMode?.(BLEND_ADD);
+      neb.setAlpha?.(preset.overlayAlpha * 0.82);
+      objects.push(neb);
+      noises.push(neb);
+    }
+  }
+
+  let active = true;
+  return {
+    enabled: objects.length > 0,
+    objects,
+    chasmCount: chasms.length,
+    setEnabled(flag) {
+      active = Boolean(flag);
+      for (const obj of objects) obj?.setVisible?.(active);
+    },
+    update(dtSec = 0.016) {
+      if (!active || !noises.length) return;
+      const step = Math.min(0.05, Math.max(0, dtSec)) * 0.22;
+      for (const n of noises) {
+        if (typeof n.noiseFlow === 'number') n.noiseFlow += step;
+      }
+    },
+    destroy() {
+      for (const obj of objects) {
+        if (obj?.active !== false) obj?.destroy?.();
+      }
+      objects.length = 0;
+      noises.length = 0;
+    },
+  };
 }
 
 /** Restrained Link's Awakening diorama camera post-processing presets per scene/biome */

@@ -33,6 +33,16 @@ export const INDOOR_AMBIENT_RGB = Object.freeze({
   VillageInn:    [212, 182, 168],
 });
 
+/** Pure directional forward torch/lantern projection offset from hero facing */
+export function heroLanternOffset(facing = 'down', dist = 92) {
+  switch (facing) {
+    case 'right': return { dx: dist, dy: -16 };
+    case 'left': return { dx: -dist, dy: -16 };
+    case 'up': return { dx: 0, dy: -(dist + 8) };
+    default: return { dx: 0, dy: Math.round(dist * 0.65) };
+  }
+}
+
 /** Pure coordinate mapper from world coordinates to lightmap pixel space (unit-tested) */
 export function worldToLightmap(wx, wy, radius, view, lmW = LM_W, lmH = LM_H) {
   const vw = Math.max(1, view.width || 1);
@@ -55,6 +65,8 @@ export class DioramaLighting {
     this.def = def;
     this.pulses = [];
     this.lanterns = [];
+    this._lanternDx = 0;
+    this._lanternDy = 48;
     this.enabled = false;
     this.texKey = null;
     this.canvasTex = null;
@@ -124,11 +136,23 @@ export class DioramaLighting {
 
     ctx.globalCompositeOperation = 'lighter';
 
-    // 1. Player warm lantern visibility pool
+    // 1. Player warm lantern visibility pool + directional forward dungeon cone projection
     const pl = this.scene.player;
     if (pl?.active && !pl.dying) {
       const emp = now < (pl.empowerUntil || 0);
       this._drawGlow(ctx, view, pl.x, pl.y - 24, emp ? 460 : 370, emp ? 156 : 124, emp ? 144 : 114, emp ? 88 : 96, 0.96);
+      if (this.def?.ambient && !this.def?.interiorStyle) {
+        const tgt = heroLanternOffset(pl.facing || 'down', emp ? 112 : 92);
+        this._lanternDx += (tgt.dx - this._lanternDx) * 0.16;
+        this._lanternDy += (tgt.dy - this._lanternDy) * 0.16;
+        this._drawGlow(
+          ctx, view,
+          pl.x + this._lanternDx, pl.y - 18 + this._lanternDy,
+          emp ? 330 : 285,
+          emp ? 148 : 118, emp ? 132 : 104, emp ? 78 : 80,
+          0.72,
+        );
+      }
     }
 
     // 2. Flickering wall torches

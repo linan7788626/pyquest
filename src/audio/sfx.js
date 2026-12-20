@@ -251,6 +251,14 @@ export const sfx = {
       softTone(f, 0.18, { type: 'sine', vol: 0.12, delay: i * 0.055, cutoff: 3600 });
     });
   },
+  secretDiscover: () => {
+    // Classic 5-note warm celesta/harp secret-discovery stinger
+    const notes = [783.99, 880.0, 987.77, 1244.51, 1318.51];
+    notes.forEach((f, i) => {
+      const last = i === notes.length - 1;
+      softTone(f, last ? 0.42 : 0.14, { type: last ? 'sine' : 'triangle', vol: 0.11, delay: i * 0.072, cutoff: 3800 });
+    });
+  },
   toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
   isMuted: () => prefs.muted,
   setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },

@@ -68,6 +68,48 @@ const duckSources = new Set();
 export const BGM_DUCK_GAIN_MULT = 0.42;
 export const BGM_DUCK_CUTOFF_MULT = 0.72;
 
+/**
+ * Pure bar-quantized adaptive combat music layer controller (unit-tested in Node):
+ * - Enters combat layer immediately at the next musical bar boundary (stepIdx % barSteps === 0)
+ * - Holds active for `holdMs` after combat ends so brief enemy knockbacks never pump audio
+ */
+export function createAdaptiveCombatController({ barSteps = 4, holdMs = 3400 } = {}) {
+  let targetActive = false;
+  let holdUntilMs = 0;
+  let live = false;
+
+  return {
+    setActive(active, nowMs = Date.now()) {
+      if (active) {
+        targetActive = true;
+        holdUntilMs = nowMs + holdMs;
+      } else {
+        targetActive = false;
+      }
+      return this.isWanted(nowMs);
+    },
+    isWanted(nowMs = Date.now()) {
+      return targetActive || nowMs < holdUntilMs;
+    },
+    onStep(stepIndex, nowMs = Date.now()) {
+      if (stepIndex % barSteps === 0) {
+        live = this.isWanted(nowMs);
+      }
+      return live;
+    },
+    isLive() {
+      return live;
+    },
+    reset() {
+      targetActive = false;
+      holdUntilMs = 0;
+      live = false;
+    },
+  };
+}
+
+const adaptiveCombat = createAdaptiveCombatController({ barSteps: 4, holdMs: 3400 });
+
 function isModalDucked() {
   return duckSources.size > 0;
 }
@@ -110,6 +152,9 @@ function tick() {
   if (!ctx || ctx.state !== 'running') return;
 
   const idx = stepIdx % spec.melody.length;
+  const combatLive = (currentTrack === 'field' || currentTrack === 'lair')
+    ? adaptiveCombat.onStep(idx, Date.now())
+    : false;
   const m = spec.melody[idx];
   const h = spec.harmony?.[idx] || 0;
   const b = spec.bass[idx];
@@ -120,6 +165,15 @@ function tick() {
   if (m) playNote(ctx, MIDI_HZ(m), dur, spec.melType, spec.melGain * volScale, cutoff);
   if (h) playNote(ctx, MIDI_HZ(h), dur * 1.65, 'sine', (spec.harmGain || 0.04) * volScale, isModalDucked() ? 1120 : 1550);
   if (b) playNote(ctx, MIDI_HZ(b), dur * 1.35, 'sine', spec.bassGain * volScale, 680);
+  // Bar-quantized adaptive combat percussion/octave pulse (zero tempo jolt, suppressed when modal-ducked)
+  if (combatLive && !isModalDucked()) {
+    if (b && idx % 2 === 0) {
+      playNote(ctx, MIDI_HZ(b + 12), dur * 0.52, 'triangle', 0.042 * volScale, 1450);
+    }
+    if (idx % 2 === 1 && m) {
+      playNote(ctx, MIDI_HZ(m - 12), dur * 0.45, 'triangle', 0.032 * volScale, 1280);
+    }
+  }
   stepIdx = (stepIdx + 1) % spec.melody.length;
 }
 
@@ -158,6 +212,7 @@ export const bgm = {
     if (currentTrack === name) { restartTimer(); return; }
     currentTrack = name;
     stepIdx = 0;
+    adaptiveCombat.reset();
     restartTimer();
   },
   setIntensity(level = 'normal') {
@@ -203,11 +258,21 @@ export const bgm = {
   clearModalDucking() {
     duckSources.clear();
   },
+  setCombatActive(active, nowMs = Date.now()) {
+    return adaptiveCombat.setActive(Boolean(active), nowMs);
+  },
+  isCombatLayerLive() {
+    return adaptiveCombat.isLive();
+  },
+  resetCombatLayer() {
+    adaptiveCombat.reset();
+  },
   current() { return currentTrack; },
   stop() {
     currentTrack = null;
     intensity = 'normal';
     duckSources.clear();
+    adaptiveCombat.reset();
     if (timer) { clearInterval(timer); timer = null; }
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
   },

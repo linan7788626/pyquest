@@ -117,6 +117,7 @@ export function stepWorldPushCrates(scene, delta) {
         scene.spawnHeartDrop?.(pl.x, pl.y + 82);
       }
       sfx.resonance();
+      sfx.secretDiscover?.();
       spawnGroundImpact(scene, pl.x, pl.y, { tint: 0x80f0ff, size: 280 });
       spawnHitSparks(scene, pl.x, pl.y - 24, { tint: 0xffe066, size: 230, duration: 460 });
       scene.floatText?.(

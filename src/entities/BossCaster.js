@@ -66,6 +66,37 @@ export class BossCaster extends Slime {
     const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
     this.aura = scene.add.image(x, y - 280, shardKey)
       .setDisplaySize(84, 84).setTint(this.accentTint).setDepth(this.y + 1);
+    this._teleBeam = null;
+    scene.events?.once('shutdown', () => this._clearTeleBeam());
+  }
+
+  _clearTeleBeam() {
+    if (this._teleBeam?.active) this._teleBeam.destroy();
+    this._teleBeam = null;
+  }
+
+  _showTeleBeam(p) {
+    this._clearTeleBeam();
+    const scene = this.scene;
+    if (!scene?.add?.graphics || !p) return;
+    const baseAngle = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
+    const g = scene.add.graphics().setDepth(this.y - 0.6).setBlendMode?.(Phaser.BlendModes?.ADD ?? 1) || scene.add.graphics().setDepth(this.y - 0.6);
+    const rays = this.isFourier ? [-0.28, 0, 0.28] : (this.enraged ? [0, 0.785, 1.57, 2.356, 3.14, 3.927, 4.712, 5.498] : [0, 1.047, 2.094, 3.14, 4.189, 5.236]);
+    const len = this.isFourier ? 560 : 420;
+    for (const off of rays) {
+      const a = baseAngle + off;
+      g.lineStyle(this.enraged ? 14 : 10, this.accentTint, 0.34);
+      g.beginPath();
+      g.moveTo(this.x, this.y - 32);
+      g.lineTo(this.x + Math.cos(a) * len, this.y - 32 + Math.sin(a) * len);
+      g.strokePath();
+      g.lineStyle(4, 0xffffff, 0.52);
+      g.beginPath();
+      g.moveTo(this.x, this.y - 32);
+      g.lineTo(this.x + Math.cos(a) * len, this.y - 32 + Math.sin(a) * len);
+      g.strokePath();
+    }
+    this._teleBeam = g;
   }
 
   _castVolley(p) {
@@ -141,7 +172,9 @@ export class BossCaster extends Slime {
         this.nextCastAt = now + (this.enraged ? 2400 : 3200);
         this.teleUntil = now + 420;
         spawnGroundImpact(this.scene, this.x, this.y, { tint: this.accentTint, size: 240 });
+        this._showTeleBeam(p);
         this.scene.time.delayedCall(420, () => {
+          this._clearTeleBeam();
           if (!this.dead && this.scene.time.now >= this.knockUntil) this._castVolley(p);
         });
       } else if (now > this.nextBlinkAt) {
@@ -193,6 +226,7 @@ export class BossCaster extends Slime {
     this.burst([this.accentTint, 0xffd257, 0xffffff], 32);
     spawnBossExplosion(scene, this.x, this.y, 1.3);
     scene.cameras.main.flash(400);
+    this._clearTeleBeam();
     if (this.aura) this.aura.destroy();
     if (this.shadow) this.shadow.destroy();
     this.destroy();

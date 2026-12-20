@@ -52,9 +52,35 @@ export class BossMirror extends Slime {
     // Subtle golden verification ring under the real boss (rewards observant players!)
     this.verifyRing = scene.add.image(x, y + 6, scene.textures?.exists('vfx_gold_ring') ? 'vfx_gold_ring' : 'ts_shadow')
       .setDisplaySize(210, 116).setTint(0xffe066).setAlpha(0.55).setDepth(this.y - 0.8);
+    this._sweepGfx = null;
     scene.events?.once('shutdown', () => {
+      this._clearSweepGfx();
       this._clearClones();
     });
+  }
+
+  _clearSweepGfx() {
+    if (this._sweepGfx?.active) this._sweepGfx.destroy();
+    this._sweepGfx = null;
+  }
+
+  _flashSplitTelegraph(spots) {
+    this._clearSweepGfx();
+    const scene = this.scene;
+    if (!scene?.add?.graphics) return;
+    const g = scene.add.graphics().setDepth(this.y - 0.5);
+    g.setBlendMode?.(Phaser.BlendModes?.ADD ?? 1);
+    for (const [sx, sy] of spots) {
+      g.lineStyle(8, 0xc4a8ff, 0.42);
+      g.beginPath();
+      g.moveTo(this.x, this.y - 24);
+      g.lineTo(sx, sy);
+      g.strokePath();
+      g.lineStyle(5, 0xffe066, 0.55);
+      g.strokeCircle(sx, sy, 68);
+    }
+    this._sweepGfx = g;
+    scene.time?.delayedCall(340, () => this._clearSweepGfx());
   }
 
   _clearClones() {
@@ -76,6 +102,7 @@ export class BossMirror extends Slime {
       [this.homeX + 420, this.homeY + 120],
     ];
     Phaser.Utils.Array.Shuffle(spots);
+    this._flashSplitTelegraph(spots);
     const [realX, realY] = spots[0];
     this.setPosition(realX, realY);
     this.body.reset(realX, realY);
@@ -166,6 +193,7 @@ export class BossMirror extends Slime {
 
   die() {
     this.dead = true;
+    this._clearSweepGfx();
     this._clearClones();
     const scene = this.scene;
     sfx.bossDie();

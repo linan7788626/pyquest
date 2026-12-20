@@ -61,6 +61,7 @@ import { isTaConsoleOpen } from '../ui/TaConsole.js';
 import { pickQuestion } from '../data/quizData.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 import {
   wipeTransition, transitionRunning, transitionPhase, currentTransitionId, cancelTransition,
   projectWorldToScreenPct,
@@ -85,7 +86,7 @@ import { hardcoreModifiers } from '../core/combat.js';
 import {
   attachCameraPostFx, syncModalCameraBlur, pulseCameraImpact,
   initAdventureCamera, updateAdventureCamera, focusCameraMoment, addCameraTrauma,
-  attachWaterCausticsShader, attachRuneGpuGlow, syncVisibleRuneGlows,
+  attachWaterCausticsShader, attachAstronomyBackdrop, attachRuneGpuGlow, syncVisibleRuneGlows,
   attachChestGpuShine, retireObjectGpuFx, createDioramaPointLightRig,
 } from '../display/phaser4Fx.js';
 import {
@@ -156,6 +157,7 @@ export class WorldScene extends Phaser.Scene {
     // ---------- Ground (NLI terrain canvas) + 2.5D foreground occlusion + dynamic lighting ----------
     const groundKey = makeGroundTexture(this, def);
     this.add.image(0, 0, groundKey).setOrigin(0, 0).setDepth(-10);
+    this.astronomyBackdrop = attachAstronomyBackdrop(this, def);
     decorateDioramaDungeon(this, def);
     const indoorFgKey = makeIndoorForegroundTexture(this, def);
     this.indoorWallFg = indoorFgKey
@@ -336,6 +338,8 @@ export class WorldScene extends Phaser.Scene {
       this.worldPrompt && this.worldPrompt.destroy();
       this.dioramaLighting && this.dioramaLighting.destroy();
       this.dioramaLighting = null;
+      this.astronomyBackdrop && this.astronomyBackdrop.destroy();
+      this.astronomyBackdrop = null;
       this.pointLightRig && this.pointLightRig.destroy();
       this.pointLightRig = null;
       this.phaser4CameraFx = null;
@@ -1648,6 +1652,7 @@ export class WorldScene extends Phaser.Scene {
   applyDioramaFxPref(enabled = loadDioramaFxEnabled()) {
     const on = !!enabled;
     this.phaser4CameraFx?.setEnabled?.(on);
+    this.astronomyBackdrop?.setEnabled?.(on);
     if (this._lensEl) this._lensEl.style.display = on ? '' : 'none';
   }
 
@@ -1678,6 +1683,7 @@ export class WorldScene extends Phaser.Scene {
       it.alive = false;
       it.planting = false;
       sfx.bombBlast?.();
+      sfx.secretDiscover?.();
       if (this.anims?.exists('sf_fx_bomb_explosion') && this.textures?.exists('sf_vfx_bomb_explosion')) {
         const exp = this.add.sprite(it.x, it.y + 18, 'sf_vfx_bomb_explosion')
           .setDisplaySize(250, 250)
@@ -2327,12 +2333,23 @@ export class WorldScene extends Phaser.Scene {
     this.player.update(this.keys);
     this._updatePushCrates(delta);
     this._updateThrownBarrels(delta);
-    eachGroupMember(this.slimeGroup, (s) => { if (s && s.update && s.active) s.update(); });
+    let enemyEngaged = false;
+    eachGroupMember(this.slimeGroup, (s) => {
+      if (s && s.update && s.active) {
+        s.update();
+        if (!s.dead && !s.isBoss && this.player && !this.player.dying) {
+          const d = Math.hypot(s.x - this.player.x, s.y - this.player.y);
+          if (d < (s.chaseRange || 840) * 0.92) enemyEngaged = true;
+        }
+      }
+    });
+    bgm.setCombatActive?.(enemyEngaged && !modalOpen, Date.now());
     this._updateProjectiles(delta);
     const now = this.time?.now || 0;
     this._updateSpikeTraps(now);
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
     if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);
+    this.astronomyBackdrop?.update?.((delta || 16) * 0.001);
     this.pointLightRig?.update(now * 0.001, this.cameras?.main?.worldView);
     updateAdventureCamera(this, delta, { modalOpen });
     syncVisibleRuneGlows(this);
