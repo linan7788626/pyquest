@@ -58,6 +58,7 @@ export const NLI_GROUND_PROFILES = Object.freeze({
   VillageShop: indoor('#b88958', '#6b472b'),
   VillageSmithy: indoor('#ae7d4e', '#613f26'),
   VillageInn: indoor('#b07e52', '#5b3928'),
+  VillageSanctum: indoor('#d9ceb8', '#8c7b65'),
 });
 
 export const VILLAGE_GROUND_PADS = Object.freeze([

@@ -61,6 +61,25 @@ export function spawnWorldProp(scene, p) {
       h.body.setSize(160, 180).setOffset(16, 140); // 纹素坐标（底部主体，×scale 生效）
       h.setDepth(p.y);
       addVillageCastle(scene, p, h);
+      if (scene.def?.key === 'Village') {
+        const doorX = p.x;
+        const doorY = p.y + 118;
+        if (scene.textures?.exists('sf_interior_doormat')) {
+          scene.add.image(doorX, doorY, 'sf_interior_doormat')
+            .setOrigin(0.5, 0.5).setDisplaySize(134, 78).setAlpha(0.92).setDepth(p.y - 2);
+        }
+        scene.interactables.push({
+          kind: 'cottage_door',
+          to: 'VillageSanctum',
+          doorLabelZh: '星辰圣殿',
+          doorLabelEn: 'Royal Astral Sanctum',
+          x: doorX,
+          y: doorY,
+          returnX: p.x,
+          returnY: p.y + 164,
+          alive: true,
+        });
+      }
       break;
     }
     case 'npc': {
@@ -887,6 +906,78 @@ export function spawnWorldProp(scene, p) {
       pl.body.setSize(74, 44).setOffset((w - 74) / 2, h - 54);
       attachDioramaShadow(scene, p.x, p.y + 16, 98, 44, { depth: p.y - 1.2, indoor: !!scene.def?.ambient });
       attachToySway(scene, pl, { amp: 0.018, dur: 2600 });
+      break;
+    }
+    case 'sanctum_altar': {
+      if (!scene.textures?.exists('sf_sanctum_altar')) break;
+      const w = 248, h = 182;
+      const alt = scene.add.image(p.x, p.y + 22, 'sf_sanctum_altar').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+      alt.setDepth(p.y + 3);
+      if (p.solid !== false) {
+        scene.solids.add(alt);
+        alt.body.setSize(196, 70).setOffset((w - 196) / 2, h - 82);
+      }
+      attachDioramaShadow(scene, p.x, p.y + 22, 240, 68, { depth: p.y - 1.2, indoor: true });
+      attachFloorLightPool(scene, p.x, p.y + 42, { tint: 0xffe49c, size: 390, alpha: 0.30 });
+      scene.dioramaLighting?.registerLantern(p.x, p.y, 0xffe092);
+      scene.pointLightRig?.addLight({ x: p.x, y: p.y - 26, preset: 'shrine', color: 0xffe49c, radius: 295, intensity: 0.24 });
+      if (p.inspectId) {
+        scene.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 26, sprite: alt, alive: true });
+      }
+      break;
+    }
+    case 'sanctum_window': {
+      if (!scene.textures?.exists('sf_sanctum_window')) break;
+      const win = scene.add.image(p.x, p.y, 'sf_sanctum_window')
+        .setOrigin(0.5, 0.5).setDisplaySize(148, 188).setDepth(-6.2);
+      attachFloorLightPool(scene, p.x + 28, p.y + 188, { tint: 0xfff0be, size: 340, alpha: 0.26 });
+      scene.dioramaLighting?.registerLantern(p.x + 22, p.y + 150, 0xffe8a8);
+      scene.pointLightRig?.addLight({ x: p.x + 12, y: p.y + 116, preset: 'shrine', color: 0xffe5a3, radius: 280, intensity: 0.20 });
+      if (scene.textures?.exists('fx_light_pool') || scene.textures?.exists('fx_sunbeam')) {
+        const beamKey = scene.textures?.exists('fx_sunbeam') ? 'fx_sunbeam' : 'fx_light_pool';
+        const beam = scene.add.image(p.x + 34, p.y + 170, beamKey)
+          .setOrigin(0.5, 0.15)
+          .setDisplaySize(196, 360)
+          .setAngle(-16)
+          .setTint(0xfff1bf)
+          .setAlpha(0.22)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(p.y + 160);
+        scene.tweens?.add({
+          targets: beam,
+          alpha: 0.30,
+          duration: 2800,
+          yoyo: true,
+          repeat: -1,
+          ease: 'sine.inout',
+        });
+      }
+      void win;
+      break;
+    }
+    case 'sanctum_statue': {
+      if (!scene.textures?.exists('sf_sanctum_statue')) break;
+      const w = 148, h = 236;
+      const st = scene.add.image(p.x, p.y + 24, 'sf_sanctum_statue').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+      st.setDepth(p.y + 4);
+      scene.solids.add(st);
+      st.body.setSize(102, 58).setOffset((w - 102) / 2, h - 70);
+      attachDioramaShadow(scene, p.x, p.y + 24, 146, 58, { depth: p.y - 1.2, indoor: true });
+      attachFloorLightPool(scene, p.x, p.y + 28, { tint: 0xffe5a0, size: 280, alpha: 0.24 });
+      scene.pointLightRig?.addLight({ x: p.x, y: p.y - 54, preset: 'shrine', color: 0xffeaad, radius: 225, intensity: 0.20 });
+      if (p.inspectId) {
+        scene.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 24, sprite: st, alive: true });
+      }
+      break;
+    }
+    case 'sanctum_pillar': {
+      if (!scene.textures?.exists('sf_sanctum_pillar')) break;
+      const w = 114, h = 216;
+      const pil = scene.add.image(p.x, p.y + 24, 'sf_sanctum_pillar').setOrigin(0.5, 0.92).setDisplaySize(w, h);
+      pil.setDepth(p.y + 2);
+      scene.solids.add(pil);
+      pil.body.setSize(82, 54).setOffset((w - 82) / 2, h - 66);
+      attachDioramaShadow(scene, p.x, p.y + 24, 114, 52, { depth: p.y - 1.2, indoor: true });
       break;
     }
     case 'town_npc': {

@@ -110,13 +110,29 @@ export function tryWorldInteract(scene) {
       const spec = COTTAGE_INSPECTABLES[it.inspectId];
       if (!spec) return;
       const isEn = getLang() === 'en';
-      const hcSealed = !!(spec.restFullHeal || spec.healsTwoHearts) && hardcoreModifiers(G.hardcore).healRunesSealed;
+      const hcSealed = !!(spec.restFullHeal || spec.healsTwoHearts || spec.sanctumBlessing) && hardcoreModifiers(G.hardcore).healRunesSealed;
       scene.dialogue.say({
         name: isEn ? spec.nameEn : spec.nameZh,
         lines: hcSealed
           ? (isEn ? spec.hardcoreLinesEn : spec.hardcoreLinesZh)
           : (isEn ? spec.linesEn : spec.linesZh),
       });
+      if (spec.sanctumBlessing) {
+        saveGame();
+        sfx.secretDiscover?.();
+        spawnGroundImpact(scene, it.x, it.y + 12, { tint: 0xffe494, size: 280 });
+        spawnHitSparks(scene, it.x, it.y - 46, { tint: 0xfff0b0, size: 240, duration: 480 });
+        if (hcSealed && scene.player) {
+          scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 12000);
+          scene.floatText(it.x, it.y - 170, t('✨ 存档完成 · 12秒星光赐福！', '✨ Saved · 12s Starlight Blessing!'), '#ffe066');
+        } else {
+          if (G.hearts < G.maxHearts) {
+            healHearts(G.maxHearts);
+            sfx.heal();
+          }
+          scene.floatText(it.x, it.y - 170, t('✨ 旅途已保存 · 生命全满！', '✨ Journey Saved · HP Restored!'), '#ffe066');
+        }
+      }
       if (spec.restFullHeal && !hcSealed && G.hearts < G.maxHearts) {
         healHearts(G.maxHearts);
         sfx.heal();

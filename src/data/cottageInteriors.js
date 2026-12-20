@@ -34,6 +34,12 @@ export const TOWN_NPC_SPECS = Object.freeze({
     talkAnim: 'sf_guard_talk',
     walkPrefix: 'sf_guard_walk',
   }),
+  elder: Object.freeze({
+    sheet: 'sf_npc_elder_4f',
+    idleAnim: 'sf_elder_idle',
+    talkAnim: 'sf_elder_talk',
+    walkPrefix: 'sf_elder_walk',
+  }),
 });
 
 /** Dominant cardinal facing string from a displacement vector (dx, dy) */
@@ -233,6 +239,18 @@ export const TOWN_DIALOGUES = Object.freeze({
       'Pro tip for laptop play: press [H] anytime to inspect controls, or [B] to review missed runes inside your Python Spellbook!',
     ],
   }),
+  sanctum_curate: Object.freeze({
+    nameZh: '星辰司祭 · 艾琳',
+    nameEn: 'Astral Curate Elowen',
+    linesZh: [
+      '欢迎踏入诺瓦村庄的「星辰圣殿」。花窗洒下的晨光见证了无数国科大观星学子的第一行 Python 咒语。',
+      '殿东的星辰女神像可以随时为你保存旅途并赐福疗愈——想了解 11 周观星路线，还是极限观星试炼的秘密呢？',
+    ],
+    linesEn: [
+      'Welcome to the Royal Astral Sanctum of Nova Village. Morning light through these stained-glass windows has blessed generations of UCAS Python stargazers.',
+      'Pray at the Winged Astral Statue to save your journey and receive its blessing — or ask me about the 11-week astronomy roadmap and Hardcore trials.',
+    ],
+  }),
 });
 
 export const COTTAGE_INSPECTABLES = Object.freeze({
@@ -400,6 +418,35 @@ export const COTTAGE_INSPECTABLES = Object.freeze({
     linesEn: [
       '"Ch. 7 Fourier Spectra and Ch. 8 Dark Matter Rotation Curves both come alive through periodograms and galaxy velocity modeling."',
       '"When you reach Ch. 10 Vibe Coding & Verification, verify AI-generated code with real assertions just like a scientist!"',
+    ],
+  }),
+  sanctum_altar_lore: Object.freeze({
+    nameZh: '星辉大理石圣坛',
+    nameEn: 'Gilded Astral Marble Altar',
+    linesZh: [
+      '圣坛上嵌着一枚金色星象浑仪，底座铭刻着 P4A@UCAS 观星誓言：',
+      '「先写对，再写快；标明物理单位，用断言验证每一条推论，让星光与代码同样澄澈。」',
+    ],
+    linesEn: [
+      'A gilded armillary sphere crowns the ivory marble altar, engraved with the P4A@UCAS Stargazer’s Oath:',
+      '"Make it right, then make it fast; track every physical unit, test every claim with assertions, and keep your code as clear as starlight."',
+    ],
+  }),
+  sanctum_goddess_statue: Object.freeze({
+    nameZh: '星辰女神像',
+    nameEn: 'Winged Astral Statue',
+    sanctumBlessing: true,
+    linesZh: [
+      '温柔的金色星辉自羽翼间洒落，你的旅途记录已铭刻于星海存档之中，生命力完全恢复！',
+    ],
+    linesEn: [
+      'Warm starlight pours from the sculpted wings — your progress is safely saved and your hearts are fully restored!',
+    ],
+    hardcoreLinesZh: [
+      '羽翼轻颤，你的极限观星进度已安全保存！星辰赐福为你注入 12 秒星光赋能（攻击 +1，移速 +22%）！',
+    ],
+    hardcoreLinesEn: [
+      'The sculpted wings gleam — your ★ Hardcore journey is safely saved, and a 12s Starlight Blessing (+1 DMG, +22% speed) empowers you!',
     ],
   }),
 });
@@ -621,6 +668,69 @@ export const VILLAGE_COTTAGES = Object.freeze({
           { type: 'inn_chandelier', x: pc(9.6), y: pc(5.3) },
           { type: 'potted_plant', x: pc(1.8), y: pc(7.8) },
           { type: 'lantern', x: pc(12.2), y: pc(8.2) },
+          { type: 'interior_doormat', x: pc(7), y: px(9.45), to: 'Village', spawnX: ret.x, spawnY: ret.y },
+        ],
+        slimes: [],
+        portals: [
+          {
+            rect: { x: pc(7) - 76, y: px(9.60), w: 152, h: 52 },
+            to: 'Village',
+            spawn: 'start',
+            spawnX: ret.x,
+            spawnY: ret.y,
+            facing: 'down',
+            label: '诺瓦村庄',
+          },
+        ],
+      };
+    },
+  }),
+  VillageSanctum: Object.freeze({
+    key: 'VillageSanctum',
+    nameZh: '星辰圣殿',
+    nameEn: 'Royal Astral Sanctum',
+    subZh: '第一章 · 基础村 · 观星祈愿圣所',
+    subEn: 'Ch. 1 · Starter Village · Royal Shrine & Blessing Hall',
+    defaultReturn: Object.freeze({ x: px(8), y: px(10.5) + 164 }),
+    buildMap(returnPos = null) {
+      const w = 14;
+      const h = 11;
+      const ret = returnPos || this.defaultReturn;
+      return {
+        key: this.key,
+        name: this.nameZh,
+        interiorStyle: 'cottage',
+        floorTexture: 'sf_tile_sanctum_marble',
+        wallFaceTexture: 'sf_tile_sanctum_wall_face',
+        w,
+        h,
+        grid: makeCottageGrid(w, h),
+        colliding: [T.DWALL, T.VOID],
+        ambient: 0x2a2433,
+        spawns: {
+          fromDoor: { x: pc(7), y: pc(8.15) },
+        },
+        props: [
+          { type: 'sanctum_window', x: pc(3.2), y: px(1.02) },
+          { type: 'sanctum_window', x: pc(10.8), y: px(1.02) },
+          { type: 'sanctum_altar', x: pc(7.0), y: px(2.55), inspectId: 'sanctum_altar_lore' },
+          { type: 'sanctum_statue', x: pc(10.5), y: px(3.25), inspectId: 'sanctum_goddess_statue' },
+          { type: 'sanctum_pillar', x: pc(2.4), y: px(3.85) },
+          { type: 'sanctum_pillar', x: pc(11.6), y: px(3.85) },
+          { type: 'sanctum_pillar', x: pc(2.4), y: px(7.15) },
+          { type: 'sanctum_pillar', x: pc(11.6), y: px(7.15) },
+          {
+            type: 'town_npc',
+            npcType: 'elder',
+            dialogId: 'sanctum_curate',
+            x: pc(4.6),
+            y: pc(5.35),
+            waypoints: [[pc(4.6), pc(5.35)], [pc(7.2), pc(5.35)], [pc(7.2), pc(6.65)], [pc(4.6), pc(6.65)]],
+            speed: 96,
+            pauseDuration: 1.6,
+          },
+          { type: 'potted_plant', x: pc(1.8), y: pc(8.2) },
+          { type: 'potted_plant', x: pc(12.2), y: pc(8.2) },
           { type: 'interior_doormat', x: pc(7), y: px(9.45), to: 'Village', spawnX: ret.x, spawnY: ret.y },
         ],
         slimes: [],

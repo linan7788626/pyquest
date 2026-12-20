@@ -51,8 +51,8 @@ test('VILLAGE_COTTAGES build valid 14x11 cottage interior maps with safe spawn-t
       }
     }
     assert.ok(
-      def.props.some((p) => p.type === 'interior_hearth' || p.type === 'forge_furnace'),
-      `${key} should include cozy hearth or roaring forge furnace`,
+      def.props.some((p) => p.type === 'interior_hearth' || p.type === 'forge_furnace' || p.type === 'sanctum_altar'),
+      `${key} should include cozy hearth, roaring forge furnace, or royal sanctum altar`,
     );
     assert.ok(def.props.some((p) => p.type === 'interior_doormat'), `${key} should include welcome doormat`);
     assert.ok(def.props.some((p) => p.type === 'town_npc'), `${key} should include an animated town NPC`);

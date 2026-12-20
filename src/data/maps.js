@@ -779,20 +779,35 @@ export function buildLair(ch) {
   } else if (layout === 'sanctum') {
     // 两侧战术掩体石柱（仅非蛇章放 BOSS 室两侧，蛇章放中厅两侧避免干扰蛇尾）
     const py = ch.boss === 'snake' ? 12 : 5;
+    const isCapstoneSanctum = ch.lairKey === 'C11L';
+    const pillarType = isCapstoneSanctum ? 'sanctum_pillar' : 'pillar';
     biomeProps.push(
-      { type: 'pillar', x: pc(5), y: pc(py) },
-      { type: 'pillar', x: pc(w - 6), y: pc(py) },
+      { type: pillarType, x: pc(5), y: pc(py) },
+      { type: pillarType, x: pc(w - 6), y: pc(py) },
       { type: 'lantern', x: pc(midX - 4), y: pc(h - 3) },
       { type: 'lantern', x: pc(midX + 5), y: pc(h - 3) },
       { type: 'crystal_switch', x: pc(midX - 6), y: pc(h - 3) },
       { type: 'crystal_switch', x: pc(midX + 7), y: pc(h - 3) },
     );
+    if (isCapstoneSanctum) {
+      biomeProps.push(
+        { type: 'sanctum_window', x: pc(midX - 4), y: px(1.02) },
+        { type: 'sanctum_window', x: pc(midX + 5), y: px(1.02) },
+        { type: 'sanctum_altar', x: pc(midX + 0.5), y: px(1.85), solid: false },
+        { type: 'sanctum_pillar', x: pc(5), y: pc(12) },
+        { type: 'sanctum_pillar', x: pc(w - 6), y: pc(12) },
+      );
+    }
   }
 
   const lairVariant = th.lairVariant || th.slimeVariant || 'red';
   const lairDef = {
     key: ch.lairKey,
     name: ch.lairName,
+    ...(ch.lairKey === 'C11L' ? {
+      floorTexture: 'sf_tile_sanctum_marble',
+      wallFaceTexture: 'sf_tile_sanctum_wall_face',
+    } : {}),
     w, h,
     grid,
     colliding: [T.DWALL, T.VOID],

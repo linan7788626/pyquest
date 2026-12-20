@@ -31,15 +31,21 @@ export const ANIM_SHEETS = Object.freeze({
   sf_hero_push_4dir: [anim('hero_push_4dir.png'), 192, 192],
   // M20 4-Dir Hero Power-Bracelet Lift & Carry Sheet (completes 35/35 official animSheets!)
   sf_hero_lift_4dir: [anim('hero_lift_4dir.png'), 192, 192],
+  // M28 P2.7 4-Dir Hero Bow, Jump & Swim Sheets
+  sf_hero_bow_4dir: [anim('hero_bow_4dir.png'), 192, 192],
+  sf_hero_jump_4dir: [anim('hero_jump_4dir.png'), 192, 192],
+  sf_hero_swim_4dir: [anim('hero_swim_4dir.png'), 192, 192],
   sf_enemy_mushroom: [anim('enemy_mushroom.png'), 192, 192],
   sf_enemy_slime: [anim('enemy_slime.png'), 192, 192],
   sf_enemy_bat: [anim('enemy_bat.png'), 192, 192],
   sf_enemy_goblin: [anim('enemy_goblin.png'), 192, 192],
   sf_enemy_boar: [anim('enemy_boar.png'), 192, 192],
   sf_enemy_skeleton: [anim('enemy_skeleton.png'), 192, 192],
+  sf_enemy_mage: [anim('enemy_mage.png'), 192, 192],
   sf_enemy_boar_ns: [anim('enemy_boar_ns.png'), 192, 192],
   sf_enemy_goblin_ns: [anim('enemy_goblin_ns.png'), 192, 192],
   sf_enemy_skeleton_ns: [anim('enemy_skeleton_ns.png'), 192, 192],
+  sf_enemy_mage_ns: [anim('enemy_mage_ns.png'), 192, 192],
   sf_boss_knight: [anim('boss_knight.png'), 256, 256],
   sf_boss_knight_ns: [anim('boss_knight_ns.png'), 256, 256],
   sf_boss_golem: [anim('boss_golem.png'), 256, 256],
@@ -59,6 +65,11 @@ export const ANIM_SHEETS = Object.freeze({
   sf_npc_shopkeeper_walk_ns_4f: [anim('npc_shopkeeper_walk_ns_4f.png'), 192, 192],
   sf_npc_blacksmith_walk_side_4f: [anim('npc_blacksmith_walk_side_4f.png'), 192, 192],
   sf_npc_blacksmith_walk_ns_4f: [anim('npc_blacksmith_walk_ns_4f.png'), 192, 192],
+  // M28 P2.7 4-Way Elder / Scholar Walk, Lit Dungeon Brazier & Arcane Orb VFX
+  sf_npc_elder_walk_side_4f: [anim('npc_elder_walk_side_4f.png'), 192, 192],
+  sf_npc_elder_walk_ns_4f: [anim('npc_elder_walk_ns_4f.png'), 192, 192],
+  sf_brazier_lit_3f: [anim('sf_brazier_lit_3f.png'), 192, 192],
+  sf_vfx_arcane_orb_3f: [anim('sf_vfx_arcane_orb_3f.png'), 128, 128],
   sf_vfx_waterfall: [anim('vfx_waterfall.png'), 160, 224],
   sf_vfx_shoreline: [anim('vfx_shoreline.png'), 128, 128],
   sf_vfx_butterfly: [anim('sf_butterfly.png'), 64, 64],
@@ -186,7 +197,35 @@ export const ANIM_IMAGES = Object.freeze({
   sf_wang_grass_sand: anim('sf_wang_grass_sand.png'),
   sf_wang_grass_moss: anim('sf_wang_grass_moss.png'),
   sf_wang_floor_pit: anim('sf_wang_floor_pit.png'),
+  // M28 P2.8 Painted Bust Portraits, Royal Shrine Sanctum Tiles/Props & P2.7 Brazier/Bow
+  sf_portrait_hero: anim('sf_portrait_hero.png'),
+  sf_portrait_elder: anim('sf_portrait_elder.png'),
+  sf_portrait_shopkeeper: anim('sf_portrait_shopkeeper.png'),
+  sf_portrait_blacksmith: anim('sf_portrait_blacksmith.png'),
+  sf_portrait_villager: anim('sf_portrait_villager.png'),
+  sf_portrait_guard: anim('sf_portrait_guard.png'),
+  sf_tile_sanctum_marble: anim('sf_tile_sanctum_marble.jpg'),
+  sf_tile_sanctum_wall_face: anim('sf_tile_sanctum_wall_face.jpg'),
+  sf_sanctum_altar: anim('sf_sanctum_altar.png'),
+  sf_sanctum_window: anim('sf_sanctum_window.png'),
+  sf_sanctum_statue: anim('sf_sanctum_statue.png'),
+  sf_sanctum_pillar: anim('sf_sanctum_pillar.png'),
+  sf_brazier_unlit: anim('sf_brazier_unlit.png'),
+  sf_item_bow: anim('sf_item_bow.png'),
 });
+
+export const PORTRAIT_KEYS = Object.freeze([
+  'sf_portrait_hero',
+  'sf_portrait_elder',
+  'sf_portrait_shopkeeper',
+  'sf_portrait_blacksmith',
+  'sf_portrait_villager',
+  'sf_portrait_guard',
+]);
+
+export function portraitAssetUrl(key) {
+  return key && Object.prototype.hasOwnProperty.call(ANIM_IMAGES, key) ? ANIM_IMAGES[key] : null;
+}
 
 export const ANIM_KEYS = Object.freeze([
   ...Object.keys(ANIM_SHEETS),
@@ -248,6 +287,9 @@ export function createAnimSheetAnims(scene) {
     reg(`sf_hero_shield_${dir}`, 'sf_hero_shield_4dir', [idx], 4, -1);
     reg(`sf_hero_push_${dir}`, 'sf_hero_push_4dir', [idx * 4, idx * 4 + 1, idx * 4 + 2, idx * 4 + 3], 9, -1);
     reg(`sf_hero_lift_${dir}`, 'sf_hero_lift_4dir', [idx], 4, -1);
+    reg(`sf_hero_bow_${dir}`, 'sf_hero_bow_4dir', [idx], 4, -1);
+    reg(`sf_hero_jump_${dir}`, 'sf_hero_jump_4dir', [idx], 4, -1);
+    reg(`sf_hero_swim_${dir}`, 'sf_hero_swim_4dir', [idx], 4, -1);
   });
   reg('sf_hero_defeat', 'sf_hero_defeat', [0, 1, 2], 5, 0);
 
@@ -284,6 +326,13 @@ export function createAnimSheetAnims(scene) {
   reg('sf_enemy_skeleton_move', 'sf_enemy_skeleton', skelN >= 9 ? [2, 3, 4, 5] : [0, 1], 8, -1);
   reg('sf_enemy_skeleton_attack', 'sf_enemy_skeleton', skelN >= 9 ? [1, 6, 0] : [1, 2, 0], 10, 0);
   reg('sf_enemy_skeleton_hurt', 'sf_enemy_skeleton', skelN >= 9 ? [7, 8] : [3, 4], 8, 0);
+
+  // 7th Enemy Family: 4-way Ranged Arcane Mage (9f side + 4f N/S)
+  const mageN = frameCount('sf_enemy_mage');
+  reg('sf_enemy_mage_idle', 'sf_enemy_mage', [0, 1], 3, -1);
+  reg('sf_enemy_mage_move', 'sf_enemy_mage', mageN >= 9 ? [2, 3, 4, 5] : [0, 1], 7, -1);
+  reg('sf_enemy_mage_attack', 'sf_enemy_mage', mageN >= 9 ? [6, 7, 0] : [1, 2, 0], 9, 0);
+  reg('sf_enemy_mage_hurt', 'sf_enemy_mage', mageN >= 9 ? [8] : [3], 8, 0);
 
   // Boss Crimson Knight (10 frames from official P2.1 Idle_4f + Attack_4f: 0..1 idle, 2..5 4f stride, 6 guard, 7..8 windup/cleave, 9 stagger)
   const knN = frameCount('sf_boss_knight');
@@ -326,6 +375,10 @@ export function createAnimSheetAnims(scene) {
   reg('sf_blacksmith_walk_side', 'sf_npc_blacksmith_walk_side_4f', [0, 1, 2, 3], 7.2, -1);
   reg('sf_blacksmith_walk_south', 'sf_npc_blacksmith_walk_ns_4f', [0, 1], 6.2, -1);
   reg('sf_blacksmith_walk_north', 'sf_npc_blacksmith_walk_ns_4f', [2, 3], 6.2, -1);
+  // M28 P2.7 4-Way Elder / Field Scholar Walk Animations
+  reg('sf_elder_walk_side', 'sf_npc_elder_walk_side_4f', [0, 1, 2, 3], 7.0, -1);
+  reg('sf_elder_walk_south', 'sf_npc_elder_walk_ns_4f', [0, 1], 6.2, -1);
+  reg('sf_elder_walk_north', 'sf_npc_elder_walk_ns_4f', [2, 3], 6.2, -1);
 
   // Living Overworld Water & Butterfly Animations
   reg('sf_waterfall', 'sf_vfx_waterfall', [0, 1, 2], 7, -1);
@@ -348,6 +401,11 @@ export function createAnimSheetAnims(scene) {
   reg('sf_enemy_skeleton_move_north', 'sf_enemy_skeleton_ns', [2, 3, 2, 3], 8, -1);
   reg('sf_enemy_skeleton_attack_north', 'sf_enemy_skeleton_ns', [3, 2], 10, 0);
 
+  reg('sf_enemy_mage_move_south', 'sf_enemy_mage_ns', [0, 0], 6, -1);
+  reg('sf_enemy_mage_attack_south', 'sf_enemy_mage_ns', [1, 0], 9, 0);
+  reg('sf_enemy_mage_move_north', 'sf_enemy_mage_ns', [2, 2], 6, -1);
+  reg('sf_enemy_mage_attack_north', 'sf_enemy_mage_ns', [3, 2], 9, 0);
+
   reg('sf_boss_knight_walk_south', 'sf_boss_knight_ns', [0, 1, 0, 1], 7, -1);
   reg('sf_boss_knight_slash_south', 'sf_boss_knight_ns', [1, 0], 9, 0);
   reg('sf_boss_knight_walk_north', 'sf_boss_knight_ns', [2, 3, 2, 3], 7, -1);
@@ -360,4 +418,7 @@ export function createAnimSheetAnims(scene) {
   reg('sf_fx_water_splash', 'sf_vfx_water_splash', [0, 1, 2, 3], 14, 0);
   reg('sf_fx_pickup_sparkle', 'sf_vfx_pickup_sparkle', [0, 1, 2, 3], 14, 0);
   reg('sf_beach_shore', 'sf_vfx_beach_shore', [0, 1, 2, 1], 4.5, -1);
+  // M28 P2.7 Lit Dungeon Brazier Flame & Arcane Orb VFX
+  reg('sf_brazier_flame', 'sf_brazier_lit_3f', [0, 1, 2], 7.5, -1);
+  reg('sf_fx_arcane_orb', 'sf_vfx_arcane_orb_3f', [0, 1, 2], 11, -1);
 }

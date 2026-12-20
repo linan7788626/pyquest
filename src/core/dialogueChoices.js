@@ -180,6 +180,41 @@ export const TOWN_DIALOGUE_CHOICES = Object.freeze({
       linesEn: [],
     }),
   ]),
+  sanctum_curate: Object.freeze([
+    Object.freeze({
+      id: 'roadmap',
+      labelZh: '🗺️ 聆听 11 周《Python 天文应用》全卷路线',
+      labelEn: '🗺️ Hear the 11-Week Python for Astronomy roadmap',
+      linesZh: [
+        '「第一部（第 1–8 章）从基础语法、函数与 NumPy 出发，经 Astropy、加速、数值方法、FFT 信号一路抵达暗物质晕。」',
+        '「第二部（第 9–11 章）直击天文统计与 MCMC、Vibe Coding 验证工程，最终在毕业圣殿完成独立科研试炼！」',
+      ],
+      linesEn: [
+        '"Part I (Ch. 1–8) travels from Python basics, functions, and NumPy through Astropy, optimization, FFT spectra, and dark matter halos."',
+        '"Part II (Ch. 9–11) masters Bayesian statistics & MCMC, Vibe Coding verification, and the final Capstone research trial!"',
+      ],
+    }),
+    Object.freeze({
+      id: 'blessing',
+      labelZh: '✨ 请教圣殿赐福与极限观星试炼',
+      labelEn: '✨ Ask about Shrine Blessings & Hardcore Trials',
+      linesZh: [
+        '「对着殿东的星辰女神像按【E】祈愿，可立即保存进度并恢复全部生命；在『★ 极限观星』下则会赐予 12 秒星光赋能。」',
+        '「地牢中别忘了善用【L/C】盾反、【U/Z】羽毛跳跃与【I/X】星辰弓点燃火盆！」',
+      ],
+      linesEn: [
+        '"Pray with [E] at the Winged Astral Statue to save and restore all hearts — or claim a 12s Starlight Blessing in ★ Hardcore Mode."',
+        '"In dungeons, pair [L/C] shield parries with [U/Z] Feather Jumps and [I/X] Astral Bow shots to light distant braziers!"',
+      ],
+    }),
+    Object.freeze({
+      id: 'bye',
+      labelZh: '🙏 感谢司祭指引',
+      labelEn: '🙏 Thank you, Curate Elowen',
+      linesZh: [],
+      linesEn: [],
+    }),
+  ]),
 });
 
 /** Build localized choices for Ch. 2-11 Field Astral Scholars (choice 0 closes immediately for smooth E-tap flow) */

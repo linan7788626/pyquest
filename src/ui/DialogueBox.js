@@ -7,6 +7,7 @@ import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { resolveChoiceKey } from '../core/dialogueChoices.js';
+import { portraitAssetUrl } from '../assets/animSheets.js';
 import { ICON } from './icons.js';
 
 // 文本先转义再拼 kbd 标记，防注入
@@ -17,11 +18,30 @@ const esc = (s) => s
 /** Infer expressive voice timbre profile from speaker display name (ZH/EN) */
 export function inferSpeakerVoice(name = '') {
   const s = String(name || '');
-  if (/长老|学者|Elder|Scholar|Sage/i.test(s)) return 'elder';
+  if (/长老|学者|司祭|贤者|Elder|Scholar|Curate|Sage/i.test(s)) return 'elder';
   if (/巨蟒|魔像|领主|牛头怪|暗物质|Boss|Dragon|Serpent|Titan|Golem|Phantom|Slime King/i.test(s)) return 'boss';
-  if (/石碑|木牌|石门|封印|祭坛|炉|铁砧|书架|Tablet|Sign|Post|Gate|Seal|Anvil|Ledger|Altar/i.test(s)) return 'tablet';
-  if (/村|铁匠|草药|守卫|店主|茶|Villager|Smith|Herbalist|Guard|Shopkeeper|Merchant/i.test(s)) return 'villager';
+  if (/石碑|木牌|石门|封印|祭坛|女神像|雕像|炉|铁砧|书架|Tablet|Sign|Post|Gate|Seal|Anvil|Ledger|Altar|Statue/i.test(s)) return 'tablet';
+  if (/村|铁匠|草药|守卫|卫兵|店主|掌柜|茶|Villager|Smith|Herbalist|Guard|Shopkeeper|Innkeeper|Merchant/i.test(s)) return 'villager';
   return 'default';
+}
+
+/** Infer painted bust portrait texture key from speaker display name (ZH/EN) */
+export function inferSpeakerPortrait(name = '', explicitPortrait = undefined) {
+  if (explicitPortrait === null) return null;
+  if (typeof explicitPortrait === 'string' && explicitPortrait) return explicitPortrait;
+  const s = String(name || '').trim();
+  if (!s) return null;
+  // Match living character roles before object nouns (so "石门卫兵罗万 / Gate Guard Rowan" resolves to guard, not gate)
+  if (/长老|学者|司祭|贤者|导师|Elder|Scholar|Curate|Sage|Mentor/i.test(s)) return 'sf_portrait_elder';
+  if (/掌柜|草药|波利|莱拉|店主|Shopkeeper|Herbalist|Boli|Lyra|Innkeeper/i.test(s)) return 'sf_portrait_shopkeeper';
+  if (/铁匠|铁锤|多兰|Blacksmith|Doran/i.test(s)) return 'sf_portrait_blacksmith';
+  if (/卫兵|守卫|罗万|铁卫|队长|Guard|Rowan|Warden|Captain/i.test(s)) return 'sf_portrait_guard';
+  if (/勇者|英雄|Hero/i.test(s)) return 'sf_portrait_hero';
+  if (/村民|阿星|顾辰|小葵|旅人|学徒|研习生|观星客|Villager|Traveler|Chen|Apprentice|Patron|Mei|Lin/i.test(s)) return 'sf_portrait_villager';
+  if (/石碑|石门|封印|木牌|铁砧|书架|壁炉|炉火|木床|祭坛|女神像|雕像|货架|柜台|餐桌|药锅|桶架|长桌|星图集|手札|秘录|指南|Tablet|Gate|Seal|Sign|Post|Anvil|Bookshelf|Hearth|Bed|Altar|Statue|Counter|Table|Cauldron|Cask|Tome|Codex|Almanac|Atlas|Rack|Stove|Bar/i.test(s)) {
+    return null;
+  }
+  return null;
 }
 
 /** Natural typewriter cadence pause (ms) after punctuation marks */
@@ -63,6 +83,8 @@ export class DialogueBox {
   constructor(scene) {
     this.scene = scene;
     this.el = document.getElementById('dialogue');
+    this.portraitWrapEl = document.getElementById('dlg-portrait-wrap');
+    this.portraitImgEl = document.getElementById('dlg-portrait');
     this.nameEl = document.getElementById('dlg-name');
     this.textEl = document.getElementById('dlg-text');
     this.choicesEl = document.getElementById('dlg-choices');
@@ -210,13 +232,34 @@ export class DialogueBox {
     if (this._steps) this.textEl.innerHTML = renderTokens(this._steps.flat());
   }
 
-  /** say({ name, lines: [], voice, choices }, onDone) */
-  say({ name = '', lines = [], voice = null, choices = null }, onDone) {
+  _applyPortrait(portraitKey) {
+    const url = portraitKey ? portraitAssetUrl(portraitKey) : null;
+    if (url && this.portraitImgEl) {
+      if (this.portraitImgEl.getAttribute('src') !== url) {
+        this.portraitImgEl.setAttribute('src', url);
+      }
+      this.el.classList.add('has-portrait');
+    } else {
+      this.el.classList.remove('has-portrait');
+      if (this.portraitImgEl) this.portraitImgEl.removeAttribute('src');
+    }
+  }
+
+  _pulsePortrait() {
+    if (!this.portraitWrapEl || !this.el.classList.contains('has-portrait')) return;
+    this.portraitWrapEl.classList.remove('speaking');
+    void this.portraitWrapEl.offsetWidth;
+    this.portraitWrapEl.classList.add('speaking');
+  }
+
+  /** say({ name, lines: [], voice, choices, portrait }, onDone) */
+  say({ name = '', lines = [], voice = null, choices = null, portrait = undefined }, onDone) {
     this.isOpen = true;
     bgm.setModalDucked('dialogue', true);
     this.lines = lines;
     this.lineIndex = 0;
     this.voice = voice || inferSpeakerVoice(name);
+    this._applyPortrait(inferSpeakerPortrait(name, portrait));
     this.choices = Array.isArray(choices) && choices.length ? choices : null;
     this._clearChoices();
     this.onDone = onDone || null;
@@ -230,6 +273,7 @@ export class DialogueBox {
   _showLine() {
     const line = this.lines[this.lineIndex];
     if (line == null) { this.close(); return; } // 空 lines 守卫：直接收起对话
+    this._pulsePortrait();
     this.typing = true;
     // 打字机以「步」为单位：普通字符 1 步 1 字，【键帽】整组 1 步（按键一次落下）
     const steps = [];
@@ -297,7 +341,7 @@ export class DialogueBox {
     bgm.setModalDucked('dialogue', false);
     clearTimeout(this.timer);
     this.timer = null;
-    this.el.classList.remove('show');
+    this.el.classList.remove('show', 'has-portrait');
     this.scene.scene.resume();
     if (this.onDone) { const cb = this.onDone; this.onDone = null; cb(); }
   }
@@ -310,7 +354,7 @@ export class DialogueBox {
     this.timer = null;
     this.choices = null;
     this._clearChoices();
-    this.el.classList.remove('show');
+    this.el.classList.remove('show', 'has-portrait');
     bgm.setModalDucked('dialogue', false);
     this.isOpen = false;
   }

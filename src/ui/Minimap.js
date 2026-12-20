@@ -114,13 +114,16 @@ export class Minimap {
     const th = h / def.h;
     const isCottage = def.interiorStyle === 'cottage';
     const isForgeFloor = def.floorTexture === 'sf_tile_interior_stone';
+    const isSanctumFloor = def.floorTexture === 'sf_tile_sanctum_marble';
     for (let y = 0; y < def.h; y++) {
       const row = def.grid[y];
       for (let x = 0; x < def.w; x++) {
         const cell = row[x];
-        bctx.fillStyle = isCottage
-          ? (cell === T.DWALL ? '#4a301d' : (isForgeFloor ? '#9c7355' : '#9c7147'))
-          : (TILE_COLOR[cell] || '#4f703d');
+        bctx.fillStyle = isSanctumFloor
+          ? (cell === T.DWALL ? '#7b6a52' : (cell === T.VOID ? TILE_COLOR[T.VOID] : '#dfd4be'))
+          : isCottage
+            ? (cell === T.DWALL ? '#4a301d' : (isForgeFloor ? '#9c7355' : '#9c7147'))
+            : (TILE_COLOR[cell] || '#4f703d');
         bctx.fillRect(Math.floor(x * tw), Math.floor(y * th), Math.ceil(tw), Math.ceil(th));
       }
     }

@@ -992,6 +992,124 @@ def export_m24_p25_p26_inn_and_wang(assets_by_id: dict, sheets_by_id: dict) -> l
     return saved
 
 
+def export_m28_p27_p28_sanctum_portraits_actions(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M28 P2.8 painted bust portraits + Royal Shrine Sanctum tiles/props,
+    and P2.7 Hero bow/jump/swim, Elder 4-way walk, 7th enemy Mage, Dungeon Braziers & Arcane Orb."""
+    saved: list[Path] = []
+
+    # 1. Six P2.8 painted dialogue bust portraits (160x160 full 32-bit RGBA)
+    portrait_specs = [
+        ("ui_portrait_hero", "sf_portrait_hero.png"),
+        ("ui_portrait_elder", "sf_portrait_elder.png"),
+        ("ui_portrait_shopkeeper", "sf_portrait_shopkeeper.png"),
+        ("ui_portrait_blacksmith", "sf_portrait_blacksmith.png"),
+        ("ui_portrait_villager", "sf_portrait_villager.png"),
+        ("ui_portrait_townguard", "sf_portrait_guard.png"),
+    ]
+    for aid, dst_name in portrait_specs:
+        saved.append(export_exact_rect_rgba(assets_by_id[aid], dst_name, 160, 160, quantize_colors=0))
+
+    # 2. P2.8 Certified seamless Royal Shrine Sanctum marble floor & gold-trimmed wall face
+    sanctum_tiles = [
+        ("tile_sanctum_marble", "sf_tile_sanctum_marble.jpg", (512, 512)),
+        ("tile_sanctum_wall_face", "sf_tile_sanctum_wall_face.jpg", (512, 288)),
+    ]
+    for aid, dst_name, sz in sanctum_tiles:
+        with Image.open(ASSET_ROOT / assets_by_id[aid]["file"]) as tim:
+            rgb = tim.convert("RGB").resize(sz, Image.Resampling.LANCZOS)
+            dst_tile = OUT_DIR / dst_name
+            rgb.save(dst_tile, "JPEG", quality=88, subsampling=0, optimize=True)
+            saved.append(dst_tile)
+
+    # 3. Four P2.8 Royal Shrine Sanctum props + P2.7 unlit brazier & bow item (32-bit RGBA)
+    static_specs = [
+        ("prop_sanctum_altar", "sf_sanctum_altar.png", 256),
+        ("prop_sanctum_window", "sf_sanctum_window.png", 240),
+        ("prop_sanctum_statue", "sf_sanctum_statue.png", 224),
+        ("prop_sanctum_pillar", "sf_sanctum_pillar.png", 208),
+        ("prop_brazier_unlit", "sf_brazier_unlit.png", 160),
+        ("item_bow", "sf_item_bow.png", 112),
+    ]
+    for aid, dst_name, max_dim in static_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+
+    # 4. P2.7 4-dir Hero Bow, Jump & Swim sheets (remap east/south/west/north -> south/north/east/west)
+    for sid, dst_name in (
+        ("hero_bow", "hero_bow_4dir.png"),
+        ("hero_jump", "hero_jump_4dir.png"),
+        ("hero_swim", "hero_swim_4dir.png"),
+    ):
+        sh = sheets_by_id[sid]
+        with Image.open(ASSET_ROOT / sh["file"]) as him:
+            him_rgba = him.convert("RGBA")
+            by_dir = {fr["name"].split("_")[2]: fr for fr in sh["frames"]}
+            sc = float(sh["pixelScale"]) * HERO_SCALE_MULT
+            frames = [
+                place_calibrated_frame(
+                    him_rgba, by_dir[d]["rect"], by_dir[d]["pivot"],
+                    sc, HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y,
+                )
+                for d in ("south", "north", "east", "west")
+            ]
+        saved.append(save_sheet(frames, dst_name, quantize_colors=0))
+
+    # 5. P2.7 4-way Field Scholar / Elder walk sheets (uniform pixelScale * 1.423)
+    for sid, dst_name in (
+        ("npc_elder_walk_side", "npc_elder_walk_side_4f.png"),
+        ("npc_elder_walk_ns", "npc_elder_walk_ns_4f.png"),
+    ):
+        ps = float(sheets_by_id[sid]["pixelScale"]) * 1.423
+        frames = load_catalog_sheet_frames(
+            sheets_by_id, sid, HERO_CELL, 96, HERO_FOOT_X, HERO_FOOT_Y, uniform_scale=ps,
+        )
+        saved.append(save_sheet(frames, dst_name, quantize_colors=0))
+
+    # 6. P2.7 7th Enemy Family: 4-way Ranged Arcane Mage (9f side + 4f N/S)
+    mage_ps = float(sheets_by_id["enemy_mage_anim"]["pixelScale"]) * 1.08
+    mage_raw = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_mage_anim", ENEMY_CELL, 84, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=mage_ps,
+    )
+    mage_9f = [
+        mage_raw[0],  # 0: idle A
+        mage_raw[1],  # 1: idle B
+        mage_raw[0],  # 2: float stride 0
+        mage_raw[1],  # 3: float stride 1
+        mage_raw[0],  # 4: float stride 2
+        mage_raw[1],  # 5: float stride 3
+        mage_raw[1],  # 6: wand cast windup
+        mage_raw[2],  # 7: wand cast release
+        mage_raw[3],  # 8: hurt
+    ]
+    saved.append(save_sheet(mage_9f, "enemy_mage.png", quantize_colors=0))
+
+    mage_ns_ps = float(sheets_by_id["enemy_mage_ns"]["pixelScale"]) * 1.08
+    mage_ns_frames = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_mage_ns", ENEMY_CELL, 84, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=mage_ns_ps,
+    )
+    saved.append(save_sheet(mage_ns_frames, "enemy_mage_ns.png", quantize_colors=0))
+
+    # 7. P2.7 Animated 3-frame Dungeon Brazier & 3-frame Arcane Orb VFX
+    br_sh = sheets_by_id["prop_brazier_lit"]
+    br_ps = float(br_sh["pixelScale"]) * 0.62
+    br_frames = load_catalog_sheet_frames(
+        sheets_by_id, "prop_brazier_lit", 192, 160, 96, 174, uniform_scale=br_ps,
+    )
+    saved.append(save_sheet(br_frames, "sf_brazier_lit_3f.png", quantize_colors=0))
+
+    orb_sh = sheets_by_id["vfx_arcane_orb"]
+    with Image.open(ASSET_ROOT / orb_sh["file"]) as oim:
+        orb_frames = [
+            place_catalog_frame(
+                oim, fr["rect"], fr["pivot"], 128, 128, 100, 64, 64,
+                max_w_ratio=0.92, center_vertical=True,
+            )
+            for fr in orb_sh["frames"]
+        ]
+    saved.append(save_sheet(orb_frames, "sf_vfx_arcane_orb_3f.png", quantize_colors=0))
+
+    return saved
+
+
 def export_m20_lift_spikes_and_potions(assets_by_id: dict) -> list[Path]:
     """Export M20 dungeon floor spikes, ruby healing potion & golden quest key (completing 35/35 animSheets!)."""
     saved: list[Path] = []
@@ -1305,28 +1423,31 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.extend(export_m20_lift_spikes_and_potions(assets_by_id))
     saved.extend(export_frontal_dungeon_gate_trio())
     saved.extend(export_m24_p25_p26_inn_and_wang(assets_by_id, sheets_by_id))
+    saved.extend(export_m28_p27_p28_sanctum_portraits_actions(assets_by_id, sheets_by_id))
     return saved
 
 
 def main() -> None:
     manifest_path = KIT_ROOT / "Documentation" / "manifest.json"
     catalog_path = KIT_ROOT / "Documentation" / "sprite-catalog.json"
-    for req in (manifest_path, catalog_path):
-        if not req.exists():
-            print(f"ERROR: Missing asset metadata: {req}", file=sys.stderr)
-            sys.exit(1)
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not catalog_path.exists():
+        print(f"ERROR: Missing asset metadata: {catalog_path}", file=sys.stderr)
+        sys.exit(1)
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     assets_by_id = {a["id"]: a for a in catalog["assets"]}
     sheets_by_id = {s["id"]: s for s in catalog["animSheets"]}
 
-    vfx_out = export_v017_overworld_vfx_tiles(assets_by_id)
-    print(f"Upgraded {len(vfx_out)} certified v0.17.0 terrain tiles in {VFX_DIR}:")
-    for p in vfx_out:
-        with Image.open(p) as im:
-            print(f"  {p.name:<28s} {im.size[0]:4d}x{im.size[1]:<4d} {im.mode:<4s} {p.stat().st_size/1024:6.1f} KB")
-
-    outputs = export_hero_sheets(manifest, sheets_by_id) + export_enemy_boss_and_diorama_assets(assets_by_id, sheets_by_id)
+    if manifest_path.exists() and (SF_SPRITES / "Enemies" / "Slimes").exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        vfx_out = export_v017_overworld_vfx_tiles(assets_by_id)
+        print(f"Upgraded {len(vfx_out)} certified v0.17.0 terrain tiles in {VFX_DIR}:")
+        for p in vfx_out:
+            with Image.open(p) as im:
+                print(f"  {p.name:<28s} {im.size[0]:4d}x{im.size[1]:<4d} {im.mode:<4s} {p.stat().st_size/1024:6.1f} KB")
+        outputs = export_hero_sheets(manifest, sheets_by_id) + export_enemy_boss_and_diorama_assets(assets_by_id, sheets_by_id)
+    else:
+        print("NOTE: Legacy manifest.json pruned upstream; exporting M28 P2.7 + P2.8 catalog assets incrementally.")
+        outputs = export_m28_p27_p28_sanctum_portraits_actions(assets_by_id, sheets_by_id)
     total = 0
     for p in outputs:
         sz = p.stat().st_size

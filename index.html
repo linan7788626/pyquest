@@ -453,6 +453,26 @@
       from { transform: translateX(-50%) translateY(14px); opacity: 0; }
       to { transform: translateX(-50%) translateY(0); opacity: 1; }
     }
+    .dlg-layout { display: flex; align-items: flex-start; gap: 14px; }
+    .dlg-main { flex: 1 1 auto; min-width: 0; }
+    #dlg-portrait-wrap {
+      display: none;
+      width: 76px; height: 76px; flex: 0 0 76px;
+      border-radius: 12px;
+      border: 2.5px solid #b98a4e;
+      background: radial-gradient(circle at 50% 38%, #fff6df 0%, #dfc391 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 3px 8px rgba(0,0,0,.22);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    #dialogue.has-portrait #dlg-portrait-wrap { display: block; }
+    #dlg-portrait { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #dlg-portrait-wrap.speaking { animation: portraitSpeak .22s ease-out; }
+    @keyframes portraitSpeak {
+      0% { transform: translateY(0) scale(1); }
+      45% { transform: translateY(-2px) scale(1.03); }
+      100% { transform: translateY(0) scale(1); }
+    }
     #dlg-name { color: #c2404a; font-size: var(--fs-body); margin-bottom: 4px; }
     #dlg-text { font-family: var(--font-kai); font-size: var(--fs-body-lg); line-height: 1.55; min-height: 52px; }
     #dlg-choices {
@@ -1942,10 +1962,15 @@
         </div>
 
         <div id="dialogue">
-          <div id="dlg-name"></div>
-          <div id="dlg-text"></div>
-          <div id="dlg-choices" role="menu" aria-label="对话选项"></div>
-          <div id="dlg-next">按 E / 点击 继续</div>
+          <div class="dlg-layout">
+            <div id="dlg-portrait-wrap" aria-hidden="true"><img id="dlg-portrait" alt="" /></div>
+            <div class="dlg-main">
+              <div id="dlg-name"></div>
+              <div id="dlg-text"></div>
+              <div id="dlg-choices" role="menu" aria-label="对话选项"></div>
+              <div id="dlg-next">按 E / 点击 继续</div>
+            </div>
+          </div>
         </div>
 
         <div id="quiz-backdrop">

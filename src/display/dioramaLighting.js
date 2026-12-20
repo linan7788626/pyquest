@@ -28,9 +28,10 @@ export const INDOOR_AMBIENT_RGB = Object.freeze({
   C10L:     [158, 150, 192],
   C11L:     [186, 178, 198],
   BossRush: [168, 156, 196],
-  VillageShop:   [224, 206, 184],
-  VillageSmithy: [218, 194, 172],
-  VillageInn:    [212, 182, 168],
+  VillageShop:    [224, 206, 184],
+  VillageSmithy:  [218, 194, 172],
+  VillageInn:     [212, 182, 168],
+  VillageSanctum: [232, 224, 212],
 });
 
 /** Pure directional forward torch/lantern projection offset from hero facing */

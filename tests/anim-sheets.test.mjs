@@ -77,9 +77,12 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     assert.ok(created.has(`sf_hero_push_${dir}`), `missing push ${dir}`);
     assert.equal(created.get(`sf_hero_push_${dir}`).frames.length, 4, `push ${dir} should be 4 frames`);
     assert.ok(created.has(`sf_hero_lift_${dir}`), `missing lift ${dir}`);
+    assert.ok(created.has(`sf_hero_bow_${dir}`), `missing bow ${dir}`);
+    assert.ok(created.has(`sf_hero_jump_${dir}`), `missing jump ${dir}`);
+    assert.ok(created.has(`sf_hero_swim_${dir}`), `missing swim ${dir}`);
   });
   assert.ok(created.has('sf_hero_defeat'), 'missing hero defeat anim');
-  for (const enemy of ['mushroom', 'slime', 'bat', 'goblin', 'boar', 'skeleton']) {
+  for (const enemy of ['mushroom', 'slime', 'bat', 'goblin', 'boar', 'skeleton', 'mage']) {
     assert.ok(created.has(`sf_enemy_${enemy}_idle`), `missing ${enemy} idle`);
     assert.ok(created.has(`sf_enemy_${enemy}_move`), `missing ${enemy} move`);
     assert.ok(created.has(`sf_enemy_${enemy}_hurt`), `missing ${enemy} hurt`);
@@ -110,6 +113,9 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_villager_walk_side', 'sf_villager_walk_south', 'sf_villager_walk_north',
     'sf_guard_idle', 'sf_guard_talk',
     'sf_guard_walk_side', 'sf_guard_walk_south', 'sf_guard_walk_north',
+    'sf_elder_walk_side', 'sf_elder_walk_south', 'sf_elder_walk_north',
+    'sf_enemy_mage_attack', 'sf_enemy_mage_move_south', 'sf_enemy_mage_attack_north',
+    'sf_brazier_flame', 'sf_fx_arcane_orb',
   ]) {
     assert.ok(created.has(k), `missing anim ${k}`);
   }
@@ -132,6 +138,14 @@ test('createAnimSheetAnims registers 4-dir hero and 6 enemy animations when text
     'sf_tile_interior_stone', 'sf_forge_furnace', 'sf_forge_anvil',
     'sf_weapon_rack', 'sf_inn_stove', 'sf_potted_plant',
     'sf_hero_lift_4dir', 'sf_floor_spikes', 'sf_item_potion', 'sf_quest_key',
+    'sf_hero_bow_4dir', 'sf_hero_jump_4dir', 'sf_hero_swim_4dir',
+    'sf_npc_elder_walk_side_4f', 'sf_npc_elder_walk_ns_4f',
+    'sf_enemy_mage', 'sf_enemy_mage_ns', 'sf_brazier_lit_3f', 'sf_vfx_arcane_orb_3f',
+    'sf_portrait_hero', 'sf_portrait_elder', 'sf_portrait_shopkeeper',
+    'sf_portrait_blacksmith', 'sf_portrait_villager', 'sf_portrait_guard',
+    'sf_tile_sanctum_marble', 'sf_tile_sanctum_wall_face',
+    'sf_sanctum_altar', 'sf_sanctum_window', 'sf_sanctum_statue', 'sf_sanctum_pillar',
+    'sf_brazier_unlit', 'sf_item_bow',
   ]) {
     assert.ok(ANIM_KEYS.includes(k), `missing P5/M16/M17/M18/M19/M20 asset key ${k}`);
   }

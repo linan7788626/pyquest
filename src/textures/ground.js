@@ -186,11 +186,12 @@ const INDOOR_BIOME_TINT = Object.freeze({
   C9L:     { floor: '#8298d0', floorAlpha: 0.26, wall: '#485a8c', wallAlpha: 0.28, faceAlpha: 0.18 },
   C10F:    { floor: '#9486cc', floorAlpha: 0.26, wall: '#524784', wallAlpha: 0.28, faceAlpha: 0.18 },
   C10L:    { floor: '#8678c4', floorAlpha: 0.28, wall: '#463b78', wallAlpha: 0.30, faceAlpha: 0.20 },
-  C11L:    { floor: '#dbc692', floorAlpha: 0.22, wall: '#66608a', wallAlpha: 0.24, faceAlpha: 0.14 },
-  BossRush:{ floor: '#9c86cc', floorAlpha: 0.26, wall: '#4d3e78', wallAlpha: 0.28, faceAlpha: 0.18 },
-  VillageShop:   { floor: '#fff3dc', floorAlpha: 0.06, wall: '#d8a878', wallAlpha: 0.08, faceAlpha: 0.04 },
-  VillageSmithy: { floor: '#ffe8cc', floorAlpha: 0.08, wall: '#cf9868', wallAlpha: 0.10, faceAlpha: 0.05 },
-  VillageInn:    { floor: '#ffdcb8', floorAlpha: 0.12, wall: '#b87e68', wallAlpha: 0.16, faceAlpha: 0.08 },
+  C11L:           { floor: '#ede3ce', floorAlpha: 0.08, wall: '#786852', wallAlpha: 0.14, faceAlpha: 0.06 },
+  BossRush:       { floor: '#9c86cc', floorAlpha: 0.26, wall: '#4d3e78', wallAlpha: 0.28, faceAlpha: 0.18 },
+  VillageShop:    { floor: '#fff3dc', floorAlpha: 0.06, wall: '#d8a878', wallAlpha: 0.08, faceAlpha: 0.04 },
+  VillageSmithy:  { floor: '#ffe8cc', floorAlpha: 0.08, wall: '#cf9868', wallAlpha: 0.10, faceAlpha: 0.05 },
+  VillageInn:     { floor: '#ffdcb8', floorAlpha: 0.12, wall: '#b87e68', wallAlpha: 0.16, faceAlpha: 0.08 },
+  VillageSanctum: { floor: '#f6eedc', floorAlpha: 0.07, wall: '#9a8466', wallAlpha: 0.12, faceAlpha: 0.06 },
 });
 
 /**
@@ -524,11 +525,13 @@ export function makeGroundTexture(scene, def) {
     const patterns = Object.fromEntries(KEYS.filter((k) => k !== 'ground_flowers').map((k) => [k, ctx.createPattern(images[k], 'repeat')]));
     const nativePatterns = Object.fromEntries(nativeKeys.map((k) => [k, ctx.createPattern(nativeImages[k], 'repeat')]));
     const isCottage = def.interiorStyle === 'cottage';
-    const cottageFloorKey = def.floorTexture || 'sf_tile_interior_wood';
+    const floorOverride = def.floorTexture && sourceImage(scene, def.floorTexture);
+    const wallFaceOverride = def.wallFaceTexture && sourceImage(scene, def.wallFaceTexture);
+    const wallCapOverride = def.wallCapTexture && sourceImage(scene, def.wallCapTexture);
     const diorama = indoor ? {
-      floor: (isCottage && sourceImage(scene, cottageFloorKey)) || sourceImage(scene, 'diorama_floor'),
-      wallFace: (isCottage && sourceImage(scene, 'sf_tile_interior_wall_face')) || sourceImage(scene, 'diorama_wall_face'),
-      wallCap: (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap')) || sourceImage(scene, 'diorama_wall_cap'),
+      floor: floorOverride || (isCottage && sourceImage(scene, 'sf_tile_interior_wood')) || sourceImage(scene, 'diorama_floor'),
+      wallFace: wallFaceOverride || (isCottage && sourceImage(scene, 'sf_tile_interior_wall_face')) || sourceImage(scene, 'diorama_wall_face'),
+      wallCap: wallCapOverride || (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap')) || sourceImage(scene, 'diorama_wall_cap'),
       pit: sourceImage(scene, 'sf_dungeon_pit'),
       wangFloorPit: sourceImage(scene, 'sf_wang_floor_pit'),
     } : null;
