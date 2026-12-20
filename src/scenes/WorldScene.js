@@ -91,8 +91,9 @@ import {
   attachCameraPostFx, syncModalCameraBlur, pulseCameraImpact,
   initAdventureCamera, updateAdventureCamera, focusCameraMoment, addCameraTrauma,
   attachWaterCausticsShader, attachAstronomyBackdrop, syncVisibleRuneGlows,
-  retireObjectGpuFx, createDioramaPointLightRig,
+  retireObjectGpuFx, createDioramaPointLightRig, attachChamberDarknessMask,
 } from '../display/phaser4Fx.js';
+import { attachBiomeWeather } from '../display/dioramaWeather.js';
 import {
   initReactiveFoliage, updateReactiveFoliage, reactFoliageToAttack, spawnPaintedLeafBurst,
 } from '../display/worldReactivity.js';
@@ -262,6 +263,8 @@ export class WorldScene extends Phaser.Scene {
     cam.startFollow(this.player, true, 0.12, 0.12);
     if (def.ambient) cam.setBackgroundColor(def.ambient);
     this.phaser4CameraFx = attachCameraPostFx(this, def, Phaser);
+    this.biomeWeather = attachBiomeWeather(this, def);
+    this.darknessMask = attachChamberDarknessMask(this, def, Phaser);
     initAdventureCamera(this);
     syncVisibleRuneGlows(this);
 
@@ -342,6 +345,10 @@ export class WorldScene extends Phaser.Scene {
       this.dioramaLighting = null;
       this.astronomyBackdrop && this.astronomyBackdrop.destroy();
       this.astronomyBackdrop = null;
+      this.biomeWeather && this.biomeWeather.destroy();
+      this.biomeWeather = null;
+      this.darknessMask && this.darknessMask.destroy();
+      this.darknessMask = null;
       this.pointLightRig && this.pointLightRig.destroy();
       this.pointLightRig = null;
       this.phaser4CameraFx = null;
@@ -538,6 +545,8 @@ export class WorldScene extends Phaser.Scene {
     const on = !!enabled;
     this.phaser4CameraFx?.setEnabled?.(on);
     this.astronomyBackdrop?.setEnabled?.(on);
+    this.biomeWeather?.setEnabled?.(on);
+    this.darknessMask?.setEnabled?.(on);
     if (this._lensEl) this._lensEl.style.display = on ? '' : 'none';
   }
 
@@ -1195,6 +1204,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
     if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);
     this.astronomyBackdrop?.update?.((delta || 16) * 0.001);
+    this.biomeWeather?.update?.((delta || 16) * 0.001);
+    this.darknessMask?.update?.();
     this.pointLightRig?.update(now * 0.001, this.cameras?.main?.worldView);
     updateAdventureCamera(this, delta, { modalOpen });
     syncVisibleRuneGlows(this);

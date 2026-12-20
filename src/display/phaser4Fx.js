@@ -1013,3 +1013,136 @@ export function createDioramaPointLightRig(scene, { depth = 9000, intensityScale
     },
   };
 }
+
+// ------------------------------------------------------------
+// Pass 10 (M30): Phaser 4 WebGL Inverted Mask Dark Chambers
+// - World-space dark veil (never scrollFactor(0) so 0.7x zoom has zero seam!)
+// - Uses veil.enableFilters() + filters.internal.addMask(holeGfx, true)
+// - Dynamic holes carve around hero lantern, runes, wall torches & lit braziers
+// - Lighting all Dungeon Braziers smoothly banishes the dark veil
+// ------------------------------------------------------------
+const DARK_MASK_KEYS = new Set(['Cave', 'C8L', 'C10L']);
+
+/** Pure classifier: true for deep subterranean chambers using Phaser 4 WebGL darkness masks */
+export function isDarkMaskChamber(def) {
+  return Boolean(def?.key && DARK_MASK_KEYS.has(def.key));
+}
+
+export function attachChamberDarknessMask(scene, def, PhaserNS = null) {
+  if (!isDarkMaskChamber(def)) return null;
+  const webglType = PhaserNS?.WEBGL ?? 2;
+  if (scene?.game?.renderer?.type !== webglType) return null;
+  if (typeof scene.add?.rectangle !== 'function' || typeof scene.make?.graphics !== 'function') return null;
+
+  const worldW = (def.w || 30) * 128;
+  const worldH = (def.h || 24) * 128;
+  const baseAlpha = 0.44;
+  const veil = scene.add.rectangle(worldW / 2, worldH / 2, worldW, worldH, 0x070613, baseAlpha)
+    .setDepth(worldH + 11);
+  const holeGfx = scene.make.graphics({ add: false });
+
+  try {
+    if (typeof veil.enableFilters !== 'function') throw new Error('enableFilters unavailable');
+    veil.enableFilters();
+    if (typeof veil.filters?.internal?.addMask !== 'function') throw new Error('addMask unavailable');
+    veil.filters.internal.addMask(holeGfx, true);
+  } catch {
+    veil.destroy();
+    holeGfx.destroy();
+    return null;
+  }
+
+  let enabled = true;
+  let banished = false;
+  let lastHeroX = -99999;
+  let lastHeroY = -99999;
+  let lastStateHash = '';
+
+  const drawSoftHole = (cx, cy, r) => {
+    holeGfx.fillStyle(0xffffff, 0.36);
+    holeGfx.fillCircle(cx, cy, r);
+    holeGfx.fillStyle(0xffffff, 0.68);
+    holeGfx.fillCircle(cx, cy, r * 0.72);
+    holeGfx.fillStyle(0xffffff, 1.0);
+    holeGfx.fillCircle(cx, cy, r * 0.48);
+  };
+
+  const redraw = (force = false) => {
+    if (!enabled || !veil.active) return;
+    const p = scene.player;
+    const hx = p ? Math.round(p.x) : 0;
+    const hy = p ? Math.round(p.y) : 0;
+    const litBraziers = (scene.braziers || []).filter((b) => b?.lit);
+    const activeRunes = (scene.interactables || []).filter((it) => it?.kind === 'rune' && it.alive);
+    const torches = scene.torches || [];
+    const hash = `${litBraziers.length}:${activeRunes.length}:${torches.length}:${p?.facing || 'down'}`;
+    if (!force && hash === lastStateHash && Math.hypot(hx - lastHeroX, hy - lastHeroY) < 4) return;
+    lastHeroX = hx;
+    lastHeroY = hy;
+    lastStateHash = hash;
+
+    holeGfx.clear();
+    if (p) {
+      const f = p.facing || 'down';
+      const ldx = f === 'right' ? 68 : f === 'left' ? -68 : 0;
+      const ldy = f === 'down' ? 48 : f === 'up' ? -68 : -14;
+      drawSoftHole(p.x + ldx * 0.45, p.y - 24 + ldy * 0.45, 340);
+    }
+    for (let i = 0; i < activeRunes.length; i++) {
+      drawSoftHole(activeRunes[i].x, activeRunes[i].y - 28, 200);
+    }
+    for (let i = 0; i < torches.length; i++) {
+      const tr = torches[i];
+      drawSoftHole(tr.flameX ?? tr.x, tr.flameY ?? tr.y, 175);
+    }
+    for (let i = 0; i < litBraziers.length; i++) {
+      drawSoftHole(litBraziers[i].x, litBraziers[i].y - 24, 330);
+    }
+  };
+
+  redraw(true);
+
+  return {
+    veil,
+    holeGfx,
+    isBanished: () => banished,
+
+    update() {
+      redraw(false);
+    },
+
+    onAllBraziersLit() {
+      if (banished) return;
+      banished = true;
+      redraw(true);
+      if (scene.tweens && veil.active) {
+        scene.tweens.add({
+          targets: veil,
+          alpha: 0.08,
+          duration: 750,
+          ease: 'Cubic.easeOut',
+        });
+      } else if (veil.active) {
+        veil.setAlpha(0.08);
+      }
+      scene.floatText?.(
+        scene.player?.x ?? worldW / 2,
+        (scene.player?.y ?? worldH / 2) - 190,
+        '✨ 圣火驱散了暗殿迷雾！ / ✨ Sacred flames banish the shadows!',
+        '#ffe066',
+      );
+    },
+
+    setEnabled(on) {
+      enabled = !!on;
+      if (veil.active) veil.setVisible(enabled);
+      if (enabled) redraw(true);
+    },
+
+    destroy() {
+      try { veil.filters?.internal?.clear?.(); } catch {}
+      if (veil.active) veil.destroy();
+      holeGfx.destroy();
+    },
+  };
+}
