@@ -6,6 +6,9 @@
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
+import { computeShockwaveRingHit } from '../core/bossPatterns.js';
+import { unlockBounty } from '../core/bounties.js';
+import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
 import { L, t } from '../core/i18n.js';
@@ -52,6 +55,13 @@ export class BossSlime extends Slime {
     this.slashUntil = 0;
     this.staggerUntil = 0;
     this.nextMeleeAt = scene.time.now + 1800;
+    this.nextHopAt = scene.time.now + 4400;
+    this.hopShockwave = null;
+    this.hopShockwaveGfx = null;
+    scene.events?.once('shutdown', () => {
+      if (this.hopShockwaveGfx) { this.hopShockwaveGfx.destroy(); this.hopShockwaveGfx = null; }
+      this.hopShockwave = null;
+    });
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
     this.shadow.setDisplaySize(230, 115);
@@ -74,12 +84,68 @@ export class BossSlime extends Slime {
     }
 
     const p = this.scene.player;
+    if (this.hopShockwave) {
+      const sw = this.hopShockwave;
+      const elapsed = now - sw.startAt;
+      if (elapsed > sw.durationMs) {
+        if (this.hopShockwaveGfx) { this.hopShockwaveGfx.destroy(); this.hopShockwaveGfx = null; }
+        this.hopShockwave = null;
+      } else {
+        const progress = Math.max(0, Math.min(1, elapsed / sw.durationMs));
+        const curR = progress * sw.maxRadius;
+        if (this.hopShockwaveGfx) {
+          this.hopShockwaveGfx.clear();
+          this.hopShockwaveGfx.lineStyle(10 * (1 - progress * 0.4), 0xffd257, 0.8 * (1 - progress * 0.35));
+          this.hopShockwaveGfx.strokeCircle(sw.x, sw.y, curR);
+        }
+        if (p && !p.dying && !sw.resolved) {
+          const d = Phaser.Math.Distance.Between(sw.x, sw.y, p.x, p.y);
+          const res = computeShockwaveRingHit({
+            dist: d,
+            elapsedMs: elapsed,
+            durationMs: sw.durationMs,
+            maxRadius: sw.maxRadius,
+            bandHalfWidth: 50,
+            isAirborne: !!p.clearsFloorHazards?.(now),
+            isDashing: now < (p.dashUntil || 0),
+          });
+          if (res.vaulted) {
+            sw.resolved = true;
+            sfx.jumpFeather?.();
+            this.scene.floatText?.(p.x, p.y - 145, t('🪶 飞羽跃震波！', '🪶 Vaulted Shockwave!'), '#8cf5ff');
+            if (unlockBounty(G, 'sky_vaulter')) saveGame();
+          } else if (res.hit) {
+            sw.resolved = true;
+            p.takeDamage(1, sw.x, sw.y);
+          }
+        }
+      }
+    }
     const dist = p ? Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) : 9999;
     const shielded = G.progress[this.scene.ch.id].bossShielded;
 
     if (p && !p.dying && dist < this.chaseRange) {
       const speed = shielded ? 140 : (this.enraged ? this.chaseSpeed * 1.3 : this.chaseSpeed);
       this.scene.physics.moveTo(this, p.x, p.y, speed);
+      if (!shielded && this.enraged && dist < 440 && now > this.nextHopAt) {
+        this.nextHopAt = now + 4200;
+        const baseOy = this.hasKnight ? 216 / 256 : 136 / 192;
+        this.scene.tweens?.add({
+          targets: this,
+          originY: baseOy + 0.16,
+          duration: 180,
+          yoyo: true,
+          ease: 'Sine.easeOut',
+          onComplete: () => {
+            if (this.active) this.setOrigin(0.5, baseOy);
+            if (this.dead || !this.active || this.scene.time.now < this.knockUntil) return;
+            spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xffd257, size: 320 });
+            if (this.hopShockwaveGfx) { this.hopShockwaveGfx.destroy(); this.hopShockwaveGfx = null; }
+            this.hopShockwaveGfx = this.scene.add.graphics().setDepth(this.y - 0.6);
+            this.hopShockwave = { x: this.x, y: this.y, startAt: this.scene.time.now, durationMs: 360, maxRadius: 300, resolved: false };
+          },
+        });
+      }
       if (!shielded && dist < 245 && now > this.nextMeleeAt) {
         this.nextMeleeAt = now + (this.enraged ? 1800 : 2400);
         this.slashUntil = now + 420;
@@ -161,6 +227,8 @@ export class BossSlime extends Slime {
     spawnBossExplosion(scene, this.x - 110, this.y + 40, 0.85);
     spawnBossExplosion(scene, this.x + 110, this.y - 30, 0.85);
     scene.cameras.main.flash(400);
+    if (this.hopShockwaveGfx) { this.hopShockwaveGfx.destroy(); this.hopShockwaveGfx = null; }
+    this.hopShockwave = null;
     if (this.crown) this.crown.destroy();
     if (this.shadow) this.shadow.destroy();
     if (this.sunShadow) { this.sunShadow.destroy(); this.sunShadow = null; }

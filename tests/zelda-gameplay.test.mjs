@@ -59,7 +59,7 @@ test('secret chests award permanent heart containers and unlockable cloaks idemp
 
 test('gameplay bounties unlock idempotently and dispatch pyquest:bounty toast event once', () => {
   resetState();
-  assert.equal(BOUNTIES.length, 6);
+  assert.equal(BOUNTIES.length, 8);
   const events = [];
   const onBounty = (e) => events.push(e.detail?.bounty?.id);
   document.addEventListener('pyquest:bounty', onBounty);

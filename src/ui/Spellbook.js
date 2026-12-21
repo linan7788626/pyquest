@@ -24,6 +24,7 @@ import {
   renderCertificatePng,
 } from '../core/certificate.js';
 import { listBounties } from '../core/bounties.js';
+import { filterCheatSheets } from '../core/astronomyCodex.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
@@ -47,6 +48,7 @@ export class Spellbook {
     this.titleEl = document.getElementById('sb-title');
     this.tabCodexBtn = document.getElementById('sb-tab-codex');
     this.tabMistakesBtn = document.getElementById('sb-tab-mistakes');
+    this.tabCheatBtn = document.getElementById('sb-tab-cheatsheet');
     this.tabReportBtn = document.getElementById('sb-tab-report');
     this.searchInput = document.getElementById('sb-search');
     this.filtersEl = document.getElementById('sb-filters');
@@ -60,8 +62,8 @@ export class Spellbook {
       const tag = document.activeElement?.tagName;
       const inInput = tag === 'TEXTAREA' || tag === 'INPUT';
       if (this.isOpen && !inInput && !isConfirmOpen()) {
-        const tabs = ['codex', 'mistakes', 'report'];
-        const tabBtns = [this.tabCodexBtn, this.tabMistakesBtn, this.tabReportBtn];
+        const tabs = ['codex', 'mistakes', 'cheatsheet', 'report'];
+        const tabBtns = [this.tabCodexBtn, this.tabMistakesBtn, this.tabCheatBtn, this.tabReportBtn];
         const onTabBtn = tabBtns.includes(document.activeElement);
         if (e.key === ']' || (onTabBtn && e.key === 'ArrowRight')) {
           e.preventDefault();
@@ -81,7 +83,7 @@ export class Spellbook {
           sfx.talk('default');
           return;
         }
-        if (e.key === '/' && this.searchInput && this.tab !== 'report') {
+        if (e.key === '/' && this.searchInput && (this.tab === 'codex' || this.tab === 'cheatsheet')) {
           e.preventDefault();
           this.searchInput.focus();
           return;
@@ -100,6 +102,7 @@ export class Spellbook {
     };
     this._onTabCodex = () => { this.tab = 'codex'; this.render(); };
     this._onTabMistakes = () => { this.tab = 'mistakes'; this.render(); };
+    this._onTabCheat = () => { this.tab = 'cheatsheet'; this.render(); };
     this._onTabReport = () => { this.tab = 'report'; this.render(); };
     this._onSearch = (e) => { this.searchQuery = e.target.value || ''; this._renderBodyOnly(); };
     this._onSearchKey = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
@@ -113,6 +116,7 @@ export class Spellbook {
     document.addEventListener('pyquest:lang', this._onLang);
     this.tabCodexBtn?.addEventListener('click', this._onTabCodex);
     this.tabMistakesBtn?.addEventListener('click', this._onTabMistakes);
+    this.tabCheatBtn?.addEventListener('click', this._onTabCheat);
     this.tabReportBtn?.addEventListener('click', this._onTabReport);
     this.searchInput?.addEventListener('input', this._onSearch);
     this.searchInput?.addEventListener('keydown', this._onSearchKey);
@@ -127,7 +131,7 @@ export class Spellbook {
     const s = this.scene;
     if (s.quiz?.isOpen || s.dialogue?.isOpen || s.worldmap?.isOpen || s.pauseMenu?.isOpen) return;
     if (isConfirmOpen() || s.transitioning || transitionRunning() || s.settling || s.player?.dying) return;
-    if (tab === 'codex' || tab === 'mistakes' || tab === 'report') this.tab = tab;
+    if (tab === 'codex' || tab === 'mistakes' || tab === 'cheatsheet' || tab === 'report') this.tab = tab;
     else if (!this.isOpen) {
       // Auto-open to Mistakes tab if there are pending mistakes and user hasn't picked a tab yet
       const hasMistakes = Object.values(G.mistakes || {}).some((n) => n > 0);
@@ -146,7 +150,9 @@ export class Spellbook {
     this.render();
     const activeTabBtn = this.tab === 'mistakes'
       ? this.tabMistakesBtn
-      : (this.tab === 'report' ? this.tabReportBtn : this.tabCodexBtn);
+      : (this.tab === 'cheatsheet'
+        ? this.tabCheatBtn
+        : (this.tab === 'report' ? this.tabReportBtn : this.tabCodexBtn));
     activeTabBtn?.focus?.();
   }
 
@@ -219,7 +225,25 @@ export class Spellbook {
   }
 
   _renderBodyOnly() {
-    if (!this.bodyEl || this.tab !== 'codex') return;
+    if (!this.bodyEl) return;
+    if (this.tab === 'cheatsheet') {
+      const cards = filterCheatSheets(this.searchQuery, this.filterChapter);
+      if (!cards.length) {
+        this.bodyEl.innerHTML = `<div class="sb-empty">${t('没有找到匹配的天文锦囊，换个关键词试试吧。', 'No matching astronomy reference cards found.')}</div>`;
+        return;
+      }
+      this.bodyEl.innerHTML = cards.map((c) => `
+        <div class="sb-card">
+          <div class="sb-card-head">
+            <span class="sb-badge">${esc(t(c.titleZh, c.titleEn))}</span>
+          </div>
+          <div class="sb-prompt">🔭 ${esc(t(c.formulaZh, c.formulaEn))}</div>
+          <div class="code-block sb-code">${highlight(c.code)}</div>
+          <div class="sb-explain"><b>${t('实战要点：', 'Pro Tip: ')}</b>${esc(t(c.tipZh, c.tipEn))}</div>
+        </div>`).join('');
+      return;
+    }
+    if (this.tab !== 'codex') return;
     const entries = buildCodexEntries(G, QUESTIONS, {
       chapterId: this.filterChapter,
       query: this.searchQuery,
@@ -261,13 +285,19 @@ export class Spellbook {
       this.tabMistakesBtn.textContent = t(`错题复习 (${mistakes.length})`, `Mistake Practice (${mistakes.length})`);
       this.tabMistakesBtn.classList.toggle('active', this.tab === 'mistakes');
     }
+    if (this.tabCheatBtn) {
+      this.tabCheatBtn.textContent = t('🔭 天文锦囊', '🔭 Astro Guide');
+      this.tabCheatBtn.classList.toggle('active', this.tab === 'cheatsheet');
+    }
     if (this.tabReportBtn) {
       this.tabReportBtn.textContent = t('📊 学习报告', '📊 Study Report');
       this.tabReportBtn.classList.toggle('active', this.tab === 'report');
     }
     if (this.searchInput) {
-      this.searchInput.style.display = this.tab === 'codex' ? '' : 'none';
-      this.searchInput.placeholder = t('🔍 搜索已学咒语（如 fft / NFW / curve_fit / 列表）…', '🔍 Search learned concepts (e.g. fft, NFW, curve_fit)…');
+      this.searchInput.style.display = (this.tab === 'codex' || this.tab === 'cheatsheet') ? '' : 'none';
+      this.searchInput.placeholder = this.tab === 'cheatsheet'
+        ? t('🔍 检索 11 周天文公式与代码速查（如 SkyCoord / FFT / NFW / MCMC）…', '🔍 Search 11-week astronomy formulas & snippets (SkyCoord, FFT, NFW, MCMC)…')
+        : t('🔍 搜索已学咒语（如 fft / NFW / curve_fit / 列表）…', '🔍 Search learned concepts (e.g. fft, NFW, curve_fit)…');
       if (this.searchInput.value !== this.searchQuery) this.searchInput.value = this.searchQuery;
     }
     if (this.drillBtn) {
@@ -278,7 +308,7 @@ export class Spellbook {
     if (this.copyBtn) this.copyBtn.textContent = t('📋 复制进度摘要', '📋 Copy Progress');
     if (this.closeBtn) this.closeBtn.textContent = t('关闭 (B / Esc)', 'Close (B / Esc)');
 
-    if (this.tab === 'codex') {
+    if (this.tab === 'codex' || this.tab === 'cheatsheet') {
       this._renderFilters();
       this._renderBodyOnly();
     } else if (this.tab === 'report') {
@@ -442,6 +472,7 @@ export class Spellbook {
     document.removeEventListener('pyquest:lang', this._onLang);
     this.tabCodexBtn?.removeEventListener('click', this._onTabCodex);
     this.tabMistakesBtn?.removeEventListener('click', this._onTabMistakes);
+    this.tabCheatBtn?.removeEventListener('click', this._onTabCheat);
     this.tabReportBtn?.removeEventListener('click', this._onTabReport);
     this.searchInput?.removeEventListener('input', this._onSearch);
     this.searchInput?.removeEventListener('keydown', this._onSearchKey);

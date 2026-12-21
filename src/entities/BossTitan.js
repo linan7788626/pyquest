@@ -8,6 +8,9 @@
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
+import { computeShockwaveRingHit } from '../core/bossPatterns.js';
+import { unlockBounty } from '../core/bounties.js';
+import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
 import { L, t } from '../core/i18n.js';
@@ -54,6 +57,8 @@ export class BossTitan extends Slime {
     this.teleUntil = 0;
     this.gravityUntil = 0;
     this.ringGfx = null;
+    this.shockwave = null;
+    this.shockwaveGfx = null;
 
     if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
     else this.setTint(this.accentTint);
@@ -64,7 +69,50 @@ export class BossTitan extends Slime {
       .setDisplaySize(78, 78).setTint(this.accentTint).setDepth(this.y + 1);
     scene.events?.once('shutdown', () => {
       if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
+      if (this.shockwaveGfx) { this.shockwaveGfx.destroy(); this.shockwaveGfx = null; }
+      this.shockwave = null;
     });
+  }
+
+  _stepShockwave(now, p) {
+    const sw = this.shockwave;
+    if (!sw) return;
+    const elapsed = now - sw.startAt;
+    if (elapsed > sw.durationMs) {
+      if (this.shockwaveGfx) { this.shockwaveGfx.destroy(); this.shockwaveGfx = null; }
+      this.shockwave = null;
+      return;
+    }
+    const progress = Math.max(0, Math.min(1, elapsed / sw.durationMs));
+    const curR = progress * sw.maxRadius;
+    if (this.shockwaveGfx) {
+      this.shockwaveGfx.clear();
+      this.shockwaveGfx.lineStyle(12 * (1 - progress * 0.45), sw.color, 0.85 * (1 - progress * 0.35));
+      this.shockwaveGfx.strokeCircle(sw.x, sw.y, curR);
+      this.shockwaveGfx.lineStyle(4, 0xffffff, 0.55 * (1 - progress * 0.4));
+      this.shockwaveGfx.strokeCircle(sw.x, sw.y, Math.max(4, curR - 6));
+    }
+    if (p && !p.dying && !sw.resolved) {
+      const dist = Phaser.Math.Distance.Between(sw.x, sw.y, p.x, p.y);
+      const res = computeShockwaveRingHit({
+        dist,
+        elapsedMs: elapsed,
+        durationMs: sw.durationMs,
+        maxRadius: sw.maxRadius,
+        bandHalfWidth: 56,
+        isAirborne: !!p.clearsFloorHazards?.(now),
+        isDashing: now < (p.dashUntil || 0),
+      });
+      if (res.vaulted) {
+        sw.resolved = true;
+        sfx.jumpFeather?.();
+        this.scene.floatText?.(p.x, p.y - 145, t('🪶 飞羽跃震波！', '🪶 Vaulted Shockwave!'), '#8cf5ff');
+        if (unlockBounty(G, 'sky_vaulter')) saveGame();
+      } else if (res.hit) {
+        sw.resolved = true;
+        p.takeDamage(1, sw.x, sw.y);
+      }
+    }
   }
 
   _startSlam() {
@@ -103,10 +151,18 @@ export class BossTitan extends Slime {
       else scene.cameras.main.shake(220, 0.006);
       spawnGroundImpact(scene, this.x, this.y, { tint: this.accentTint, size: 460 });
       if (this.hasGravity) spawnDarkMatterBurst(scene, this.x, this.y - 20, 14);
-      const p = scene.player;
-      if (p && !p.dying && Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) < radius) {
-        p.takeDamage(1, this.x, this.y);
-      }
+      // Launch expanding hollow shockwave ring (vaultable with Roc's Feather Jump U/Z!)
+      if (this.shockwaveGfx) { this.shockwaveGfx.destroy(); this.shockwaveGfx = null; }
+      this.shockwaveGfx = scene.add.graphics().setDepth(this.y - 0.6);
+      this.shockwave = {
+        x: this.x,
+        y: this.y,
+        startAt: scene.time.now,
+        durationMs: 380,
+        maxRadius: radius,
+        color: this.hasGravity ? 0xa38cff : 0xffb35c,
+        resolved: false,
+      };
     });
   }
 
@@ -121,6 +177,7 @@ export class BossTitan extends Slime {
     }
 
     const p = this.scene.player;
+    this._stepShockwave(now, p);
     const shielded = G.progress[this.scene.ch.id].bossShielded;
 
     // Gentle NFW gravity pull toward boss during telegraph
@@ -184,6 +241,8 @@ export class BossTitan extends Slime {
     this.dead = true;
     const scene = this.scene;
     if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
+    if (this.shockwaveGfx) { this.shockwaveGfx.destroy(); this.shockwaveGfx = null; }
+    this.shockwave = null;
     sfx.bossDie();
     this.burst([this.accentTint, 0xffd257, 0xffffff], 32);
     spawnBossExplosion(scene, this.x, this.y, 1.35);

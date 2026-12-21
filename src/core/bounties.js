@@ -53,6 +53,22 @@ export const BOUNTIES = [
     descZh: '开启任意一座隐藏宝箱',
     descEn: 'Discover and open a secret treasure chest',
   },
+  {
+    id: 'sky_vaulter',
+    icon: '🪶',
+    nameZh: '飞羽踏空者',
+    nameEn: "Roc's Vaulter",
+    descZh: '用羽毛跳跃（U/Z）越过地刺或 BOSS 震波',
+    descEn: 'Vault a floor spike trap or Boss shockwave with Roc’s Feather (U/Z)',
+  },
+  {
+    id: 'sharpshooter',
+    icon: '🏹',
+    nameZh: '星弓神射手',
+    nameEn: 'Astral Sharpshooter',
+    descZh: '用星辰弓（I/X）远程点燃火盆或破咏暴击 BOSS',
+    descEn: 'Ignite a brazier from range or land a Bow Interrupt Crit on a Boss',
+  },
 ];
 
 const BOUNTY_BY_ID = Object.fromEntries(BOUNTIES.map((b) => [b.id, b]));

@@ -8,6 +8,9 @@
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
+import { isChannelInterruptCrit } from '../core/bossPatterns.js';
+import { unlockBounty } from '../core/bounties.js';
+import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
 import { L, t } from '../core/i18n.js';
@@ -206,7 +209,19 @@ export class BossCaster extends Slime {
       sfx.hitEnemy();
       return;
     }
-    super.hurt(dmg, fromX, fromY, opts);
+    const isCrit = isChannelInterruptCrit({
+      isArrow: !!opts?.isArrow,
+      teleUntil: this.teleUntil,
+      now: this.scene.time.now,
+    });
+    const finalDmg = isCrit ? dmg + 1 : dmg;
+    if (isCrit) {
+      this._clearTeleBeam();
+      this.teleUntil = 0;
+      this.scene.floatText?.(this.x, this.y - 165, t('⚡ 破咏暴击！', '⚡ Interrupt Crit!'), '#ffe066');
+      if (unlockBounty(G, 'sharpshooter')) saveGame();
+    }
+    super.hurt(finalDmg, fromX, fromY, opts);
     if (!this.dead) {
       this.staggerUntil = this.scene.time.now + 240;
       this.scene.time.delayedCall(80, () => {

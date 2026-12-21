@@ -340,9 +340,17 @@ export function stepWorldSpikeTraps(scene, now) {
         }
       }
     }
-    if (st.lethal && !scene.settling && !transitionRunning() && p && !p.dying && !p.clearsFloorHazards?.(now)) {
+    if (st.lethal && !scene.settling && !transitionRunning() && p && !p.dying) {
       if (dist2d(p.x, p.y, tr.x, tr.y) < 54) {
-        p.takeDamage(1, tr.x, tr.y);
+        if (p.clearsFloorHazards?.(now)) {
+          if (now > (tr._vaultToastCd || 0)) {
+            tr._vaultToastCd = now + 900;
+            scene.floatText?.(p.x, p.y - 135, t('🪶 飞羽越刺！', '🪶 Vaulted Spikes!'), '#8cf5ff');
+            if (unlockBounty(G, 'sky_vaulter')) saveGame();
+          }
+        } else {
+          p.takeDamage(1, tr.x, tr.y);
+        }
       }
     }
   }

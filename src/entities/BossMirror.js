@@ -8,6 +8,8 @@
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
+import { unlockBounty } from '../core/bounties.js';
+import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { Slime } from './Slime.js';
 import { t } from '../core/i18n.js';
@@ -175,7 +177,13 @@ export class BossMirror extends Slime {
       sfx.hitEnemy();
       return;
     }
-    super.hurt(dmg, fromX, fromY, opts);
+    const isArrowCrit = Boolean(opts?.isArrow);
+    const finalDmg = isArrowCrit ? dmg + 1 : dmg;
+    if (isArrowCrit) {
+      this.scene.floatText?.(this.x, this.y - 165, t('⚡ 破幻暴击！', '⚡ Verified Crit!'), '#ffe066');
+      if (unlockBounty(G, 'sharpshooter')) saveGame();
+    }
+    super.hurt(finalDmg, fromX, fromY, opts);
     if (!this.dead) {
       if (this.hasGolemAnim && this.scene.anims?.exists('sf_boss_golem_hurt')) {
         this.hurtAnimUntil = this.scene.time.now + 280;

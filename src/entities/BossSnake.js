@@ -96,6 +96,11 @@ export class BossSnake extends Slime {
     this.nextDartAt = scene.time.now + 3000;
     this.teleUntil = 0;
     this.dartUntil = 0;
+    this._teleLine = null;
+    scene.events?.once('shutdown', () => {
+      if (this._teleLine?.active) this._teleLine.destroy();
+      this._teleLine = null;
+    });
   }
 
   update() {
@@ -118,7 +123,8 @@ export class BossSnake extends Slime {
       this.setVelocity(0, 0);
       if (!this._recoiling) {
         const sh = Math.sin(now / 24) * 0.06;
-        this.setScale(HEAD_SCALE * (1 + sh), HEAD_SCALE * (1 - sh));
+        const bs = this.baseScale || HEAD_SCALE;
+        this.setScale(bs * (1 + sh), bs * (1 - sh));
       }
     } else if (now < this.dartUntil) {
       // 冲刺：保持触发时设置的速度
@@ -136,7 +142,22 @@ export class BossSnake extends Slime {
         const dash = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
         const dashSpd = Math.round(1280 * hardcoreModifiers(G.hardcore).enemySpeedMult);
         spawnBlueSweep(this.scene, this.x, this.y, dash);
+        if (this._teleLine?.active) this._teleLine.destroy();
+        if (this.scene.add?.graphics) {
+          const g = this.scene.add.graphics().setDepth(this.y - 0.6);
+          g.setBlendMode?.(Phaser.BlendModes?.ADD ?? 1);
+          g.lineStyle(12, 0x88ffb8, 0.36);
+          for (let step = 40; step < 520; step += 68) {
+            g.beginPath();
+            g.moveTo(this.x + Math.cos(dash) * step, this.y + Math.sin(dash) * step);
+            g.lineTo(this.x + Math.cos(dash) * (step + 38), this.y + Math.sin(dash) * (step + 38));
+            g.strokePath();
+          }
+          this._teleLine = g;
+        }
         this.scene.time.delayedCall(420, () => {
+          if (this._teleLine?.active) this._teleLine.destroy();
+          this._teleLine = null;
           if (this.dead) return;
           this.setVelocity(Math.cos(dash) * dashSpd, Math.sin(dash) * dashSpd);
         });
@@ -204,6 +225,7 @@ export class BossSnake extends Slime {
     this.lost++;
     sfx.enemyDie();
     spawnBossExplosion(this.scene, s.x, s.y, 0.72);
+    this.scene.spawnCoinDrop?.(s.x, s.y, 1);
     const sparkTex = this.scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
     for (let i = 0; i < 6; i++) {
       const p = this.scene.add.image(s.x, s.y, sparkTex)
@@ -251,6 +273,7 @@ export class BossSnake extends Slime {
       });
     });
     this.segShadows = [];
+    if (this._teleLine?.active) { this._teleLine.destroy(); this._teleLine = null; }
     if (this.shadow) this.shadow.destroy();
     this.destroy();
     emitBossHp();
