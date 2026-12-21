@@ -1,13 +1,11 @@
 // ============================================================
 // Nintendo-Grade 1:1 Crisp Autotile Overworld Terrain Renderer
-// Replaces 1/4-res alpha-feathered blurs with full-resolution physical curbs:
-//   1. Certified v0.17.0 seamless grass/woodland/dirt/cobble/water at 1:1 res
-//   2. Sharp rounded-union Path2D road shapes (alpha=1.0, zero ghost stones!)
-//   3. 1:1 9-slice curb stones, recessed soil groove & overlapping grass/daisy
-//      tufts stamped strictly along exposed road edges & corners (never across
-//      L/T/+ intersections!)
-//   4. 1:1 crisp rounded pond basins with dual vector seafoam contours,
-//      north grassy-rock cliff walls & sculpted east/west/south turf rims
+// Link's Awakening toy-diorama ground composition:
+//   1. Certified P2.6 seamless Wang corner grass/moss/sand/water transitions
+//   2. Concise, smooth Koholint packed-earth roads (zero boulder/cobble clutter!)
+//      with crisp grass-blade overhangs, recessed soil bevels & subtle sunlit
+//      center crowns on wide 2-tile avenues
+//   3. Crisp rounded pond basins with dual seafoam contours & north cliff banks
 // ============================================================
 import { T } from '../data/maps.js';
 
@@ -274,134 +272,6 @@ function paintThroughMask(ctx, fullW, fullH, pattern, maskCanvas, alpha = 1) {
   ctx.restore();
 }
 
-/**
- * Stamp 1:1 crisp hand-painted 9-slice curb stones & overlapping grass/daisy tufts
- * strictly along exposed perimeter edges & corners (never across T/+ road intersections!).
- */
-function stampPathCurbBorders(ctx, def, isPath, autotilePath, grassTuft, rockSmall, seedBase) {
-  if (!autotilePath) return;
-  const sw = autotilePath.width;   // 384
-  const sh = autotilePath.height;  // 384
-  // Calibrated outer rim slices of Autotile_Overworld_Path_9Slice (cropped to exact content rect):
-  // Outer 66px holds the crisp grass/daisy tufts + soil rim + outer border curb stones.
-  const CORNER_SRC = Math.round(sw * 0.25); // 96
-  const EDGE_SRC_D = Math.round(sw * 0.20); // 77 (depth from outer edge into border stones)
-  const EDGE_SRC_L = sw - CORNER_SRC * 2;   // 192 (middle straight span)
-
-  // World dimensions for stamped curb pieces:
-  // Path interior edge sits at `INSET = 10px` from tile boundary.
-  // Curb straddles the boundary: extends 14px outside into grass (daisy tufts) and 38px inward (curb stones).
-  const INSET = 10;
-  const OUT_EXT = 14;
-  const IN_EXT = 36;
-  const BAND = OUT_EXT + IN_EXT; // 50px crisp curb band
-  const CORNER_W = 84;           // 84x84 crisp rounded corner patch
-  const CORNER_TRIM = 46;
-
-  // Build an offscreen curb-only canvas so we can punch out adjacent road interiors cleanly
-  // (guarantees zero curb overlap across any L/T/+ junction!).
-  const fullW = def.w * TILE;
-  const fullH = def.h * TILE;
-  const curbC = canvasOf(fullW, fullH);
-  const cg = curbC.getContext('2d');
-  cg.imageSmoothingEnabled = true;
-  cg.imageSmoothingQuality = 'high';
-
-  const drawEdgeStrip = (srcX, srcY, srcW, srcH, dx, dy, dw, dh) => {
-    if (dw <= 2 || dh <= 2) return;
-    cg.drawImage(autotilePath, srcX, srcY, srcW, srcH, dx, dy, dw, dh);
-  };
-
-  for (let ty = 0; ty < def.h; ty++) {
-    for (let tx = 0; tx < def.w; tx++) {
-      if (!isPath(def.grid[ty][tx], tx, ty)) continue;
-      const info = classifyCellEdges(def.grid, tx, ty, isPath);
-      const x0 = tx * TILE;
-      const y0 = ty * TILE;
-
-      // 1. Straight exposed perimeter curbs (trimmed where convex corners take over)
-      if (!info.n) {
-        const sx0 = x0 + (info.outerTL ? CORNER_TRIM : 0);
-        const sx1 = x0 + TILE - (info.outerTR ? CORNER_TRIM : 0);
-        drawEdgeStrip(CORNER_SRC, 0, EDGE_SRC_L, EDGE_SRC_D, sx0, y0 + INSET - OUT_EXT, sx1 - sx0, BAND);
-      }
-      if (!info.s) {
-        const sx0 = x0 + (info.outerBL ? CORNER_TRIM : 0);
-        const sx1 = x0 + TILE - (info.outerBR ? CORNER_TRIM : 0);
-        drawEdgeStrip(CORNER_SRC, sh - EDGE_SRC_D, EDGE_SRC_L, EDGE_SRC_D, sx0, y0 + TILE - INSET - IN_EXT, sx1 - sx0, BAND);
-      }
-      if (!info.w) {
-        const sy0 = y0 + (info.outerTL ? CORNER_TRIM : 0);
-        const sy1 = y0 + TILE - (info.outerBL ? CORNER_TRIM : 0);
-        drawEdgeStrip(0, CORNER_SRC, EDGE_SRC_D, EDGE_SRC_L, x0 + INSET - OUT_EXT, sy0, BAND, sy1 - sy0);
-      }
-      if (!info.e) {
-        const sy0 = y0 + (info.outerTR ? CORNER_TRIM : 0);
-        const sy1 = y0 + TILE - (info.outerBR ? CORNER_TRIM : 0);
-        drawEdgeStrip(sw - EDGE_SRC_D, CORNER_SRC, EDGE_SRC_D, EDGE_SRC_L, x0 + TILE - INSET - IN_EXT, sy0, BAND, sy1 - sy0);
-      }
-
-      // 2. Convex outer rounded corners (96x96 hand-inked corner stones + daisy tufts)
-      if (info.outerTL) {
-        cg.drawImage(autotilePath, 0, 0, CORNER_SRC, CORNER_SRC, x0 + INSET - OUT_EXT, y0 + INSET - OUT_EXT, CORNER_W, CORNER_W);
-      }
-      if (info.outerTR) {
-        cg.drawImage(autotilePath, sw - CORNER_SRC, 0, CORNER_SRC, CORNER_SRC, x0 + TILE - INSET + OUT_EXT - CORNER_W, y0 + INSET - OUT_EXT, CORNER_W, CORNER_W);
-      }
-      if (info.outerBL) {
-        cg.drawImage(autotilePath, 0, sh - CORNER_SRC, CORNER_SRC, CORNER_SRC, x0 + INSET - OUT_EXT, y0 + TILE - INSET + OUT_EXT - CORNER_W, CORNER_W, CORNER_W);
-      }
-      if (info.outerBR) {
-        cg.drawImage(autotilePath, sw - CORNER_SRC, sh - CORNER_SRC, CORNER_SRC, CORNER_SRC, x0 + TILE - INSET + OUT_EXT - CORNER_W, y0 + TILE - INSET + OUT_EXT - CORNER_W, CORNER_W, CORNER_W);
-      }
-    }
-  }
-
-  // Punch out the deep interior core of connected roads so inner road junctions stay 100% seamless
-  // (leaves the outer 34px curb ring untouched while guaranteeing zero curb bars across T/+ roads!)
-  cg.save();
-  cg.globalCompositeOperation = 'destination-out';
-  const coreMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, INSET + 32, 22, 16);
-  cg.drawImage(coreMask, 0, 0);
-  // Also clip away any curb pixels that would spill into water cells
-  for (let ty = 0; ty < def.h; ty++) {
-    for (let tx = 0; tx < def.w; tx++) {
-      if (isWater(def.grid[ty][tx])) cg.fillRect(tx * TILE, ty * TILE, TILE, TILE);
-    }
-  }
-  cg.restore();
-
-  ctx.drawImage(curbC, 0, 0);
-
-  // 3. Concave inner-bend keystones (crisp grass tuft + accent pebble tucked right into L/T/+ elbows)
-  for (let ty = 0; ty < def.h; ty++) {
-    for (let tx = 0; tx < def.w; tx++) {
-      if (!isPath(def.grid[ty][tx], tx, ty)) continue;
-      const info = classifyCellEdges(def.grid, tx, ty, isPath);
-      const x0 = tx * TILE;
-      const y0 = ty * TILE;
-      const elbows = [
-        [info.innerTL, x0 - 4, y0 - 4],
-        [info.innerTR, x0 + TILE + 4, y0 - 4],
-        [info.innerBL, x0 - 4, y0 + TILE + 4],
-        [info.innerBR, x0 + TILE + 4, y0 + TILE + 4],
-      ];
-      for (const [hasElbow, ex, ey] of elbows) {
-        if (!hasElbow) continue;
-        const gtx = Math.floor(ex / TILE);
-        const gty = Math.floor(ey / TILE);
-        if (isWater(def.grid[gty]?.[gtx])) continue;
-        if (rockSmall && hash2(tx, ty, seedBase + 19) < 0.65) {
-          ctx.drawImage(rockSmall, ex - 22, ey - 18, 44, 36);
-        }
-        if (grassTuft) {
-          ctx.drawImage(grassTuft, ex - 28, ey - 26, 56, 48);
-        }
-      }
-    }
-  }
-}
-
 /** Check if all required Soft-Fantasy terrain assets are loaded on the scene */
 export function gatherSoftTerrainAssets(scene) {
   const get = (k) => (scene?.textures?.exists(k) ? scene.textures.get(k)?.getSourceImage?.() : null);
@@ -488,7 +358,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassSand, isCoastalBasin, { skipZero: true });
     }
 
-    // 1c. P2.6 Grass <-> DirtPath Curbed Roads + Harmonized Feathered Cobblestone Avenue Cores
+    // 1c. Concise P2.6 Grass <-> Koholint Packed-Earth Roads + Soft Sunlit Avenue Crown (zero cobble clutter!)
     if (hasPath) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, (tx, ty) => def.grid[ty]?.[tx] === T.PATH, { skipZero: true });
       const isP = (x, y) => def.grid[y]?.[x] === T.PATH;
@@ -501,9 +371,8 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
           (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
         );
       };
-      const plazaMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, 30, 26, 18, 12);
-      const cobblePat = makeScaledPattern(ctx, soft.cobble, 224);
-      paintThroughMask(ctx, fullW, fullH, cobblePat, plazaMask, 0.56);
+      const crownMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, 34, 28, 20, 14);
+      paintThroughMask(ctx, fullW, fullH, 'rgba(255, 248, 224, 0.07)', crownMask, 1.0);
     }
 
     // 1d. P2.6 Grass <-> Water / Beach Sand <-> Water Organic Embankments & Seafoam Basins
@@ -572,41 +441,25 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   ctx.fillStyle = sunGrade;
   ctx.fillRect(0, 0, fullW, fullH);
 
-  // ---------- 2. 1:1 Crisp Physical Dirt Paths & Cobblestone Avenues (ZERO Blur!) ----------
+  // ---------- 2. Concise 1:1 Smooth Packed-Earth Paths (Alpine / Non-Wang Maps) ----------
   if (hasPath) {
-    const PATH_INSET = 10;
-    const PATH_OUTER_R = 34;
-    const PATH_INNER_R = 22;
+    const PATH_INSET = 12;
+    const PATH_OUTER_R = 36;
+    const PATH_INNER_R = 24;
 
-    // 2a. Soft outer turf contact shadow + recessed earth lip (seats 9-slice curb organically into meadow)
-    const turfShadowMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET - 11, PATH_OUTER_R + 10, PATH_INNER_R);
-    ctx.save();
-    const turfLayer = canvasOf(fullW, fullH);
-    const tg = turfLayer.getContext('2d');
-    tg.drawImage(turfShadowMask, 0, 0);
-    tg.globalCompositeOperation = 'source-in';
-    tg.fillStyle = 'rgba(32, 54, 24, 0.14)';
-    tg.fillRect(0, 0, fullW, fullH);
-    ctx.drawImage(turfLayer, 0, 0);
-    ctx.restore();
+    // 2a. Soft outer contact shadow + crisp recessed stone-earth curb rim
+    const turfShadowMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET - 8, PATH_OUTER_R + 8, PATH_INNER_R);
+    paintThroughMask(ctx, fullW, fullH, 'rgba(28, 36, 32, 0.18)', turfShadowMask, 1.0);
 
-    const outerGrooveMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET - 4, PATH_OUTER_R + 4, PATH_INNER_R);
-    ctx.save();
-    const grooveLayer = canvasOf(fullW, fullH);
-    const gg = grooveLayer.getContext('2d');
-    gg.drawImage(outerGrooveMask, 0, 0);
-    gg.globalCompositeOperation = 'source-in';
-    gg.fillStyle = 'rgba(58, 38, 18, 0.42)';
-    gg.fillRect(0, 0, fullW, fullH);
-    ctx.drawImage(grooveLayer, 0, 0);
-    ctx.restore();
+    const outerGrooveMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET - 3, PATH_OUTER_R + 3, PATH_INNER_R);
+    paintThroughMask(ctx, fullW, fullH, 'rgba(92, 66, 40, 0.48)', outerGrooveMask, 1.0);
 
-    // 2b. 100%-opaque crisp stepping-stone dirt road interior (narrow footpaths & plaza underlay)
+    // 2b. 100%-opaque calm Koholint packed-earth interior
     const pathMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, PATH_INSET, PATH_OUTER_R, PATH_INNER_R);
-    const dirtPat = makeScaledPattern(ctx, soft.dirt, 384);
+    const dirtPat = makeScaledPattern(ctx, soft.dirt, 512);
     paintThroughMask(ctx, fullW, fullH, dirtPat, pathMask, 1.0);
 
-    // 2c. 100%-opaque crisp cobblestones on 2-tile-wide main avenues & plazas
+    // 2c. Subtle flat sunlit warm crown down wide 2-tile avenues (zero cobble mosaic!)
     const isP = (x, y) => def.grid[y]?.[x] === T.PATH;
     const isPlaza = (v, tx, ty) => {
       if (v !== T.PATH) return false;
@@ -617,12 +470,8 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
       );
     };
-    const plazaMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPlaza, PATH_INSET + 2, PATH_OUTER_R - 2, PATH_INNER_R);
-    const cobblePat = makeScaledPattern(ctx, soft.cobble, 384);
-    paintThroughMask(ctx, fullW, fullH, cobblePat, plazaMask, 1.0);
-
-    // 2d. 1:1 Hand-inked 9-slice curb stones & overlapping grass/daisy tufts along ONLY exposed edges!
-    stampPathCurbBorders(ctx, def, isPath, soft.autotilePath, soft.grassTuft, soft.rockSmall, seedBase);
+    const crownMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, PATH_INSET + 22, 26, 18, 12);
+    paintThroughMask(ctx, fullW, fullH, 'rgba(255, 248, 224, 0.07)', crownMask, 1.0);
   }
 
   // ---------- 3. 1:1 Crisp Sculpted Water Basins, Dual Seafoam & North Cliff Banks ----------

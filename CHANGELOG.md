@@ -1,5 +1,11 @@
 # 项目变更记录
 
+## 简洁织梦岛风格野外夯土道路精修（Milestone 36，2026-12-21）
+
+- **Pass 16 · 织梦岛（Link's Awakening）极简暖陶夯土道路与零碎石/零马赛克路面重构（Milestone 36）**（`scripts/export-anim-sheets.py`、`public/anim/sf_wang_grass_dirt.webp`、`public/vfx/terrain_dirt.jpg`、`src/textures/softTerrain.js`、`tests/pass16-clean-koholint-path.test.mjs`）：
+  - **高噪点碎石路面全面替换为简洁暖陶夯土**：在 `scripts/export-anim-sheets.py` 新增 `export_m36_clean_koholint_path`，基于只读官方草地 `Floor_Overworld_Grass.jpg` 完全一致的周期边缘（与 `sf_wang_grass_moss.webp` 0 号草格 `MAE = 0.000` 零接缝）合成 4×4 双网格 Wang 道路表 `sf_wang_grass_dirt.webp`（`H_MAE = 0.000`、`V_MAE = 0.000`、路面亮度标准差由 `23.79` 降至 **`1.89`**、体积缩减 `41%` 至 `325 KB`）与 `512×512` 无缝夯土地砖 `terrain_dirt.jpg`（供 `C4F`/`C7F` 高山板岩地图使用），呈现干净流畅的草叶悬垂边、暖陶凹陷路缘与柔和日照微起伏。
+  - **移除重叠鹅卵石马赛克与 9 宫格碎石路缘**：在 `src/textures/softTerrain.js` 中彻底移除主干道 `soft.cobble` 半透明同心圆马赛克叠层与高山地图的 `stampPathCurbBorders` 碎石路缘，改以极淡暖光路面脊线突出宽大道层次；全量门禁通过（`187/187` 单元测试 + `smoke.mjs`、`7/7` 视觉不变量、`276/276` i18n、`dist/` = **`22.51 MiB`**、`15/15` 回归、实机截图 0 报错）。
+
 ## 四轮视效、装备与 BOSS 博弈升级：地形与圣殿精修、手绘箭矢/金币/蓝药/永久遗物与织梦岛装备栏、BOSS 跃空震波反制及 11 周天文锦囊（Milestone 32–35，2026-12-21）
 
 - **Pass 12 · 野外双网格 Wang 苔原/石板路无痕过渡、皇家圣殿石帽建筑统一与弹窗瞬隐提示条（Milestone 32）**（`src/textures/softTerrain.js`、`src/data/cottageInteriors.js`、`src/textures/ground.js`、`src/display/softVfx.js`、`src/data/maps.js`、`src/ui/DialogueBox.js`、`src/ui/QuizOverlay.js`、`src/ui/PauseMenu.js`、`src/ui/Spellbook.js`、`src/ui/WorldMap.js`、`tests/pass12-terrain-sanctum-craft.test.mjs`）：

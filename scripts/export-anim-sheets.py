@@ -1482,6 +1482,266 @@ def export_m33_action_hud_and_loot(assets_by_id: dict[str, dict]) -> list[Path]:
     return saved
 
 
+def _wang_smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
+    t = np.clip((x - edge0) / (edge1 - edge0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _wang_bump(center: float, half_w: float, x: np.ndarray) -> np.ndarray:
+    d = np.clip(np.abs(x - center) / half_w, 0.0, 1.0)
+    return 0.5 * (1.0 + np.cos(np.pi * d))
+
+
+def _make_exact_periodic(arr: np.ndarray, blend_px: int = 8) -> np.ndarray:
+    """Raised-cosine border wrap matching build_wang_autotiles.py so edges match identically."""
+    out = arr.astype(np.float32).copy()
+    for i in range(blend_px):
+        t = 0.5 * (1.0 + math.cos(math.pi * i / blend_px))
+        delta_h = out[:, -1 - i, :] - out[:, i, :]
+        out[:, i, :] += 0.5 * t * delta_h
+        out[:, -1 - i, :] -= 0.5 * t * delta_h
+    for i in range(blend_px):
+        t = 0.5 * (1.0 + math.cos(math.pi * i / blend_px))
+        delta_v = out[-1 - i, :, :] - out[i, :, :]
+        out[i, :, :] += 0.5 * t * delta_v
+        out[-1 - i, :, :] -= 0.5 * t * delta_v
+    return out
+
+
+def _periodic_harmonic_field(
+    u: np.ndarray,
+    v: np.ndarray,
+    harmonics: list[tuple[int, int, float]],
+    seed: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    cell_px = u.shape[1]
+    field = np.zeros((cell_px, cell_px), dtype=np.float32)
+    df_du = np.zeros_like(field)
+    df_dv = np.zeros_like(field)
+    two_pi = float(2.0 * math.pi)
+    for mx, ny, amp in harmonics:
+        phase = float(rng.uniform(0.0, two_pi))
+        arg = two_pi * (mx * u + ny * v) + phase
+        field += amp * np.cos(arg)
+        sin_arg = np.sin(arg)
+        df_du += -amp * two_pi * mx * sin_arg
+        df_dv += -amp * two_pi * ny * sin_arg
+    peak = float(np.max(np.abs(field))) or 1.0
+    return field / peak, df_du / peak, df_dv / peak
+
+
+def _measure_wang_sheet_seams(sheet_arr: np.ndarray, cell_px: int = 256, grid_n: int = 4) -> dict[str, float]:
+    cells = []
+    for mask in range(grid_n * grid_n):
+        c = mask % grid_n
+        r = mask // grid_n
+        cells.append(
+            sheet_arr[r * cell_px : (r + 1) * cell_px, c * cell_px : (c + 1) * cell_px].astype(np.float32)
+        )
+    max_h = 0.0
+    max_v = 0.0
+    for m1 in range(16):
+        tr1 = (m1 >> 2) & 1
+        br1 = (m1 >> 1) & 1
+        bl1 = m1 & 1
+        for m2 in range(16):
+            tl2 = (m2 >> 3) & 1
+            tr2 = (m2 >> 2) & 1
+            bl2 = m2 & 1
+            if tr1 == tl2 and br1 == bl2:
+                mae_h = float(np.mean(np.abs(cells[m1][:, -1, :] - cells[m2][:, 0, :])))
+                if mae_h > max_h:
+                    max_h = mae_h
+            if bl1 == tl2 and br1 == tr2:
+                mae_v = float(np.mean(np.abs(cells[m1][-1, :, :] - cells[m2][0, :, :])))
+                if mae_v > max_v:
+                    max_v = mae_v
+    return {"maxHorizontalMae": round(max_h, 3), "maxVerticalMae": round(max_v, 3)}
+
+
+def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
+    """Synthesize a calm, smooth Switch Link's Awakening packed-earth tile (terrain_dirt.jpg)
+    and 4x4 Wang corner autotile sheet (sf_wang_grass_dirt.png -> lossless WebP) using the exact
+    read-only Floor_Overworld_Grass periodic master so grass borders match sf_wang_grass_moss."""
+    cell_px = 256
+    grid_n = 4
+    sheet_px = cell_px * grid_n
+
+    # 1. Exact periodic grass master (tile_a) matching sf_wang_grass_moss cell 0
+    grass_src = ASSET_ROOT / assets_by_id["floor_grass"]["file"]
+    with Image.open(grass_src) as gim:
+        grass_resized = gim.convert("RGB").resize((cell_px, cell_px), Image.Resampling.LANCZOS)
+        tile_a = _make_exact_periodic(np.asarray(grass_resized, dtype=np.float32), blend_px=8)
+
+    # 2. Smooth, strictly 1-periodic Koholint packed-clay master (tile_b)
+    u = np.linspace(0.0, 1.0, cell_px, dtype=np.float32)[None, :]
+    v = np.linspace(0.0, 1.0, cell_px, dtype=np.float32)[:, None]
+
+    base = np.array([218.0, 181.0, 127.0], dtype=np.float32)
+    wash, _, _ = _periodic_harmonic_field(
+        u,
+        v,
+        [(1, 0, 0.34), (0, 1, 0.34), (1, 1, 0.24), (1, -1, 0.24), (2, 1, 0.14), (1, -2, 0.14)],
+        seed=412,
+    )
+    grain, _, _ = _periodic_harmonic_field(
+        u,
+        v,
+        [(3, 1, 0.25), (1, 3, 0.25), (3, -2, 0.18), (2, 3, 0.18), (4, 1, 0.12), (1, -4, 0.12)],
+        seed=413,
+    )
+    tile_b = np.broadcast_to(base, (cell_px, cell_px, 3)).copy()
+    tile_b += wash[:, :, None] * np.array([5.8, 5.0, 3.6], dtype=np.float32)
+    tile_b += grain[:, :, None] * np.array([1.6, 1.4, 1.0], dtype=np.float32)
+
+    # 5 tiny, understated periodically-wrapped clay mineral flecks (zero dark outlines/rocks)
+    fleck_rng = np.random.default_rng(419)
+    r_fleck = 0.0085
+    inv_2r2 = 1.0 / (2.0 * r_fleck * r_fleck)
+    for _ in range(5):
+        cx = float(fleck_rng.uniform(0.08, 0.92))
+        cy = float(fleck_rng.uniform(0.08, 0.92))
+        dx = ((u - cx + 0.5) % 1.0) - 0.5
+        dy = ((v - cy + 0.5) % 1.0) - 0.5
+        hi = np.exp(-(dx * dx + dy * dy) * inv_2r2).astype(np.float32)
+        dx_s = ((u - (cx + 0.004) + 0.5) % 1.0) - 0.5
+        dy_s = ((v - (cy + 0.004) + 0.5) % 1.0) - 0.5
+        sh = np.exp(-(dx_s * dx_s + dy_s * dy_s) * inv_2r2).astype(np.float32)
+        tile_b += hi[:, :, None] * np.array([8.5, 7.6, 5.8], dtype=np.float32)
+        tile_b -= sh[:, :, None] * np.array([5.5, 5.0, 4.0], dtype=np.float32)
+
+    tile_b = _make_exact_periodic(np.clip(tile_b, 0.0, 255.0), blend_px=4)
+
+    # 3. Export seamless 512x512 public/vfx/terrain_dirt.jpg for Alpine (C4F / C7F) roads
+    period_tile = tile_b[:-1, :-1, :]
+    tiled_2x2 = np.tile(period_tile, (2, 2, 1))
+    tiled_img = Image.fromarray(np.clip(np.rint(tiled_2x2), 0, 255).astype(np.uint8), mode="RGB")
+    dirt_512 = tiled_img.resize((512, 512), Image.Resampling.LANCZOS)
+    dirt_512_arr = _make_exact_periodic(np.asarray(dirt_512, dtype=np.float32), blend_px=6)
+    dirt_out = VFX_DIR / "terrain_dirt.jpg"
+    Image.fromarray(np.clip(np.rint(dirt_512_arr), 0, 255).astype(np.uint8), mode="RGB").save(
+        dirt_out, "JPEG", quality=93, subsampling=0, optimize=True
+    )
+
+    # 4. Synthesize concise 4x4 Wang corner autotile sheet (Grass <-> Clean Packed Earth)
+    su = u * u * (3.0 - 2.0 * u)
+    sv = v * v * (3.0 - 2.0 * v)
+    dsu = 6.0 * u * (1.0 - u)
+    dsv = 6.0 * v * (1.0 - v)
+    iu = 4.0 * u * (1.0 - u)
+    iv = 4.0 * v * (1.0 - v)
+    saddle_env = (iu * iu) * (iv * iv)
+    dsaddle_du = (2.0 * iu * 4.0 * (1.0 - 2.0 * u)) * (iv * iv)
+    dsaddle_dv = (iu * iu) * (2.0 * iv * 4.0 * (1.0 - 2.0 * v))
+
+    eta, deta_du, deta_dv = _periodic_harmonic_field(
+        u,
+        v,
+        [
+            (1, 0, 0.28),
+            (0, 1, 0.28),
+            (1, 1, 0.22),
+            (1, -1, 0.22),
+            (2, 1, 0.14),
+            (1, -2, 0.14),
+            (2, -2, 0.10),
+            (3, 1, 0.08),
+            (1, 3, 0.08),
+        ],
+        seed=101,
+    )
+    luma_a = (0.299 * tile_a[:, :, 0] + 0.587 * tile_a[:, :, 1] + 0.114 * tile_a[:, :, 2]) / 255.0
+    dluma_grass = luma_a - 0.48
+    amp = 0.034
+    gamma = 0.062
+
+    lip_tint = np.array([232.0, 238.0, 146.0], dtype=np.float32)
+    bevel_tint = np.array([162.0, 122.0, 78.0], dtype=np.float32)
+
+    sheet_arr = np.zeros((sheet_px, sheet_px, 3), dtype=np.uint8)
+    for mask in range(16):
+        if mask == 0:
+            cell = np.clip(np.rint(tile_a), 0, 255).astype(np.uint8)
+        elif mask == 15:
+            cell = np.clip(np.rint(tile_b), 0, 255).astype(np.uint8)
+        else:
+            tl = float((mask >> 3) & 1)
+            tr = float((mask >> 2) & 1)
+            br = float((mask >> 1) & 1)
+            bl = float(mask & 1)
+
+            b = (1.0 - su) * (1.0 - sv) * tl + su * (1.0 - sv) * tr + (1.0 - su) * sv * bl + su * sv * br
+            db_du = dsu * ((1.0 - sv) * (tr - tl) + sv * (br - bl))
+            db_dv = dsv * ((1.0 - su) * (bl - tl) + su * (br - tr))
+
+            w = 4.0 * b * (1.0 - b)
+            dw_du = 4.0 * (1.0 - 2.0 * b) * db_du
+            dw_dv = 4.0 * (1.0 - 2.0 * b) * db_dv
+
+            saddle_sign = 0.085 if mask == 5 else (-0.085 if mask == 10 else 0.0)
+            phi_smooth = b + w * amp * eta + saddle_sign * saddle_env - 0.5
+            phi = phi_smooth + w * gamma * dluma_grass
+
+            gx = db_du + amp * (dw_du * eta + w * deta_du) + saddle_sign * dsaddle_du
+            gy = db_dv + amp * (dw_dv * eta + w * deta_dv) + saddle_sign * dsaddle_dv
+            gnorm = np.sqrt(gx * gx + gy * gy) + 1e-4
+            nx = gx / gnorm
+            ny = gy / gnorm
+            sun = np.clip(nx * 0.58 + ny * 0.81, -1.0, 1.0)
+
+            mix_b = _wang_smoothstep(-0.028, 0.022, phi)
+            out = tile_a * (1.0 - mix_b[:, :, None]) + tile_b * mix_b[:, :, None]
+
+            lip_band = _wang_bump(-0.038, 0.044, phi) * (0.42 + 0.58 * np.clip(sun, 0.0, 1.0))
+            out = out * (1.0 - 0.17 * lip_band[:, :, None]) + lip_tint * (0.17 * lip_band[:, :, None])
+
+            bevel_band = _wang_bump(0.012, 0.026, phi)
+            out = out * (1.0 - 0.22 * bevel_band[:, :, None]) + bevel_tint * (0.22 * bevel_band[:, :, None])
+
+            shadow_band = _wang_bump(0.048, 0.056, phi) * (0.50 + 0.50 * np.clip(ny, -0.35, 1.0))
+            out = out * (1.0 - 0.17 * shadow_band[:, :, None])
+
+            cell = np.clip(np.rint(out), 0, 255).astype(np.uint8)
+
+        col = mask % grid_n
+        row = mask // grid_n
+        sheet_arr[row * cell_px : (row + 1) * cell_px, col * cell_px : (col + 1) * cell_px] = cell
+
+    # 5. Export-time mathematical & visual quality assertions
+    seams = _measure_wang_sheet_seams(sheet_arr, cell_px=cell_px, grid_n=grid_n)
+    assert seams["maxHorizontalMae"] <= 1.0 and seams["maxVerticalMae"] <= 1.0, (
+        f"Clean Koholint Wang sheet exceeded 1.0 MAE seam budget: {seams}"
+    )
+
+    moss_path = OUT_DIR / "sf_wang_grass_moss.webp"
+    if moss_path.exists():
+        with Image.open(moss_path) as mim:
+            moss_c0 = np.asarray(mim.convert("RGB"), dtype=np.float32)[:cell_px, :cell_px]
+        c0_mae = float(np.mean(np.abs(sheet_arr[:cell_px, :cell_px].astype(np.float32) - moss_c0)))
+        assert c0_mae <= 0.5, f"Grass cell-0 drifted from sf_wang_grass_moss.webp: MAE={c0_mae:.3f}"
+    else:
+        c0_mae = 0.0
+
+    cell15 = sheet_arr[3 * cell_px :, 3 * cell_px :].astype(np.float32)
+    cell15_luma = 0.299 * cell15[:, :, 0] + 0.587 * cell15[:, :, 1] + 0.114 * cell15[:, :, 2]
+    luma_std = float(np.std(cell15_luma))
+    mean_rgb = cell15.mean(axis=(0, 1))
+    assert luma_std < 6.5, f"Clean path interior too noisy: luma_std={luma_std:.2f}"
+    assert 210.0 <= mean_rgb[0] <= 226.0 and 174.0 <= mean_rgb[1] <= 190.0 and 120.0 <= mean_rgb[2] <= 136.0, (
+        f"Clean path mean RGB outside warm Koholint clay target: {mean_rgb.round(1)}"
+    )
+
+    wang_png = OUT_DIR / "sf_wang_grass_dirt.png"
+    Image.fromarray(sheet_arr, mode="RGB").save(wang_png, "PNG", optimize=True)
+    print(
+        f"M36 clean Koholint path exported: {wang_png.name} "
+        f"(H_MAE={seams['maxHorizontalMae']:.3f}, V_MAE={seams['maxVerticalMae']:.3f}, "
+        f"moss_c0_MAE={c0_mae:.3f}, luma_std={luma_std:.2f}, mean_RGB={mean_rgb.round(1).tolist()}) + {dirt_out.name}"
+    )
+    return [wang_png]
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -1557,6 +1817,8 @@ def main() -> None:
             export_m28_p27_p28_sanctum_portraits_actions(assets_by_id, sheets_by_id)
             + export_m33_action_hud_and_loot(assets_by_id)
         )
+
+    outputs += export_m36_clean_koholint_path(assets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))
