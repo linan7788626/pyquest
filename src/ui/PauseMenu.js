@@ -290,6 +290,8 @@ export class PauseMenu {
     if (isConfirmOpen() || s.transitioning || transitionRunning() || s.settling || s.player?.dying) return;
     this.isOpen = true;
     bgm.setModalDucked('pause', true);
+    s.hud?.setHint?.('');
+    if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
     s.scene.pause();
     this.renderLabels();
     this.backdrop.classList.add('show');

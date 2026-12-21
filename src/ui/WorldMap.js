@@ -133,6 +133,8 @@ export class WorldMap {
     if (s.player && s.player.dying) return;
     this.isOpen = true;
     bgm.setModalDucked('worldmap', true);
+    s.hud?.setHint?.('');
+    if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
     s.scene.pause();
     this.render();
     this.backdrop.classList.add('show');

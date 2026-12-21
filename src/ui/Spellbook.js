@@ -136,6 +136,8 @@ export class Spellbook {
     if (!this.isOpen) {
       this.isOpen = true;
       bgm.setModalDucked('spellbook', true);
+      s.hud?.setHint?.('');
+      if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
       s.notifyDojoAction?.('spellbook', s.player?.x, s.player?.y, { deferFx: true });
       s.scene.pause();
       this.backdrop.classList.add('show');

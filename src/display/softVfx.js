@@ -601,8 +601,10 @@ export function decorateDioramaDungeon(scene, def) {
   }
   if (def.interiorStyle === 'cottage') return;
 
-  // 1b. Symmetrical carved stone floor drainage grates in open dungeon alcoves
-  if (has(scene, 'sf_floor_grate')) {
+  const isSanctumMarble = def.floorTexture === 'sf_tile_sanctum_marble';
+
+  // 1b. Symmetrical carved stone floor drainage grates in open dungeon alcoves (skip Royal Sanctum marble)
+  if (!isSanctumMarble && has(scene, 'sf_floor_grate')) {
     const centerCol = def.boss ? Math.round(def.boss.x / 128) : Math.round(minFx + roomW * 0.5);
     const midRow = Math.round(minFy + roomH * 0.55);
     const candidates = [
@@ -640,7 +642,7 @@ export function decorateDioramaDungeon(scene, def) {
   }
 
   // 3. P0.3 weathered cracked-masonry storytelling accents on long unbroken south-facing dungeon walls
-  if (has(scene, 'sf_wall_cracked')) {
+  if (!isSanctumMarble && has(scene, 'sf_wall_cracked')) {
     const crackCandidates = [];
     for (let y = 0; y < def.h - 1; y++) {
       for (let x = 2; x < def.w - 2; x++) {

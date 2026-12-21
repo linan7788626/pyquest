@@ -702,6 +702,7 @@ export const VILLAGE_COTTAGES = Object.freeze({
         interiorStyle: 'cottage',
         floorTexture: 'sf_tile_sanctum_marble',
         wallFaceTexture: 'sf_tile_sanctum_wall_face',
+        wallCapTexture: 'diorama_wall_cap',
         w,
         h,
         grid: makeCottageGrid(w, h),

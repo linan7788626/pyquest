@@ -186,12 +186,12 @@ const INDOOR_BIOME_TINT = Object.freeze({
   C9L:     { floor: '#8298d0', floorAlpha: 0.26, wall: '#485a8c', wallAlpha: 0.28, faceAlpha: 0.18 },
   C10F:    { floor: '#9486cc', floorAlpha: 0.26, wall: '#524784', wallAlpha: 0.28, faceAlpha: 0.18 },
   C10L:    { floor: '#8678c4', floorAlpha: 0.28, wall: '#463b78', wallAlpha: 0.30, faceAlpha: 0.20 },
-  C11L:           { floor: '#ede3ce', floorAlpha: 0.08, wall: '#786852', wallAlpha: 0.14, faceAlpha: 0.06 },
+  C11L:           { floor: '#ede3ce', floorAlpha: 0.08, wall: '#d8cbb4', wallAlpha: 0.14, faceAlpha: 0.06 },
   BossRush:       { floor: '#9c86cc', floorAlpha: 0.26, wall: '#4d3e78', wallAlpha: 0.28, faceAlpha: 0.18 },
   VillageShop:    { floor: '#fff3dc', floorAlpha: 0.06, wall: '#d8a878', wallAlpha: 0.08, faceAlpha: 0.04 },
   VillageSmithy:  { floor: '#ffe8cc', floorAlpha: 0.08, wall: '#cf9868', wallAlpha: 0.10, faceAlpha: 0.05 },
   VillageInn:     { floor: '#ffdcb8', floorAlpha: 0.12, wall: '#b87e68', wallAlpha: 0.16, faceAlpha: 0.08 },
-  VillageSanctum: { floor: '#f6eedc', floorAlpha: 0.07, wall: '#9a8466', wallAlpha: 0.12, faceAlpha: 0.06 },
+  VillageSanctum: { floor: '#f6eedc', floorAlpha: 0.07, wall: '#d8cbb4', wallAlpha: 0.14, faceAlpha: 0.06 },
 });
 
 /**
@@ -589,7 +589,9 @@ export function makeIndoorForegroundTexture(scene, def) {
   const indoor = def.grid.some((row) => row.includes(T.DFLOOR) || row.includes(T.DWALL));
   if (!indoor) return null;
   const isCottage = def.interiorStyle === 'cottage';
-  const wallCap = (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap')) || sourceImage(scene, 'diorama_wall_cap');
+  const wallCap = (def.wallCapTexture && sourceImage(scene, def.wallCapTexture))
+    || (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap'))
+    || sourceImage(scene, 'diorama_wall_cap');
   if (!wallCap) return null;
 
   const manifest = scene.cache?.json?.get('nli_manifest');

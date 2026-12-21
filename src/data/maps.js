@@ -814,7 +814,7 @@ export function buildLair(ch) {
       biomeProps.push(
         { type: 'sanctum_window', x: pc(midX - 4), y: px(1.02) },
         { type: 'sanctum_window', x: pc(midX + 5), y: px(1.02) },
-        { type: 'sanctum_altar', x: pc(midX + 0.5), y: px(1.85), solid: false },
+        { type: 'sanctum_altar', x: pc(midX + 0.5), y: px(1.55), solid: false },
         { type: 'sanctum_pillar', x: pc(5), y: pc(12) },
         { type: 'sanctum_pillar', x: pc(w - 6), y: pc(12) },
       );
@@ -839,7 +839,7 @@ export function buildLair(ch) {
       ...crystals,
       ...biomeProps,
       ...heal,
-      { type: 'rune', x: pc(midX + 0.5), y: pc(9), qid: `c${ch.id}boss`, bossRune: true },
+      { type: 'rune', x: pc(midX + 0.5), y: pc(ch.lairKey === 'C11L' ? 9.2 : 9), qid: `c${ch.id}boss`, bossRune: true },
       { type: 'pressure_plate', id: `plate_c${ch.id}`, x: pc(midX + 6), y: pc(h - 4.7) },
       { type: 'push_crate', id: `crate_c${ch.id}`, x: pc(midX + 4), y: pc(h - 4.7), minX: pc(midX + 2.5), maxX: pc(w - 3.2), minY: pc(h - 5), maxY: pc(h - 2.3) },
       { type: 'cracked_wall', id: `crack_c${ch.id}`, x: pc(9), y: Math.round((h - 6 + 0.68) * 128) },
@@ -856,7 +856,7 @@ export function buildLair(ch) {
       { x: pc(midX + 4), y: pc(11), variant: lairVariant },
       { x: pc(midX), y: pc(h - 8), variant: lairVariant },
     ],
-    boss: { type: ch.boss, x: pc(midX + 0.5), y: pc(4) },
+    boss: { type: ch.boss, x: pc(midX + 0.5), y: pc(ch.lairKey === 'C11L' ? 4.45 : 4) },
     portals: [
       { rect: { x: pc(midX + 0.5) - 112, y: px(h) - 220, w: 224, h: 220 }, to: ch.fieldKey, spawn: 'fromLair', label: ch.fieldName },
     ],

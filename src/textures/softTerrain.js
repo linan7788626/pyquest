@@ -219,6 +219,47 @@ function buildUnionCanvasMask(w, h, grid, pred, inset, outerR, innerR) {
   return maskC;
 }
 
+/**
+ * Pure outdoor moss placement rule (exported for unit tests).
+ * Excludes any cell on or within 1 tile of T.PATH or water on ALL outdoor maps
+ * so opaque dual-grid Wang road/water cells never clip 128px square notches into moss.
+ */
+export function shouldPlaceOutdoorMoss(grid, treeCells, tx, ty, { isWoodland = false } = {}) {
+  const v = grid?.[ty]?.[tx];
+  if (v === undefined || v === T.PATH || isWater(v)) return false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nv = grid?.[ty + dy]?.[tx + dx];
+      if (nv === T.PATH || isWater(nv)) return false;
+    }
+  }
+  if (isWoodland) return v !== T.FLOWER;
+  return Boolean(treeCells?.has?.(`${tx},${ty}`)) || v === T.GRASS3;
+}
+
+/**
+ * Multi-ring feathered union mask (deterministic across all browsers & headless Canvas).
+ * Builds a smooth outer-to-inner alpha ramp over `featherPx` so plaza cobblestones
+ * blend organically into the surrounding P2.6 DirtPath road curb.
+ */
+function buildFeatheredUnionMask(w, h, grid, pred, inset, outerR, innerR, featherPx = 12) {
+  const fullW = w * TILE;
+  const fullH = h * TILE;
+  const out = canvasOf(fullW, fullH);
+  const ctx = out.getContext('2d');
+  const rings = 5;
+  for (let i = 0; i < rings; i++) {
+    const t = i / (rings - 1); // 0 = widest outer skirt, 1 = crisp inner core
+    const curInset = Math.round(inset - featherPx * (1 - t));
+    const curOuter = Math.max(8, Math.round(outerR + featherPx * (1 - t) * 0.5));
+    const ringMask = buildUnionCanvasMask(w, h, grid, pred, curInset, curOuter, innerR);
+    ctx.globalAlpha = i === rings - 1 ? 0.52 : 0.16;
+    ctx.drawImage(ringMask, 0, 0);
+  }
+  ctx.globalAlpha = 1;
+  return out;
+}
+
 /** Paint a 1:1 full-resolution pattern strictly inside an opaque binary/AA mask canvas */
 function paintThroughMask(ctx, fullW, fullH, pattern, maskCanvas, alpha = 1) {
   const layer = canvasOf(fullW, fullH);
@@ -423,21 +464,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       const ty = Math.floor(pr.y / TILE);
       treeCells.add(`${tx},${ty}`);
     }
-    const isNearPathOrWater = (tx, ty) => {
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const v = def.grid[ty + dy]?.[tx + dx];
-          if (v === T.PATH || isWater(v)) return true;
-        }
-      }
-      return false;
-    };
-    const isMoss = (tx, ty) => {
-      const v = def.grid[ty]?.[tx];
-      if (v === T.PATH || isWater(v)) return false;
-      if (isWoodland) return v !== T.FLOWER && !isNearPathOrWater(tx, ty);
-      return treeCells.has(`${tx},${ty}`) || v === T.GRASS3;
-    };
+    const isMoss = (tx, ty) => shouldPlaceOutdoorMoss(def.grid, treeCells, tx, ty, { isWoodland });
     if (soft.wangGrassMoss) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassMoss, isMoss, { skipZero: false });
     } else {
@@ -461,7 +488,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassSand, isCoastalBasin, { skipZero: true });
     }
 
-    // 1c. P2.6 Grass <-> DirtPath Curbed Roads + Carved Cobblestone Plaza Cores
+    // 1c. P2.6 Grass <-> DirtPath Curbed Roads + Harmonized Feathered Cobblestone Avenue Cores
     if (hasPath) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, (tx, ty) => def.grid[ty]?.[tx] === T.PATH, { skipZero: true });
       const isP = (x, y) => def.grid[y]?.[x] === T.PATH;
@@ -474,9 +501,9 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
           (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
         );
       };
-      const plazaMask = buildUnionCanvasMask(def.w, def.h, def.grid, isPlaza, 28, 22, 16);
-      const cobblePat = makeScaledPattern(ctx, soft.cobble, 384);
-      paintThroughMask(ctx, fullW, fullH, cobblePat, plazaMask, 0.80);
+      const plazaMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, 30, 26, 18, 12);
+      const cobblePat = makeScaledPattern(ctx, soft.cobble, 224);
+      paintThroughMask(ctx, fullW, fullH, cobblePat, plazaMask, 0.56);
     }
 
     // 1d. P2.6 Grass <-> Water / Beach Sand <-> Water Organic Embankments & Seafoam Basins

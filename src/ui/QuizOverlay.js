@@ -186,6 +186,8 @@ export class QuizOverlay {
     this.backdrop.classList.remove('fading');
     this.backdrop.style.pointerEvents = ''; // 复位飞行期间的透传设置
 
+    this.scene?.hud?.setHint?.('');
+    if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
     this.scene.scene.pause();
 
     this.chapterEl.textContent = this.practice

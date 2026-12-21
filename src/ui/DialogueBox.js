@@ -266,6 +266,8 @@ export class DialogueBox {
     this.nameEl.textContent = name;
     this.nameEl.style.display = name ? 'block' : 'none';
     this.el.classList.add('show');
+    this.scene?.hud?.setHint?.('');
+    if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
     this.scene.scene.pause();
     this._showLine();
   }
