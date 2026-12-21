@@ -1184,6 +1184,38 @@ export function spawnWorldProp(scene, p) {
         .setDepth(p.y - 8);
       break;
     }
+    case 'astral_tower': {
+      const tex = scene.textures?.exists('sf_astral_tower') ? 'sf_astral_tower' : 'ruins';
+      if (!scene.textures?.exists(tex)) break;
+      const w = 196, h = 340;
+      const tw = scene.add.image(p.x, p.y + 8, tex).setOrigin(0.5, 0.92).setDisplaySize(w, h);
+      tw.setDepth(p.y + 6);
+      scene.solids.add(tw);
+      tw.body.setSize(112, 54).setOffset((w - 112) / 2, h - 62);
+      attachDioramaShadow(scene, p.x, p.y + 8, 184, 62, { depth: p.y - 1.5, indoor: !!scene.def?.ambient });
+      scene.nliOccluders?.push({ image: tw, footY: tw.y, faded: false });
+      scene.pointLightRig?.addLight({
+        id: `astral_tower:${Math.round(p.x)}_${Math.round(p.y)}`,
+        x: p.x,
+        y: p.y - 128,
+        preset: 'lantern',
+        radius: 220,
+        intensity: 0.24,
+      });
+      break;
+    }
+    case 'stone_pillars': {
+      const tex = scene.textures?.exists('sf_stone_pillars') ? 'sf_stone_pillars' : 'ruins';
+      if (!scene.textures?.exists(tex)) break;
+      const w = 204, h = 228;
+      const sp = scene.add.image(p.x, p.y + 8, tex).setOrigin(0.5, 0.90).setDisplaySize(w, h);
+      sp.setDepth(p.y + 4);
+      scene.solids.add(sp);
+      sp.body.setSize(134, 48).setOffset((w - 134) / 2, h - 56);
+      attachDioramaShadow(scene, p.x, p.y + 8, 192, 58, { depth: p.y - 1.5, indoor: !!scene.def?.ambient });
+      scene.nliOccluders?.push({ image: sp, footY: sp.y, faded: false });
+      break;
+    }
     default: break;
   }
 }

@@ -82,7 +82,7 @@ test('Pass 16: clean Koholint packed-earth Wang sheet & dirt tile exist and stay
 
   const wangBytes = statSync(wangPath).size;
   const dirtBytes = statSync(dirtPath).size;
-  assert.ok(wangBytes > 2000 && wangBytes < 400 * 1024, `expected compact clean path Wang WebP (<400 KB), got ${wangBytes} bytes`);
+  assert.ok(wangBytes > 2000 && wangBytes < 550 * 1024, `expected compact storybook path Wang WebP (<550 KB), got ${wangBytes} bytes`);
   assert.ok(dirtBytes > 2000, `expected valid terrain_dirt.jpg, got ${dirtBytes} bytes`);
 });
 
@@ -100,16 +100,27 @@ test('Pass 16: drawSoftFantasyOutdoor draws clean packed-earth roads with zero c
     assert.equal(villageUsed.filter((k) => k === 'sf_cobble').length, 0, 'Village roads must not overlay sf_cobble');
     assert.equal(villageUsed.filter((k) => k === 'sf_autotile_path').length, 0, 'Village roads must not draw sf_autotile_path');
 
-    // 2. Alpine Mountain Slate (C4F)
-    const alpineUsed = [];
-    globalThis.document = { createElement: () => makeMockCanvas(alpineUsed) };
-    const alpineCtx = makeMockCanvas(alpineUsed).getContext('2d');
+    // 2. Alpine Highland (C4F) with full Wang assets uses clean sf_wang_grass_dirt + zero cobble clutter
+    const alpineWangUsed = [];
+    globalThis.document = { createElement: () => makeMockCanvas(alpineWangUsed) };
+    const alpineWangCtx = makeMockCanvas(alpineWangUsed).getContext('2d');
     const c4Def = CHAPTERS[3].buildField(CHAPTERS[3]);
-    drawSoftFantasyOutdoor(alpineCtx, c4Def, { material: 'stone', base: '#607080' }, makeFakeSoftAssets());
+    drawSoftFantasyOutdoor(alpineWangCtx, c4Def, { material: 'grass', base: '#778d71' }, makeFakeSoftAssets());
 
-    assert.ok(alpineUsed.includes('sf_dirt'), 'Alpine C4F should draw calm packed-earth sf_dirt');
-    assert.equal(alpineUsed.filter((k) => k === 'sf_cobble').length, 0, 'Alpine roads must not overlay sf_cobble');
-    assert.equal(alpineUsed.filter((k) => k === 'sf_autotile_path').length, 0, 'Alpine roads must not stamp sf_autotile_path');
+    assert.ok(alpineWangUsed.includes('sf_wang_grass_dirt'), 'Alpine C4F should render clean P2.6 Wang packed-earth roads');
+    assert.equal(alpineWangUsed.filter((k) => k === 'sf_cobble').length, 0, 'Alpine roads must not overlay sf_cobble');
+    assert.equal(alpineWangUsed.filter((k) => k === 'sf_autotile_path').length, 0, 'Alpine roads must not stamp sf_autotile_path');
+
+    // 3. Non-Wang fallback (wangGrassDirt absent) uses calm packed-earth sf_dirt with zero cobble clutter
+    const fallbackUsed = [];
+    globalThis.document = { createElement: () => makeMockCanvas(fallbackUsed) };
+    const fallbackCtx = makeMockCanvas(fallbackUsed).getContext('2d');
+    const fallbackSoft = { ...makeFakeSoftAssets(), wangGrassDirt: null };
+    drawSoftFantasyOutdoor(fallbackCtx, c4Def, { material: 'stone', base: '#607080' }, fallbackSoft);
+
+    assert.ok(fallbackUsed.includes('sf_dirt'), 'Non-Wang fallback should draw calm packed-earth sf_dirt');
+    assert.equal(fallbackUsed.filter((k) => k === 'sf_cobble').length, 0, 'Fallback roads must not overlay sf_cobble');
+    assert.equal(fallbackUsed.filter((k) => k === 'sf_autotile_path').length, 0, 'Fallback roads must not stamp sf_autotile_path');
   } finally {
     if (prevDoc === undefined) delete globalThis.document;
     else globalThis.document = prevDoc;

@@ -119,6 +119,93 @@ export function drawDualWangLayer(ctx, w, h, sheetImg, isTerrainB, { skipZero = 
   return true;
 }
 
+const _maskedWaterCellCache = new WeakMap();
+
+/**
+ * Pure alpha mask for a dual-grid Grass<->Water Wang cell overlapping T.PATH corners.
+ * Keeps water, seafoam, clay bank (bW >= 0.45) and non-path grass corners at alpha=1,
+ * while smoothly fading the grass quadrant over T.PATH corners (bW <= 0.30, bP -> 1)
+ * to alpha=0 so zero 90-degree square grass notches slice into lakeside packed-earth roads.
+ */
+export function computeWaterOverPathAlpha(u, v, waterMask, pathMask) {
+  if (waterMask === 0) return 0;
+  if (waterMask === 15 || pathMask === 0) return 1;
+  const su = u * u * (3 - 2 * u);
+  const sv = v * v * (3 - 2 * v);
+  const wTL = (waterMask >> 3) & 1;
+  const wTR = (waterMask >> 2) & 1;
+  const wBR = (waterMask >> 1) & 1;
+  const wBL = waterMask & 1;
+  const pTL = (pathMask >> 3) & 1;
+  const pTR = (pathMask >> 2) & 1;
+  const pBR = (pathMask >> 1) & 1;
+  const pBL = pathMask & 1;
+  const bW = (1 - su) * (1 - sv) * wTL + su * (1 - sv) * wTR + (1 - su) * sv * wBL + su * sv * wBR;
+  const bP = (1 - su) * (1 - sv) * pTL + su * (1 - sv) * pTR + (1 - su) * sv * pBL + su * sv * pBR;
+  const t = Math.max(0, Math.min(1, (0.45 - bW) / (0.45 - 0.30)));
+  const grassFactor = t * t * (3 - 2 * t);
+  return Math.max(0, Math.min(1, 1 - bP * grassFactor));
+}
+
+function getPathAwareWaterCell(waterSheet, cells, waterMask, pathMask) {
+  let byKey = _maskedWaterCellCache.get(waterSheet);
+  const cacheKey = (waterMask << 4) | pathMask;
+  if (byKey?.has(cacheKey)) return byKey.get(cacheKey);
+  const src = cells[waterMask];
+  if (!src || typeof src.getContext !== 'function') return src;
+  const masked = canvasOf(TILE, TILE);
+  const mg = masked.getContext('2d');
+  mg.drawImage(src, 0, 0);
+  if (typeof mg.getImageData !== 'function' || typeof mg.putImageData !== 'function') return src;
+  const imgData = mg.getImageData(0, 0, TILE, TILE);
+  if (!imgData?.data) return src;
+  const data = imgData.data;
+  const inv = 1 / (TILE - 1);
+  for (let py = 0; py < TILE; py++) {
+    const v = py * inv;
+    for (let px = 0; px < TILE; px++) {
+      const a = computeWaterOverPathAlpha(px * inv, v, waterMask, pathMask);
+      const idx = (py * TILE + px) * 4 + 3;
+      data[idx] = Math.round(data[idx] * a);
+    }
+  }
+  mg.putImageData(imgData, 0, 0);
+  if (!byKey) {
+    byKey = new Map();
+    _maskedWaterCellCache.set(waterSheet, byKey);
+  }
+  byKey.set(cacheKey, masked);
+  return masked;
+}
+
+/**
+ * Draw P2.6 Grass<->Water Wang layer while preserving lakeside T.PATH packed-earth roads
+ * (zero opaque 128px green-grass square notches over roads meeting a pond!).
+ */
+function drawPathAwareWaterWangLayer(ctx, w, h, waterSheet, grid, { useCoastalSand = false } = {}) {
+  const cells = sliceWangSheetCells(waterSheet, TILE);
+  if (!cells) return false;
+  if (useCoastalSand) {
+    return drawDualWangLayer(ctx, w, h, waterSheet, (tx, ty) => isWater(grid[ty]?.[tx]), { skipZero: true });
+  }
+  const half = TILE >> 1;
+  const isW = (x, y) => isWater(grid[y]?.[x]);
+  const isP = (x, y) => grid[y]?.[x] === T.PATH;
+  for (let gy = -1; gy < h; gy++) {
+    const dy = gy * TILE + half;
+    for (let gx = -1; gx < w; gx++) {
+      const waterMask = computeDualWangMask(w, h, gx, gy, isW);
+      if (waterMask === 0) continue;
+      const pathMask = waterMask === 15 ? 0 : computeDualWangMask(w, h, gx, gy, isP);
+      const cell = pathMask === 0
+        ? cells[waterMask]
+        : getPathAwareWaterCell(waterSheet, cells, waterMask, pathMask);
+      ctx.drawImage(cell, gx * TILE + half, dy);
+    }
+  }
+  return true;
+}
+
 /**
  * Pure autotile neighbor classification for a grid cell (exportable for unit tests).
  * Returns exposed cardinal edges, convex outer corners, and concave inner elbows.
@@ -272,6 +359,112 @@ function paintThroughMask(ctx, fullW, fullH, pattern, maskCanvas, alpha = 1) {
   ctx.restore();
 }
 
+/** Trace a smooth rounded sandstone paver centered at (cx, cy) */
+function drawRoundedPaver(g, cx, cy, w, h, r) {
+  const l = cx - w * 0.5;
+  const t = cy - h * 0.5;
+  const rr = Math.min(r, w * 0.45, h * 0.45);
+  g.beginPath();
+  g.moveTo(l + rr, t);
+  g.lineTo(l + w - rr, t);
+  g.quadraticCurveTo(l + w, t, l + w, t + rr);
+  g.lineTo(l + w, t + h - rr);
+  g.quadraticCurveTo(l + w, t + h, l + w - rr, t + h);
+  g.lineTo(l + rr, t + h);
+  g.quadraticCurveTo(l, t + h, l, t + h - rr);
+  g.lineTo(l, t + rr);
+  g.quadraticCurveTo(l, t, l + rr, t);
+  g.closePath();
+  g.fill();
+}
+
+/**
+ * Paint Link's Awakening storybook road craft:
+ *  - Soft worn avenue camber (warm sienna shoulder tracks + sunlit center crown on 2-tile avenues)
+ *  - Spacious, softly-beveled warm sandstone stepping flagstones set flush into open packed earth
+ *    (strictly clipped >=30px inside road edges and clear of pond banks; zero cobble mosaic noise!)
+ */
+function drawStorybookPathDetails(ctx, def, isPlaza, seedBase) {
+  const fullW = def.w * TILE;
+  const fullH = def.h * TILE;
+
+  // 1. Walked-in avenue camber on wide 2-tile avenues & plazas
+  const trackMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, 22, 28, 18, 10);
+  paintThroughMask(ctx, fullW, fullH, 'rgba(146, 102, 58, 0.085)', trackMask, 1.0);
+  const crownMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, 44, 24, 16, 12);
+  paintThroughMask(ctx, fullW, fullH, 'rgba(255, 246, 218, 0.12)', crownMask, 1.0);
+
+  // 2. Spacious, hand-crafted rounded sandstone stepping flagstones strictly inside safe road interior
+  const safeRoadMask = buildUnionCanvasMask(def.w, def.h, def.grid, (v) => v === T.PATH, 30, 22, 14);
+  const smg = safeRoadMask.getContext('2d');
+  smg.save();
+  smg.globalCompositeOperation = 'destination-out';
+  for (let ty = 0; ty < def.h; ty++) {
+    for (let tx = 0; tx < def.w; tx++) {
+      if (isWater(def.grid[ty][tx])) {
+        smg.fillRect(tx * TILE - 18, ty * TILE - 18, TILE + 36, TILE + 36);
+      }
+    }
+  }
+  smg.restore();
+
+  const stoneLayer = canvasOf(fullW, fullH);
+  const sg = stoneLayer.getContext('2d');
+
+  const paintFlagstone = (cx, cy, sw, sh, toneShift) => {
+    const sr = Math.min(9, sh * 0.42);
+    // Embedded SE soil contact shadow
+    sg.fillStyle = 'rgba(116, 80, 44, 0.28)';
+    drawRoundedPaver(sg, cx + 2, cy + 2.5, sw + 2, sh + 2, sr);
+    // Soft warm-umber painterly rim (zero harsh ink outline)
+    sg.fillStyle = 'rgba(148, 108, 68, 0.46)';
+    drawRoundedPaver(sg, cx, cy, sw + 2, sh + 2, sr);
+    // Warm cream-sandstone top slab with subtle NW->SE tonal gradient
+    const grad = sg.createLinearGradient(cx - sw * 0.5, cy - sh * 0.5, cx + sw * 0.5, cy + sh * 0.5);
+    grad.addColorStop(0, toneShift > 0.5 ? '#f2dab0' : '#ecd1a2');
+    grad.addColorStop(1, toneShift > 0.5 ? '#dcba86' : '#d5ae78');
+    sg.fillStyle = grad;
+    drawRoundedPaver(sg, cx, cy, sw, sh, sr);
+    // Crisp NW sunlit bevel catchlight
+    sg.fillStyle = 'rgba(255, 248, 226, 0.52)';
+    drawRoundedPaver(sg, cx - sw * 0.04, cy - sh * 0.28, sw * 0.70, 3.2, 1.6);
+  };
+
+  for (let ty = 0; ty < def.h; ty++) {
+    for (let tx = 0; tx < def.w; tx++) {
+      if (def.grid[ty][tx] !== T.PATH) continue;
+      const plaza = isPlaza(T.PATH, tx, ty);
+      const roll = hash2(tx, ty, seedBase + 301);
+      if (roll >= (plaza ? 0.56 : 0.36)) continue;
+
+      const x0 = tx * TILE;
+      const y0 = ty * TILE;
+      const sx = x0 + 44 + hash2(tx, ty, seedBase + 307) * 40;
+      const sy = y0 + 44 + hash2(tx, ty, seedBase + 311) * 40;
+      const sw = (plaza ? 34 : 28) + hash2(tx, ty, seedBase + 313) * 10;
+      const sh = (plaza ? 22 : 18) + hash2(tx, ty, seedBase + 319) * 6;
+      paintFlagstone(sx, sy, sw, sh, hash2(tx, ty, seedBase + 323));
+
+      if (plaza && hash2(tx, ty, seedBase + 317) < 0.48) {
+        const dirX = hash2(tx, ty, seedBase + 331) < 0.5 ? -1 : 1;
+        const dirY = hash2(tx, ty, seedBase + 337) < 0.5 ? -1 : 1;
+        const ox = sx + dirX * (28 + hash2(tx, ty, seedBase + 341) * 8);
+        const oy = sy + dirY * (17 + hash2(tx, ty, seedBase + 347) * 6);
+        const cw = 20 + hash2(tx, ty, seedBase + 353) * 6;
+        const ch = 14 + hash2(tx, ty, seedBase + 359) * 4;
+        paintFlagstone(ox, oy, cw, ch, hash2(tx, ty, seedBase + 367));
+      }
+    }
+  }
+
+  sg.globalCompositeOperation = 'destination-in';
+  sg.drawImage(safeRoadMask, 0, 0);
+  ctx.save();
+  ctx.globalAlpha = 0.88;
+  ctx.drawImage(stoneLayer, 0, 0);
+  ctx.restore();
+}
+
 /** Check if all required Soft-Fantasy terrain assets are loaded on the scene */
 export function gatherSoftTerrainAssets(scene) {
   const get = (k) => (scene?.textures?.exists(k) ? scene.textures.get(k)?.getSourceImage?.() : null);
@@ -323,10 +516,10 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   const isPath = (v) => v === T.PATH;
   const hasPath = def.grid.some((row) => row.some(isPath));
   const hasWater = def.grid.some((row) => row.some(isWater));
-  const useWangOverworld = !isAlpine && Boolean(soft.wangGrassDirt && soft.wangGrassWater);
+  const useWangOverworld = Boolean(soft.wangGrassDirt && soft.wangGrassWater);
 
   if (useWangOverworld) {
-    // 1a. Seamless P2.6 Grass Base + Organic Woodland Moss Glades (applies to Ch. 1 Village & Ch. 2-11!)
+    // 1a. Seamless P2.6 Grass Base + Organic Woodland Moss Glades (applies to ALL outdoor maps including C4F/C7F!)
     const treeCells = new Set();
     for (const pr of (def.props || [])) {
       if (pr.type !== 'tree') continue;
@@ -339,6 +532,38 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassMoss, isMoss, { skipZero: false });
     } else {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, () => false, { skipZero: false });
+    }
+
+    // 1a-alpine. Subtle feathered rocky slate outcrops strictly beneath Alpine stone landmarks (never full-screen!)
+    if (isAlpine && soft.mountainSlate) {
+      const ALPINE_ROCK_PROPS = new Set(['mountain_cave_arch', 'mountain_minecart', 'ruins', 'astral_tower', 'stone_pillars']);
+      const slatePat = makeScaledPattern(ctx, soft.mountainSlate, 384);
+      const nearWater = (wx, wy) => {
+        const cx = Math.floor(wx / TILE);
+        const cy = Math.floor(wy / TILE);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (isWater(def.grid[cy + dy]?.[cx + dx])) return true;
+          }
+        }
+        return false;
+      };
+      for (const pr of (def.props || [])) {
+        if (!ALPINE_ROCK_PROPS.has(pr.type) || nearWater(pr.x, pr.y)) continue;
+        const padW = 320, padH = 240;
+        const pad = canvasOf(padW, padH);
+        const pg = pad.getContext('2d');
+        const rg = pg.createRadialGradient(padW / 2, padH / 2, 24, padW / 2, padH / 2, padW / 2);
+        rg.addColorStop(0, 'rgba(255, 255, 255, 0.50)');
+        rg.addColorStop(0.62, 'rgba(255, 255, 255, 0.28)');
+        rg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        pg.fillStyle = rg;
+        pg.fillRect(0, 0, padW, padH);
+        pg.globalCompositeOperation = 'source-in';
+        pg.fillStyle = slatePat;
+        pg.fillRect(0, 0, padW, padH);
+        ctx.drawImage(pad, Math.round(pr.x - padW / 2), Math.round(pr.y - padH / 2 + 12));
+      }
     }
 
     // 1b. Coastal Sand Verges (C9F / C11F): Grass <-> Beach Sand apron around water coves
@@ -358,7 +583,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassSand, isCoastalBasin, { skipZero: true });
     }
 
-    // 1c. Concise P2.6 Grass <-> Koholint Packed-Earth Roads + Soft Sunlit Avenue Crown (zero cobble clutter!)
+    // 1c. Concise P2.6 Grass <-> Koholint Packed-Earth Roads + Storybook Stepping Flagstones & Worn Camber
     if (hasPath) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, (tx, ty) => def.grid[ty]?.[tx] === T.PATH, { skipZero: true });
       const isP = (x, y) => def.grid[y]?.[x] === T.PATH;
@@ -371,21 +596,20 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
           (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
         );
       };
-      const crownMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, 34, 28, 20, 14);
-      paintThroughMask(ctx, fullW, fullH, 'rgba(255, 248, 224, 0.07)', crownMask, 1.0);
+      drawStorybookPathDetails(ctx, def, isPlaza, seedBase);
     }
 
-    // 1d. P2.6 Grass <-> Water / Beach Sand <-> Water Organic Embankments & Seafoam Basins
+    // 1d. P2.6 Grass <-> Water / Beach Sand <-> Water Organic Embankments & Seafoam Basins (path-safe!)
     if (hasWater) {
       const waterSheet = useCoastalSand ? soft.wangSandWater : soft.wangGrassWater;
-      drawDualWangLayer(ctx, def.w, def.h, waterSheet, (tx, ty) => isWater(def.grid[ty]?.[tx]), { skipZero: true });
+      drawPathAwareWaterWangLayer(ctx, def.w, def.h, waterSheet, def.grid, { useCoastalSand });
     }
 
     // Subtle chapter mood harmonization & golden-hour dapple (preserves Wang crispness!)
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = isVillage ? 0.05 : isWoodland ? 0.11 : 0.13;
-    ctx.fillStyle = profile.base;
+    ctx.globalAlpha = isVillage ? 0.05 : isAlpine ? 0.17 : isWoodland ? 0.11 : 0.13;
+    ctx.fillStyle = isAlpine ? '#6f8e88' : profile.base;
     ctx.fillRect(0, 0, fullW, fullH);
     ctx.restore();
 
@@ -459,7 +683,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
     const dirtPat = makeScaledPattern(ctx, soft.dirt, 512);
     paintThroughMask(ctx, fullW, fullH, dirtPat, pathMask, 1.0);
 
-    // 2c. Subtle flat sunlit warm crown down wide 2-tile avenues (zero cobble mosaic!)
+    // 2c. Storybook stepping flagstones & worn avenue camber (zero cobble mosaic!)
     const isP = (x, y) => def.grid[y]?.[x] === T.PATH;
     const isPlaza = (v, tx, ty) => {
       if (v !== T.PATH) return false;
@@ -470,8 +694,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
       );
     };
-    const crownMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, PATH_INSET + 22, 26, 18, 12);
-    paintThroughMask(ctx, fullW, fullH, 'rgba(255, 248, 224, 0.07)', crownMask, 1.0);
+    drawStorybookPathDetails(ctx, def, isPlaza, seedBase);
   }
 
   // ---------- 3. 1:1 Crisp Sculpted Water Basins, Dual Seafoam & North Cliff Banks ----------

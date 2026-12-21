@@ -1,5 +1,17 @@
 # 项目变更记录
 
+## 三轮织梦岛画面和谐与官方地标/装备成长精修：水路无痕衔接与高山王氏地形、等比深渊与象牙圣殿墙帽、星图哨塔/翡翠红晶掉落/HUD 装备三阶进化及绘本步石道路（Milestone 37–39，2026-12-21）
+
+- **Pass 17 · 野外水路接缝消除、高山高原 Wang 地形统一、道路/水塘树木清理、等比 2.5D 深渊与皇家圣殿象牙金大理石墙帽（Milestone 37）**（`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/data/maps.js`、`index.html`、`tests/pass17-18-harmony-landmarks-gear.test.mjs`）：
+  - **水岸与道路无痕融合**：新增纯逻辑 `computeWaterOverPathAlpha` 与路径感知水体 Wang 绘制 `drawPathAwareWaterWangLayer`，在保留水波/白沫/泥岸的同时透明化覆盖在 `T.PATH` 上的不透明草块，彻底消除诺瓦村池塘上方道路的 90° 方形草地缺口。
+  - **高山高原（`C4F`/`C7F`）融入 P2.6 Wang 生态与全野外树/灌木清理**：取消 `C4F`/`C7F` 全屏高噪点灰石铺装，改用清冷高地 Wang 草地/苔原并仅在矿车/遗迹/哨塔下方羽化点缀山岩；在不改变任何 `rand()` 与 `forbidden` 序列（确保全 11 章符文/宝箱/敌人坐标 100% 不变、冻结 `buildVillage` 零改动）前提下，过滤所有落在道路广场或水塘内的随机树丛与灌木，并将第 2 章池塘内 2 株荧光蘑菇移至岸边草地。
+  - **等比 2.5D 深渊切缘与皇家圣殿象牙金墙帽**：以全比例圆角石缘与 50° 斜切崖壁 `drawTrueScaleAbyssChasms` 替代旧 1/4 比例微型砖格 `wangFloorPit` 光环；为 `VillageSanctum` 与 `C11L` 的雕刻墙帽及门楣引入暖象牙香槟大理石提亮分级；将 `#boss-intro` 标题条移至上方宽屏留白区（`padding-top: 104px`），不再遮挡 BOSS 战中央区域。
+- **Pass 18 · 8 项官方 `soft-fantasy-arpg-assets` 地标、翡翠/红晶多档战利品与三阶进化 HUD 装备栏（Milestone 38）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/core/relics.js`、`src/data/maps.js`、`src/scenes/worldProps.js`、`src/scenes/worldInteractions.js`、`src/ui/HUD.js`、`index.html`、`tests/pass15-release-audit.test.mjs`）：
+  - **星图哨塔、常春藤古石柱与经典塞尔达多档晶币**：新增官方 `sf_astral_tower`（蓝瓦发光窗哨塔，装点第 4/7/11 章野外）与 `sf_stone_pillars`（常春藤古石柱，装点第 2/3/9/11 章）；新增纯逻辑 `resolveCoinDropTier`，让精英怪掉落翠绿翡翠晶石（`sf_loot_gem_green`，`+2 🪙`）、炸开暗格墙壁掉落璀璨红宝石（`sf_loot_gem_red`，`+5 🪙`）。
+  - **HUD 剑盾三阶外观进化**：新增 `resolveHeroGearTier` 与 4 枚官方高阶剑盾图标（`sf_ui_icon_sword_2/3.png`、`sf_ui_icon_shield_2/3.png`），随章节推进、隐藏宝箱与日冕/月影遗物自动进化为「银辉星剑 → 曜金星铸剑」与「星纹坚盾 → 湛金星辉镜盾」。
+- **Pass 19 · 织梦岛绘本级步石夯土道路精修（Milestone 39）**（`scripts/export-anim-sheets.py`、`public/anim/sf_wang_grass_dirt.webp`、`public/vfx/terrain_dirt.jpg`、`src/textures/softTerrain.js`、`tests/pass16-clean-koholint-path.test.mjs`）：
+  - **平衡「简洁不杂乱」与「手绘不单调」的黄金甜点**：将道路夯土材质升级为多尺度水粉笔触土壤 + 稀疏温润嵌入式小卵石（`luma_std = 4.93`，`H_MAE = 0.000`，`V_MAE = 0.000`，`moss_c0_MAE = 0.000`），雕刻 2.5D 下沉暖陶土坎与草叶投影，并在主干道与小径安全内缩区（距路缘 ≥30px）以 `drawStorybookPathDetails` 点缀疏朗圆润的暖砂岩步石与柔和行道日照脊线。
+
 ## 简洁织梦岛风格野外夯土道路精修（Milestone 36，2026-12-21）
 
 - **Pass 16 · 织梦岛（Link's Awakening）极简暖陶夯土道路与零碎石/零马赛克路面重构（Milestone 36）**（`scripts/export-anim-sheets.py`、`public/anim/sf_wang_grass_dirt.webp`、`public/vfx/terrain_dirt.jpg`、`src/textures/softTerrain.js`、`tests/pass16-clean-koholint-path.test.mjs`）：

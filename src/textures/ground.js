@@ -1,7 +1,7 @@
 // NLI产品地面：只组合已导出的平面Q材质；最终grid是唯一边界依据。
 import { T } from '../data/maps.js';
 import { MATERIAL_ALPHA, NLI_GROUND_PROFILES, NLI_GROUND_RECIPE, NLI_TERRAIN_ASSETS, VILLAGE_GROUND_PADS } from './nliGroundProfiles.js';
-import { gatherSoftTerrainAssets, drawSoftFantasyOutdoor, classifyCellEdges, drawDualWangLayer } from './softTerrain.js';
+import { gatherSoftTerrainAssets, drawSoftFantasyOutdoor, classifyCellEdges } from './softTerrain.js';
 
 const TILE = 128;
 const KEYS = ['grass', 'forest', 'path', 'water', 'floor', 'wall', 'ground_flowers'];
@@ -257,6 +257,169 @@ function buildUnifiedWallCapMask(def, isWall, isFloor, { foregroundOnly = false 
   return maskC;
 }
 
+/**
+ * Prepare a 512×512 seamless wall-cap pattern; on Royal Sanctums (VillageSanctum & C11L)
+ * lifts the carved stone cap into warm ivory-champagne marble matching sf_tile_sanctum_wall_face.
+ */
+function prepareWallCapPattern(ctx, wallCapImg, isSanctum) {
+  const capTile = canvasOf(TILE * 4, TILE * 4);
+  const ctg = capTile.getContext('2d');
+  ctg.drawImage(wallCapImg, 0, 0, TILE * 4, TILE * 4);
+  if (isSanctum) {
+    ctg.save();
+    ctg.globalCompositeOperation = 'screen';
+    ctg.globalAlpha = 0.60;
+    ctg.fillStyle = '#cfc1a6';
+    ctg.fillRect(0, 0, TILE * 4, TILE * 4);
+    ctg.restore();
+    ctg.save();
+    ctg.globalCompositeOperation = 'multiply';
+    ctg.globalAlpha = 0.16;
+    ctg.fillStyle = '#f2e6ce';
+    ctg.fillRect(0, 0, TILE * 4, TILE * 4);
+    ctg.restore();
+  }
+  return ctx.createPattern(capTile, 'repeat');
+}
+
+/**
+ * Build a crisp 1:1 rounded union mask of T.VOID abyssal chasm cells with smooth concave fillets.
+ */
+function buildVoidUnionMask(def, inset, outerR, innerR) {
+  const maskC = canvasOf(def.w * TILE, def.h * TILE);
+  const g = maskC.getContext('2d');
+  g.fillStyle = '#ffffff';
+  const isVoid = (v) => v === T.VOID;
+  for (let ty = 0; ty < def.h; ty++) {
+    for (let tx = 0; tx < def.w; tx++) {
+      if (def.grid[ty][tx] !== T.VOID) continue;
+      const info = classifyCellEdges(def.grid, tx, ty, isVoid);
+      const x0 = tx * TILE;
+      const y0 = ty * TILE;
+      const l = x0 + (info.w ? 0 : inset);
+      const r = x0 + TILE - (info.e ? 0 : inset);
+      const t = y0 + (info.n ? 0 : inset);
+      const b = y0 + TILE - (info.s ? 0 : inset);
+      const maxR = Math.min(outerR, (r - l) * 0.45, (b - t) * 0.45);
+      const rTL = info.outerTL ? maxR : 0;
+      const rTR = info.outerTR ? maxR : 0;
+      const rBR = info.outerBR ? maxR : 0;
+      const rBL = info.outerBL ? maxR : 0;
+      g.beginPath();
+      g.moveTo(l + rTL, t);
+      g.lineTo(r - rTR, t);
+      if (rTR) g.quadraticCurveTo(r, t, r, t + rTR);
+      g.lineTo(r, b - rBR);
+      if (rBR) g.quadraticCurveTo(r, b, r - rBR, b);
+      g.lineTo(l + rBL, b);
+      if (rBL) g.quadraticCurveTo(l, b, l, b - rBL);
+      g.lineTo(l, t + rTL);
+      if (rTL) g.quadraticCurveTo(l, t, l + rTL, t);
+      g.closePath();
+      g.fill();
+
+      if (innerR > 0) {
+        const fillet = (cx, cy, sx, sy) => {
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(cx + sx * innerR, cy);
+          g.quadraticCurveTo(cx, cy, cx, cy + sy * innerR);
+          g.closePath();
+          g.fill();
+        };
+        if (info.innerTL) fillet(x0 + inset, y0 + inset, -1, -1);
+        if (info.innerTR) fillet(x0 + TILE - inset, y0 + inset, 1, -1);
+        if (info.innerBL) fillet(x0 + inset, y0 + TILE - inset, -1, 1);
+        if (info.innerBR) fillet(x0 + TILE - inset, y0 + TILE - inset, 1, 1);
+      }
+    }
+  }
+  return maskC;
+}
+
+/**
+ * Carve true-scale 2.5D beveled abyssal chasms directly into the 512px dungeon / Sanctum marble floor
+ * (eliminates the 1/4-scale miniature-grid halo of opaque 128px floor_pit Wang tiles!).
+ */
+function drawTrueScaleAbyssChasms(ctx, def, mood, pitPat, isSanctum) {
+  const fullW = def.w * TILE;
+  const fullH = def.h * TILE;
+  const outerMask = buildVoidUnionMask(def, 2, 28, 16);
+  const creaseMask = buildVoidUnionMask(def, 6, 24, 15);
+  const coreMask = buildVoidUnionMask(def, 9, 22, 14);
+
+  // 1. Sunlit outer carved stone bevel ring (outerMask - coreMask)
+  const bevelRing = canvasOf(fullW, fullH);
+  const bg = bevelRing.getContext('2d');
+  bg.drawImage(outerMask, 0, 0);
+  bg.globalCompositeOperation = 'destination-out';
+  bg.drawImage(coreMask, 0, 0);
+  bg.globalCompositeOperation = 'source-in';
+  bg.fillStyle = isSanctum ? 'rgba(255, 246, 214, 0.58)' : 'rgba(255, 244, 218, 0.36)';
+  bg.fillRect(0, 0, fullW, fullH);
+  ctx.drawImage(bevelRing, 0, 0);
+
+  // 2. Dark carved inner brink crease (creaseMask - coreMask)
+  const creaseRing = canvasOf(fullW, fullH);
+  const rg = creaseRing.getContext('2d');
+  rg.drawImage(creaseMask, 0, 0);
+  rg.globalCompositeOperation = 'destination-out';
+  rg.drawImage(coreMask, 0, 0);
+  rg.globalCompositeOperation = 'source-in';
+  rg.fillStyle = 'rgba(14, 10, 22, 0.64)';
+  rg.fillRect(0, 0, fullW, fullH);
+  ctx.drawImage(creaseRing, 0, 0);
+
+  // 3. Recessed 50-deg cliff drop-off walls & deep abyss base clipped strictly inside coreMask
+  const chasmLayer = canvasOf(fullW, fullH);
+  const cg = chasmLayer.getContext('2d');
+  cg.fillStyle = pitPat || '#0b0a16';
+  cg.fillRect(0, 0, fullW, fullH);
+
+  const cliffTop = isSanctum ? '#9e9078' : (mood.wall || '#3e3852');
+  const fillG = (gx, gy, gw, gh, x1, y1, x2, y2, stops) => {
+    const grad = cg.createLinearGradient(x1, y1, x2, y2);
+    for (const [s, col] of stops) grad.addColorStop(s, col);
+    cg.fillStyle = grad;
+    cg.fillRect(gx, gy, gw, gh);
+  };
+  for (let y = 0; y < def.h; y++) {
+    for (let x = 0; x < def.w; x++) {
+      if (def.grid[y][x] !== T.VOID) continue;
+      const dx = x * TILE;
+      const dy = y * TILE;
+      if (def.grid[y - 1]?.[x] !== T.VOID) {
+        fillG(dx, dy, TILE, 52, 0, dy + 6, 0, dy + 52, [
+          [0, cliffTop],
+          [0.68, 'rgba(20, 16, 32, 0.92)'],
+          [1, 'rgba(7, 6, 15, 0)'],
+        ]);
+      }
+      if (def.grid[y]?.[x - 1] !== T.VOID) {
+        fillG(dx, dy, 24, TILE, dx + 6, 0, dx + 26, 0, [
+          [0, 'rgba(6, 5, 14, 0.68)'],
+          [1, 'rgba(6, 5, 14, 0)'],
+        ]);
+      }
+      if (def.grid[y]?.[x + 1] !== T.VOID) {
+        fillG(dx + TILE - 24, dy, 24, TILE, dx + TILE - 6, 0, dx + TILE - 26, 0, [
+          [0, 'rgba(6, 5, 14, 0.68)'],
+          [1, 'rgba(6, 5, 14, 0)'],
+        ]);
+      }
+      if (def.grid[y + 1]?.[x] !== T.VOID) {
+        fillG(dx, dy + TILE - 22, TILE, 22, 0, dy + TILE - 6, 0, dy + TILE - 24, [
+          [0, 'rgba(6, 5, 14, 0.68)'],
+          [1, 'rgba(6, 5, 14, 0)'],
+        ]);
+      }
+    }
+  }
+  cg.globalCompositeOperation = 'destination-in';
+  cg.drawImage(coreMask, 0, 0);
+  ctx.drawImage(chasmLayer, 0, 0);
+}
+
 function drawIndoor(ctx, def, patterns, profile, diorama) {
   if (diorama?.floor && diorama?.wallFace && diorama?.wallCap) {
     const mood = INDOOR_BIOME_TINT[def.key] || {
@@ -324,10 +487,9 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
       }
     }
 
-    // 3. Sculpted 2.5D Cutaway Diorama Walls (single-pass unified slate caps + full ashlar south faces + P0.3 abyssal pits)
-    const capTile = canvasOf(TILE * 4, TILE * 4);
-    capTile.getContext('2d').drawImage(diorama.wallCap, 0, 0, TILE * 4, TILE * 4);
-    const capPat = ctx.createPattern(capTile, 'repeat');
+    // 3. Sculpted 2.5D Cutaway Diorama Walls (single-pass unified stone/marble caps + ashlar south faces + true-scale chasms)
+    const isSanctum = def.floorTexture === 'sf_tile_sanctum_marble';
+    const capPat = prepareWallCapPattern(ctx, diorama.wallCap, isSanctum);
 
     const pitPat = diorama.pit ? (() => {
       const pt = canvasOf(TILE * 2, TILE * 2);
@@ -345,36 +507,10 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     fCtx.fillRect(0, 0, faceTile.width, faceTile.height);
     fCtx.restore();
 
-    // 3a. Fill VOID abyssal chasms with P2.6 50-deg beveled Floor <-> AbyssPit Wang tiles (or P0.3 fallback)
+    // 3a. Carve true-scale 2.5D beveled VOID abyssal chasms directly into the 512px floor (zero miniature-grid halo!)
     const hasVoid = def.grid.some((row) => row.includes(T.VOID));
-    if (hasVoid && diorama.wangFloorPit) {
-      const pitLayer = canvasOf(ctx.canvas.width, ctx.canvas.height);
-      const pg = pitLayer.getContext('2d');
-      drawDualWangLayer(pg, def.w, def.h, diorama.wangFloorPit, (tx, ty) => def.grid[ty]?.[tx] === T.VOID, { skipZero: true });
-      const pitAlphaMask = canvasOf(ctx.canvas.width, ctx.canvas.height);
-      pitAlphaMask.getContext('2d').drawImage(pitLayer, 0, 0);
-      pg.save();
-      pg.globalCompositeOperation = 'multiply';
-      pg.globalAlpha = mood.floorAlpha;
-      pg.fillStyle = mood.floor;
-      pg.fillRect(0, 0, pitLayer.width, pitLayer.height);
-      pg.restore();
-      pg.globalCompositeOperation = 'destination-in';
-      pg.drawImage(pitAlphaMask, 0, 0);
-      ctx.drawImage(pitLayer, 0, 0);
-    } else if (hasVoid) {
-      for (let y = 0; y < def.h; y++) {
-        for (let x = 0; x < def.w; x++) {
-          if (def.grid[y][x] !== T.VOID) continue;
-          const dx = x * TILE, dy = y * TILE;
-          ctx.fillStyle = pitPat || '#171426';
-          ctx.fillRect(dx, dy, TILE, TILE);
-          fillGrad(dx, dy, TILE, 22, 0, dy, 0, dy + 22, [
-            [0, 'rgba(6, 8, 16, 0.72)'],
-            [1, 'rgba(6, 8, 16, 0)'],
-          ]);
-        }
-      }
+    if (hasVoid) {
+      drawTrueScaleAbyssChasms(ctx, def, mood, pitPat, isSanctum);
     }
 
     // 3b. Fill ALL connected wall caps in ONE continuous masked pass (zero 128px internal seams!)
@@ -388,7 +524,7 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     cg.globalCompositeOperation = 'source-atop';
     cg.save();
     cg.globalCompositeOperation = 'multiply';
-    cg.globalAlpha = mood.wallAlpha;
+    cg.globalAlpha = isSanctum ? mood.wallAlpha * 0.35 : mood.wallAlpha;
     cg.fillStyle = mood.wall;
     cg.fillRect(0, 0, capLayer.width, capLayer.height);
     cg.restore();
@@ -398,6 +534,8 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     ctx.drawImage(capLayer, 0, 0);
 
     // 3c. Continuous beveled rim strokes on exposed edges + sculpted dentil-molded ashlar south faces
+    const capHiColor = isSanctum ? 'rgba(255, 244, 204, 0.62)' : 'rgba(255, 248, 228, 0.42)';
+    const capSideHiColor = isSanctum ? 'rgba(255, 244, 204, 0.44)' : 'rgba(255, 248, 228, 0.26)';
     def.grid.forEach((row, y) => row.forEach((v, x) => {
       if (v !== T.DWALL) return;
       const dx = x * TILE, dy = y * TILE;
@@ -410,13 +548,13 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
       if (!wN && y > 0) {
         const lPad = !wW ? 12 : 0;
         const rPad = !wE ? 12 : 0;
-        ctx.fillStyle = 'rgba(255, 248, 228, 0.42)';
+        ctx.fillStyle = capHiColor;
         ctx.fillRect(dx + lPad, dy, TILE - lPad - rPad, 3);
       }
       if (!wW && x > 0) {
         const tPad = !wN ? 12 : 0;
         const bPad = (!wS && !hasFrontFace) ? 12 : 0;
-        ctx.fillStyle = 'rgba(255, 248, 228, 0.26)';
+        ctx.fillStyle = capSideHiColor;
         ctx.fillRect(dx, dy + tPad, 3, Math.max(0, capH - tPad - bPad));
       }
       if (!wE && x < def.w - 1) {
@@ -610,10 +748,8 @@ export function makeIndoorForegroundTexture(scene, def) {
   };
   const isWall = (tx, ty) => def.grid[ty]?.[tx] === T.DWALL;
   const isFloor = (tx, ty) => def.grid[ty]?.[tx] === T.DFLOOR;
-
-  const capTile = canvasOf(TILE * 4, TILE * 4);
-  capTile.getContext('2d').drawImage(wallCap, 0, 0, TILE * 4, TILE * 4);
-  const capPat = ctx.createPattern(capTile, 'repeat');
+  const isSanctum = def.floorTexture === 'sf_tile_sanctum_marble';
+  const capPat = prepareWallCapPattern(ctx, wallCap, isSanctum);
 
   const roundPath = (x, y, w, h, rTL, rTR, rBR, rBL) => {
     ctx.beginPath();
@@ -639,7 +775,7 @@ export function makeIndoorForegroundTexture(scene, def) {
   fgCtx.fillRect(0, 0, fgLayer.width, fgLayer.height);
   fgCtx.save();
   fgCtx.globalCompositeOperation = 'multiply';
-  fgCtx.globalAlpha = mood.wallAlpha;
+  fgCtx.globalAlpha = isSanctum ? mood.wallAlpha * 0.35 : mood.wallAlpha;
   fgCtx.fillStyle = mood.wall;
   fgCtx.fillRect(0, 0, fgLayer.width, fgLayer.height);
   fgCtx.restore();
@@ -658,7 +794,7 @@ export function makeIndoorForegroundTexture(scene, def) {
       const capH = hasFrontFace ? Math.round(TILE * 0.36) : Math.round(TILE * 0.44);
       const lPad = !wW ? 12 : 0;
       const rPad = !wE ? 12 : 0;
-      ctx.fillStyle = 'rgba(255, 248, 228, 0.40)';
+      ctx.fillStyle = isSanctum ? 'rgba(255, 244, 204, 0.62)' : 'rgba(255, 248, 228, 0.40)';
       ctx.fillRect(dx + lPad, dy, TILE - lPad - rPad, 3);
       ctx.fillStyle = 'rgba(20, 14, 24, 0.42)';
       ctx.fillRect(dx, dy + capH - 3, TILE, 3);
@@ -679,13 +815,13 @@ export function makeIndoorForegroundTexture(scene, def) {
     ctx.fillStyle = capPat;
     ctx.fillRect(lx, ly, lw, lh);
     ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = mood.wallAlpha + 0.06;
+    ctx.globalAlpha = isSanctum ? mood.wallAlpha * 0.35 : mood.wallAlpha + 0.06;
     ctx.fillStyle = mood.wall;
     ctx.fillRect(lx, ly, lw, lh);
     ctx.restore();
 
     // Carved lintel cornice highlight, underside soffit shadow & side stone corbels
-    ctx.fillStyle = 'rgba(255, 248, 226, 0.46)';
+    ctx.fillStyle = isSanctum ? 'rgba(255, 244, 204, 0.66)' : 'rgba(255, 248, 226, 0.46)';
     ctx.fillRect(lx + 4, ly, lw - 8, 3);
     ctx.fillStyle = 'rgba(16, 10, 22, 0.56)';
     ctx.fillRect(lx + 2, ly + lh - 5, lw - 4, 5);

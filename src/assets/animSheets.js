@@ -222,6 +222,11 @@ export const ANIM_IMAGES = Object.freeze({
   sf_item_amulet_moon: anim('sf_item_amulet_moon.webp'),
   sf_lamp_wall: anim('sf_lamp_wall.webp'),
   sf_daisy_clump: anim('sf_daisy_clump.webp'),
+  // M38 Pass 18 Official Astral Landmarks & Emerald/Ruby Star Gem Drops
+  sf_astral_tower: anim('sf_astral_tower.webp'),
+  sf_stone_pillars: anim('sf_stone_pillars.webp'),
+  sf_loot_gem_green: anim('sf_loot_gem_green.webp'),
+  sf_loot_gem_red: anim('sf_loot_gem_red.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([

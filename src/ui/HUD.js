@@ -8,6 +8,7 @@ import { L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { sfx } from '../audio/sfx.js';
 import { activeSkill } from '../core/skills.js';
+import { resolveHeroGearTier } from '../core/relics.js';
 
 // 保持 SVG 外壳、尺寸与 #hearts svg 测试契约；内嵌 NLI 平滑 PNG。
 // PNG href 经 src/assets/urls.js 部署基座解析器发出（子目录挂载 404 修复）。
@@ -47,6 +48,12 @@ export class HUD {
     this.bountyToastEl = document.getElementById('bounty-toast');
     this.coinCountEl = document.getElementById('hud-coin-count');
     this.relicPipsEl = document.getElementById('hud-relic-pips');
+    this.eqSwordSlotEl = document.getElementById('hud-eq-sword-slot');
+    this.eqSwordImgEl = document.getElementById('hud-eq-sword-img');
+    this.eqShieldSlotEl = document.getElementById('hud-eq-shield-slot');
+    this.eqShieldImgEl = document.getElementById('hud-eq-shield-img');
+    this._lastSwordIcon = null;
+    this._lastShieldIcon = null;
     this._skillCdT = 0;
     this._bountyT = 0;
     this._lastShards = null; // 场景重启后首次 render 不误播碎片 gain 弹跳
@@ -231,6 +238,29 @@ export class HUD {
     else objective = t(`收集${ch.shardLabel}，解开巢穴封印`, `Collect ${ch.shardLabel} to break the lair seal`);
     this.objectiveEl.innerHTML = objective;
     if (this.coinCountEl) this.coinCountEl.textContent = String(G.coins || 0);
+    const gear = resolveHeroGearTier(G);
+    if (this.eqSwordImgEl && this._lastSwordIcon !== gear.swordIcon) {
+      this._lastSwordIcon = gear.swordIcon;
+      this.eqSwordImgEl.src = assetUrl(`anim/${gear.swordIcon}`);
+    }
+    if (this.eqSwordSlotEl) {
+      this.eqSwordSlotEl.title = gear.swordTier === 3
+        ? t('曜金星铸剑 (J)', 'Starforged Greatsword (J)')
+        : gear.swordTier === 2
+          ? t('银辉星剑 (J)', 'Knightsilver Blade (J)')
+          : t('利剑 (J)', 'Sword (J)');
+    }
+    if (this.eqShieldImgEl && this._lastShieldIcon !== gear.shieldIcon) {
+      this._lastShieldIcon = gear.shieldIcon;
+      this.eqShieldImgEl.src = assetUrl(`anim/${gear.shieldIcon}`);
+    }
+    if (this.eqShieldSlotEl) {
+      this.eqShieldSlotEl.title = gear.shieldTier === 3
+        ? t('湛金星辉镜盾 (L)', 'Astral Mirror Shield (L)')
+        : gear.shieldTier === 2
+          ? t('星纹坚盾 (L)', 'Crest Shield (L)')
+          : t('圆盾 (L)', 'Shield (L)');
+    }
     if (this.relicPipsEl) {
       const pips = [];
       if (G.relics?.has?.('solar_amulet')) {

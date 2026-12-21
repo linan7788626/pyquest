@@ -326,7 +326,7 @@ export function buildForest(ch) {
   ].map(([tx, ty]) => ({ type: 'bush', x: pc(tx), y: pc(ty) + 24 }));
 
   const shrooms = [
-    [4, 5], [6, 4], [3, 20], [30, 10], [21, 21],
+    [8, 5], [9, 6], [3, 20], [30, 10], [21, 21],
   ].map(([tx, ty]) => ({ type: 'shroom', x: pc(tx), y: pc(ty) + 32 }));
 
   return {
@@ -355,6 +355,7 @@ export function buildForest(ch) {
       { type: 'chest', id: 'chest_ch2', x: pc(34), y: pc(23) },
       { type: 'stump', x: pc(15), y: pc(21.5) },
       { type: 'forest_hollow_log', x: pc(24), y: pc(12) },
+      { type: 'stone_pillars', x: pc(18.5), y: pc(10.5) },
       { type: 'forest_shrine', x: pc(9), y: pc(10.5) },
       { type: 'rock_cluster', x: pc(30.5), y: pc(22) },
       { type: 'wood_bridge', x: pc(4.5), y: pc(7.1), w: 224, h: 112 },
@@ -518,11 +519,11 @@ export function buildField(ch) {
         trees.push({ tx: x, ty: y }); grid[y][x] = T.GRASS;
       }
     }
-    // 内部树丛
+    // 内部树丛（标记 interior，保持原有 26 次 rand() 与 blockTile 顺序零漂移，渲染阶段再过滤路/水格）
     for (let i = 0; i < 26; i++) {
       const tx = 2 + Math.floor(rand() * (w - 4));
       const ty = 2 + Math.floor(rand() * (h - 4));
-      trees.push({ tx, ty });
+      trees.push({ tx, ty, interior: true });
     }
     // 道路与水景随 biome layout 变化（避免 Ch.3-11 野外千篇一律）
     const layout = th.layout || 'crossroad';
@@ -606,9 +607,12 @@ export function buildField(ch) {
 
   // 装饰（按 biome layout 搭配灯柱、红旗、木桶、石柱、水晶）
   const layout = th.layout || 'crossroad';
+  const isWaterCell = (v) => v === T.WATER || v === T.WATER2 || v === T.WATER3;
   if (!dungeonStyle) {
     for (let i = 0; i < 8; i++) {
       const tx = 2 + Math.floor(rand() * (w - 4)), ty = 2 + Math.floor(rand() * (h - 4));
+      const cell = grid[ty]?.[tx];
+      if (cell === T.PATH || isWaterCell(cell) || isWaterCell(grid[ty + 1]?.[tx]) || forbidden.has(`${tx},${ty}`)) continue;
       props.push({ type: 'bush', x: pc(tx), y: pc(ty) + 24 });
     }
     if (layout === 'observatory' || layout === 'sanctum') {
@@ -616,7 +620,16 @@ export function buildField(ch) {
         if (!forbidden.has(`${tx},${ty}`)) { props.push({ type: 'lantern', x: pc(tx), y: pc(ty) }); blockTile(tx, ty); }
       });
     }
-    trees.forEach((t) => props.push({ type: 'tree', x: pc(t.tx), y: pc(t.ty) }));
+    const spawnTiles = Object.values(spawns).map((s) => [Math.floor(s.x / 128), Math.floor(s.y / 128)]);
+    trees.forEach((t) => {
+      if (t.interior) {
+        const cell = grid[t.ty]?.[t.tx];
+        if (cell === T.PATH || isWaterCell(cell) || isWaterCell(grid[t.ty + 1]?.[t.tx])) return;
+        if (Math.hypot(t.tx - (cx - 3), t.ty - (midY + 3)) <= 1.5) return;
+        if (spawnTiles.some(([sx, sy]) => Math.abs(t.tx - sx) <= 1 && Math.abs(t.ty - sy) <= 1)) return;
+      }
+      props.push({ type: 'tree', x: pc(t.tx), y: pc(t.ty) });
+    });
   } else {
     [[3, 3], [w - 4, 3], [3, h - 4], [w - 4, h - 4], [cx, 3]].forEach(([tx, ty]) =>
       props.push({ type: 'torch', x: pc(tx), y: pc(ty) + 32 }));
@@ -669,22 +682,24 @@ export function buildField(ch) {
     const decorForbidden = new Set(forbidden);
     for (let ty = 0; ty < h; ty++) {
       for (let tx = 0; tx < w; tx++) {
-        if (grid[ty][tx] === T.PATH) decorForbidden.add(`${tx},${ty}`);
+        if (grid[ty][tx] === T.PATH || isWaterCell(grid[ty + 1]?.[tx])) decorForbidden.add(`${tx},${ty}`);
       }
     }
     for (const s of slimeSpots) decorForbidden.add(`${s.tx},${s.ty}`);
     const decorSpots = scatterSlots(decorRand, w, h, 3, 4, decorForbidden);
     const landmarkCycle = ch.id === 3
-      ? ['forest_shrine', 'forest_hollow_log', 'rock_cluster']
+      ? ['forest_shrine', 'stone_pillars', 'forest_hollow_log']
       : (ch.id === 4 || ch.id === 7)
-        ? ['mountain_cave_arch', 'mountain_minecart', 'ruins']
-        : (ch.id === 9 || ch.id === 11)
-          ? ['beach_driftwood', 'forest_shrine', 'well']
-          : layout === 'observatory'
-            ? ['ruins', 'well', 'rock_cluster']
-            : layout === 'sanctum'
-              ? ['ruins', 'bench', 'rock_cluster']
-              : ['rock_cluster', 'stump', 'ruins'];
+        ? ['astral_tower', 'mountain_cave_arch', 'mountain_minecart']
+        : ch.id === 9
+          ? ['beach_driftwood', 'stone_pillars', 'well']
+          : ch.id === 11
+            ? ['astral_tower', 'beach_driftwood', 'stone_pillars']
+            : layout === 'observatory'
+              ? ['astral_tower', 'stone_pillars', 'well']
+              : layout === 'sanctum'
+                ? ['stone_pillars', 'bench', 'rock_cluster']
+                : ['rock_cluster', 'stump', 'ruins'];
     decorSpots.forEach((s, idx) => {
       props.push({ type: landmarkCycle[idx % landmarkCycle.length], x: pc(s.tx), y: pc(s.ty) });
     });

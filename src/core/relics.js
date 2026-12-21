@@ -70,3 +70,43 @@ export function getRelicModifiers(state) {
     magnetRadius: hasMoon ? ASTRAL_RELICS.lunar_astrolabe.magnetRadius : 0,
   };
 }
+
+/** Resolve classic Zelda currency visual tier from Star Coin drop amount (1=Coin, 2-4=Emerald, 5+=Ruby) */
+export function resolveCoinDropTier(amount = 1) {
+  const n = Number(amount) || 1;
+  if (n >= 5) {
+    return { tier: 'ruby', textureKey: 'sf_loot_gem_red', size: 74, tint: 0xff6b8b, color: '#ff8da6' };
+  }
+  if (n >= 2) {
+    return { tier: 'emerald', textureKey: 'sf_loot_gem_green', size: 70, tint: 0x6bf2a8, color: '#7ef7b4' };
+  }
+  return { tier: 'coin', textureKey: 'sf_loot_coin', size: 66, tint: 0xffe066, color: '#ffe066' };
+}
+
+/** Resolve evolving Koholint HUD Sword & Shield visual tiers (1..3) from chapter mastery, chests & relics */
+export function resolveHeroGearTier(state) {
+  let highestChapter = Math.max(1, Number(state?.current) || 1);
+  if (state?.progress && typeof state.progress === 'object') {
+    for (const [k, v] of Object.entries(state.progress)) {
+      const chId = Number(k);
+      if (Number.isFinite(chId) && chId > 0) {
+        const reach = v?.done ? chId + 1 : chId;
+        if (reach > highestChapter) highestChapter = reach;
+      }
+    }
+  }
+  const hasSun = hasRelic(state, 'solar_amulet');
+  const hasMoon = hasRelic(state, 'lunar_astrolabe');
+  const relicCount = (hasSun ? 1 : 0) + (hasMoon ? 1 : 0);
+  const chestCount = state?.chests?.size ?? (Array.isArray(state?.chests) ? state.chests.length : 0);
+
+  const swordTier = (hasSun || highestChapter >= 8) ? 3 : (relicCount >= 1 || highestChapter >= 4) ? 2 : 1;
+  const shieldTier = (hasMoon || highestChapter >= 9) ? 3 : (chestCount >= 1 || highestChapter >= 5) ? 2 : 1;
+
+  return {
+    swordTier,
+    shieldTier,
+    swordIcon: swordTier === 3 ? 'sf_ui_icon_sword_3.png' : swordTier === 2 ? 'sf_ui_icon_sword_2.png' : 'sf_ui_icon_sword.png',
+    shieldIcon: shieldTier === 3 ? 'sf_ui_icon_shield_3.png' : shieldTier === 2 ? 'sf_ui_icon_shield_2.png' : 'sf_ui_icon_shield.png',
+  };
+}

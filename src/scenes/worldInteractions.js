@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import { G, updateHud, healHearts, addCoins, cp } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
-import { purchaseRelic, getRelicModifiers } from '../core/relics.js';
+import { purchaseRelic, getRelicModifiers, resolveCoinDropTier } from '../core/relics.js';
 import { unlockBounty } from '../core/bounties.js';
 import { findNearestLiftableBarrel } from '../core/dungeonPuzzles.js';
 import { createDojoState, buildDojoSignLines } from '../core/trainingDojo.js';
@@ -304,6 +304,7 @@ export function plantWorldBombOnCrackedWall(scene, it) {
     if (!hardcoreModifiers(G.hardcore).healRunesSealed) {
       scene.spawnHeartDrop(it.x, it.y + 84);
     }
+    scene.spawnCoinDrop?.(it.x + 26, it.y + 88, 5);
     scene.floatText(
       it.x,
       it.y - 84,
@@ -541,18 +542,21 @@ export function spawnWorldSapphirePotionDrop(scene, x, y) {
 }
 
 export function spawnWorldCoinDrop(scene, x, y, amount = 1) {
-  const key = scene.textures?.exists('sf_loot_coin') ? 'sf_loot_coin' : 'shard';
+  const tier = resolveCoinDropTier(amount);
+  const key = scene.textures?.exists(tier.textureKey)
+    ? tier.textureKey
+    : (scene.textures?.exists('sf_loot_coin') ? 'sf_loot_coin' : 'shard');
   const coin = scene.add.image(x, y, key).setDisplaySize(16, 16);
   scene.physics.add.existing(coin, true);
-  coin.setDisplaySize(66, 66).setDepth(fixedFxDepth(scene, 1505));
+  coin.setDisplaySize(tier.size, tier.size).setDepth(fixedFxDepth(scene, 1505));
   scene.worldPickups?.push({ sprite: coin, kind: 'coin' });
   scene.tweens?.add({ targets: coin, y: coin.y - 20, duration: 460, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   scene.physics.add.overlap(scene.player, coin, () => {
     if (!coin.active) return;
     addCoins(amount);
     sfx.pickup();
-    spawnPickupFlipbook(scene, coin.x, coin.y - 14, { tint: 0xffe066, size: 150 });
-    scene.floatText(coin.x, coin.y - 92, `+${amount} 🪙`, '#ffe066');
+    spawnPickupFlipbook(scene, coin.x, coin.y - 14, { tint: tier.tint, size: 155 });
+    scene.floatText(coin.x, coin.y - 92, `+${amount} 🪙`, tier.color);
     coin.destroy();
   });
 }

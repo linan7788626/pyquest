@@ -1574,32 +1574,83 @@ def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
         grass_resized = gim.convert("RGB").resize((cell_px, cell_px), Image.Resampling.LANCZOS)
         tile_a = _make_exact_periodic(np.asarray(grass_resized, dtype=np.float32), blend_px=8)
 
-    # 2. Smooth, strictly 1-periodic Koholint packed-clay master (tile_b)
+    # 2. Painterly gouache Koholint packed-earth master with sparse embedded sandstone pebbles (tile_b)
     u = np.linspace(0.0, 1.0, cell_px, dtype=np.float32)[None, :]
     v = np.linspace(0.0, 1.0, cell_px, dtype=np.float32)[:, None]
 
-    base = np.array([218.0, 181.0, 127.0], dtype=np.float32)
+    base = np.array([214.0, 176.0, 121.0], dtype=np.float32)
     wash, _, _ = _periodic_harmonic_field(
         u,
         v,
-        [(1, 0, 0.34), (0, 1, 0.34), (1, 1, 0.24), (1, -1, 0.24), (2, 1, 0.14), (1, -2, 0.14)],
+        [(1, 0, 0.34), (0, 1, 0.34), (1, 1, 0.26), (1, -1, 0.26), (2, 1, 0.16), (1, -2, 0.16)],
         seed=412,
+    )
+    mottle, _, _ = _periodic_harmonic_field(
+        u,
+        v,
+        [(2, 2, 0.28), (2, -2, 0.28), (3, 1, 0.24), (1, 3, 0.24), (3, -2, 0.18), (4, 1, 0.15), (1, -4, 0.15)],
+        seed=413,
     )
     grain, _, _ = _periodic_harmonic_field(
         u,
         v,
-        [(3, 1, 0.25), (1, 3, 0.25), (3, -2, 0.18), (2, 3, 0.18), (4, 1, 0.12), (1, -4, 0.12)],
-        seed=413,
+        [(5, 2, 0.24), (2, -5, 0.24), (6, 3, 0.20), (3, -6, 0.20), (7, 4, 0.16), (4, 7, 0.16), (8, -3, 0.14), (9, 2, 0.12)],
+        seed=417,
     )
     tile_b = np.broadcast_to(base, (cell_px, cell_px, 3)).copy()
-    tile_b += wash[:, :, None] * np.array([5.8, 5.0, 3.6], dtype=np.float32)
-    tile_b += grain[:, :, None] * np.array([1.6, 1.4, 1.0], dtype=np.float32)
+    tile_b += wash[:, :, None] * np.array([11.5, 10.0, 7.6], dtype=np.float32)
+    tile_b += mottle[:, :, None] * np.array([6.6, 5.7, 4.3], dtype=np.float32)
+    tile_b += grain[:, :, None] * np.array([3.4, 3.0, 2.3], dtype=np.float32)
 
-    # 5 tiny, understated periodically-wrapped clay mineral flecks (zero dark outlines/rocks)
+    # 4 spacious, organically-shaped embedded sandstone pebbles (toroidally periodic, clear of 8px wrap border)
+    pebble_specs = [
+        (0.24, 0.28, 0.045, 0.032, 0.35, 0.4),
+        (0.73, 0.65, 0.037, 0.027, -0.42, 1.7),
+        (0.65, 0.22, 0.027, 0.020, 0.20, 2.9),
+        (0.30, 0.76, 0.025, 0.019, -0.28, 4.1),
+    ]
+    stone_base = np.array([232.0, 201.0, 151.0], dtype=np.float32)
+    stone_light_delta = np.array([14.0, 13.0, 11.0], dtype=np.float32)
+    stone_rim_col = np.array([142.0, 103.0, 64.0], dtype=np.float32)
+    for cx, cy, rx, ry, ang, lobe_phase in pebble_specs:
+        ca = math.cos(ang)
+        sa = math.sin(ang)
+
+        # Embedded SE soil contact shadow
+        dx_s = ((u - (cx + 0.007) + 0.5) % 1.0) - 0.5
+        dy_s = ((v - (cy + 0.009) + 0.5) % 1.0) - 0.5
+        rx_s = dx_s * ca + dy_s * sa
+        ry_s = -dx_s * sa + dy_s * ca
+        th_s = np.arctan2(ry_s, rx_s)
+        wob_s = 1.0 + 0.08 * np.cos(3.0 * th_s + lobe_phase)
+        r_sh = ((np.abs(rx_s) / (rx * wob_s)) ** 2.3 + (np.abs(ry_s) / (ry * wob_s)) ** 2.3) ** (1.0 / 2.3)
+        sh_mask = _wang_smoothstep(1.22, 0.84, r_sh)
+        tile_b *= (1.0 - 0.16 * sh_mask[:, :, None])
+
+        # Organic rounded sandstone body + NW sunlit bevel + soft warm-umber painterly rim
+        dx = ((u - cx + 0.5) % 1.0) - 0.5
+        dy = ((v - cy + 0.5) % 1.0) - 0.5
+        rx_p = dx * ca + dy * sa
+        ry_p = -dx * sa + dy * ca
+        theta = np.arctan2(ry_p, rx_p)
+        wob = 1.0 + 0.08 * np.cos(3.0 * theta + lobe_phase)
+        r_n = ((np.abs(rx_p) / (rx * wob)) ** 2.3 + (np.abs(ry_p) / (ry * wob)) ** 2.3) ** (1.0 / 2.3)
+        st_mask = _wang_smoothstep(1.06, 0.84, r_n)
+        light = np.clip((-rx_p / rx * 0.62 - ry_p / ry * 0.78), -1.0, 1.0)
+        stone_rgb = (
+            stone_base
+            + light[:, :, None] * stone_light_delta
+            + grain[:, :, None] * np.array([2.2, 1.9, 1.4], dtype=np.float32)
+        )
+        tile_b = tile_b * (1.0 - 0.90 * st_mask[:, :, None]) + stone_rgb * (0.90 * st_mask[:, :, None])
+        rim_mask = _wang_bump(0.97, 0.13, r_n)
+        tile_b = tile_b * (1.0 - 0.28 * rim_mask[:, :, None]) + stone_rim_col * (0.28 * rim_mask[:, :, None])
+
+    # 10 fine periodically-wrapped mineral gravel specks for natural sandy-earth tactility
     fleck_rng = np.random.default_rng(419)
     r_fleck = 0.0085
     inv_2r2 = 1.0 / (2.0 * r_fleck * r_fleck)
-    for _ in range(5):
+    for _ in range(10):
         cx = float(fleck_rng.uniform(0.08, 0.92))
         cy = float(fleck_rng.uniform(0.08, 0.92))
         dx = ((u - cx + 0.5) % 1.0) - 0.5
@@ -1608,12 +1659,12 @@ def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
         dx_s = ((u - (cx + 0.004) + 0.5) % 1.0) - 0.5
         dy_s = ((v - (cy + 0.004) + 0.5) % 1.0) - 0.5
         sh = np.exp(-(dx_s * dx_s + dy_s * dy_s) * inv_2r2).astype(np.float32)
-        tile_b += hi[:, :, None] * np.array([8.5, 7.6, 5.8], dtype=np.float32)
-        tile_b -= sh[:, :, None] * np.array([5.5, 5.0, 4.0], dtype=np.float32)
+        tile_b += hi[:, :, None] * np.array([11.5, 10.2, 7.8], dtype=np.float32)
+        tile_b -= sh[:, :, None] * np.array([8.0, 7.2, 5.6], dtype=np.float32)
 
-    tile_b = _make_exact_periodic(np.clip(tile_b, 0.0, 255.0), blend_px=4)
+    tile_b = _make_exact_periodic(np.clip(tile_b, 0.0, 255.0), blend_px=6)
 
-    # 3. Export seamless 512x512 public/vfx/terrain_dirt.jpg for Alpine (C4F / C7F) roads
+    # 3. Export seamless 512x512 public/vfx/terrain_dirt.jpg for non-Wang fallback roads
     period_tile = tile_b[:-1, :-1, :]
     tiled_2x2 = np.tile(period_tile, (2, 2, 1))
     tiled_img = Image.fromarray(np.clip(np.rint(tiled_2x2), 0, 255).astype(np.uint8), mode="RGB")
@@ -1624,7 +1675,7 @@ def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
         dirt_out, "JPEG", quality=93, subsampling=0, optimize=True
     )
 
-    # 4. Synthesize concise 4x4 Wang corner autotile sheet (Grass <-> Clean Packed Earth)
+    # 4. Synthesize 2.5D sculpted 4x4 Wang corner autotile sheet (Grass <-> Storybook Packed Earth)
     su = u * u * (3.0 - 2.0 * u)
     sv = v * v * (3.0 - 2.0 * v)
     dsu = 6.0 * u * (1.0 - u)
@@ -1653,11 +1704,12 @@ def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
     )
     luma_a = (0.299 * tile_a[:, :, 0] + 0.587 * tile_a[:, :, 1] + 0.114 * tile_a[:, :, 2]) / 255.0
     dluma_grass = luma_a - 0.48
-    amp = 0.034
-    gamma = 0.062
+    amp = 0.045
+    gamma = 0.092
 
-    lip_tint = np.array([232.0, 238.0, 146.0], dtype=np.float32)
-    bevel_tint = np.array([162.0, 122.0, 78.0], dtype=np.float32)
+    lip_tint = np.array([236.0, 242.0, 148.0], dtype=np.float32)
+    bevel_tint = np.array([134.0, 94.0, 56.0], dtype=np.float32)
+    shoulder_tint = np.array([15.0, 13.0, 9.0], dtype=np.float32)
 
     sheet_arr = np.zeros((sheet_px, sheet_px, 3), dtype=np.uint8)
     for mask in range(16):
@@ -1690,17 +1742,21 @@ def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
             ny = gy / gnorm
             sun = np.clip(nx * 0.58 + ny * 0.81, -1.0, 1.0)
 
-            mix_b = _wang_smoothstep(-0.028, 0.022, phi)
+            mix_b = _wang_smoothstep(-0.026, 0.020, phi)
             out = tile_a * (1.0 - mix_b[:, :, None]) + tile_b * mix_b[:, :, None]
 
-            lip_band = _wang_bump(-0.038, 0.044, phi) * (0.42 + 0.58 * np.clip(sun, 0.0, 1.0))
-            out = out * (1.0 - 0.17 * lip_band[:, :, None]) + lip_tint * (0.17 * lip_band[:, :, None])
+            lip_band = _wang_bump(-0.036, 0.044, phi) * (0.38 + 0.62 * np.clip(sun, 0.0, 1.0))
+            out = out * (1.0 - 0.24 * lip_band[:, :, None]) + lip_tint * (0.24 * lip_band[:, :, None])
 
-            bevel_band = _wang_bump(0.012, 0.026, phi)
-            out = out * (1.0 - 0.22 * bevel_band[:, :, None]) + bevel_tint * (0.22 * bevel_band[:, :, None])
+            wall_vis = 0.55 + 0.45 * np.clip(ny * 0.80 + nx * 0.35, -0.4, 1.0)
+            bevel_band = _wang_bump(0.010, 0.028, phi) * wall_vis
+            out = out * (1.0 - 0.42 * bevel_band[:, :, None]) + bevel_tint * (0.42 * bevel_band[:, :, None])
 
-            shadow_band = _wang_bump(0.048, 0.056, phi) * (0.50 + 0.50 * np.clip(ny, -0.35, 1.0))
-            out = out * (1.0 - 0.17 * shadow_band[:, :, None])
+            shadow_band = _wang_bump(0.048, 0.056, phi) * (0.42 + 0.58 * np.clip(ny * 0.80 + nx * 0.30, -0.3, 1.0))
+            out = out * (1.0 - 0.25 * shadow_band[:, :, None])
+
+            shoulder_hi = _wang_bump(0.098, 0.042, phi) * (0.40 + 0.60 * np.clip(-sun, 0.0, 1.0)) * (0.65 + 0.35 * grain)
+            out = out + shoulder_tint * (0.65 * shoulder_hi[:, :, None])
 
             cell = np.clip(np.rint(out), 0, 255).astype(np.uint8)
 
@@ -1708,7 +1764,7 @@ def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
         row = mask // grid_n
         sheet_arr[row * cell_px : (row + 1) * cell_px, col * cell_px : (col + 1) * cell_px] = cell
 
-    # 5. Export-time mathematical & visual quality assertions
+    # 5. Export-time mathematical & visual quality assertions (Goldilocks texture range: neither flat nor cluttered!)
     seams = _measure_wang_sheet_seams(sheet_arr, cell_px=cell_px, grid_n=grid_n)
     assert seams["maxHorizontalMae"] <= 1.0 and seams["maxVerticalMae"] <= 1.0, (
         f"Clean Koholint Wang sheet exceeded 1.0 MAE seam budget: {seams}"
@@ -1727,8 +1783,8 @@ def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
     cell15_luma = 0.299 * cell15[:, :, 0] + 0.587 * cell15[:, :, 1] + 0.114 * cell15[:, :, 2]
     luma_std = float(np.std(cell15_luma))
     mean_rgb = cell15.mean(axis=(0, 1))
-    assert luma_std < 6.5, f"Clean path interior too noisy: luma_std={luma_std:.2f}"
-    assert 210.0 <= mean_rgb[0] <= 226.0 and 174.0 <= mean_rgb[1] <= 190.0 and 120.0 <= mean_rgb[2] <= 136.0, (
+    assert 4.8 <= luma_std <= 12.5, f"Path texture outside Goldilocks painterly range [4.8, 12.5]: luma_std={luma_std:.2f}"
+    assert 204.0 <= mean_rgb[0] <= 226.0 and 168.0 <= mean_rgb[1] <= 190.0 and 112.0 <= mean_rgb[2] <= 136.0, (
         f"Clean path mean RGB outside warm Koholint clay target: {mean_rgb.round(1)}"
     )
 
@@ -1742,6 +1798,30 @@ def export_m36_clean_koholint_path(assets_by_id: dict) -> list[Path]:
     return [wang_png]
 
 
+def export_m38_landmarks_gems_and_gear_tiers(assets_by_id: dict) -> list[Path]:
+    """Export M38 official soft-fantasy-arpg-assets landmarks (Astral Watchtower,
+    Ivy Stone Pillars), Emerald/Ruby Star Gems, and evolving HUD Sword/Shield tier icons."""
+    saved: list[Path] = []
+    world_loot_specs = [
+        ("building_tower_small", "sf_astral_tower.png", 296),
+        ("prop_stone_pillars", "sf_stone_pillars.png", 236),
+        ("loot_gem_green", "sf_loot_gem_green.png", 72),
+        ("loot_gem_red", "sf_loot_gem_red.png", 72),
+    ]
+    for aid, dst_name, max_dim in world_loot_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+
+    gear_tier_icons = [
+        ("item_sword_02", "sf_ui_icon_sword_2.png", 48),
+        ("item_sword_03", "sf_ui_icon_sword_3.png", 48),
+        ("item_shield_02", "sf_ui_icon_shield_2.png", 48),
+        ("item_shield_03", "sf_ui_icon_shield_3.png", 48),
+    ]
+    for aid, dst_name, max_dim in gear_tier_icons:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+    return saved
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -1753,7 +1833,11 @@ KEEP_PNG_NAMES = frozenset({
     "sf_ui_slot_swords.png",
     "sf_ui_slot_bow.png",
     "sf_ui_icon_sword.png",
+    "sf_ui_icon_sword_2.png",
+    "sf_ui_icon_sword_3.png",
     "sf_ui_icon_shield.png",
+    "sf_ui_icon_shield_2.png",
+    "sf_ui_icon_shield_3.png",
     "sf_ui_icon_bow.png",
     "sf_ui_coin.png",
     # SVG <image href="./anim/sf_hud_*.png"/> in src/ui/HUD.js
@@ -1819,6 +1903,7 @@ def main() -> None:
         )
 
     outputs += export_m36_clean_koholint_path(assets_by_id)
+    outputs += export_m38_landmarks_gems_and_gear_tiers(assets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))
