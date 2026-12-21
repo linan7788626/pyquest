@@ -1,5 +1,21 @@
 # 项目变更记录
 
+## 四轮终极织梦岛视效、Phaser 4.3 光影与游戏手感打磨：绘本标题页与 11 章群岛海图、定向提灯/花窗光柱与 SDF 震波、翠风灵药/5 生态车轮战及首遇动作锦囊（Milestone 40–43，2026-12-21）
+
+- **Pass 20 · 织梦岛微缩模型标题页与 11 章完整手绘群岛海图（Milestone 40）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`index.html`、`src/ui/modal.js`、`src/ui/WorldMap.js`、`tests/pass20-23-final-polish.test.mjs`）：
+  - **5 项官方 `soft-fantasy-arpg-assets` 无损 WebP 资产导出**：新增 `sf_castle_large`、`sf_pennant`、`sf_supply_crates`、`sf_chest_red` 与 `sf_item_potion_green`（`public/anim/` `200` 文件仅 **`7.89 MB < 10 MB`**）。
+  - **金色暮光绘本标题页与首开焦点规则**：以手绘城堡徽章 `sf_castle_large.webp`、暖金暮光径向星海、羊皮玻璃操作卡与浮雕金红主按钮重塑 `#title`（兼容 `1024×600`、`1440×900`、`1920×1080` 与 `390×844` 零裁切，保留全部 DOM ID 与 `data-i18n`），并在打开时自动聚焦 `#btn-start`（无 `?ta=1` 时）。
+  - **11 章全绘本群岛冒险地图**：为 `WorldMap.js` 绘制碧蓝星海、浅滩白沫与羊皮群岛海岸线，补全第二部第 9–11 章三座手绘地标（常春藤古石柱、星图哨塔、王立城堡，共 `11` 枚插画且自动避让标签）。
+- **Pass 21 · Phaser 4.3 定向提灯光束、彩绘花窗渐变光柱、SDF 径向渐变预警与低显存 `AddEffectShine`（Milestone 41）**（`src/display/phaser4Fx.js`、`src/scenes/worldProps.js`、`src/entities/BossTitan.js`、`src/entities/BossSlime.js`）：
+  - **暗殿定向提灯扇形光束**：新增纯逻辑 `computeLanternConeGeometry` 并在 `attachChamberDarknessMask` 中沿主角四向朝向绘制柔边扇形透光光束（`Cave`/`C8L`/`C10L`，零额外 WebGL FBO 开销）。
+  - **Phaser 4.3 渐变图形与宝箱光泽**：为皇家圣殿 `sanctum_window` 接入 `Graphics#fillLinearGradient` 彩绘斜射光柱；为 `BossTitan` 重击预警与 `BossSlime` 跃击震波接入 `fillRadialGradient` 径向渐变危险区；为隐藏宝箱接入单场景限额 1 个的 `Phaser.Actions.AddEffectShine` 扫光并在开启/销毁时彻底释放显存。
+- **Pass 22 · 跳跃弹性挤压、金币弹跳反馈、错峰循环动画、翠风灵药与 5 生态演进 BOSS 车轮战（Milestone 42）**（`src/entities/Player.js`、`src/ui/HUD.js`、`src/scenes/worldInteractions.js`、`src/scenes/worldProps.js`、`src/entities/Slime.js`、`src/data/maps.js`、`src/core/bossRush.js`、`src/scenes/BossRushScene.js`）：
+  - **视觉挤压弹性与同步金币反馈**：为羽毛跳跃起跳与落地加入 `t=0` 同步锚定 `SCALE`、绝不触碰碰撞体的轻弹挤压（`7/7` 不变量零漂移）；为 `#hud-coins` 加入金币入袋弹跳反馈；为多实例火把、敌人与火盆加入坐标错峰初始帧 `staggerSpriteAnim`。
+  - **翠风灵药（`sf_item_potion_green`）与 5 生态演进斗技场**：野猪/哥布林概率掉落翠风灵药（`+15%` 疾风步速、冲刺冷却 `-32%` 并回 `+1 ❤`）；新增 `getBossRushStageTheme`，为 5 关车轮战争场配备 4 面飘扬三角旗 `sf_pennant`、补给箱 `sf_supply_crates`、随关卡递进点燃的 4 座角火盆（`1→2→3→4`），并在第 2→3 与第 4→5 关中场开启猩红补给箱 `sf_chest_red` 掉落翠风灵药与星币。
+- **Pass 23 · 首遇语境动作锦囊、模态弹窗焦点栈还原与全分辨率 `web-game-playtest` 验收（Milestone 43）**（`src/core/actionRibbons.js`、`src/scenes/worldInteractions.js`、`src/scenes/WorldScene.js`、`src/ui/confirmModal.js`、`src/ui/PauseMenu.js`、`src/ui/Spellbook.js`、`src/ui/WorldMap.js`、`tests/pass20-23-final-polish.test.mjs`）：
+  - **非阻塞首遇动作锦囊**：新增零 Phaser 依赖 `actionRibbons.js`（持久化至独立 `pyquest:ribbons:v1`，绝不改动存档 `v2`），在首次接近地刺/震波（`U`/`Z`）、未燃火盆/法师（`I`/`X`）、敌方法球（`L`/`C`）或可举木桶（`F`）时各轻提示一次；`WorldScene.js` 仅增 2 行维持 **`1,223 < 1,280`** 行。
+  - **键盘焦点栈还原与全门禁通过**：为 `confirmModal`、`PauseMenu`、`Spellbook` 与 `WorldMap` 补齐关闭时焦点还原；全量门禁绿灯（`197/197` 单元测试 + `smoke.mjs`、`7/7` 视觉不变量、`276/276` i18n、`139+11+276` 题库实跑、`15/15` 回归、`e2e.mjs` + `e2e-lang-toggle.mjs`、`4` 档分辨率 + `20×` 场景重启 `0` 报错）。
+
 ## 三轮织梦岛画面和谐与官方地标/装备成长精修：水路无痕衔接与高山王氏地形、等比深渊与象牙圣殿墙帽、星图哨塔/翡翠红晶掉落/HUD 装备三阶进化及绘本步石道路（Milestone 37–39，2026-12-21）
 
 - **Pass 17 · 野外水路接缝消除、高山高原 Wang 地形统一、道路/水塘树木清理、等比 2.5D 深渊与皇家圣殿象牙金大理石墙帽（Milestone 37）**（`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/data/maps.js`、`index.html`、`tests/pass17-18-harmony-landmarks-gear.test.mjs`）：

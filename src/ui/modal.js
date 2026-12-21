@@ -12,7 +12,8 @@ import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { getLang, L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { showConfirm, isConfirmOpen } from './confirmModal.js';
-import { openTaConsole } from './TaConsole.js';
+import { openTaConsole, isTaConsoleOpen } from './TaConsole.js';
+import { assetUrl } from '../assets/urls.js';
 
 let _victoryKeyHandler = null;
 function unbindVictoryKeys() {
@@ -35,6 +36,8 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   const btnClassToggle = document.getElementById('btn-classroom-toggle');
   const btnTaOpen = document.getElementById('btn-ta-open');
   const classDrawer = document.getElementById('classroom-drawer');
+  const crestImg = document.getElementById('title-crest-img');
+  if (crestImg) crestImg.src = assetUrl('anim/sf_castle_large.webp');
   const urlWeek = typeof window !== 'undefined' ? parseClassroomWeek(window.location?.search) : null;
   // Title-local Hardcore preference (never mutates G.hardcore before New/Rush launch)
   let hardcoreSelected = false;
@@ -148,6 +151,15 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
     btnStart.addEventListener('click', () => {
       el.classList.add('hidden');
       onNew({ hardcore: hardcoreSelected });
+    });
+  }
+
+  // Initial focus rule (game-ui-ux): focus primary action on Title open unless TA Console intercepted
+  if (typeof queueMicrotask === 'function') {
+    queueMicrotask(() => {
+      if (el && !el.classList.contains('hidden') && !isTaConsoleOpen()) {
+        btnStart?.focus?.({ preventScroll: true });
+      }
     });
   }
 }

@@ -44,6 +44,7 @@ import {
   spawnWorldSapphirePotionDrop,
   spawnWorldCoinDrop,
   stepWorldPickupMagnet,
+  stepContextualActionRibbons,
 } from './worldInteractions.js';
 import {
   loadDojoState,
@@ -1158,6 +1159,7 @@ export class WorldScene extends Phaser.Scene {
     stepWorldHeroArrows(this, delta);
     const now = this.time?.now || 0;
     this._updateSpikeTraps(now);
+    stepContextualActionRibbons(this, now);
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
     if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);
     this.astronomyBackdrop?.update?.((delta || 16) * 0.001);

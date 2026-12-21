@@ -133,10 +133,23 @@ export class BossTitan extends Slime {
     const radius = this.enraged ? 375 : 330;
     if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
     const g = scene.add.graphics().setDepth(this.y - 1);
-    g.lineStyle(8, this.hasGravity ? 0xa38cff : 0xff6e52, 0.82);
+    const outerColor = this.hasGravity ? 0xa38cff : 0xff6e52;
+    const innerColor = this.hasGravity ? 0x6f57ff : 0xff5a3c;
+    if (typeof g.fillRadialGradient === 'function') {
+      g.fillRadialGradient(this.x, this.y, radius * 0.12, radius, [
+        { color: innerColor, alpha: 0.04 },
+        { color: innerColor, alpha: 0.14 },
+        { color: outerColor, alpha: 0.30 },
+      ]);
+      g.fillCircle(this.x, this.y, radius);
+    } else {
+      g.fillStyle(innerColor, 0.14);
+      g.fillCircle(this.x, this.y, radius);
+    }
+    g.lineStyle(8, outerColor, 0.86);
     g.strokeCircle(this.x, this.y, radius);
-    g.fillStyle(this.hasGravity ? 0x6f57ff : 0xff5a3c, 0.14);
-    g.fillCircle(this.x, this.y, radius);
+    g.lineStyle(3, 0xffffff, 0.42);
+    g.strokeCircle(this.x, this.y, Math.max(8, radius - 10));
     this.ringGfx = g;
 
     scene.time.delayedCall(700, () => {

@@ -289,6 +289,7 @@ export class PauseMenu {
     if (s.quiz?.isOpen || s.dialogue?.isOpen || s.worldmap?.isOpen || s.spellbook?.isOpen) return;
     if (isConfirmOpen() || s.transitioning || transitionRunning() || s.settling || s.player?.dying) return;
     this.isOpen = true;
+    this._prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
     bgm.setModalDucked('pause', true);
     s.hud?.setHint?.('');
     if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
@@ -304,6 +305,10 @@ export class PauseMenu {
     this.isOpen = false;
     bgm.setModalDucked('pause', false);
     this.backdrop.classList.remove('show');
+    if (this._prevFocus && this._prevFocus !== document.body && this._prevFocus.isConnected && typeof this._prevFocus.focus === 'function') {
+      try { this._prevFocus.focus({ preventScroll: true }); } catch {}
+    }
+    this._prevFocus = null;
     this.scene.scene.resume();
   }
 

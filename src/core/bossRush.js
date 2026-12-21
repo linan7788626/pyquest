@@ -71,6 +71,60 @@ export const BOSS_RUSH_STAGES = [
 
 const RANK_ORDER = { B: 1, A: 2, S: 3, 'S+': 4 };
 
+// Pass 22 (M42): 5-Biome Boss Rush Arena Themes (progressive corner brazier ignition + Crimson Supply Caches)
+export const BOSS_RUSH_STAGE_THEMES = Object.freeze([
+  Object.freeze({
+    stage: 1,
+    floorTint: 0xff8b6b,
+    ambient: 0x201736,
+    brazierLitCount: 1,
+    spawnsSupplyCache: false,
+    bannerZh: '熔金石窟',
+    bannerEn: 'Crimson Grotto',
+  }),
+  Object.freeze({
+    stage: 2,
+    floorTint: 0x66e0a3,
+    ambient: 0x162924,
+    brazierLitCount: 2,
+    spawnsSupplyCache: false,
+    bannerZh: '翡翠蛇窟',
+    bannerEn: 'Serpent Crypt',
+  }),
+  Object.freeze({
+    stage: 3,
+    floorTint: 0xb58cff,
+    ambient: 0x1e193b,
+    brazierLitCount: 3,
+    spawnsSupplyCache: true,
+    bannerZh: '频域星殿',
+    bannerEn: 'Harmonic Observatory',
+  }),
+  Object.freeze({
+    stage: 4,
+    floorTint: 0x7098ff,
+    ambient: 0x161d3a,
+    brazierLitCount: 4,
+    spawnsSupplyCache: false,
+    bannerZh: '引力熔炉',
+    bannerEn: 'Gravity Forge',
+  }),
+  Object.freeze({
+    stage: 5,
+    floorTint: 0xffd86b,
+    ambient: 0x261d14,
+    brazierLitCount: 4,
+    spawnsSupplyCache: true,
+    bannerZh: '星金终殿',
+    bannerEn: 'Royal Eclipse Sanctum',
+  }),
+]);
+
+export function getBossRushStageTheme(stageNumber = 1) {
+  const idx = Math.max(0, Math.min(BOSS_RUSH_STAGE_THEMES.length - 1, Math.floor(Number(stageNumber) || 1) - 1));
+  return BOSS_RUSH_STAGE_THEMES[idx];
+}
+
 export function formatRushTime(ms) {
   const safe = Math.max(0, Math.floor(Number(ms) || 0));
   const tenths = Math.floor(safe / 100) % 10;

@@ -10,6 +10,7 @@ let keyHandler = null;
 let okHandler = null;
 let cancelHandler = null;
 let backdropHandler = null;
+let prevFocusedEl = null;
 
 export function isConfirmOpen() {
   return activeResolver !== null;
@@ -18,6 +19,8 @@ export function isConfirmOpen() {
 function cleanup(result) {
   const resolve = activeResolver;
   activeResolver = null;
+  const restoreEl = prevFocusedEl;
+  prevFocusedEl = null;
   const backdrop = typeof document !== 'undefined' ? document.getElementById('confirm-backdrop') : null;
   const okBtn = typeof document !== 'undefined' ? document.getElementById('confirm-ok') : null;
   const cancelBtn = typeof document !== 'undefined' ? document.getElementById('confirm-cancel') : null;
@@ -27,6 +30,9 @@ function cleanup(result) {
   if (backdropHandler && backdrop) backdrop.removeEventListener('click', backdropHandler);
   keyHandler = okHandler = cancelHandler = backdropHandler = null;
   if (backdrop) backdrop.classList.remove('show');
+  if (restoreEl && restoreEl !== document.body && restoreEl.isConnected && typeof restoreEl.focus === 'function') {
+    try { restoreEl.focus({ preventScroll: true }); } catch {}
+  }
   if (resolve) resolve(result);
 }
 
@@ -59,6 +65,7 @@ export function showConfirm({
   okBtn.classList.toggle('primary', !danger);
 
   backdrop.classList.add('show');
+  prevFocusedEl = typeof document !== 'undefined' ? document.activeElement : null;
 
   return new Promise((resolve) => {
     activeResolver = resolve;
@@ -105,6 +112,7 @@ export function showNotice({
   okBtn.classList.add('primary');
 
   backdrop.classList.add('show');
+  prevFocusedEl = typeof document !== 'undefined' ? document.activeElement : null;
 
   return new Promise((resolve) => {
     activeResolver = () => resolve();

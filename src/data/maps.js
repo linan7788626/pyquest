@@ -675,6 +675,16 @@ export function buildField(ch) {
     });
     blockTile(tx, ty);
   }
+  // Pass 22 (M42): Painted adventure pennants framing outer lair approach (non-blocking, placed after all seeded rolls)
+  if (!dungeonStyle) {
+    const pennantCols = [[cx - 2, 2, false], [cx + 3, 2, true]];
+    for (const [tx, ty, flipX] of pennantCols) {
+      const tile = grid[ty]?.[tx];
+      if (tile === undefined || forbidden.has(`${tx},${ty}`)) continue;
+      if (tile === T.PATH || tile === T.WATER || tile === T.WATER2 || tile === T.WALL || tile === T.WALL_TOP) continue;
+      props.push({ type: 'pennant', x: pc(tx), y: pc(ty), flipX });
+    }
+  }
 
   // Independent seeded outdoor biome landmarks (ruins, mossy boulders, stumps, wells)
   if (!dungeonStyle) {

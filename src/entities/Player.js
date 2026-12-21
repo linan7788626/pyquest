@@ -75,6 +75,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.jumpCdUntil = 0;
     this.bowAnimUntil = 0;
     this.bowCdUntil = 0;
+    this.galeUntil = 0;
     this.isSwimming = false;
     this._jumpZ = 0;
     this._nextSwimRipple = 0;
@@ -115,6 +116,24 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   _dirSuffix() {
     return HERO_DIR_MAP[this.facing] || 'south';
+  }
+
+  _playToyScalePulse(sx, sy, durationMs = 58) {
+    const scene = this.scene;
+    if (!scene?.tweens || !this.active) return;
+    if (this._squashTween) { this._squashTween.stop(); this._squashTween = null; }
+    this._squashTween = scene.tweens.add({
+      targets: this,
+      scaleX: { from: SCALE, to: SCALE * sx },
+      scaleY: { from: SCALE, to: SCALE * sy },
+      duration: durationMs,
+      yoyo: true,
+      ease: 'Sine.easeOut',
+      onComplete: () => {
+        this._squashTween = null;
+        if (this.active) this.setScale(SCALE, SCALE);
+      },
+    });
   }
 
   _spawnDashGhost() {
@@ -175,6 +194,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.body.setOffset(66, 132);
       spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 136);
       sfx.step?.(!!this.scene.def?.ambient);
+      this._playToyScalePulse(1.09, 0.90, 60);
     }
 
     const footTx = Math.floor(this.x / 128);
@@ -203,7 +223,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    const baseSpeed = empowered ? this.speed * 1.22 : this.speed;
+    const galeActive = now < (this.galeUntil || 0);
+    const baseSpeed = this.speed * (empowered ? 1.22 : 1) * (galeActive ? 1.15 : 1);
     const speed = this.isSwimming
       ? baseSpeed * SWIM_SPEED_MULT
       : jp.airborne
@@ -352,6 +373,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.use4Dir && scene.anims?.exists?.(`sf_hero_jump_${this._dirSuffix()}`)) {
       this.anims.play(`sf_hero_jump_${this._dirSuffix()}`, true);
     }
+    this._playToyScalePulse(1.07, 0.92, 56);
     return true;
   }
 
@@ -399,8 +421,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.setOrigin(0.5, FOOT_Y / 192);
       this.body.setOffset(66, 132);
     }
+    if (this._squashTween) { this._squashTween.stop(); this._squashTween = null; }
+    this.setScale(SCALE, SCALE);
     this.dashUntil = now + 175;
-    this.dashCdUntil = now + 820;
+    this.dashCdUntil = now + (now < (this.galeUntil || 0) ? 560 : 820);
     this.invulUntil = Math.max(this.invulUntil, now + 240);
     this.setVelocity(dx * this.speed * 2.25, dy * this.speed * 2.25);
     sfx.dash();
@@ -589,6 +613,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.dying = true;
     this._jumpZ = 0;
     this.jumpUntil = 0;
+    if (this._squashTween) { this._squashTween.stop(); this._squashTween = null; }
+    this.setScale(SCALE, SCALE);
     this.setOrigin(0.5, FOOT_Y / 192);
     this.body?.setOffset?.(66, 132);
     if (this.carryingProp?.sprite?.active) this.carryingProp.sprite.destroy();

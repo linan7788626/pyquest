@@ -58,6 +58,7 @@ export class HUD {
     this._bountyT = 0;
     this._lastShards = null; // 场景重启后首次 render 不误播碎片 gain 弹跳
     this._lastHearts = null; // 同上：首次 render 不误播扣心红闪
+    this._lastCoins = null;  // 同上：首次 render 不误播金币 gain 弹跳
     this._hurtT = 0;
     this._flightGained = 0;  // 「碎片入袋」飞行中：暂扣的碎片数（视觉延后跳变）
     this._flightT = 0;
@@ -237,7 +238,18 @@ export class HUD {
     else if (phase === PHASE.OPEN) objective = t(`进入${ch.lairName}，击败${ch.bossName}！`, `Enter the ${ch.lairName} and defeat the ${ch.bossName}!`);
     else objective = t(`收集${ch.shardLabel}，解开巢穴封印`, `Collect ${ch.shardLabel} to break the lair seal`);
     this.objectiveEl.innerHTML = objective;
-    if (this.coinCountEl) this.coinCountEl.textContent = String(G.coins || 0);
+    const coins = G.coins || 0;
+    const coinGained = this._lastCoins != null && coins > this._lastCoins;
+    this._lastCoins = coins;
+    if (this.coinCountEl) {
+      this.coinCountEl.textContent = String(coins);
+      if (coinGained) {
+        const coinPill = this.coinCountEl.closest?.('#hud-coins') || this.coinCountEl;
+        coinPill.classList.remove('gain');
+        void coinPill.offsetWidth;
+        coinPill.classList.add('gain');
+      }
+    }
     const gear = resolveHeroGearTier(G);
     if (this.eqSwordImgEl && this._lastSwordIcon !== gear.swordIcon) {
       this._lastSwordIcon = gear.swordIcon;

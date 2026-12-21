@@ -1822,6 +1822,22 @@ def export_m38_landmarks_gems_and_gear_tiers(assets_by_id: dict) -> list[Path]:
     return saved
 
 
+def export_m40_title_bossrush_and_elixirs(assets_by_id: dict) -> list[Path]:
+    """Export M40-M42 official soft-fantasy-arpg-assets sprites for the Koholint Title Crest,
+    11-Chapter Island World Map, Boss Rush Stage Banners/Supply Cache, and Emerald Gale Elixir."""
+    saved: list[Path] = []
+    specs = [
+        ("building_castle_large", "sf_castle_large.png", 320),
+        ("prop_pennant", "sf_pennant.png", 136),
+        ("prop_supply_crates", "sf_supply_crates.png", 168),
+        ("chest_red", "sf_chest_red.png", 148),
+        ("item_potion_green", "sf_item_potion_green.png", 96),
+    ]
+    for aid, dst_name, max_dim in specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+    return saved
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -1904,6 +1920,7 @@ def main() -> None:
 
     outputs += export_m36_clean_koholint_path(assets_by_id)
     outputs += export_m38_landmarks_gems_and_gear_tiers(assets_by_id)
+    outputs += export_m40_title_bossrush_and_elixirs(assets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))

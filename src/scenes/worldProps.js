@@ -11,6 +11,13 @@ import { attachRuneAura, attachPortalVortex, attachTorchHalo } from '../display/
 import { attachFloorLightPool, attachToySway, attachDioramaShadow, attachPlantedGrounding } from '../display/dioramaVfx.js';
 import { attachRuneGpuGlow, attachChestGpuShine } from '../display/phaser4Fx.js';
 
+export function staggerSpriteAnim(sprite, seedX = 0, seedY = 0) {
+  const frames = sprite?.anims?.currentAnim?.frames;
+  if (!frames || frames.length <= 1) return;
+  const idx = Math.abs(Math.round(seedX * 7 + seedY * 13)) % frames.length;
+  sprite.anims.setCurrentFrame?.(frames[idx]);
+}
+
 export function spawnWorldProp(scene, p) {
   switch (p.type) {
     case 'tree': {
@@ -248,6 +255,7 @@ export function spawnWorldProp(scene, p) {
       if (!useSfTorch) {
         const fire = scene.add.sprite(p.x, p.y - 60, 'fire').setDisplaySize(144, 144).setDepth(p.y - 5);
         fire.play('ts_fire');
+        staggerSpriteAnim(fire, p.x, p.y);
       }
       attachTorchHalo(scene, flame.x, flame.y, p.y - 5.5);
       scene.pointLightRig?.addLight({ x: flame.x, y: flame.y, preset: 'torch' });
@@ -255,7 +263,8 @@ export function spawnWorldProp(scene, p) {
       const glowKey = scene.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
       const glow = scene.add.image(flame.x, flame.y, glowKey)
         .setDisplaySize(220, 220).setAlpha(0.22).setTint(0xffb84d).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 7);
-      scene.tweens.add({ targets: glow, alpha: 0.34, scaleX: glow.scaleX * 1.14, scaleY: glow.scaleY * 1.14, duration: 520, yoyo: true, repeat: -1 });
+      const phaseDelay = Math.abs(Math.round(p.x * 7 + p.y * 13)) % 420;
+      scene.tweens.add({ targets: glow, alpha: 0.34, scaleX: glow.scaleX * 1.14, scaleY: glow.scaleY * 1.14, duration: 520, delay: phaseDelay, yoyo: true, repeat: -1 });
       break;
     }
     case 'bush': {
@@ -952,7 +961,37 @@ export function spawnWorldProp(scene, p) {
       attachFloorLightPool(scene, p.x + 28, p.y + 188, { tint: 0xfff0be, size: 340, alpha: 0.26 });
       scene.dioramaLighting?.registerLantern(p.x + 22, p.y + 150, 0xffe8a8);
       scene.pointLightRig?.addLight({ x: p.x + 12, y: p.y + 116, preset: 'shrine', color: 0xffe5a3, radius: 280, intensity: 0.20 });
-      if (scene.textures?.exists('fx_light_pool') || scene.textures?.exists('fx_sunbeam')) {
+      // Pass 21 (M41): Phaser 4.3 SDF/Linear-Gradient cathedral stained-glass sunbeam shaft
+      let drewGradientBeam = false;
+      if (typeof scene.add?.graphics === 'function') {
+        const g = scene.add.graphics();
+        if (g && typeof g.fillLinearGradient === 'function' && typeof g.fillPoints === 'function') {
+          g.setDepth(p.y + 158).setBlendMode?.(Phaser.BlendModes.ADD);
+          g.fillLinearGradient(p.x, p.y - 44, p.x + 68, p.y + 285, [
+            { color: 0xfff6d2, alpha: 0.23 },
+            { color: 0xffe39a, alpha: 0.11 },
+            { color: 0xffd27a, alpha: 0 },
+          ]);
+          g.fillPoints([
+            { x: p.x - 42, y: p.y - 36 },
+            { x: p.x + 42, y: p.y - 36 },
+            { x: p.x + 132, y: p.y + 285 },
+            { x: p.x - 14, y: p.y + 285 },
+          ], true);
+          scene.tweens?.add({
+            targets: g,
+            alpha: { from: 0.78, to: 1.0 },
+            duration: 2800,
+            yoyo: true,
+            repeat: -1,
+            ease: 'sine.inout',
+          });
+          drewGradientBeam = true;
+        } else {
+          g?.destroy?.();
+        }
+      }
+      if (!drewGradientBeam && (scene.textures?.exists('fx_light_pool') || scene.textures?.exists('fx_sunbeam'))) {
         const beamKey = scene.textures?.exists('fx_sunbeam') ? 'fx_sunbeam' : 'fx_light_pool';
         const beam = scene.add.image(p.x + 34, p.y + 170, beamKey)
           .setOrigin(0.5, 0.15)
@@ -1214,6 +1253,43 @@ export function spawnWorldProp(scene, p) {
       sp.body.setSize(134, 48).setOffset((w - 134) / 2, h - 56);
       attachDioramaShadow(scene, p.x, p.y + 8, 192, 58, { depth: p.y - 1.5, indoor: !!scene.def?.ambient });
       scene.nliOccluders?.push({ image: sp, footY: sp.y, faded: false });
+      break;
+    }
+    case 'pennant': {
+      if (!scene.textures?.exists('sf_pennant')) break;
+      const w = 96, h = 152;
+      const pn = scene.add.image(p.x, p.y + 8, 'sf_pennant')
+        .setOrigin(0.5, 0.92)
+        .setDisplaySize(w, h)
+        .setDepth(p.y + 4);
+      if (p.flipX) pn.setFlipX(true);
+      attachDioramaShadow(scene, p.x, p.y + 10, 88, 36, { depth: p.y - 1.2, indoor: !!scene.def?.ambient });
+      attachToySway(scene, pn, { amp: 0.022, dur: 1950 });
+      break;
+    }
+    case 'supply_crates': {
+      if (!scene.textures?.exists('sf_supply_crates')) break;
+      const w = 148, h = 124;
+      const sc = scene.add.image(p.x, p.y + 10, 'sf_supply_crates')
+        .setOrigin(0.5, 0.90)
+        .setDisplaySize(w, h)
+        .setDepth(p.y + 2);
+      scene.solids.add(sc);
+      sc.body.setSize(112, 52).setOffset((w - 112) / 2, h - 60);
+      attachDioramaShadow(scene, p.x, p.y + 12, 142, 52, { depth: p.y - 1.2, indoor: !!scene.def?.ambient });
+      break;
+    }
+    case 'gauntlet_chest': {
+      const tex = scene.textures?.exists('sf_chest_red') ? 'sf_chest_red' : 'sf_chest_closed';
+      if (!scene.textures?.exists(tex)) break;
+      const w = 136, h = 122;
+      const gc = scene.add.image(p.x, p.y + 6, tex)
+        .setOrigin(0.5, 0.88)
+        .setDisplaySize(w, h)
+        .setDepth(p.y + 4);
+      attachDioramaShadow(scene, p.x, p.y + 10, 128, 48, { depth: p.y - 1.2, indoor: !!scene.def?.ambient });
+      scene.pointLightRig?.addLight({ x: p.x, y: p.y - 28, preset: 'shrine', color: 0xffd86b, radius: 220, intensity: 0.24 });
+      void gc;
       break;
     }
     default: break;

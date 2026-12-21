@@ -572,7 +572,7 @@ export function syncVisibleRuneGlows(scene) {
   }
 }
 
-/** Golden breathing Phaser 4 Glow on unopened secret treasure chests (frustum-culled, retired on open) */
+/** Golden breathing Phaser 4 Glow (+ VRAM-capped AddEffectShine sweep) on unopened secret treasure chests */
 export function attachChestGpuShine(scene, sprite) {
   if (!isWebGLScene(scene) || !sprite?.enableFilters) return null;
   sprite.enableFilters();
@@ -589,16 +589,50 @@ export function attachChestGpuShine(scene, sprite) {
     repeat: -1,
     ease: 'sine.inout',
   }) || null;
-  return { kind: 'glow', sprite, glow, tween, _inView: true };
+
+  let shineEntry = null;
+  const AddEffectShine = globalThis.Phaser?.Actions?.AddEffectShine;
+  if (typeof AddEffectShine === 'function' && (scene._chestShineCount || 0) < 1) {
+    try {
+      const res = AddEffectShine(sprite, {
+        radius: 0.36,
+        direction: Math.PI / 4,
+        scale: 1.5,
+        duration: 2200,
+        repeat: -1,
+        repeatDelay: 2400,
+      });
+      shineEntry = Array.isArray(res) ? res[0] : res;
+      if (shineEntry) {
+        scene._chestShineCount = (scene._chestShineCount || 0) + 1;
+      }
+    } catch {
+      shineEntry = null;
+    }
+  }
+
+  const handle = { kind: 'glow', scene, sprite, glow, tween, shineEntry, _inView: true, _retired: false };
+  sprite.once?.('destroy', () => retireObjectGpuFx(handle));
+  return handle;
 }
 
 /** Cleanly retire an object's GPU filters so solved runes / opened chests cost 0 GPU passes */
 export function retireObjectGpuFx(handle) {
-  if (!handle) return;
+  if (!handle || handle._retired) return;
+  handle._retired = true;
   const sp = handle.sprite;
   if (handle.tween) {
     try { handle.tween.stop?.(); } catch {}
     handle.tween = null;
+  }
+  if (handle.shineEntry) {
+    try { handle.shineEntry.tween?.stop?.(); } catch {}
+    try { handle.shineEntry.tween?.remove?.(); } catch {}
+    try { handle.shineEntry.dynamicTexture?.destroy?.(); } catch {}
+    handle.shineEntry = null;
+    if (handle.scene && (handle.scene._chestShineCount || 0) > 0) {
+      handle.scene._chestShineCount -= 1;
+    }
   }
   if (sp?.active) {
     try { sp.filters?.internal?.clear?.(); } catch {}
@@ -1031,6 +1065,37 @@ export function isDarkMaskChamber(def) {
   return Boolean(def?.key && DARK_MASK_KEYS.has(def.key));
 }
 
+const FACING_ANGLES = Object.freeze({
+  right: 0,
+  down: Math.PI / 2,
+  left: Math.PI,
+  up: -Math.PI / 2,
+});
+
+/** Pure directional hero lantern cone geometry in world space for dark chambers (Pass 21 / M41) */
+export function computeLanternConeGeometry(x, y, facing = 'down', length = 410, halfSpreadRad = 0.56) {
+  const angleRad = Object.prototype.hasOwnProperty.call(FACING_ANGLES, facing)
+    ? FACING_ANGLES[facing]
+    : FACING_ANGLES.down;
+  const len = Math.max(40, Number(length) || 410);
+  const spread = Math.max(0.15, Math.min(1.4, Number(halfSpreadRad) || 0.56));
+  const originX = Number(x) || 0;
+  const originY = Number(y) || 0;
+  return {
+    originX,
+    originY,
+    angleRad,
+    halfSpreadRad: spread,
+    length: len,
+    tipX: originX + Math.cos(angleRad) * len,
+    tipY: originY + Math.sin(angleRad) * len,
+    leftX: originX + Math.cos(angleRad - spread) * len,
+    leftY: originY + Math.sin(angleRad - spread) * len,
+    rightX: originX + Math.cos(angleRad + spread) * len,
+    rightY: originY + Math.sin(angleRad + spread) * len,
+  };
+}
+
 export function attachChamberDarknessMask(scene, def) {
   if (!isDarkMaskChamber(def)) return null;
   if (!scene?.textures?.createCanvas || typeof scene.add?.image !== 'function') return null;
@@ -1065,6 +1130,34 @@ export function attachChamberDarknessMask(scene, def) {
     ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
   };
 
+  const punchCone = (view, wx, wy, facing, worldLength = 420, halfSpreadRad = 0.56, strength = 0.92) => {
+    const cone = computeLanternConeGeometry(wx, wy, facing, worldLength, halfSpreadRad);
+    if (typeof ctx.beginPath !== 'function' || typeof ctx.arc !== 'function' || typeof ctx.save !== 'function') {
+      punchHole(view, cone.originX + Math.cos(cone.angleRad) * 92, cone.originY + Math.sin(cone.angleRad) * 92, 260, strength);
+      return;
+    }
+    const sx = DM_W / view.width;
+    const sy = DM_H / view.height;
+    const px = (cone.originX - view.x) * sx;
+    const py = (cone.originY - view.y) * sy;
+    const pr = cone.length * sx;
+    if (pr <= 2 || px + pr < -20 || py + pr < -20 || px - pr > DM_W + 20 || py - pr > DM_H + 20) return;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(1, sy / sx);
+    const grad = ctx.createRadialGradient(0, 0, pr * 0.06, 0, 0, pr);
+    grad.addColorStop(0, `rgba(0,0,0,${strength.toFixed(3)})`);
+    grad.addColorStop(0.58, `rgba(0,0,0,${(strength * 0.58).toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, pr, cone.angleRad - cone.halfSpreadRad, cone.angleRad + cone.halfSpreadRad);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+
   const renderMask = () => {
     if (!enabled || !veil.active) return;
     const view = scene.cameras?.main?.worldView;
@@ -1081,10 +1174,8 @@ export function attachChamberDarknessMask(scene, def) {
     const p = scene.player;
     if (p) {
       const f = p.facing || 'down';
-      const ldx = f === 'right' ? 92 : f === 'left' ? -92 : 0;
-      const ldy = f === 'down' ? 62 : f === 'up' ? -96 : -14;
-      punchHole(view, p.x, p.y - 24, 350, 1.0);
-      punchHole(view, p.x + ldx, p.y - 18 + ldy, 260, 0.85);
+      punchHole(view, p.x, p.y - 24, 305, 1.0);
+      punchCone(view, p.x, p.y - 22, f, 430, 0.58, 0.92);
     }
     const interactables = scene.interactables || [];
     for (let i = 0; i < interactables.length; i++) {

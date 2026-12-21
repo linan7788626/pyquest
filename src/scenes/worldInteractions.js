@@ -22,6 +22,8 @@ import { spawnGroundImpact, spawnHitSparks, spawnPickupFlipbook } from '../displ
 import { hardcoreModifiers } from '../core/combat.js';
 import { pulseCameraImpact, retireObjectGpuFx } from '../display/phaser4Fx.js';
 import { buildTownDialogueChoices } from '../core/dialogueChoices.js';
+import { evaluateContextualRibbon, loadSeenRibbons, markRibbonSeen } from '../core/actionRibbons.js';
+import { eachGroupMember } from '../core/groupIter.js';
 
 // ---------- 交互判定半径（玩法冻结：数值即原字面量，勿改） ----------
 export const INTERACT_RUNE_RADIUS = 260;
@@ -541,6 +543,41 @@ export function spawnWorldSapphirePotionDrop(scene, x, y) {
   });
 }
 
+export function spawnWorldEmeraldPotionDrop(scene, x, y) {
+  const key = scene.textures?.exists('sf_item_potion_green')
+    ? 'sf_item_potion_green'
+    : (scene.textures?.exists('sf_item_potion') ? 'sf_item_potion' : 'shard');
+  const pot = scene.add.image(x, y, key).setDisplaySize(15, 13);
+  scene.physics.add.existing(pot, true);
+  pot.setDisplaySize(78, 92).setDepth(fixedFxDepth(scene, 1511));
+  scene.worldPickups?.push({ sprite: pot, kind: 'emerald' });
+  scene.tweens?.add({ targets: pot, y: pot.y - 24, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  scene.physics.add.overlap(scene.player, pot, () => {
+    if (!pot.active) return;
+    const now = scene.time?.now || 0;
+    if (scene.player) {
+      scene.player.galeUntil = Math.max(scene.player.galeUntil || 0, now + 7500);
+    }
+    let healed = false;
+    if (!hardcoreModifiers(G.hardcore).healRunesSealed && G.hearts < G.maxHearts) {
+      healHearts(1);
+      healed = true;
+    }
+    sfx.potionDrink?.();
+    spawnPickupFlipbook(scene, pot.x, pot.y - 20, { tint: 0x6bffb8, size: 190 });
+    spawnHitSparks(scene, pot.x, pot.y - 24, { tint: 0x6bffb8, size: 205, duration: 420 });
+    scene.floatText(
+      pot.x,
+      pot.y - 115,
+      healed
+        ? t('🍃 翠风灵药 · 疾风步 +1 ❤！', '🍃 Emerald Gale · Swift Step +1 ❤!')
+        : t('🍃 翠风灵药 · 疾风加速！', '🍃 Emerald Gale · Swift Step!'),
+      '#7effbe',
+    );
+    pot.destroy();
+  });
+}
+
 export function spawnWorldCoinDrop(scene, x, y, amount = 1) {
   const tier = resolveCoinDropTier(amount);
   const key = scene.textures?.exists(tier.textureKey)
@@ -578,4 +615,40 @@ export function stepWorldPickupMagnet(scene, delta) {
       pk.sprite.body?.updateFromGameObject?.();
     }
   }
+}
+
+export function stepContextualActionRibbons(scene, now = 0) {
+  if (!scene?.player || scene.player.dying || scene.isBossRush || scene.settling || transitionRunning()) return;
+  if (scene.quiz?.isOpen || scene.dialogue?.isOpen || scene.pauseMenu?.isOpen || scene.spellbook?.isOpen || scene.worldmap?.isOpen) return;
+  if (now < (scene._nextRibbonCheckAt || 0) || now < (scene._ribbonCooldownUntil || 0)) return;
+  scene._nextRibbonCheckAt = now + 360;
+  if (!scene._seenRibbons) scene._seenRibbons = loadSeenRibbons();
+  if (scene._seenRibbons.size >= 4) return;
+
+  const enemies = [];
+  if (scene.slimeGroup) {
+    eachGroupMember(scene.slimeGroup, (e) => { if (e && e.active && !e.dead) enemies.push(e); });
+  }
+  const shockwaveActive = Boolean(scene.boss?.shockwave || scene.boss?.hopShockwave);
+  const hit = evaluateContextualRibbon({
+    playerX: scene.player.x,
+    playerY: scene.player.y,
+    shielding: !!scene.player.shielding,
+    spikeTraps: scene.spikeTraps || [],
+    shockwaveActive,
+    braziers: scene.braziers || [],
+    enemies,
+    projectiles: scene.enemyProjectiles || [],
+    breakables: scene.breakables || [],
+    seenSet: scene._seenRibbons,
+  });
+  if (!hit) return;
+
+  markRibbonSeen(hit.id, scene._seenRibbons);
+  scene._ribbonCooldownUntil = now + 8500;
+  const msg = t(hit.zh, hit.en);
+  scene.hud?.hint?.(msg);
+  scene.time?.delayedCall?.(3600, () => {
+    if (scene.hud?.hintEl?.textContent === msg) scene.hud.hint(null);
+  });
 }

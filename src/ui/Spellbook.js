@@ -139,6 +139,7 @@ export class Spellbook {
     }
     if (!this.isOpen) {
       this.isOpen = true;
+      this._prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
       bgm.setModalDucked('spellbook', true);
       s.hud?.setHint?.('');
       if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
@@ -161,6 +162,10 @@ export class Spellbook {
     this.isOpen = false;
     bgm.setModalDucked('spellbook', false);
     this.backdrop.classList.remove('show');
+    if (this._prevFocus && this._prevFocus !== document.body && this._prevFocus.isConnected && typeof this._prevFocus.focus === 'function') {
+      try { this._prevFocus.focus({ preventScroll: true }); } catch {}
+    }
+    this._prevFocus = null;
     this.scene.scene.resume();
     this.scene.flushPendingDojoFx?.();
   }

@@ -1209,32 +1209,72 @@
       to { background-position: 190px 340px, 160px 280px, 340px 420px; }
     }
     .full-modal.hidden { display: none; }
+    #title {
+      background:
+        radial-gradient(75% 58% at 50% 22%, rgba(255, 214, 120, .24) 0%, rgba(88, 58, 114, .48) 46%, rgba(22, 18, 38, .96) 100%),
+        linear-gradient(180deg, #1b213e 0%, #2c2446 54%, #3f2d45 100%);
+      gap: 10px;
+      padding: 14px 20px;
+    }
+    .title-emblem {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: -4px;
+    }
+    #title-crest-img {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .46)) drop-shadow(0 0 18px rgba(255, 216, 112, .34));
+    }
+    .title-emblem-wing {
+      color: rgba(255, 222, 138, .78);
+      font-size: 16px;
+      text-shadow: 0 0 10px rgba(255, 210, 87, .5);
+    }
     #title h1 {
-      font-size: var(--fs-logo); color: var(--gold);
-      text-shadow: 0 4px 0 #8a5a00, 0 8px 18px rgba(0,0,0,.5);
+      font-size: var(--fs-logo); color: #ffe27a;
+      text-shadow: 0 2px 0 #b97d10, 0 5px 0 #6e4200, 0 10px 24px rgba(0,0,0,.55);
       letter-spacing: 10px;
       padding-left: 10px; /* 抵消末字符的 letter-spacing，保持视觉居中 */
+      margin: 0;
     }
-    #title .subtitle { font-size: var(--fs-display); color: #cfd6ff; letter-spacing: 3px; }
+    #title .subtitle {
+      font-size: var(--fs-display); color: #f6e6c2; letter-spacing: 3px;
+      text-shadow: 0 2px 8px rgba(0,0,0,.45);
+    }
     /* 标题页语言胶囊：同一右上锚位，独立于「开始冒险」主按钮，
        维持星空/羊皮纸/金棕边框原貌（i18n-control.md） */
     #title .lang-pill {
       position: absolute; top: 18px; right: 18px;
-      background: rgba(24, 16, 38, .45);
+      background: rgba(24, 16, 38, .55);
+      border-color: rgba(240, 198, 116, .45);
     }
     #title .lp-opt { font-size: var(--fs-body); padding: 4px 14px; }
     #title .keys {
-      margin-top: 10px; font-size: var(--fs-body); color: #b9c0e8; line-height: 2;
-      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15);
-      border-radius: 12px; padding: 10px 26px;
+      margin-top: 4px; font-size: var(--fs-body); color: #e6e2f8; line-height: 1.82;
+      background: rgba(24, 18, 36, .58); border: 1.5px solid rgba(240, 198, 116, .38);
+      border-radius: 12px; padding: 8px 22px;
+      box-shadow: inset 0 1px 0 rgba(255,244,214,.16), 0 10px 24px rgba(0,0,0,.30);
     }
     #title .keys b { color: var(--gold); }
     #btn-start {
-      margin-top: 18px; font-size: var(--fs-display); letter-spacing: 4px;
-      padding: 12px 46px; border-radius: 14px;
-      background: var(--accent); border-color: #a83d3d; color: #fff;
-      box-shadow: 0 5px 0 #7d2b2b;
+      margin-top: 8px; font-size: var(--fs-display); letter-spacing: 4px;
+      padding: 11px 44px; border-radius: 14px;
+      background: linear-gradient(180deg, #f06856 0%, #cf433a 100%);
+      border: 2px solid #ffd88a; color: #fffdf7;
+      box-shadow: 0 5px 0 #7a2323, 0 12px 24px rgba(0,0,0,.38);
+      text-shadow: 0 2px 4px rgba(80, 12, 12, .55);
     }
+    #btn-start:focus-visible {
+      outline: 3px solid #ffe27a;
+      outline-offset: 3px;
+    }
+    .portrait #title #title-crest-img { width: 58px; height: 58px; }
+    #hud-coins.gain { animation: gainPop .34s ease-out; }
     /* ---- 胜利画面 · 章节封印页（#13）：与标题星空模板彻底脱钩 ----
        一张羊皮纸「通关证书」浮在暗色暖光里：暮紫窄条压顶承载金字标题，
        章节金印盖在条与纸的交界，三枚统计印并排取代 dot-sep 数据行。
@@ -2087,6 +2127,11 @@
           <div class="lang-pill" role="group" aria-label="语言 / Language">
             <button class="lp-opt" type="button" data-lang-opt="zh" aria-pressed="true">中文</button>
             <button class="lp-opt" type="button" data-lang-opt="en" aria-pressed="false">EN</button>
+          </div>
+          <div class="title-emblem" aria-hidden="true">
+            <span class="title-emblem-wing">✦</span>
+            <img id="title-crest-img" src="./anim/sf_castle_large.webp" alt="" decoding="async" />
+            <span class="title-emblem-wing">✦</span>
           </div>
           <h1>PyQuest</h1>
           <div class="subtitle" data-i18n="subtitle">用塞尔达式动作冒险学习 Python 天文应用</div>

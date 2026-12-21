@@ -95,6 +95,13 @@ export class BossSlime extends Slime {
         const curR = progress * sw.maxRadius;
         if (this.hopShockwaveGfx) {
           this.hopShockwaveGfx.clear();
+          if (typeof this.hopShockwaveGfx.fillRadialGradient === 'function' && curR > 16) {
+            this.hopShockwaveGfx.fillRadialGradient(sw.x, sw.y, Math.max(4, curR - 44), curR, [
+              { color: 0xffd257, alpha: 0 },
+              { color: 0xffd257, alpha: 0.24 * (1 - progress * 0.4) },
+            ]);
+            this.hopShockwaveGfx.fillCircle(sw.x, sw.y, curR);
+          }
           this.hopShockwaveGfx.lineStyle(10 * (1 - progress * 0.4), 0xffd257, 0.8 * (1 - progress * 0.35));
           this.hopShockwaveGfx.strokeCircle(sw.x, sw.y, curR);
         }

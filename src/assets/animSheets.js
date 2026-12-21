@@ -227,6 +227,12 @@ export const ANIM_IMAGES = Object.freeze({
   sf_stone_pillars: anim('sf_stone_pillars.webp'),
   sf_loot_gem_green: anim('sf_loot_gem_green.webp'),
   sf_loot_gem_red: anim('sf_loot_gem_red.webp'),
+  // M40-M42 Passes 20-22 Koholint Title Crest, Boss Rush Cache/Banners & Emerald Gale Elixir
+  sf_castle_large: anim('sf_castle_large.webp'),
+  sf_pennant: anim('sf_pennant.webp'),
+  sf_supply_crates: anim('sf_supply_crates.webp'),
+  sf_chest_red: anim('sf_chest_red.webp'),
+  sf_item_potion_green: anim('sf_item_potion_green.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([

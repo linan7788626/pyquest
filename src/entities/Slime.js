@@ -18,6 +18,8 @@ import { t } from '../core/i18n.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact, burstPooledSparks } from '../display/softVfx.js';
 import { setActorRimGlow } from '../display/phaser4Fx.js';
+import { spawnWorldEmeraldPotionDrop } from '../scenes/worldInteractions.js';
+import { staggerSpriteAnim } from '../scenes/worldProps.js';
 import { hasGridLineOfSight, stepAggroHysteresis, computeTacticalMove } from '../core/enemyAi.js';
 
 const SCALE = 2;
@@ -101,6 +103,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.sfKey = null;
     }
     this.play(this.animIdle);
+    staggerSpriteAnim(this, x, y);
     this.setDepth(this.y);
 
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
@@ -436,6 +439,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.scene.spawnCoinDrop?.(this.x + 18, this.y + 8, coinAmt);
       if (this.variant === 'mage' && Math.random() < 0.35) {
         this.scene.spawnSapphirePotionDrop?.(this.x - 24, this.y + 10);
+      } else if ((this.variant === 'boar' || this.variant === 'goblin') && Math.random() < 0.28) {
+        spawnWorldEmeraldPotionDrop(this.scene, this.x - 22, this.y + 10);
       }
     }
     this._destroyHpBar();

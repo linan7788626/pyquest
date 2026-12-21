@@ -12,11 +12,13 @@ import { setSaveSuspended } from '../core/save.js';
 import { hardcoreModifiers } from '../core/combat.js';
 import {
   BOSS_RUSH_STAGES,
+  getBossRushStageTheme,
   formatRushTime,
   computeBossRushRank,
   loadBossRushBest,
   saveBossRushRecord,
 } from '../core/bossRush.js';
+export { getBossRushStageTheme };
 import { T } from '../data/maps.js';
 import { WorldScene } from './WorldScene.js';
 import { BossSlime } from '../entities/BossSlime.js';
@@ -30,7 +32,9 @@ import { t } from '../core/i18n.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { showBossIntro, hideBossIntro } from '../ui/BossIntro.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
-import { spawnGroundImpact, spawnHitSparks } from '../display/softVfx.js';
+import { spawnGroundImpact, spawnHitSparks, spawnPickupFlipbook } from '../display/softVfx.js';
+import { spawnWorldEmeraldPotionDrop, spawnWorldCoinDrop } from './worldInteractions.js';
+import { staggerSpriteAnim } from './worldProps.js';
 
 const BOSS_CTOR = {
   slime: BossSlime,
@@ -68,6 +72,17 @@ function buildBossRushArena(stage) {
       { type: 'lantern', x: pc(w - 6), y: pc(4) },
       { type: 'lantern', x: pc(5), y: pc(h - 4) },
       { type: 'lantern', x: pc(w - 6), y: pc(h - 4) },
+      // Pass 22 (M42): Stage-evolving banners, supply crates & progressive corner braziers
+      { type: 'pennant', x: pc(4), y: pc(2.35), flipX: false },
+      { type: 'pennant', x: pc(w - 5), y: pc(2.35), flipX: true },
+      { type: 'pennant', x: pc(2), y: pc(8.5), flipX: false },
+      { type: 'pennant', x: pc(w - 3), y: pc(8.5), flipX: true },
+      { type: 'supply_crates', x: pc(2.4), y: pc(3.1) },
+      { type: 'supply_crates', x: pc(w - 3.4), y: pc(3.1) },
+      { type: 'brazier', id: 'rush_br_nw', x: pc(4), y: pc(4.5) },
+      { type: 'brazier', id: 'rush_br_ne', x: pc(w - 5), y: pc(4.5) },
+      { type: 'brazier', id: 'rush_br_sw', x: pc(4), y: pc(h - 4.5) },
+      { type: 'brazier', id: 'rush_br_se', x: pc(w - 5), y: pc(h - 4.5) },
       { type: 'pillar', x: pc(6), y: pc(9) },
       { type: 'pillar', x: pc(w - 7), y: pc(9) },
       { type: 'crystal_switch', x: pc(5), y: pc(13) },
@@ -152,6 +167,8 @@ export default class BossRushScene extends WorldScene {
     const worldH = this.def.h * 128;
     this.moodOverlay = this.add.rectangle(worldW / 2, worldH / 2, worldW, worldH, s0.moodTint, 0.11)
       .setDepth(-5);
+    this._rushCacheSprites = [];
+    this._syncArenaStageProps(s0.stage);
 
     this.rushHudEl = document.getElementById('bossrush-hud');
     this.rushModalEl = document.getElementById('bossrush-backdrop');
@@ -176,6 +193,8 @@ export default class BossRushScene extends WorldScene {
       this._unbindRushResultKeys?.();
       this._stageTimers.forEach((id) => clearTimeout(id));
       this._stageTimers = [];
+      (this._rushCacheSprites || []).forEach((o) => o?.active && o.destroy());
+      this._rushCacheSprites = [];
       hideBossIntro();
       bgm.setIntensity('normal');
       if (this.rushHudEl) this.rushHudEl.classList.remove('show');
@@ -212,14 +231,87 @@ export default class BossRushScene extends WorldScene {
   }
 
   _applyStageMood(stage) {
+    const theme = getBossRushStageTheme(stage?.stage || 1);
+    if (this.cameras?.main && theme?.ambient) {
+      this.cameras.main.setBackgroundColor?.(theme.ambient);
+    }
     if (!this.moodOverlay?.active) return;
-    this.moodOverlay.setFillStyle(stage.moodTint, 0.04);
+    this.moodOverlay.setFillStyle(theme?.floorTint ?? stage.moodTint, 0.04);
     this.tweens.add({
       targets: this.moodOverlay,
-      fillAlpha: 0.13,
+      fillAlpha: 0.14,
       duration: 600,
       ease: 'Sine.easeOut',
     });
+  }
+
+  _syncArenaStageProps(stageNumber) {
+    const theme = getBossRushStageTheme(stageNumber);
+    const braziers = this.braziers || [];
+    const targetLit = Math.min(braziers.length, theme.brazierLitCount);
+    for (let i = 0; i < targetLit; i++) {
+      const br = braziers[i];
+      if (!br || br.lit) continue;
+      br.lit = true;
+      br.litAt = this.time?.now || 0;
+      if (this.textures?.exists('sf_brazier_lit_4f') && this.anims?.exists('sf_brazier_lit')) {
+        const fl = this.add.sprite(br.x, br.y + 18, 'sf_brazier_lit_4f')
+          .setOrigin(0.5, 0.90)
+          .setDisplaySize(118, 148)
+          .setDepth(br.y + 3);
+        fl.play('sf_brazier_lit');
+        staggerSpriteAnim(fl, br.x, br.y);
+        br.litSprite = fl;
+        if (br.sprite?.active) br.sprite.setVisible(false);
+      }
+      this.pointLightRig?.addLight({
+        id: `rush_brazier:${br.id}`,
+        x: br.x,
+        y: br.y - 36,
+        preset: 'torch',
+        color: theme.floorTint,
+        radius: 265,
+        intensity: 0.28,
+      });
+      spawnHitSparks(this, br.x, br.y - 42, { tint: theme.floorTint, size: 180, duration: 360 });
+    }
+  }
+
+  _spawnIntermissionSupplyCache(nextStage) {
+    const theme = getBossRushStageTheme(nextStage?.stage || 1);
+    if (!theme.spawnsSupplyCache) return;
+    const cx = pc(12);
+    const cy = pc(10.2);
+    const tex = this.textures?.exists('sf_chest_red') ? 'sf_chest_red' : 'sf_chest_closed';
+    if (this.textures?.exists(tex)) {
+      const cache = this.add.image(cx, cy, tex)
+        .setOrigin(0.5, 0.88)
+        .setDisplaySize(136, 122)
+        .setDepth(cy + 4);
+      this._rushCacheSprites.push(cache);
+      spawnPickupFlipbook(this, cx, cy - 32, { tint: 0xffe066, size: 220 });
+      this.tweens?.add({
+        targets: cache,
+        scaleX: cache.scaleX * 1.12,
+        scaleY: cache.scaleY * 0.92,
+        duration: 190,
+        yoyo: true,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          if (!this.sys?.isActive() || !cache.active) return;
+          spawnHitSparks(this, cx, cy - 34, { tint: 0xffd257, size: 240, duration: 420 });
+          this.tweens?.add({
+            targets: cache,
+            alpha: 0,
+            y: cy - 28,
+            duration: 420,
+            onComplete: () => cache.active && cache.destroy(),
+          });
+        },
+      });
+    }
+    spawnWorldEmeraldPotionDrop(this, cx - 52, cy + 16);
+    spawnWorldCoinDrop(this, cx + 52, cy + 16, 2);
   }
 
   _restoreCampaign() {
@@ -296,6 +388,7 @@ export default class BossRushScene extends WorldScene {
         t(`✨ 突破！回复 +${healAmt} ❤ · 下一战：${next.nameZh}`, `✨ Cleared! +${healAmt} ❤ · Next: ${next.nameEn}`),
         '#ffe066',
       );
+      this._spawnIntermissionSupplyCache(next);
       this._renderRushHud();
       const timer = setTimeout(() => {
         if (!this.sys?.isActive() || this.rushEnded) return;
@@ -327,6 +420,7 @@ export default class BossRushScene extends WorldScene {
     this.ch.bossNameZh = stage.nameZh;
     this.ch.bossNameEn = stage.nameEn;
     this._applyStageMood(stage);
+    this._syncArenaStageProps(stage.stage);
     bgm.setIntensity('normal');
     const BossCtor = BOSS_CTOR[stage.type] || BossSlime;
     const bx = pc(12);
