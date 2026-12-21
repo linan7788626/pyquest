@@ -197,11 +197,12 @@
     }
     .hud-relic-pip {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 18px; height: 18px; border-radius: 999px;
-      background: rgba(255, 224, 102, .22); border: 1px solid #ffd257;
-      font-size: 11px; line-height: 1;
+      width: 20px; height: 20px; border-radius: 999px;
+      background: rgba(255, 224, 102, .20); border: 1px solid #ffd257;
       box-shadow: 0 0 6px rgba(255, 210, 87, .45);
+      overflow: hidden;
     }
+    .hud-relic-pip img { width: 16px; height: 16px; object-fit: contain; display: block; }
     .hud-stack {
       display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
       pointer-events: none;

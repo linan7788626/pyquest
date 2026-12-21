@@ -233,8 +233,12 @@ export class HUD {
     if (this.coinCountEl) this.coinCountEl.textContent = String(G.coins || 0);
     if (this.relicPipsEl) {
       const pips = [];
-      if (G.relics?.has?.('solar_amulet')) pips.push('<span class="hud-relic-pip" title="Solar Crest Amulet">☀️</span>');
-      if (G.relics?.has?.('lunar_astrolabe')) pips.push('<span class="hud-relic-pip" title="Lunar Astrolabe">🌙</span>');
+      if (G.relics?.has?.('solar_amulet')) {
+        pips.push(`<span class="hud-relic-pip" title="${t('日冕护符', 'Solar Crest Amulet')}"><img src="${assetUrl('anim/sf_item_amulet_sun.webp')}" alt="" /></span>`);
+      }
+      if (G.relics?.has?.('lunar_astrolabe')) {
+        pips.push(`<span class="hud-relic-pip" title="${t('月影星盘', 'Lunar Astrolabe')}"><img src="${assetUrl('anim/sf_item_amulet_moon.webp')}" alt="" /></span>`);
+      }
       this.relicPipsEl.innerHTML = pips.join('');
     }
     this.renderToolbar();
