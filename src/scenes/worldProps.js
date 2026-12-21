@@ -1133,6 +1133,57 @@ export function spawnWorldProp(scene, p) {
       });
       break;
     }
+    case 'arena_portal': {
+      const tex = scene.textures?.exists('sf_arena_portal') ? 'sf_arena_portal' : 'portal_blue_gold';
+      if (!scene.textures?.exists(tex)) break;
+      const w = 216, h = 232;
+      const ap = scene.add.image(p.x, p.y, tex).setOrigin(0.5, 0.88).setDisplaySize(w, h);
+      ap.setDepth(p.decorative ? p.y - 40 : p.y);
+      attachDioramaShadow(scene, p.x, p.y + 4, 196, 62, { depth: p.y - 42, indoor: !!scene.def?.ambient });
+      scene.pointLightRig?.addLight({
+        id: `arena_portal:${Math.round(p.x)}_${Math.round(p.y)}`,
+        x: p.x,
+        y: p.y - 78,
+        preset: 'portal',
+        radius: 310,
+        intensity: 0.34,
+      });
+      if (!p.decorative) {
+        scene.interactables.push({
+          kind: 'arena_portal',
+          x: p.x,
+          y: p.y - 36,
+          sprite: ap,
+          alive: true,
+        });
+      }
+      break;
+    }
+    case 'lamp_wall': {
+      if (!scene.textures?.exists('sf_lamp_wall')) break;
+      scene.add.image(p.x, p.y, 'sf_lamp_wall')
+        .setOrigin(0.5, 0.5)
+        .setDisplaySize(64, 78)
+        .setDepth(-6.1);
+      scene.pointLightRig?.addLight({
+        id: `lamp_wall:${Math.round(p.x)}_${Math.round(p.y)}`,
+        x: p.x,
+        y: p.y + 12,
+        preset: 'lantern',
+        radius: 220,
+        intensity: 0.24,
+      });
+      scene.dioramaLighting?.registerLantern?.(p.x, p.y + 16, 0xffd27a);
+      break;
+    }
+    case 'daisy_clump': {
+      if (!scene.textures?.exists('sf_daisy_clump')) break;
+      scene.add.image(p.x, p.y, 'sf_daisy_clump')
+        .setOrigin(0.5, 0.90)
+        .setDisplaySize(68, 76)
+        .setDepth(p.y - 8);
+      break;
+    }
     default: break;
   }
 }

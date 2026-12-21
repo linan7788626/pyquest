@@ -431,6 +431,13 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.burst([0xffd257, 0xff9eb5, 0x8cf2ff, 0xffffff], 12);
     spawnSmokePoof(this.scene, this.x, this.y - 16, 210);
     if (Math.random() < 0.22) this.scene.spawnHeartDrop(this.x, this.y);
+    if (!this.isBoss && !this.isClone) {
+      const coinAmt = (this.variant === 'skeleton' || this.variant === 'boar' || this.variant === 'mage') ? 2 : 1;
+      this.scene.spawnCoinDrop?.(this.x + 18, this.y + 8, coinAmt);
+      if (this.variant === 'mage' && Math.random() < 0.35) {
+        this.scene.spawnSapphirePotionDrop?.(this.x - 24, this.y + 10);
+      }
+    }
     this._destroyHpBar();
     if (this.shadow) { this.shadow.destroy(); this.shadow = null; }
     if (this.sunShadow) { this.sunShadow.destroy(); this.sunShadow = null; }

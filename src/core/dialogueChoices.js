@@ -2,6 +2,7 @@
 // Branching Astronomy Dialogues & Chapter Python Cheat-Sheets (Pass 6 / M26)
 // Pure ESM module (zero Phaser / DOM dependencies; unit-tested in Node).
 // ============================================================
+import { ASTRAL_RELICS, hasRelic } from './relics.js';
 
 /** Bilingual 2-line Python for Astronomy cheat-sheets for Ch. 2-11 Field Scholars */
 export const CHAPTER_CHEATSHEETS = Object.freeze({
@@ -237,10 +238,45 @@ export function buildScholarChoices(chapterId, lang = 'zh') {
 }
 
 /** Build localized choices for a Town NPC dialogId, or null if linear */
-export function buildTownDialogueChoices(dialogId, lang = 'zh') {
+export function buildTownDialogueChoices(dialogId, lang = 'zh', state = null) {
+  const isEn = lang === 'en';
+  if (dialogId === 'shopkeeper_boli' || dialogId === 'blacksmith_doran') {
+    const relicId = dialogId === 'shopkeeper_boli' ? 'lunar_astrolabe' : 'solar_amulet';
+    const relic = ASTRAL_RELICS[relicId];
+    const owned = hasRelic(state, relicId);
+    const coins = state?.coins || 0;
+    const priceTag = owned
+      ? (isEn ? '✓ Equipped' : '✓ 已佩带')
+      : (isEn ? `${relic.cost} 🪙 · You have ${coins}` : `${relic.cost} 🪙 · 当前持有 ${coins}`);
+    return [
+      {
+        id: `relic_${relicId}`,
+        label: isEn
+          ? `✨ ${owned ? 'Inspect' : 'Forge / Acquire'} ${relic.nameEn} (${priceTag})`
+          : `✨ ${owned ? '查看' : '兑换 / 铸造'}${relic.nameZh}（${priceTag}）`,
+        effect: owned ? null : `buy_relic:${relicId}`,
+        lines: owned
+          ? (isEn
+            ? [`${relic.nameEn} is active: ${relic.descEn}.`]
+            : [`「${relic.nameZh}」正在生效：${relic.descZh}。`])
+          : (coins >= relic.cost
+            ? (isEn
+              ? [`Wonderful! ${relic.nameEn} is now yours — ${relic.descEn}!`]
+              : [`成交！「${relic.nameZh}」已为你佩戴——${relic.descZh}！`])
+            : (isEn
+              ? [`You need ${relic.cost} Star Coins (currently ${coins}). Defeat monsters, solve runes on the first try, or open chests to collect more!`]
+              : [`兑换「${relic.nameZh}」需要 ${relic.cost} 枚星辰金币（当前 ${coins} 枚）。击败怪物、首次答对符文或开启宝箱都能获得金币！`])),
+      },
+      {
+        id: 'bye',
+        label: isEn ? '👋 Thanks, see you soon!' : '👋 谢谢，我再看看',
+        lines: [],
+        effect: null,
+      },
+    ];
+  }
   const specs = TOWN_DIALOGUE_CHOICES[dialogId];
   if (!specs) return null;
-  const isEn = lang === 'en';
   return specs.map((c) => ({
     id: c.id,
     label: isEn ? c.labelEn : c.labelZh,

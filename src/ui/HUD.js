@@ -45,6 +45,8 @@ export class HUD {
     this.streakBadgeEl = document.getElementById('streak-badge');
     this.hardcoreBadgeEl = document.getElementById('hardcore-badge');
     this.bountyToastEl = document.getElementById('bounty-toast');
+    this.coinCountEl = document.getElementById('hud-coin-count');
+    this.relicPipsEl = document.getElementById('hud-relic-pips');
     this._skillCdT = 0;
     this._bountyT = 0;
     this._lastShards = null; // 场景重启后首次 render 不误播碎片 gain 弹跳
@@ -228,8 +230,19 @@ export class HUD {
     else if (phase === PHASE.OPEN) objective = t(`进入${ch.lairName}，击败${ch.bossName}！`, `Enter the ${ch.lairName} and defeat the ${ch.bossName}!`);
     else objective = t(`收集${ch.shardLabel}，解开巢穴封印`, `Collect ${ch.shardLabel} to break the lair seal`);
     this.objectiveEl.innerHTML = objective;
+    if (this.coinCountEl) this.coinCountEl.textContent = String(G.coins || 0);
+    if (this.relicPipsEl) {
+      const pips = [];
+      if (G.relics?.has?.('solar_amulet')) pips.push('<span class="hud-relic-pip" title="Solar Crest Amulet">☀️</span>');
+      if (G.relics?.has?.('lunar_astrolabe')) pips.push('<span class="hud-relic-pip" title="Lunar Astrolabe">🌙</span>');
+      this.relicPipsEl.innerHTML = pips.join('');
+    }
     this.renderToolbar();
     this.renderSkill();
+  }
+
+  setHint(html) {
+    this.hint(html || null);
   }
 
   hint(html) {

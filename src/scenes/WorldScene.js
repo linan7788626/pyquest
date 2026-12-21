@@ -5,7 +5,8 @@
 // ============================================================
 import Phaser from 'phaser';
 import { eachGroupMember } from '../core/groupIter.js';
-import { G, updateHud, healHearts, addShards, markRuneSolved, cp, meetsRequires } from '../core/state.js';
+import { G, updateHud, healHearts, addShards, addCoins, markRuneSolved, cp, meetsRequires } from '../core/state.js';
+import { getRelicModifiers } from '../core/relics.js';
 import { unlockBounty } from '../core/bounties.js';
 import {
   ACTION_BUFFER_MS,
@@ -38,6 +39,11 @@ import {
   plantWorldBombOnCrackedWall,
   stepWorldTownNpcs,
   updateWorldInteractHint,
+  spawnWorldHeartDrop,
+  spawnWorldPotionDrop,
+  spawnWorldSapphirePotionDrop,
+  spawnWorldCoinDrop,
+  stepWorldPickupMagnet,
 } from './worldInteractions.js';
 import {
   loadDojoState,
@@ -175,6 +181,7 @@ export class WorldScene extends Phaser.Scene {
     this._activeTownNpc = null;
     this.braziers = [];
     this.heroArrows = [];
+    this.worldPickups = [];
 
     this.physics.world.setBounds(0, 0, def.w * 128, def.h * 128);
     this.solids = this.physics.add.staticGroup();
@@ -573,6 +580,7 @@ export class WorldScene extends Phaser.Scene {
       chapterId: this.ch.id,
       onCorrect: () => {
         markRuneSolved(it.qid, q.id); // 槽位破解 + 题目记为已用
+        if (G.firstTrySolved?.has?.(q.id)) addCoins(2);
         it.alive = false;
         it.sprite.setTint(0x928ca0); // 符文石柔和置灰表示已领悟
         if (it.auraHandles) { it.auraHandles.forEach((o) => o.destroy()); it.auraHandles = null; }
@@ -713,67 +721,10 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 220, alpha: 0, duration: 1100, onComplete: () => t.destroy() });
   }
 
-  spawnHeartDrop(x, y) {
-    // 先以旧15×13尺寸建立静态拾取体，再独立放大显示；禁止refreshBody随浮动刷新。
-    const key = this.textures?.exists('sf_hud_heart_full') ? 'sf_hud_heart_full' : 'heart_full';
-    const h = this.add.image(x, y, key).setDisplaySize(15, 13);
-    this.physics.add.existing(h, true);
-    h.setDisplaySize(94, 94).setDepth(fixedFxDepth(this, 1500));
-    this.tweens.add({ targets: h, y: h.y - 30, duration: 520, yoyo: true, repeat: -1 });
-    this.physics.add.overlap(this.player, h, () => {
-      if (G.hearts >= G.maxHearts) {
-        // overlap 每帧触发，满血提示加冷却（约 1.2 秒一条），避免刷屏
-        const now = this.time.now;
-        if (now < (h._fullCd || 0)) return;
-        h._fullCd = now + 1200;
-        this.floatText(h.x, h.y - 100, t('生命已满', 'HP Full'), '#9fb8ff');
-        return;
-      }
-      healHearts(1);
-      sfx.heal();
-      spawnPickupFlipbook(this, h.x, h.y - 20, { tint: 0xff9ec0, size: 170 });
-      spawnHitSparks(this, h.x, h.y - 24, { tint: 0xff8ab0, size: 190, duration: 420 });
-      h.destroy();
-    });
-  }
-
-  /** Brewed Ruby Healing Potion (+2 ❤ in Standard; 5s Starlight Surge in Hardcore) */
-  spawnPotionDrop(x, y) {
-    const key = this.textures?.exists('sf_item_potion')
-      ? 'sf_item_potion'
-      : (this.textures?.exists('sf_hud_heart_full') ? 'sf_hud_heart_full' : 'heart_full');
-    const pot = this.add.image(x, y, key).setDisplaySize(15, 13);
-    this.physics.add.existing(pot, true);
-    pot.setDisplaySize(84, 96).setDepth(fixedFxDepth(this, 1510));
-    this.tweens?.add({ targets: pot, y: pot.y - 26, duration: 540, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.physics.add.overlap(this.player, pot, () => {
-      if (!pot.active) return;
-      if (hardcoreModifiers(G.hardcore).healRunesSealed) {
-        if (this.player) {
-          this.player.empowerUntil = Math.max(this.player.empowerUntil || 0, this.time.now + 5000);
-        }
-        sfx.potionDrink?.();
-        spawnPickupFlipbook(this, pot.x, pot.y - 20, { tint: 0xffe066, size: 185 });
-        spawnHitSparks(this, pot.x, pot.y - 20, { tint: 0xff8ab0, size: 195, duration: 420 });
-        this.floatText(pot.x, pot.y - 110, t('🧪 星芒红药 · 疾风赋能！', '🧪 Ruby Potion · Starlight Surge!'), '#ffd257');
-        pot.destroy();
-        return;
-      }
-      if (G.hearts >= G.maxHearts) {
-        const now = this.time.now;
-        if (now < (pot._fullCd || 0)) return;
-        pot._fullCd = now + 1200;
-        this.floatText(pot.x, pot.y - 100, t('生命已满', 'HP Full'), '#9fb8ff');
-        return;
-      }
-      healHearts(2);
-      sfx.potionDrink?.();
-      spawnPickupFlipbook(this, pot.x, pot.y - 20, { tint: 0xff8ab0, size: 195 });
-      spawnHitSparks(this, pot.x, pot.y - 24, { tint: 0xff7a9e, size: 210, duration: 440 });
-      this.floatText(pot.x, pot.y - 110, t('🧪 红药水 +2 ❤', '🧪 Ruby Potion +2 ❤'), '#ff7a9e');
-      pot.destroy();
-    });
-  }
+  spawnHeartDrop(x, y) { spawnWorldHeartDrop(this, x, y); }
+  spawnPotionDrop(x, y) { spawnWorldPotionDrop(this, x, y); }
+  spawnSapphirePotionDrop(x, y) { spawnWorldSapphirePotionDrop(this, x, y); }
+  spawnCoinDrop(x, y, amount = 1) { spawnWorldCoinDrop(this, x, y, amount); }
 
   /** Non-blocking celebratory overhead treasure / quest-key hoist (cancelled immediately by movement) */
   triggerHeroHoist(texKey = 'sf_quest_key', tint = null) {
@@ -921,6 +872,7 @@ export class WorldScene extends Phaser.Scene {
     const injured = G.hearts < G.maxHearts;
     const dropChance = injured ? (b.kind === 'barrel' ? 0.45 : 0.30) : (b.kind === 'barrel' ? 0.14 : 0.06);
     if (Math.random() < dropChance) this.spawnHeartDrop(b.x, b.y);
+    else if (b.kind === 'barrel' && Math.random() < 0.5) this.spawnCoinDrop(b.x, b.y, 1);
     G.bushSlashCount = (G.bushSlashCount || 0) + 1;
     if (G.bushSlashCount >= 5 && unlockBounty(G, 'bush_harvester')) saveGame();
   }
@@ -972,7 +924,10 @@ export class WorldScene extends Phaser.Scene {
           if (sw.sprite?.active) sw.sprite.clearTint();
           this.pointLightRig?.setLightColor(sw.lightId, 0x5be6ff);
         });
-        if (this.player) this.player.empowerUntil = now + 8000;
+        if (this.player) {
+          const bonus = getRelicModifiers(G).empowerBonusMs || 0;
+          this.player.empowerUntil = Math.max(this.player.empowerUntil || 0, now + 8000 + bonus);
+        }
         sfx.pickup();
         spawnGroundImpact(this, sw.x, sw.y, { tint: 0xffe066, size: 280 });
         spawnHitSparks(this, sw.x, sw.y - 40, { tint: 0x80f0ff, size: 240, duration: 480 });
@@ -1001,6 +956,7 @@ export class WorldScene extends Phaser.Scene {
             s.hurt(2, activatedSwitch.x, activatedSwitch.y);
           }
         });
+        this.spawnSapphirePotionDrop?.(activatedSwitch.x, activatedSwitch.y + 84);
         this.floatText(this.player.x, this.player.y - 210, t('⚡ 双晶共鸣！全屏星光冲击！', '⚡ Dual Crystal Resonance!'), '#8cf5ff');
       }
     }
@@ -1198,6 +1154,7 @@ export class WorldScene extends Phaser.Scene {
     });
     bgm.setCombatActive?.(enemyEngaged && !modalOpen, Date.now());
     this._updateProjectiles(delta);
+    stepWorldPickupMagnet(this, delta);
     stepWorldHeroArrows(this, delta);
     const now = this.time?.now || 0;
     this._updateSpikeTraps(now);

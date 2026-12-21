@@ -72,6 +72,7 @@ function buildBossRushArena(stage) {
       { type: 'pillar', x: pc(w - 7), y: pc(9) },
       { type: 'crystal_switch', x: pc(5), y: pc(13) },
       { type: 'crystal_switch', x: pc(w - 6), y: pc(13) },
+      { type: 'arena_portal', x: pc(12), y: pc(h - 1.65), decorative: true },
     ],
     slimes: [],
     boss: { type: stage.type, x: pc(12), y: pc(5.2) },
@@ -102,6 +103,8 @@ export default class BossRushScene extends WorldScene {
       hearts: G.hearts,
       maxHearts: G.maxHearts,
       hardcore: !!G.hardcore,
+      coins: G.coins || 0,
+      relics: new Set(G.relics || []),
       progress: JSON.parse(JSON.stringify(G.progress)),
     };
     setSaveSuspended(true);
@@ -227,6 +230,8 @@ export default class BossRushScene extends WorldScene {
     G.hardcore = snap.hardcore;
     G.maxHearts = snap.maxHearts;
     G.hearts = Math.min(snap.hearts, snap.maxHearts);
+    G.coins = snap.coins ?? 0;
+    G.relics = snap.relics ? new Set(snap.relics) : new Set();
     G.progress = snap.progress;
     setSaveSuspended(false);
     updateHud();

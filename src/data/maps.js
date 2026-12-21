@@ -688,6 +688,9 @@ export function buildField(ch) {
     decorSpots.forEach((s, idx) => {
       props.push({ type: landmarkCycle[idx % landmarkCycle.length], x: pc(s.tx), y: pc(s.ty) });
     });
+    if (ch.id === 11) {
+      props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(5) });
+    }
   }
 
   const slimes = slimeSpots.map((s) => ({ x: pc(s.tx), y: pc(s.ty), variant: th.slimeVariant }));

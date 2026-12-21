@@ -4,8 +4,9 @@
 // keeping every interaction radius, prompt badge, and invariant identical.
 // ============================================================
 import Phaser from 'phaser';
-import { G, updateHud, healHearts, cp } from '../core/state.js';
+import { G, updateHud, healHearts, addCoins, cp } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
+import { purchaseRelic, getRelicModifiers } from '../core/relics.js';
 import { unlockBounty } from '../core/bounties.js';
 import { findNearestLiftableBarrel } from '../core/dungeonPuzzles.js';
 import { createDojoState, buildDojoSignLines } from '../core/trainingDojo.js';
@@ -46,8 +47,33 @@ export function tryWorldInteract(scene) {
         if (scene.anims?.exists(it.talkAnim)) it.sprite.play(it.talkAnim, true);
       }
       const isEn = getLang() === 'en';
-      const rawChoices = buildTownDialogueChoices(it.dialogId, getLang());
+      const rawChoices = buildTownDialogueChoices(it.dialogId, getLang(), G);
       const choices = rawChoices ? rawChoices.map((c) => {
+        if (c.effect && c.effect.startsWith('buy_relic:')) {
+          const relicId = c.effect.slice('buy_relic:'.length);
+          return {
+            ...c,
+            onSelect: () => {
+              const res = purchaseRelic(G, relicId);
+              if (res.ok && res.relic) {
+                updateHud();
+                saveGame();
+                sfx.secretDiscover?.();
+                spawnGroundImpact(scene, it.x, it.y + 12, { tint: 0xffe066, size: 280 });
+                spawnPickupFlipbook(scene, it.x, it.y - 46, { tint: 0xffe066, size: 210 });
+                scene.triggerHeroHoist?.(res.relic.iconKey);
+                scene.floatText?.(
+                  it.x,
+                  it.y - 175,
+                  t(`✨ 获得遗物：${res.relic.nameZh}！`, `✨ Acquired ${res.relic.nameEn}!`),
+                  '#ffe066',
+                );
+              } else if (res.reason === 'insufficient') {
+                sfx.wrong?.();
+              }
+            },
+          };
+        }
         if (c.effect !== 'cider_heal') return c;
         return {
           ...c,
@@ -159,6 +185,16 @@ export function tryWorldInteract(scene) {
       }
       return;
     }
+    if (it.kind === 'arena_portal' && it.alive && dist(it.x, it.y) < 220) {
+      saveGame();
+      sfx.doorStep?.();
+      scene.scene.start('BossRush', {
+        returnScene: scene.scene.key,
+        returnSpawn: scene.spawnKey || 'fromPrev',
+        hardcore: !!G.hardcore,
+      });
+      return;
+    }
     if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
       if (!it.alive) { scene.floatText(it.x, it.y - 300, t('咒语已领悟 ✓', 'Spell learned ✓'), '#3ddad7'); return; }
       scene.openRuneQuiz(it);
@@ -207,6 +243,7 @@ export function openWorldChest(scene, it) {
     : t(`🧥 解锁披风：${chest.nameZh}！`, `🧥 Cloak Unlocked: ${chest.nameEn}!`);
   scene.floatText(it.x, it.y - 160, label, '#ffe066');
   scene.triggerHeroHoist(chest.reward === 'heart' ? 'sf_hud_heart_full' : 'sf_quest_key');
+  addCoins(5);
   unlockBounty(G, 'treasure_hunter');
   updateHud();
   saveGame();
@@ -367,6 +404,11 @@ export function updateWorldInteractHint(scene) {
         promptTarget = { x: it.x, y: it.y - 140, label: 'E', key: `inspect:${it.inspectId}` };
         break;
       }
+      if (it.kind === 'arena_portal' && it.alive && dist(it.x, it.y) < 220) {
+        hint = t('按 <kbd>E</kbd> 踏入星辰斗技场（BOSS 车轮战）', 'Press <kbd>E</kbd> to enter Astral Boss Rush Arena');
+        promptTarget = { x: it.x, y: it.y - 175, label: 'E', key: 'arena_portal' };
+        break;
+      }
       if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
         hint = it.alive ? t('按 <kbd>E</kbd> 解读符文石', 'Press <kbd>E</kbd> to read the rune stone') : null;
         if (it.alive) promptTarget = { x: it.x, y: it.y - 268, label: 'E', key: `rune:${it.qid}` };
@@ -407,6 +449,129 @@ export function updateWorldInteractHint(scene) {
       scene.worldPrompt.show(promptTarget.x, promptTarget.y, badge, promptTarget.key);
     } else {
       scene.worldPrompt.hide();
+    }
+  }
+}
+
+/** World Pickups (Hearts, Ruby Potions, Sapphire Clarity Potions, Star Coins) + Lunar Magnet */
+export function spawnWorldHeartDrop(scene, x, y) {
+  const key = scene.textures?.exists('sf_hud_heart_full') ? 'sf_hud_heart_full' : 'heart_full';
+  const h = scene.add.image(x, y, key).setDisplaySize(15, 13);
+  scene.physics.add.existing(h, true);
+  h.setDisplaySize(94, 94).setDepth(fixedFxDepth(scene, 1500));
+  scene.worldPickups?.push({ sprite: h, kind: 'heart' });
+  scene.tweens.add({ targets: h, y: h.y - 30, duration: 520, yoyo: true, repeat: -1 });
+  scene.physics.add.overlap(scene.player, h, () => {
+    if (G.hearts >= G.maxHearts) {
+      const now = scene.time.now;
+      if (now < (h._fullCd || 0)) return;
+      h._fullCd = now + 1200;
+      scene.floatText(h.x, h.y - 100, t('生命已满', 'HP Full'), '#9fb8ff');
+      return;
+    }
+    healHearts(1);
+    sfx.heal();
+    spawnPickupFlipbook(scene, h.x, h.y - 20, { tint: 0xff9ec0, size: 170 });
+    spawnHitSparks(scene, h.x, h.y - 24, { tint: 0xff8ab0, size: 190, duration: 420 });
+    h.destroy();
+  });
+}
+
+export function spawnWorldPotionDrop(scene, x, y) {
+  const key = scene.textures?.exists('sf_item_potion')
+    ? 'sf_item_potion'
+    : (scene.textures?.exists('sf_hud_heart_full') ? 'sf_hud_heart_full' : 'heart_full');
+  const pot = scene.add.image(x, y, key).setDisplaySize(15, 13);
+  scene.physics.add.existing(pot, true);
+  pot.setDisplaySize(84, 96).setDepth(fixedFxDepth(scene, 1510));
+  scene.worldPickups?.push({ sprite: pot, kind: 'potion' });
+  scene.tweens?.add({ targets: pot, y: pot.y - 26, duration: 540, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  scene.physics.add.overlap(scene.player, pot, () => {
+    if (!pot.active) return;
+    if (hardcoreModifiers(G.hardcore).healRunesSealed) {
+      if (scene.player) {
+        const bonus = getRelicModifiers(G).empowerBonusMs || 0;
+        scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 5000 + bonus);
+      }
+      sfx.potionDrink?.();
+      spawnPickupFlipbook(scene, pot.x, pot.y - 20, { tint: 0xffe066, size: 185 });
+      spawnHitSparks(scene, pot.x, pot.y - 20, { tint: 0xff8ab0, size: 195, duration: 420 });
+      scene.floatText(pot.x, pot.y - 110, t('🧪 星芒红药 · 疾风赋能！', '🧪 Ruby Potion · Starlight Surge!'), '#ffd257');
+      pot.destroy();
+      return;
+    }
+    if (G.hearts >= G.maxHearts) {
+      const now = scene.time.now;
+      if (now < (pot._fullCd || 0)) return;
+      pot._fullCd = now + 1200;
+      scene.floatText(pot.x, pot.y - 100, t('生命已满', 'HP Full'), '#9fb8ff');
+      return;
+    }
+    healHearts(2);
+    sfx.potionDrink?.();
+    spawnPickupFlipbook(scene, pot.x, pot.y - 20, { tint: 0xff8ab0, size: 195 });
+    spawnHitSparks(scene, pot.x, pot.y - 24, { tint: 0xff7a9e, size: 210, duration: 440 });
+    scene.floatText(pot.x, pot.y - 110, t('🧪 红药水 +2 ❤', '🧪 Ruby Potion +2 ❤'), '#ff7a9e');
+    pot.destroy();
+  });
+}
+
+export function spawnWorldSapphirePotionDrop(scene, x, y) {
+  const key = scene.textures?.exists('sf_item_potion_blue')
+    ? 'sf_item_potion_blue'
+    : (scene.textures?.exists('sf_item_potion') ? 'sf_item_potion' : 'shard');
+  const pot = scene.add.image(x, y, key).setDisplaySize(15, 13);
+  scene.physics.add.existing(pot, true);
+  pot.setDisplaySize(80, 92).setDepth(fixedFxDepth(scene, 1512));
+  scene.worldPickups?.push({ sprite: pot, kind: 'sapphire' });
+  scene.tweens?.add({ targets: pot, y: pot.y - 24, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  scene.physics.add.overlap(scene.player, pot, () => {
+    if (!pot.active) return;
+    const now = scene.time?.now || 0;
+    if (scene.player) {
+      scene.player.skillCdUntil = 0;
+      scene.player.clarityUntil = Math.max(scene.player.clarityUntil || 0, now + 8000);
+    }
+    sfx.potionDrink?.();
+    spawnPickupFlipbook(scene, pot.x, pot.y - 20, { tint: 0x7ae8ff, size: 195 });
+    spawnHitSparks(scene, pot.x, pot.y - 24, { tint: 0x7ae8ff, size: 205, duration: 420 });
+    scene.floatText(pot.x, pot.y - 115, t('💧 蓝晶澄明药水 · 战技瞬发！', '💧 Sapphire Clarity · Skill Ready!'), '#7ae8ff');
+    pot.destroy();
+  });
+}
+
+export function spawnWorldCoinDrop(scene, x, y, amount = 1) {
+  const key = scene.textures?.exists('sf_loot_coin') ? 'sf_loot_coin' : 'shard';
+  const coin = scene.add.image(x, y, key).setDisplaySize(16, 16);
+  scene.physics.add.existing(coin, true);
+  coin.setDisplaySize(66, 66).setDepth(fixedFxDepth(scene, 1505));
+  scene.worldPickups?.push({ sprite: coin, kind: 'coin' });
+  scene.tweens?.add({ targets: coin, y: coin.y - 20, duration: 460, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  scene.physics.add.overlap(scene.player, coin, () => {
+    if (!coin.active) return;
+    addCoins(amount);
+    sfx.pickup();
+    spawnPickupFlipbook(scene, coin.x, coin.y - 14, { tint: 0xffe066, size: 150 });
+    scene.floatText(coin.x, coin.y - 92, `+${amount} 🪙`, '#ffe066');
+    coin.destroy();
+  });
+}
+
+export function stepWorldPickupMagnet(scene, delta) {
+  const magnetR = getRelicModifiers(G).magnetRadius;
+  if (magnetR <= 0 || !scene.worldPickups?.length || !scene.player || scene.player.dying) return;
+  const dt = Math.min(0.05, (delta || 16) / 1000);
+  for (let i = scene.worldPickups.length - 1; i >= 0; i--) {
+    const pk = scene.worldPickups[i];
+    if (!pk.sprite?.active) { scene.worldPickups.splice(i, 1); continue; }
+    const dx = scene.player.x - pk.sprite.x;
+    const dy = (scene.player.y - 24) - pk.sprite.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 10 && d < magnetR) {
+      const pull = 280 * dt;
+      pk.sprite.x += (dx / d) * pull;
+      pk.sprite.y += (dy / d) * pull;
+      pk.sprite.body?.updateFromGameObject?.();
     }
   }
 }

@@ -640,6 +640,8 @@ export const VILLAGE_COTTAGES = Object.freeze({
         props: [
           { type: 'inn_cask_rack', x: pc(2.4), y: pc(1.75), inspectId: 'inn_cider_casks' },
           { type: 'interior_hearth', x: pc(6.8), y: pc(1.55) },
+          { type: 'lamp_wall', x: pc(4.7), y: px(1.55) },
+          { type: 'lamp_wall', x: pc(9.1), y: px(1.55) },
           { type: 'interior_bookshelf', x: pc(11.3), y: pc(1.65), inspectId: 'inn_star_atlas' },
           { type: 'inn_bar', x: pc(3.7), y: pc(4.55), inspectId: 'inn_bar_counter' },
           {

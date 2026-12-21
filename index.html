@@ -141,6 +141,10 @@
       display: flex; align-items: flex-start; justify-content: space-between;
       pointer-events: none;
     }
+    .hud-left-stack {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+      pointer-events: none;
+    }
     .hearts {
       display: inline-flex; align-items: center; gap: 4px;
       background:
@@ -152,6 +156,52 @@
       pointer-events: none;
     }
     .hearts svg { width: 25px; height: 25px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
+    #hud-equip-strip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background:
+        linear-gradient(180deg, rgba(28, 20, 38, .58), rgba(20, 14, 30, .70)),
+        url("./anim/sf_ui_panel_stone.png") center / 100% 100% no-repeat;
+      border: 1.5px solid rgba(214, 174, 108, .58); border-radius: 10px;
+      box-shadow: 0 3px 9px rgba(0, 0, 0, .38);
+      padding: 3px 8px;
+      pointer-events: none;
+    }
+    .hud-eq-slot {
+      position: relative; width: 26px; height: 26px;
+      border-radius: 6px;
+      background: url("./anim/sf_ui_slot_swords.png") center / cover no-repeat;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 240, 204, .28);
+    }
+    .hud-eq-slot.bow-slot { background-image: url("./anim/sf_ui_slot_bow.png"); }
+    .hud-eq-icon {
+      width: 20px; height: 20px; object-fit: contain;
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,.55));
+    }
+    .hud-eq-key {
+      position: absolute; right: -3px; bottom: -3px;
+      min-width: 13px; height: 13px; padding: 0 2px;
+      border-radius: 4px; background: #261b34; border: 1px solid #d6ae6c;
+      color: #ffe9a8; font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 8.5px; font-weight: 700; line-height: 11px; text-align: center;
+    }
+    .hud-coin-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 0 4px 0 3px; border-left: 1px solid rgba(214, 174, 108, .35);
+      color: #ffe694; font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.7);
+    }
+    .hud-coin-pill img { width: 16px; height: 16px; object-fit: contain; }
+    #hud-relic-pips {
+      display: inline-flex; align-items: center; gap: 3px;
+    }
+    .hud-relic-pip {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 999px;
+      background: rgba(255, 224, 102, .22); border: 1px solid #ffd257;
+      font-size: 11px; line-height: 1;
+      box-shadow: 0 0 6px rgba(255, 210, 87, .45);
+    }
     .hud-stack {
       display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
       pointer-events: none;
@@ -1905,7 +1955,16 @@
         <div id="vignette"></div>
         <div id="wipe"></div>
         <div id="hud-top" style="display:none">
-          <div class="hearts" id="hearts"></div>
+          <div class="hud-left-stack">
+            <div class="hearts" id="hearts"></div>
+            <div id="hud-equip-strip" aria-hidden="true">
+              <span class="hud-eq-slot" title="Sword (J)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_sword.png" alt="" /><span class="hud-eq-key" id="eq-key-sword">J</span></span>
+              <span class="hud-eq-slot" title="Shield (L)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_shield.png" alt="" /><span class="hud-eq-key" id="eq-key-shield">L</span></span>
+              <span class="hud-eq-slot bow-slot" title="Astral Bow (I)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_bow.png" alt="" /><span class="hud-eq-key" id="eq-key-bow">I</span></span>
+              <span class="hud-coin-pill"><img src="./anim/sf_ui_coin.png" alt="" /><span id="hud-coin-count">0</span></span>
+              <span id="hud-relic-pips"></span>
+            </div>
+          </div>
           <div class="hud-stack">
             <div class="hud-right">
               <div class="hud-tools" role="toolbar" aria-label="游戏工具">

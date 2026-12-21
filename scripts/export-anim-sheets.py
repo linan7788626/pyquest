@@ -1424,6 +1424,61 @@ def export_enemy_boss_and_diorama_assets(assets_by_id: dict, sheets_by_id: dict)
     saved.extend(export_frontal_dungeon_gate_trio())
     saved.extend(export_m24_p25_p26_inn_and_wang(assets_by_id, sheets_by_id))
     saved.extend(export_m28_p27_p28_sanctum_portraits_actions(assets_by_id, sheets_by_id))
+    saved.extend(export_m33_action_hud_and_loot(assets_by_id))
+    return saved
+
+
+def export_m33_action_hud_and_loot(assets_by_id: dict[str, dict]) -> list[Path]:
+    """Export 14 official soft-fantasy-arpg-assets action, loot & painted HUD assets (Pass 13 / M33)."""
+    saved: list[Path] = []
+
+    # 1. Painted East-facing Arrow (Item_Arrow.png natively points 45° NE -> rotate -45° CW to +X East)
+    arrow_meta = assets_by_id["item_arrow"]
+    x, y, w, h = arrow_meta["rect"]
+    with Image.open(ASSET_ROOT / arrow_meta["file"]) as aim:
+        crop = aim.convert("RGBA").crop((x, y, x + w, y + h))
+        rot = crop.rotate(-45, resample=Image.Resampling.BICUBIC, expand=True)
+        bbox = rot.getbbox()
+        if bbox:
+            rot = rot.crop(bbox)
+        # Verify broadhead is horizontal (width > 1.8 * height) and tip sits cleanly on +X East
+        assert rot.width > rot.height * 1.8, f"Expected horizontal arrow after -45° rotation, got {rot.size}"
+        target_w, target_h = 112, 40
+        scale = min((target_w - 6) / rot.width, (target_h - 4) / rot.height)
+        nw = max(1, round(rot.width * scale))
+        nh = max(1, round(rot.height * scale))
+        resized = rot.resize((nw, nh), Image.Resampling.LANCZOS)
+        canvas = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
+        canvas.paste(resized, ((target_w - nw) // 2, (target_h - nh) // 2), resized)
+        dst_arrow = OUT_DIR / "sf_item_arrow.png"
+        canvas.save(dst_arrow, "PNG", optimize=True)
+        saved.append(dst_arrow)
+
+    # 2. World Props & Pickups (converted to lossless WebP by convert_anim_dir_to_webp)
+    world_props = [
+        ("arena_portal", "sf_arena_portal.png", 248),
+        ("loot_coin", "sf_loot_coin.png", 88),
+        ("item_potion_blue", "sf_item_potion_blue.png", 96),
+        ("item_amulet_01", "sf_item_amulet_sun.png", 96),
+        ("item_amulet_02", "sf_item_amulet_moon.png", 96),
+        ("prop_lamp_wall", "sf_lamp_wall.png", 120),
+        ("nature_daisy", "sf_daisy_clump.png", 104),
+    ]
+    for aid, dst_name, max_dim in world_props:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim))
+
+    # 3. Compact CSS-referenced painted HUD equipment slot & icon PNGs (kept PNG via KEEP_PNG_NAMES)
+    hud_icons = [
+        ("ui_slot_swords", "sf_ui_slot_swords.png", 56),
+        ("ui_slot_bow", "sf_ui_slot_bow.png", 56),
+        ("item_sword_01", "sf_ui_icon_sword.png", 48),
+        ("item_shield_01", "sf_ui_icon_shield.png", 48),
+        ("item_bow", "sf_ui_icon_bow.png", 48),
+        ("loot_coin", "sf_ui_coin.png", 40),
+    ]
+    for aid, dst_name, max_dim in hud_icons:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim))
+
     return saved
 
 
@@ -1435,6 +1490,12 @@ KEEP_PNG_NAMES = frozenset({
     "sf_ui_bar_track.png",
     "sf_ui_btn_bag.png",
     "sf_ui_btn_settings.png",
+    "sf_ui_slot_swords.png",
+    "sf_ui_slot_bow.png",
+    "sf_ui_icon_sword.png",
+    "sf_ui_icon_shield.png",
+    "sf_ui_icon_bow.png",
+    "sf_ui_coin.png",
     # SVG <image href="./anim/sf_hud_*.png"/> in src/ui/HUD.js
     "sf_hud_heart_full.png",
     "sf_hud_heart_half.png",
@@ -1491,8 +1552,11 @@ def main() -> None:
                 print(f"  {p.name:<28s} {im.size[0]:4d}x{im.size[1]:<4d} {im.mode:<4s} {p.stat().st_size/1024:6.1f} KB")
         outputs = export_hero_sheets(manifest, sheets_by_id) + export_enemy_boss_and_diorama_assets(assets_by_id, sheets_by_id)
     else:
-        print("NOTE: Legacy manifest.json pruned upstream; exporting M28 P2.7 + P2.8 catalog assets incrementally.")
-        outputs = export_m28_p27_p28_sanctum_portraits_actions(assets_by_id, sheets_by_id)
+        print("NOTE: Legacy manifest.json pruned upstream; exporting M28 + M33 catalog assets incrementally.")
+        outputs = (
+            export_m28_p27_p28_sanctum_portraits_actions(assets_by_id, sheets_by_id)
+            + export_m33_action_hud_and_loot(assets_by_id)
+        )
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))

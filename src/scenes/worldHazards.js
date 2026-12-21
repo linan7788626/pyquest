@@ -8,7 +8,8 @@
 //   - Pushable dungeon crates & pressure-plate snapping
 // ============================================================
 import { eachGroupMember, groupMembers } from '../core/groupIter.js';
-import { G, cp } from '../core/state.js';
+import { G, cp, addCoins } from '../core/state.js';
+import { getRelicModifiers } from '../core/relics.js';
 import { unlockBounty } from '../core/bounties.js';
 import { hardcoreModifiers } from '../core/combat.js';
 import {
@@ -117,7 +118,9 @@ export function stepWorldPushCrates(scene, delta) {
         radius: 190,
         intensity: 0.24,
       });
-      p.empowerUntil = Math.max(p.empowerUntil || 0, now + 8000);
+      const relicMods = getRelicModifiers(G);
+      p.empowerUntil = Math.max(p.empowerUntil || 0, now + 8000 + relicMods.empowerBonusMs);
+      addCoins(3);
       if (!hardcoreModifiers(G.hardcore).healRunesSealed) {
         scene.spawnHeartDrop?.(pl.x, pl.y + 82);
       }
@@ -426,10 +429,12 @@ export function igniteWorldBrazier(scene, br) {
   spawnHitSparks(scene, br.x, br.y - 36, { tint: 0xffe066, size: 210, duration: 420 });
 
   if (res.allLit) {
+    const relicMods = getRelicModifiers(G);
     sfx.secretDiscover?.();
     if (scene.player) {
-      scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, now + 10000);
+      scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, now + 10000 + relicMods.empowerBonusMs);
     }
+    addCoins(3);
     scene.spawnPotionDrop?.(br.x, br.y + 84);
     scene.darknessMask?.onAllBraziersLit?.();
     scene.floatText?.(
@@ -450,27 +455,50 @@ export function igniteWorldBrazier(scene, br) {
   return true;
 }
 
-/** Fire an Astral Recurve Bow starlight arrow that crosses chasms & ignites braziers */
+/** Fire an Astral Recurve Bow painted feathered arrow that crosses chasms & ignites braziers */
 export function spawnWorldHeroArrow(scene, x, y, facing = 'down', empowered = false) {
   if (!scene.heroArrows || scene.settling) return;
+  const now = scene.time?.now || 0;
   const spec = computeArrowSpec(facing, empowered);
+  const relicMods = getRelicModifiers(G);
+  const clarityMult = (scene.player && now < (scene.player.clarityUntil || 0)) ? 1.25 : 1;
+  const spdMult = (relicMods.arrowSpeedMult || 1) * clarityMult;
   const startX = x + spec.dx * 48;
   const startY = y + spec.dy * 42;
-  const texKey = scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle';
+  const hasPaintedArrow = !!scene.textures?.exists('sf_item_arrow');
+  const texKey = hasPaintedArrow
+    ? 'sf_item_arrow'
+    : (scene.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle');
   const sprite = scene.add.image(startX, startY, texKey)
-    .setDisplaySize(empowered ? 74 : 58, empowered ? 30 : 24)
+    .setDisplaySize(
+      hasPaintedArrow ? (empowered ? 82 : 68) : (empowered ? 74 : 58),
+      hasPaintedArrow ? (empowered ? 30 : 25) : (empowered ? 30 : 24),
+    )
     .setAngle(spec.angleDeg)
-    .setTint(empowered ? 0xffe066 : 0x8cf5ff)
     .setDepth(fixedFxDepth(scene, 1840));
+  if (hasPaintedArrow) {
+    if (empowered) sprite.setTint(0xfff0a8);
+    else sprite.clearTint?.();
+  } else {
+    sprite.setTint(empowered ? 0xffe066 : 0x8cf5ff);
+  }
+  const shadow = scene.textures?.exists('ts_shadow')
+    ? scene.add.image(startX, startY + 34, 'ts_shadow')
+      .setDisplaySize(44, 16)
+      .setTint(0x140d1e)
+      .setAlpha(0.28)
+      .setDepth(fixedFxDepth(scene, 1835))
+    : null;
   scene.heroArrows.push({
     sprite,
+    shadow,
     x: startX,
     y: startY,
-    vx: spec.vx,
-    vy: spec.vy,
+    vx: spec.vx * spdMult,
+    vy: spec.vy * spdMult,
     dmg: spec.dmg,
     empowered,
-    expiresAt: (scene.time?.now || 0) + spec.lifeMs,
+    expiresAt: now + spec.lifeMs,
     nextSparkAt: 0,
   });
 }
@@ -480,16 +508,21 @@ export function stepWorldHeroArrows(scene, delta) {
   const now = scene.time?.now || 0;
   const dt = Math.min(0.05, (delta || 16) / 1000);
   const def = scene.def;
+  const destroyArrow = (ar) => {
+    if (ar.sprite?.active) ar.sprite.destroy();
+    if (ar.shadow?.active) ar.shadow.destroy();
+  };
   for (let i = scene.heroArrows.length - 1; i >= 0; i--) {
     const ar = scene.heroArrows[i];
     if (!ar.sprite?.active || now >= ar.expiresAt || scene.settling) {
-      if (ar.sprite?.active) ar.sprite.destroy();
+      destroyArrow(ar);
       scene.heroArrows.splice(i, 1);
       continue;
     }
     ar.x += ar.vx * dt;
     ar.y += ar.vy * dt;
     ar.sprite.setPosition(ar.x, ar.y);
+    if (ar.shadow?.active) ar.shadow.setPosition(ar.x, ar.y + 34);
     if (now > ar.nextSparkAt) {
       ar.nextSparkAt = now + 75;
       spawnHitSparks(scene, ar.x, ar.y, { tint: ar.empowered ? 0xffe066 : 0x8cf5ff, size: 70, duration: 150 });
@@ -501,7 +534,7 @@ export function stepWorldHeroArrows(scene, delta) {
     const tile = def?.grid?.[ty]?.[tx];
     if (doesTileBlockArrow(def, tile)) {
       spawnHitSparks(scene, ar.x, ar.y, { tint: 0xffe066, size: 120, duration: 220 });
-      ar.sprite.destroy();
+      destroyArrow(ar);
       scene.heroArrows.splice(i, 1);
       continue;
     }
@@ -512,6 +545,7 @@ export function stepWorldHeroArrows(scene, delta) {
       if (br.lit) continue;
       if (dist2d(ar.x, ar.y, br.x, br.y - 24) < 76) {
         igniteWorldBrazier(scene, br);
+        if (unlockBounty(G, 'sharpshooter')) saveGame();
         consumed = true;
         break;
       }
@@ -534,10 +568,10 @@ export function stepWorldHeroArrows(scene, delta) {
         if (dist2d(ar.x, ar.y, s.x, s.y - 36) < 74) {
           if (s === scene.boss) {
             const shielded = scene.ch && cp(scene.ch.id).bossShielded;
-            if (!shielded) s.hurt(ar.dmg, ar.x, ar.y);
+            if (!shielded) s.hurt(ar.dmg, ar.x, ar.y, { isArrow: true });
             else scene.floatText?.(s.x, s.y - 160, t('🛡️ 护盾免疫！先解符文', '🛡️ Shielded! Solve rune first'), '#9fb8ff');
           } else {
-            s.hurt(ar.dmg, ar.x, ar.y);
+            s.hurt(ar.dmg, ar.x, ar.y, { isArrow: true });
           }
           spawnHitSparks(scene, ar.x, ar.y, { tint: 0xffe066, size: 185, duration: 300 });
           consumed = true;
@@ -562,7 +596,7 @@ export function stepWorldHeroArrows(scene, delta) {
       }
     }
     if (consumed) {
-      ar.sprite.destroy();
+      destroyArrow(ar);
       scene.heroArrows.splice(i, 1);
     }
   }

@@ -40,6 +40,8 @@ export const G = {
   unlockedCloaks: new Set(['classic']), // 已解锁的勇者披风色系
   activeCloak: 'classic',   // 当前穿戴的披风 id
   bounties: new Set(),      // 已达成的动作探索悬赏 id
+  coins: 0,                 // 收集的星辰金币（可在杂货屋/锻坊兑换永久遗物护符）
+  relics: new Set(),        // 已解锁的永久观星遗物 id
   bushSlashCount: 0,        // 本次会话割草/破桶计数（悬赏判定用）
   current: 1,               // 玩家当前所在章节 id
   progress: buildAllProgress(),
@@ -62,6 +64,8 @@ export function resetState({ hardcore = false } = {}) {
   G.unlockedCloaks = new Set(['classic']);
   G.activeCloak = 'classic';
   G.bounties = new Set();
+  G.coins = 0;
+  G.relics = new Set();
   G.bushSlashCount = 0;
   G.current = 1;
   G.progress = buildAllProgress();
@@ -82,6 +86,11 @@ export function chapterShards(id = G.current) {
 
 export function addShards(n = 1, id = G.current) {
   cp(id).shards += n;
+  updateHud();
+}
+
+export function addCoins(n = 1) {
+  G.coins = Math.max(0, (G.coins || 0) + (n | 0));
   updateHud();
 }
 

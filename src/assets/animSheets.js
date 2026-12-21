@@ -213,6 +213,15 @@ export const ANIM_IMAGES = Object.freeze({
   sf_sanctum_pillar: anim('sf_sanctum_pillar.webp'),
   sf_brazier_unlit: anim('sf_brazier_unlit.webp'),
   sf_item_bow: anim('sf_item_bow.webp'),
+  // M33 Pass 13 Official Action, Loot, Relic & Arena Portal Sprites
+  sf_item_arrow: anim('sf_item_arrow.webp'),
+  sf_arena_portal: anim('sf_arena_portal.webp'),
+  sf_loot_coin: anim('sf_loot_coin.webp'),
+  sf_item_potion_blue: anim('sf_item_potion_blue.webp'),
+  sf_item_amulet_sun: anim('sf_item_amulet_sun.webp'),
+  sf_item_amulet_moon: anim('sf_item_amulet_moon.webp'),
+  sf_lamp_wall: anim('sf_lamp_wall.webp'),
+  sf_daisy_clump: anim('sf_daisy_clump.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([

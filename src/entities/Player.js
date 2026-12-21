@@ -9,6 +9,7 @@ import { sfx } from '../audio/sfx.js';
 import { t } from '../core/i18n.js';
 import { HERO_DIR_MAP } from '../assets/animSheets.js';
 import { activeSkill, castSkill } from '../core/skills.js';
+import { getRelicModifiers } from '../core/relics.js';
 import { getActiveCloak } from '../core/treasures.js';
 import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js';
 import { evaluateShieldGuard } from '../core/dungeonPuzzles.js';
@@ -416,7 +417,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const sk = activeSkill(G);
     if (!sk) return false;
     this.shielding = false;
-    this.skillCdUntil = now + sk.cooldownMs;
+    const relicMods = getRelicModifiers(G);
+    const clarityMult = now < (this.clarityUntil || 0) ? 0.55 : 1;
+    const effectiveCd = Math.round(sk.cooldownMs * (relicMods.skillCooldownMult || 1) * clarityMult);
+    this.skillCdUntil = now + effectiveCd;
     this.attackAnimUntil = now + 280;
     sfx.skillCast();
     if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
@@ -432,7 +436,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       },
     });
     if (typeof document !== 'undefined') {
-      document.dispatchEvent(new CustomEvent('pyquest:skill-cd', { detail: { cooldownMs: sk.cooldownMs } }));
+      document.dispatchEvent(new CustomEvent('pyquest:skill-cd', { detail: { cooldownMs: effectiveCd } }));
     }
     scene.floatText(this.x, this.y - 160, t(sk.nameZh, sk.nameEn), '#ffe066');
     return true;
