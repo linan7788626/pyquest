@@ -8,6 +8,7 @@
 //   - Pushable dungeon crates & pressure-plate snapping
 // ============================================================
 import { eachGroupMember, groupMembers } from '../core/groupIter.js';
+import { computeWorldStereoPan } from '../audio/foley.js';
 import { G, cp, addCoins } from '../core/state.js';
 import { getRelicModifiers } from '../core/relics.js';
 import { unlockBounty } from '../core/bounties.js';
@@ -218,8 +219,9 @@ export function detonateWorldBarrel(scene, tb, gx, gy) {
   if (tb.sprite?.active) tb.sprite.destroy();
   if (tb.shadow?.active) tb.shadow.destroy();
   const isPot = tb.kind === 'clay_pot';
-  if (isPot) sfx.potSmash?.();
-  else sfx.hitEnemy();
+  const pan = computeWorldStereoPan(gx, scene.player?.x);
+  if (isPot) sfx.potSmash?.(pan);
+  else sfx.hitEnemy(pan);
   spawnBreakableFlipbook(scene, gx, gy - 12, isPot ? 'clay_pot' : 'barrel');
   spawnSmokePoof(scene, gx, gy - 10, 195);
   spawnGroundImpact(scene, gx, gy, { tint: 0xe6a95c, size: 270 });
@@ -943,7 +945,7 @@ export function stepWorldDungeonGadgets(scene, delta, now = 0) {
     const d = dist2d(p.x, p.y, cf.x, cf.y);
     const res = stepCrackedFloorTile(cf, { heroDist: d, heroAirborne: airborne, heroDashing: dashing, dtMs });
     if (res.justCracked) {
-      sfx.floorCrumble?.();
+      sfx.floorCrumble?.(computeWorldStereoPan(cf.x, p.x));
       cf.sprite.setTint(0xffcf88);
       scene.tweens?.add({
         targets: cf.sprite,

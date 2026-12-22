@@ -225,8 +225,11 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart } = {}) {
   const solved = G.answered.size;
   const doneCount = CHAPTERS.filter((c) => G.progress[c.id].done).length;
   const rank = rankInfo?.rank || G.chapterStats?.[ch?.id]?.bestRank;
+  const rankIcon = rank === 'S'
+    ? `<img class="rank-gold-token" src="${assetUrl('anim/sf_item_gold_token.webp')}" alt="" aria-hidden="true" />`
+    : ICON.star;
   const rankSeal = rank
-    ? `<div class="stat-seal stat-seal--rank-${rank}">${ICON.star}<b class="stat-num">${rank}</b><span class="stat-lbl">${t('本章评级', 'Chapter Rank')}</span></div>`
+    ? `<div class="stat-seal stat-seal--rank-${rank}">${rankIcon}<b class="stat-num">${rank}</b><span class="stat-lbl">${t('本章评级', 'Chapter Rank')}</span></div>`
     : '';
   document.getElementById('victory-stats').innerHTML =
     `<div class="stat-seal">${ICON.hourglass}<b class="stat-num">${mm}:${ss}</b><span class="stat-lbl">${t('冒险用时', 'Time Spent')}</span></div>` +

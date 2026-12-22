@@ -2018,6 +2018,88 @@ def export_m52_v13_living_world_and_ui(assets_by_id: dict, sheets_by_id: dict) -
     return saved
 
 
+def export_m60_v14_archmage_biomes_and_emotions(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M60 Passes 40-43 soft-fantasy-arpg-assets v1.4.0 assets (sized cleanly under 12.00 MB anim budget):
+    - 8-frame dedicated Astral Archmage Caster Boss (4f idle/float + 4f ward/windup/cast/hurt)
+    - Remaining 4 Town NPC emotion bust portraits (Shopkeeper Happy, Blacksmith Proud, Villager Excited, Guard Alert)
+    - 2 certified seamless late-game base tiles (Frost Snow, Astral Obsidian)
+    - 2 certified 4x4 Wang corner autotile sheets (MountainSlate<->FrostSnow at 512px 1:1 128px/cell;
+      Floor<->AstralObsidian at 1024px Q94 WebP 1:1 256px/cell for super-grid indoor lairs)."""
+    saved: list[Path] = []
+
+    # 1. 8-frame Astral Archmage Boss (4f idle/float + 4f ward/windup/cast/hurt at shared uniform scale)
+    am_ps = float(sheets_by_id["boss_astral_archmage_idle"]["pixelScale"]) * 1.52
+    am_idle = load_catalog_sheet_frames(
+        sheets_by_id, "boss_astral_archmage_idle", BOSS_CELL, 196, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=am_ps,
+    )
+    am_cast = load_catalog_sheet_frames(
+        sheets_by_id, "boss_astral_archmage_cast", BOSS_CELL, 196, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=am_ps,
+    )
+    saved.append(save_sheet(am_idle + am_cast, "boss_archmage.png", quantize_colors=0))
+
+    # 2. Remaining 4 Town NPC Emotion Portraits (160px square_pad matching existing sf_portrait_*.webp)
+    portrait_specs = [
+        ("ui_portrait_shopkeeper_happy", "sf_portrait_shopkeeper_happy.png"),
+        ("ui_portrait_blacksmith_proud", "sf_portrait_blacksmith_proud.png"),
+        ("ui_portrait_villager_excited", "sf_portrait_villager_excited.png"),
+        ("ui_portrait_townguard_alert", "sf_portrait_guard_alert.png"),
+    ]
+    for aid, dst_name in portrait_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, 160, square_pad=True, quantize_colors=0))
+
+    # 3. 2 Seamless Late-Game Base Tiles (512x512 RGB JPG -> Q92 WebP via convert_anim_dir_to_webp)
+    for aid, dst_name in (
+        ("tile_frost_snow", "sf_tile_frost_snow.jpg"),
+        ("tile_astral_obsidian", "sf_tile_astral_obsidian.jpg"),
+    ):
+        with Image.open(ASSET_ROOT / assets_by_id[aid]["file"]) as tim:
+            rgb = tim.convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
+            dst_tile = OUT_DIR / dst_name
+            rgb.save(dst_tile, "JPEG", quality=92, subsampling=0, optimize=True)
+            saved.append(dst_tile)
+
+    # 4. 2 Certified 4x4 Wang Corner Autotile Sheets:
+    #    - Outdoor MountainSlate<->FrostSnow: 512x512 lossless PNG -> lossless WebP (1:1 128px/cell for drawDualWangLayer)
+    with Image.open(ASSET_ROOT / assets_by_id["autotile_wang_slate_snow"]["file"]) as wim:
+        out_snow = OUT_DIR / "sf_wang_slate_snow.png"
+        wim.convert("RGB").resize((512, 512), Image.Resampling.LANCZOS).save(out_snow, "PNG", optimize=True)
+        saved.append(out_snow)
+
+    #    - Indoor DungeonFloor<->AstralObsidian: 1024x1024 direct Q94 WebP (1:1 256px/cell for drawSuperDualWangLayer)
+    with Image.open(ASSET_ROOT / assets_by_id["autotile_wang_floor_obsidian"]["file"]) as wim:
+        out_obs = OUT_DIR / "sf_wang_floor_obsidian.webp"
+        wim.convert("RGB").save(out_obs, "WEBP", quality=94, method=6)
+        saved.append(out_obs)
+
+    return saved
+
+
+def export_m56_armory_treasure_parchment_and_skill_vfx(assets_by_id: dict) -> list[Path]:
+    """Export M56-M59 curated armory, treasure piles, painted parchment/mana UI & elemental skill VFX
+    from soft-fantasy-arpg-assets as compact lossless WebP sprites."""
+    specs = [
+        ("item_staff_blue", "sf_item_staff_blue.png", 88),
+        ("item_staff_red", "sf_item_staff_red.png", 88),
+        ("item_staff_gold", "sf_item_staff_gold.png", 88),
+        ("item_armor_white", "sf_item_armor_white.png", 136),
+        ("item_armor_dark", "sf_item_armor_dark.png", 136),
+        ("loot_coins_stack_01", "sf_loot_coins_stack_1.png", 96),
+        ("loot_coins_stack_02", "sf_loot_coins_stack_2.png", 108),
+        ("item_gold_token", "sf_item_gold_token.png", 88),
+        ("wall_banner", "sf_prop_banner_blue.png", 136),
+        ("nature_tree_small", "sf_tree_sapling.png", 156),
+        ("nature_wall_ruins_02", "sf_ruins_arch.png", 192),
+        ("ui_bar_mana", "sf_ui_bar_mana.png", 220),
+        ("ui_panel_parchment_01", "sf_ui_panel_parchment.png", 340),
+        ("vfx_ice_burst_01", "sf_vfx_ice_burst.png", 168),
+        ("vfx_rock_impact_01", "sf_vfx_rock_impact.png", 168),
+    ]
+    return [
+        export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0)
+        for aid, dst_name, max_dim in specs
+    ]
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -2105,6 +2187,8 @@ def main() -> None:
     outputs += export_m44_v11_wang_and_elevation(assets_by_id)
     outputs += export_m48_v12_gadgets_boss_and_hero(assets_by_id, sheets_by_id)
     outputs += export_m52_v13_living_world_and_ui(assets_by_id, sheets_by_id)
+    outputs += export_m60_v14_archmage_biomes_and_emotions(assets_by_id, sheets_by_id)
+    outputs += export_m56_armory_treasure_parchment_and_skill_vfx(assets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))

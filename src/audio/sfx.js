@@ -141,8 +141,8 @@ export const sfx = {
     softTone(783.99, 0.22, { type: 'sine', vol: 0.12, delay: 0.06, cutoff: 3200 });
     softTone(1046.5, 0.28, { type: 'triangle', vol: 0.1, delay: 0.11, cutoff: 3600 });
   },
-  hitEnemy: () => {
-    if (!foley.play('hit', { vol: 0.52, rateJitter: 0.06 })) {
+  hitEnemy: (pan = 0) => {
+    if (!foley.play('hit', { vol: 0.52, rateJitter: 0.06, pan })) {
       softNoise(0.05, { vol: 0.12, freq: Math.round(jitter(2200, 0.06)), q: 1.0 });
     }
     softTone(Math.round(jitter(190, 0.06)), 0.09, { type: 'triangle', vol: 0.14, slide: -100, cutoff: Math.round(jitter(950, 0.06)) });
@@ -248,8 +248,8 @@ export const sfx = {
       softTone(980, 0.18, { type: 'sine', vol: 0.06, slide: 420, cutoff: 3800 });
     }
   },
-  bombBlast: () => {
-    if (!foley.play('boom', { vol: 0.62, rateJitter: 0.04 })) {
+  bombBlast: (pan = 0) => {
+    if (!foley.play('boom', { vol: 0.62, rateJitter: 0.04, pan })) {
       softNoise(0.3, { vol: 0.16, freq: 220, q: 0.8, filterType: 'lowpass' });
     }
     softTone(110, 0.28, { type: 'triangle', vol: 0.14, slide: -55, cutoff: 540 });
@@ -314,22 +314,22 @@ export const sfx = {
     softTone(320, 0.20, { type: 'triangle', vol: 0.12, slide: 580, cutoff: 3600 });
     softTone(660, 0.16, { type: 'sine', vol: 0.09, delay: 0.04, slide: -220, cutoff: 3800 });
   },
-  boomerangThrow: () => {
-    if (!foley.play('boomerang', { vol: 0.52, rateJitter: 0.05 })) {
+  boomerangThrow: (pan = 0) => {
+    if (!foley.play('boomerang', { vol: 0.52, rateJitter: 0.05, pan })) {
       softTone(Math.round(jitter(420, 0.05)), 0.07, { type: 'triangle', vol: 0.09, slide: 200, cutoff: 2800 });
       softTone(Math.round(jitter(620, 0.05)), 0.07, { type: 'triangle', vol: 0.09, delay: 0.06, slide: -220, cutoff: 2800 });
     }
     softTone(Math.round(jitter(440, 0.05)), 0.08, { type: 'sine', vol: 0.06, delay: 0.12, slide: 220, cutoff: 3200 });
   },
-  potSmash: () => {
-    if (!foley.play('pot_smash', { vol: 0.55, rateJitter: 0.06 })) {
+  potSmash: (pan = 0) => {
+    if (!foley.play('pot_smash', { vol: 0.55, rateJitter: 0.06, pan })) {
       softNoise(0.08, { vol: 0.11, freq: Math.round(jitter(2600, 0.06)), q: 1.4 });
       softTone(Math.round(jitter(620, 0.05)), 0.07, { type: 'square', vol: 0.07, slide: -400, cutoff: 2400 });
     }
     softTone(Math.round(jitter(980, 0.05)), 0.09, { type: 'triangle', vol: 0.08, delay: 0.02, slide: -600, cutoff: 3200 });
   },
-  floorCrumble: () => {
-    if (!foley.play('floor_crumble', { vol: 0.56, rateJitter: 0.04 })) {
+  floorCrumble: (pan = 0) => {
+    if (!foley.play('floor_crumble', { vol: 0.56, rateJitter: 0.04, pan })) {
       softNoise(0.18, { vol: 0.11, freq: 420, q: 0.9, filterType: 'lowpass' });
       softTone(165, 0.16, { type: 'sawtooth', vol: 0.08, slide: -93, cutoff: 680 });
     }
@@ -339,8 +339,8 @@ export const sfx = {
     softTone(880, 0.06, { type: 'triangle', vol: 0.09, slide: 295, cutoff: 3400 });
     softTone(1319, 0.08, { type: 'sine', vol: 0.08, delay: 0.05, cutoff: 3800 });
   },
-  mimicChomp: () => {
-    if (!foley.play('mimic_chomp', { vol: 0.56, rateJitter: 0.05 })) {
+  mimicChomp: (pan = 0) => {
+    if (!foley.play('mimic_chomp', { vol: 0.56, rateJitter: 0.05, pan })) {
       softNoise(0.08, { vol: 0.10, freq: 1100, q: 1.0 });
       softTone(320, 0.09, { type: 'sawtooth', vol: 0.10, slide: -180, cutoff: 1500 });
     }

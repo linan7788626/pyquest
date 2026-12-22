@@ -273,6 +273,22 @@ export const ANIM_IMAGES = Object.freeze({
   sf_ui_icon_compass: anim('sf_ui_icon_compass.webp'),
   sf_ui_icon_boss_key: anim('sf_ui_icon_boss_key.webp'),
   sf_ui_panel_save_slot: anim('sf_ui_panel_save_slot.webp'),
+  // M56-M59 Passes 36-39 Curated Armory, Treasure Piles, Parchment/Mana UI & Elemental Skill VFX
+  sf_item_staff_blue: anim('sf_item_staff_blue.webp'),
+  sf_item_staff_red: anim('sf_item_staff_red.webp'),
+  sf_item_staff_gold: anim('sf_item_staff_gold.webp'),
+  sf_item_armor_white: anim('sf_item_armor_white.webp'),
+  sf_item_armor_dark: anim('sf_item_armor_dark.webp'),
+  sf_loot_coins_stack_1: anim('sf_loot_coins_stack_1.webp'),
+  sf_loot_coins_stack_2: anim('sf_loot_coins_stack_2.webp'),
+  sf_item_gold_token: anim('sf_item_gold_token.webp'),
+  sf_prop_banner_blue: anim('sf_prop_banner_blue.webp'),
+  sf_tree_sapling: anim('sf_tree_sapling.webp'),
+  sf_ruins_arch: anim('sf_ruins_arch.webp'),
+  sf_ui_bar_mana: anim('sf_ui_bar_mana.webp'),
+  sf_ui_panel_parchment: anim('sf_ui_panel_parchment.webp'),
+  sf_vfx_ice_burst: anim('sf_vfx_ice_burst.webp'),
+  sf_vfx_rock_impact: anim('sf_vfx_rock_impact.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([

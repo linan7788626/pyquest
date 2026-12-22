@@ -33,6 +33,7 @@ import { t } from '../core/i18n.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { showBossIntro, hideBossIntro } from '../ui/BossIntro.js';
 import { showHeroCallout, hideHeroCallout } from '../ui/HeroCallout.js';
+import { assetUrl } from '../assets/urls.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnGroundImpact, spawnHitSparks, spawnPickupFlipbook } from '../display/softVfx.js';
 import { spawnWorldEmeraldPotionDrop, spawnWorldCoinDrop } from './worldInteractions.js';
@@ -82,6 +83,10 @@ function buildBossRushArena(stage) {
       { type: 'pennant', x: pc(w - 3), y: pc(8.5), flipX: true },
       { type: 'supply_crates', x: pc(2.4), y: pc(3.1) },
       { type: 'supply_crates', x: pc(w - 3.4), y: pc(3.1) },
+      { type: 'armor_stand', variant: 'white', x: pc(7.5), y: pc(2.5) },
+      { type: 'armor_stand', variant: 'dark', x: pc(w - 8.5), y: pc(2.5) },
+      { type: 'coin_pile', variant: 'jackpot', x: pc(9.2), y: pc(2.4) },
+      { type: 'coin_pile', variant: 'stack', x: pc(w - 10.2), y: pc(2.4) },
       { type: 'brazier', id: 'rush_br_nw', x: pc(4), y: pc(4.5) },
       { type: 'brazier', id: 'rush_br_ne', x: pc(w - 5), y: pc(4.5) },
       { type: 'brazier', id: 'rush_br_sw', x: pc(4), y: pc(h - 4.5) },
@@ -316,7 +321,7 @@ export default class BossRushScene extends WorldScene {
       });
     }
     spawnWorldEmeraldPotionDrop(this, cx - 52, cy + 16);
-    spawnWorldCoinDrop(this, cx + 52, cy + 16, 2);
+    spawnWorldCoinDrop(this, cx + 52, cy + 16, nextStage?.stage >= 4 ? 8 : 2);
   }
 
   _restoreCampaign() {
@@ -472,8 +477,11 @@ export default class BossRushScene extends WorldScene {
         : t('善用三连终结斩、Shift 冲刺无敌帧、Q 技能爆发与双晶共鸣再战！', 'Use 3-hit finishers, Shift dash i-frames, Q skills, and Dual Crystal Resonance!');
     }
     if (statsEl) {
+      const rankBadge = (rank === 'S+' || rank === 'S')
+        ? `<img class="rank-gold-token" src="${assetUrl('anim/sf_item_gold_token.webp')}" alt="" aria-hidden="true" />${rank}`
+        : rank;
       const rankChip = rank
-        ? `<div class="br-stat"><b>${rank}</b><span>${t('速通评级', 'Rank')}</span></div>`
+        ? `<div class="br-stat"><b>${rankBadge}</b><span>${t('速通评级', 'Rank')}</span></div>`
         : `<div class="br-stat"><b>${this.stageIdx + 1}/${BOSS_RUSH_STAGES.length}</b><span>${t('到达关卡', 'Stage')}</span></div>`;
       const bestLine = bestMs != null
         ? `<div class="br-stat"><b>${formatRushTime(bestMs)} (${bestRank})</b><span>${this.rushHardcore ? t('极限最佳', 'Hardcore Best') : t('最佳纪录', 'Personal Best')}</span></div>`

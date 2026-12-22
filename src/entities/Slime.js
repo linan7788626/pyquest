@@ -13,6 +13,7 @@ import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers, recoilTweenConfig } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
+import { computeWorldStereoPan } from '../audio/foley.js';
 import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { showHeroCallout } from '../ui/HeroCallout.js';
@@ -240,7 +241,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (this.spec.ambushMimic && !this.awakened) {
       if (p && !p.dying && dist <= 210) {
         this.awakened = true;
-        sfx.mimicChomp?.();
+        sfx.mimicChomp?.(computeWorldStereoPan(this.x, p.x));
         spawnHitSparks(this.scene, this.x, this.y - 44, { tint: 0xffd257, size: 170, duration: 300 });
         this.scene.floatText?.(this.x, this.y - 120, t('⚠️ 宝箱怪！', '⚠️ Mimic!'), '#ffd257');
         showHeroCallout('surprised', '？！小心，是伪装的宝箱怪！', '?! Watch out — it’s a Mimic!');
@@ -393,7 +394,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (this.dead || now < this.hurtCdUntil) return;
     if (this.spec?.ambushMimic && !this.awakened) {
       this.awakened = true;
-      sfx.mimicChomp?.();
+      sfx.mimicChomp?.(computeWorldStereoPan(this.x, this.scene.player?.x));
       this.scene.floatText?.(this.x, this.y - 120, t('⚠️ 宝箱怪！', '⚠️ Mimic!'), '#ffd257');
       showHeroCallout('surprised', '？！小心，是伪装的宝箱怪！', '?! Watch out — it’s a Mimic!');
     }
@@ -401,7 +402,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.hurtAnimUntil = now + 220;
 
     this.hp -= dmg;
-    sfx.hitEnemy();
+    sfx.hitEnemy(computeWorldStereoPan(this.x, this.scene.player?.x));
     this.setTint(0xffffff);
     this.setTintMode?.(Phaser.TintModes?.FILL ?? 1);
     this.scene.time.delayedCall(70, () => this.dead || !this.active || this.clearTint());

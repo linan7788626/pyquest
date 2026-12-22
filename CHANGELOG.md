@@ -1,5 +1,20 @@
 # 项目变更记录
 
+## 四轮典藏兵甲宝藏与法杖冷却槽、羊皮纸对话框、立体声空间拟音及 `README.md` 全面焕新（Milestone 56–59，2026-12-22）
+
+- **Pass 36 · 15 项官方软绘兵甲、金币宝藏堆、羊皮纸/蓝条 UI 与元素战技特效无损接入（Milestone 56）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`tests/pass36-39-armory-staves-spatial-audio.test.mjs`）：
+  - 从只读 `soft-fantasy-arpg-assets` 导出最后 15 项精选高频资产为无损 WebP：3 阶星辰法杖（`sf_item_staff_blue`/`red`/`gold`）、白银/玄铁星甲展架（`sf_item_armor_white`/`dark`）、8+/10+ 枚金币堆与宝箱宝藏堆（`sf_loot_coins_stack_1`/`2`）、S 级黄金大师徽章（`sf_item_gold_token`）、王立星蓝挂旗（`sf_prop_banner_blue`）、幼树与石拱遗迹变体（`sf_tree_sapling`/`sf_ruins_arch`）、手绘蓝宝石冷却槽与羊皮纸面板（`sf_ui_bar_mana`/`sf_ui_panel_parchment`）及元素爆发特效（`sf_vfx_ice_burst`/`sf_vfx_rock_impact`）；`public/anim/` 共 `251` 项仅 **`11.40 MB < 12 MB`**。
+- **Pass 37 · 四阶进化 Python 战技法杖、动态蓝宝石冷却槽与专属元素战技演出（Milestone 57）**（`src/core/skills.js`、`src/ui/HUD.js`、`index.html`）：
+  - 为全部 4 阶课程战技（`def` → `ndarray` → `scipy` → `Bayes`）匹配进化星辰法杖图标（`skillStaffIcon`）与专属手绘元素演出：蓝金双月剑气波、四向冰晶向量爆发、星陨碎岩与紫焰冲击波、四向金光洞察十字斩。
+  - HUD `#skill-badge` 升级为带法杖图标与 `sf_ui_bar_mana.webp` 边框的动态蓝宝石冷却条，释放战技后平滑回充并兼容蓝晶澄明药水瞬时清零。
+- **Pass 38 · 羊皮纸卷轴对话框、星甲展架/星蓝挂旗陈设、首领首胜 10 金币宝藏与 S 级金徽（Milestone 58）**（`index.html`、`src/ui/modal.js`、`src/core/relics.js`、`src/scenes/ChapterScene.js`、`src/scenes/BossRushScene.js`、`src/scenes/worldProps.js`、`src/data/cottageInteriors.js`、`src/data/maps.js`）：
+  - `#dialogue` 换装 `sf_ui_panel_parchment.webp` 暖调高对比度手绘羊皮纸底板；胜利封印页与 6 连车轮战 `S`/`S+` 评级镶嵌 `sf_item_gold_token.webp` 金徽。
+  - 扩展 `resolveCoinDropTier` 支持 `8–9` 金币堆与 `10+` 黄金宝藏堆（完全兼容 `1/2/5` 既往契约），首次击败各章 BOSS 额外奖励 `+10 🪙` 宝藏堆；在 `VillageSmithy`、`VillageSanctum`、`VillageShop`、`BossRush` 及第 4/7/9/10/11 章星象/圣殿巢穴增设可交互玄铁/白银星甲展架（附 Python 防御式断言与纯函数架构格言）、王立星蓝挂旗与交错石拱遗迹，零改动冻结 `buildVillage`。
+- **Pass 39 · 立体声世界空间拟音、`README.md` 里程碑 59 全量更新与全门禁验收（Milestone 59）**（`src/audio/foley.js`、`src/audio/sfx.js`、`src/entities/Slime.js`、`src/scenes/worldInteractions.js`、`src/scenes/worldHazards.js`、`README.md`）：
+  - 新增纯函数 `computeWorldStereoPan`（限幅 `[-0.75, 0.75]`）与 `StereoPannerNode` 支持，受击、陶罐碎裂、炸墙爆破、裂纹塌陷与宝箱怪伏击音效按目标相对主角的左右方位自然呈现立体声定位。
+  - 全面重写更新 `README.md`（从 Milestone 20 同步至 Milestone 59：完整键鼠/手柄操作表、6 大首领与 8 类敌人、4 座室内、双网格王氏地形、地牢机关、情感立绘与 Opus 混合音频架构）。
+  - **全量门禁绿灯**：`216/216` 单元测试 + `smoke.mjs`、`7/7` 视觉不变量、`276/276` i18n、`276+139+11` 题库实跑、`WorldScene.js = 1,217 < 1,280` 行、`dist/` = **`26.58 MiB`**、`15/15` 回归、`e2e.mjs` + `e2e-lang-toggle.mjs` 及 4 档分辨率 + `20×` 重启实机验收 `0` 报错。
+
 ## 四轮 `soft-fantasy-arpg-assets v1.3.0` 生机世界、情感立绘、手绘键帽遗物 UI 与真实拟音生态音景接入（Milestone 52–55，2026-12-22）
 
 - **Pass 32 · 14 项 `v1.3.0` 资产无损导出与会呼吸的微缩生机世界（Milestone 52）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/scenes/worldProps.js`、`src/scenes/worldInteractions.js`、`tests/pass32-35-v13-living-world-foley.test.mjs`）：

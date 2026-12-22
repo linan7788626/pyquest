@@ -1026,5 +1026,11 @@ export function buildLair(ch) {
       lairDef.slimes.push({ x: pc(mimicSpot.tx), y: pc(mimicSpot.ty), variant: 'mimic' });
     }
   }
+  if ([4, 7, 9, 10, 11].includes(ch.id)) {
+    lairDef.props.push(
+      { type: 'banner_blue', x: pc(midX - 5), y: px(1.45) },
+      { type: 'banner_blue', x: pc(midX + 6), y: px(1.45) },
+    );
+  }
   return lairDef;
 }

@@ -4,7 +4,7 @@
 // - LairScene：BOSS 符文破盾 + BOSS 战 + 通关结算（进入下一章）
 // 由 main.js 按 chapters.js 注册表批量生成（8 章 × 2 场景）
 // ============================================================
-import { G, updateHud, cp } from '../core/state.js';
+import { G, updateHud, cp, addCoins } from '../core/state.js';
 import { finalizeChapterRank } from '../core/mastery.js';
 import { unlockBounty } from '../core/bounties.js';
 import { npcLinesFor } from '../core/phase.js';
@@ -168,8 +168,20 @@ export class LairScene extends WorldScene {
     spawnGroundImpact(this, this.player.x, this.player.y, { tint: 0xffd257, size: 520 });
     this.scene.pause();
     const P = cp(this.ch.id);
+    const firstClear = !P.done;
     P.bossDefeated = true;
     P.done = true;
+    if (firstClear) {
+      addCoins(10);
+      if (this.textures?.exists('sf_loot_coins_stack_2')) {
+        const bx = this.boss?.x ?? this.player.x;
+        const by = this.boss?.y ?? (this.player.y - 40);
+        const jp = this.add.image(bx, by, 'sf_loot_coins_stack_2')
+          .setDisplaySize(86, 86)
+          .setDepth(by + 30);
+        this.tweens?.add({ targets: jp, y: by - 46, duration: 700, ease: 'Back.easeOut' });
+      }
+    }
     const rankInfo = finalizeChapterRank(G, this.ch.id);
     if ((G.chapterStats?.[this.ch.id]?.damageTaken || 0) === 0) unlockBounty(G, 'flawless_boss');
     bgm.playVictoryFanfare('title');

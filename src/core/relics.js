@@ -71,9 +71,15 @@ export function getRelicModifiers(state) {
   };
 }
 
-/** Resolve classic Zelda currency visual tier from Star Coin drop amount (1=Coin, 2-4=Emerald, 5+=Ruby) */
+/** Resolve classic Zelda currency visual tier from Star Coin drop amount (1=Coin, 2-4=Emerald, 5-7=Ruby, 8-9=Stack, 10+=Jackpot) */
 export function resolveCoinDropTier(amount = 1) {
   const n = Number(amount) || 1;
+  if (n >= 10) {
+    return { tier: 'jackpot', textureKey: 'sf_loot_coins_stack_2', size: 84, tint: 0xffe885, color: '#ffe885' };
+  }
+  if (n >= 8) {
+    return { tier: 'stack', textureKey: 'sf_loot_coins_stack_1', size: 78, tint: 0xffdc73, color: '#ffdc73' };
+  }
   if (n >= 5) {
     return { tier: 'ruby', textureKey: 'sf_loot_gem_red', size: 74, tint: 0xff6b8b, color: '#ff8da6' };
   }

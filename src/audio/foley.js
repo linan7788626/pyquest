@@ -39,6 +39,17 @@ const DUNGEON_KEYS = new Set(['VillageSanctum', 'BossRush', 'Cave', 'C8F']);
 const SILENT_KEYS = new Set(['Title', 'Boot', 'Victory']);
 
 /**
+ * Pure stereo panner calculation from world X offset relative to hero listener (Pass 39 / M59).
+ * Clamped to [-0.75, 0.75] for comfortable headphone & laptop speaker stereo imaging.
+ */
+export function computeWorldStereoPan(sourceX, listenerX, halfSpanPx = 640) {
+  if (!Number.isFinite(sourceX) || !Number.isFinite(listenerX)) return 0;
+  const span = Math.max(1, Number(halfSpanPx) || 640);
+  const raw = (sourceX - listenerX) / span;
+  return Math.max(-0.75, Math.min(0.75, raw));
+}
+
+/**
  * Pure biome ambient loop resolver for any PyQuest scene (Node-testable).
  * Returns 'village' | 'interior' | 'dungeon' | 'coast' | null.
  */
@@ -232,7 +243,7 @@ export const foley = {
     if (typeof getAudioPrefs === 'function') prefsGetter = getAudioPrefs;
   },
   /** Play a decoded Opus .ogg foley one-shot if ready; returns true if played, false to fall back */
-  play(cueKey, { vol = 0.5, rateJitter = 0.04, delay = 0 } = {}) {
+  play(cueKey, { vol = 0.5, rateJitter = 0.04, delay = 0, pan = 0 } = {}) {
     if (!cueKey || !FOLEY_SFX_KEYS.includes(cueKey)) return false;
     const p = prefsGetter();
     const g = vol * p.master * p.sfx;
@@ -251,7 +262,14 @@ export const foley = {
       }
       const gain = ctx.createGain();
       gain.gain.value = Math.min(1, g);
-      src.connect(gain).connect(ctx.destination);
+      const clampedPan = Number.isFinite(pan) ? Math.max(-1, Math.min(1, pan)) : 0;
+      if (Math.abs(clampedPan) > 0.01 && typeof ctx.createStereoPanner === 'function') {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = clampedPan;
+        src.connect(gain).connect(panner).connect(ctx.destination);
+      } else {
+        src.connect(gain).connect(ctx.destination);
+      }
       src.start(ctx.currentTime + Math.max(0, delay));
       return true;
     } catch {

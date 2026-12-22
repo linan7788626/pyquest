@@ -7,7 +7,7 @@ import { CHAPTERS, getChapter } from '../data/chapters.js';
 import { L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { sfx } from '../audio/sfx.js';
-import { activeSkill } from '../core/skills.js';
+import { activeSkill, skillStaffIcon } from '../core/skills.js';
 import { resolveHeroGearTier } from '../core/relics.js';
 
 // 保持 SVG 外壳、尺寸与 #hearts svg 测试契约；内嵌 NLI 平滑 PNG。
@@ -144,14 +144,35 @@ export class HUD {
     if (!this.skillBadgeEl) return;
     const sk = activeSkill(G);
     if (!sk) { this.skillBadgeEl.classList.remove('show'); return; }
-    this.skillBadgeEl.innerHTML = `<kbd>Q</kbd> ${t(sk.nameZh, sk.nameEn)}`;
+    const staffSrc = assetUrl(`anim/${skillStaffIcon(sk)}`);
+    const barCol = sk.barColor || '#63d8ff';
+    this.skillBadgeEl.innerHTML =
+      `<img class="skill-staff-icon" src="${staffSrc}" alt="" aria-hidden="true" />`
+      + `<kbd>Q</kbd><span class="skill-name-txt">${t(sk.nameZh, sk.nameEn)}</span>`
+      + `<span class="skill-mana-track"><span class="skill-mana-fill" style="--skill-col:${barCol}"></span></span>`;
     this.skillBadgeEl.classList.add('show');
   }
 
   _flashSkillCd(ms) {
     if (!this.skillBadgeEl) return;
-    this.skillBadgeEl.classList.add('cooling');
+    const fill = this.skillBadgeEl.querySelector('.skill-mana-fill');
     clearTimeout(this._skillCdT);
+    if (!ms || ms <= 0) {
+      this.skillBadgeEl.classList.remove('cooling');
+      if (fill) {
+        fill.style.transition = 'none';
+        fill.style.transform = 'scaleX(1)';
+      }
+      return;
+    }
+    this.skillBadgeEl.classList.add('cooling');
+    if (fill) {
+      fill.style.transition = 'none';
+      fill.style.transform = 'scaleX(0)';
+      void fill.offsetWidth;
+      fill.style.transition = `transform ${Math.round(ms)}ms linear`;
+      fill.style.transform = 'scaleX(1)';
+    }
     this._skillCdT = setTimeout(() => this.skillBadgeEl?.classList.remove('cooling'), ms);
   }
 

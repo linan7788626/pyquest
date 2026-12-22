@@ -246,13 +246,35 @@
     #skill-badge {
       display: none; align-items: center; gap: 5px;
       font-family: var(--font-kai); font-size: var(--fs-caption);
-      color: #ffe89e; background: rgba(38, 28, 56, .8);
-      border: 2px solid #8d6e3f; border-radius: 9px;
-      padding: 2px 9px; pointer-events: none;
+      color: #ffe89e; background: rgba(32, 22, 48, .86);
+      border: 2px solid #9d7a46; border-radius: 10px;
+      padding: 3px 9px 3px 6px; pointer-events: none;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, .35);
       transition: opacity .15s, filter .15s;
     }
     #skill-badge.show { display: inline-flex; }
-    #skill-badge.cooling { opacity: .48; filter: grayscale(.7); }
+    #skill-badge.cooling { opacity: .78; filter: saturate(.75); }
+    .skill-staff-icon {
+      width: 18px; height: 18px; object-fit: contain; display: block;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
+    }
+    .skill-mana-track {
+      position: relative; display: inline-flex; align-items: center;
+      width: 58px; height: 12px; padding: 3px 6px; margin-left: 2px;
+      box-sizing: border-box;
+      background: url("./anim/sf_ui_bar_mana.webp") center / 100% 100% no-repeat;
+    }
+    .skill-mana-fill {
+      width: 100%; height: 100%; border-radius: 3px;
+      background: linear-gradient(90deg, #3ea8ff 0%, var(--skill-col, #63d8ff) 100%);
+      transform-origin: left center; transform: scaleX(1);
+      box-shadow: 0 0 6px rgba(99, 216, 255, .55);
+    }
+    .rank-gold-token {
+      width: 22px; height: 22px; object-fit: contain; display: inline-block;
+      vertical-align: -4px; margin-right: 2px;
+      filter: drop-shadow(0 1px 3px rgba(130, 82, 0, .4));
+    }
     #streak-badge {
       display: none; align-items: center; gap: 4px;
       font-family: var(--font-kai); font-size: var(--fs-caption); font-weight: 700;
@@ -489,10 +511,12 @@
     #dialogue {
       position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%);
       width: min(680px, 92%);
-      background: var(--panel);
+      background:
+        linear-gradient(180deg, rgba(255, 250, 238, .88), rgba(247, 236, 210, .90)),
+        url("./anim/sf_ui_panel_parchment.webp") center / 100% 100% no-repeat;
       border: 3px solid var(--panel-border);
       border-radius: 14px;
-      box-shadow: 0 6px 0 rgba(0,0,0,.25);
+      box-shadow: 0 6px 0 rgba(0,0,0,.25), inset 0 1px 0 rgba(255, 255, 255, .72);
       padding: 14px 18px 12px;
       display: none;
       z-index: 22;

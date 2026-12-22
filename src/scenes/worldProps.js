@@ -450,6 +450,45 @@ export function spawnWorldProp(scene, p) {
       scene.add.image(p.x, p.y + 20, 'sf_prop_banner_red').setOrigin(0.5, 0.85).setDisplaySize(116, 128).setDepth(p.y - 4);
       break;
     }
+    case 'banner_blue': {
+      if (!scene.textures?.exists('sf_prop_banner_blue')) break;
+      scene.add.image(p.x, p.y + 20, 'sf_prop_banner_blue').setOrigin(0.5, 0.85).setDisplaySize(116, 136).setDepth(p.y - 4);
+      break;
+    }
+    case 'armor_stand': {
+      const tex = p.variant === 'dark' ? 'sf_item_armor_dark' : 'sf_item_armor_white';
+      if (!scene.textures?.exists(tex)) break;
+      const w = 122, h = 136;
+      const ar = scene.add.image(p.x, p.y + 18, tex).setOrigin(0.5, 0.90).setDisplaySize(w, h);
+      ar.setDepth(p.y + 2);
+      scene.solids.add(ar);
+      ar.body.setSize(84, 50).setOffset((w - 84) / 2, h - 62);
+      attachDioramaShadow(scene, p.x, p.y + 18, 114, 48, { depth: p.y - 1.2, indoor: !!scene.def?.ambient });
+      if (p.inspectId) {
+        scene.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 18, sprite: ar, alive: true });
+      }
+      break;
+    }
+    case 'coin_pile': {
+      const tex = p.variant === 'jackpot' ? 'sf_loot_coins_stack_2' : 'sf_loot_coins_stack_1';
+      if (!scene.textures?.exists(tex)) break;
+      const sz = p.variant === 'jackpot' ? 74 : 62;
+      scene.add.image(p.x, p.y, tex)
+        .setOrigin(0.5, 0.85)
+        .setDisplaySize(sz, sz)
+        .setDepth(p.y + 5);
+      break;
+    }
+    case 'tree_sapling': {
+      if (!scene.textures?.exists('sf_tree_sapling')) break;
+      const sp = scene.add.image(p.x, p.y + 16, 'sf_tree_sapling')
+        .setOrigin(0.5, 0.92)
+        .setDisplaySize(144, 162)
+        .setDepth(p.y + 2);
+      attachDioramaShadow(scene, p.x, p.y + 16, 118, 46, { depth: p.y - 1.2, indoor: false });
+      attachToySway(scene, sp, { amp: 0.022, dur: 2200 });
+      break;
+    }
     case 'barrel': {
       if (!scene.textures?.exists('sf_prop_barrel')) break;
       const b = scene.add.image(p.x, p.y + 22, 'sf_prop_barrel').setOrigin(0.5, 0.88).setDisplaySize(102, 108);
@@ -653,9 +692,12 @@ export function spawnWorldProp(scene, p) {
       break;
     }
     case 'ruins': {
-      if (!scene.textures?.exists('sf_ruins')) break;
+      const useArch = Math.abs(Math.round(p.x / 128) + Math.round(p.y / 128)) % 2 === 1
+        && scene.textures?.exists('sf_ruins_arch');
+      const tex = useArch ? 'sf_ruins_arch' : 'sf_ruins';
+      if (!scene.textures?.exists(tex)) break;
       const w = 216, h = 178;
-      const ru = scene.add.image(p.x, p.y + 20, 'sf_ruins').setOrigin(0.5, 0.90).setDisplaySize(w, h);
+      const ru = scene.add.image(p.x, p.y + 20, tex).setOrigin(0.5, 0.90).setDisplaySize(w, h);
       ru.setDepth(p.y + 4);
       scene.solids.add(ru);
       ru.body.setSize(166, 70).setOffset((w - 166) / 2, h - 84);

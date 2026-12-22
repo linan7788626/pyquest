@@ -14,6 +14,7 @@ import { isConfirmOpen } from '../ui/confirmModal.js';
 import { isTaConsoleOpen } from '../ui/TaConsole.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
+import { computeWorldStereoPan } from '../audio/foley.js';
 import { transitionRunning } from '../ui/wipe.js';
 import { TOWN_DIALOGUES, COTTAGE_INSPECTABLES, stepTownNpc } from '../data/cottageInteriors.js';
 import { t, getLang, localizeDoorLabel } from '../core/i18n.js';
@@ -289,7 +290,7 @@ export function plantWorldBombOnCrackedWall(scene, it) {
     if (it.glint?.active) { it.glint.destroy(); it.glint = null; }
     it.alive = false;
     it.planting = false;
-    sfx.bombBlast?.();
+    sfx.bombBlast?.(computeWorldStereoPan(it.x, scene.player?.x));
     sfx.secretDiscover?.();
     if (scene.anims?.exists('sf_fx_bomb_explosion') && scene.textures?.exists('sf_vfx_bomb_explosion')) {
       const exp = scene.add.sprite(it.x, it.y + 18, 'sf_vfx_bomb_explosion')
@@ -730,8 +731,9 @@ export function shatterWorldBreakable(scene, b) {
   b.broken = true;
   const isPot = b.kind === 'clay_pot';
   const isSolidContainer = b.kind === 'barrel' || isPot;
-  if (isPot) sfx.potSmash?.();
-  else sfx.hitEnemy();
+  const pan = computeWorldStereoPan(b.x, scene.player?.x);
+  if (isPot) sfx.potSmash?.(pan);
+  else sfx.hitEnemy(pan);
   spawnBreakableFlipbook(scene, b.x, b.y - 16, b.kind);
   spawnSmokePoof(scene, b.x, b.y - 12, isSolidContainer ? 185 : 150);
   if (b.kind === 'bush') {

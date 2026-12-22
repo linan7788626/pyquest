@@ -449,6 +449,30 @@ export const COTTAGE_INSPECTABLES = Object.freeze({
       'The sculpted wings gleam — your ★ Hardcore journey is safely saved, and a 12s Starlight Blessing (+1 DMG, +22% speed) empowers you!',
     ],
   }),
+  smithy_astral_armor: Object.freeze({
+    nameZh: '玄铁星甲展示架',
+    nameEn: 'Dark Astral Armor Stand',
+    linesZh: [
+      '铁匠多兰亲手锻造的深空星铁胸甲，内衬刻着防御式编程格言：',
+      '「在天文管线入口写上 assert flux.ndim == 1，就像穿上星甲一样挡住静默维度错位！」',
+    ],
+    linesEn: [
+      'Blacksmith Doran’s hand-forged Dark Astral Cuirass carries a defensive-coding motto inside the breastplate:',
+      '"Guarding pipeline inputs with assert flux.ndim == 1 shields your code from silent shape bugs just like tempered armor!"',
+    ],
+  }),
+  sanctum_paladin_armor: Object.freeze({
+    nameZh: '白银星辉圣铠',
+    nameEn: 'Silver Starlight Plate',
+    linesZh: [
+      '圣殿珍藏的仪典白银圣铠，胸徽铭刻着整洁架构信条：',
+      '「把纯数学计算与 I/O 读写解耦，让核心天文算法像纯函数般经得起每一次单元测试！」',
+    ],
+    linesEn: [
+      'The Sanctum’s ceremonial Silver Starlight Plate bears a clean-architecture inscription:',
+      '"Keep pure astrophysics math separate from file I/O so every core function stays crisp and effortlessly unit-testable!"',
+    ],
+  }),
 });
 
 function makeCottageGrid(w = 14, h = 11) {
@@ -491,6 +515,7 @@ export const VILLAGE_COTTAGES = Object.freeze({
         },
         props: [
           { type: 'interior_bookshelf', x: pc(2.8), y: pc(1.65), inspectId: 'shop_bookshelf_west' },
+          { type: 'banner_blue', x: pc(4.3), y: px(1.42) },
           { type: 'interior_hearth', x: pc(5.8), y: pc(1.55) },
           { type: 'inn_stove', x: pc(8.7), y: pc(1.68), inspectId: 'shop_stove' },
           { type: 'interior_bookshelf', x: pc(11.3), y: pc(1.65), inspectId: 'shop_bookshelf_east' },
@@ -505,6 +530,7 @@ export const VILLAGE_COTTAGES = Object.freeze({
             pauseDuration: 1.6,
           },
           { type: 'interior_counter', x: pc(3.8), y: pc(4.8), inspectId: 'shop_potion_counter' },
+          { type: 'coin_pile', variant: 'stack', x: pc(3.15), y: pc(4.42) },
           { type: 'interior_table_set', x: pc(10.3), y: pc(5.4) },
           { type: 'potted_plant', x: pc(11.8), y: pc(5.8) },
           {
@@ -565,7 +591,9 @@ export const VILLAGE_COTTAGES = Object.freeze({
           { type: 'forge_furnace', x: pc(6.6), y: pc(1.62) },
           { type: 'weapon_rack', x: pc(9.7), y: pc(1.72), inspectId: 'smithy_weapon_rack' },
           { type: 'interior_bed', x: pc(11.6), y: pc(2.7), inspectId: 'smithy_bed' },
+          { type: 'armor_stand', variant: 'dark', x: pc(11.5), y: pc(4.55), inspectId: 'smithy_astral_armor' },
           { type: 'forge_anvil', x: pc(4.2), y: pc(4.65), inspectId: 'smithy_anvil' },
+          { type: 'coin_pile', variant: 'stack', x: pc(2.8), y: pc(4.75) },
           {
             type: 'town_npc',
             npcType: 'blacksmith',
@@ -715,8 +743,11 @@ export const VILLAGE_COTTAGES = Object.freeze({
         },
         props: [
           { type: 'sanctum_window', x: pc(3.2), y: px(1.02) },
+          { type: 'banner_blue', x: pc(4.9), y: px(1.38) },
+          { type: 'banner_blue', x: pc(9.1), y: px(1.38) },
           { type: 'sanctum_window', x: pc(10.8), y: px(1.02) },
           { type: 'sanctum_altar', x: pc(7.0), y: px(2.55), inspectId: 'sanctum_altar_lore' },
+          { type: 'armor_stand', variant: 'white', x: pc(3.5), y: px(3.25), inspectId: 'sanctum_paladin_armor' },
           { type: 'sanctum_statue', x: pc(10.5), y: px(3.25), inspectId: 'sanctum_goddess_statue' },
           { type: 'sanctum_pillar', x: pc(2.4), y: px(3.85) },
           { type: 'sanctum_pillar', x: pc(11.6), y: px(3.85) },
