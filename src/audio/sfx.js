@@ -274,6 +274,15 @@ export const sfx = {
     softTone(587.33, 0.15, { type: 'sine', vol: 0.08, delay: 0.06, cutoff: 3600 });
     softTone(880.0, 0.22, { type: 'sine', vol: 0.07, delay: 0.12, cutoff: 3800 });
   },
+  spinReady: () => {
+    softTone(880, 0.09, { type: 'sine', vol: 0.09, slide: 1318.5, cutoff: 4200 });
+    softTone(1318.5, 0.14, { type: 'triangle', vol: 0.08, delay: 0.045, cutoff: 4400 });
+  },
+  spinSlash: () => {
+    softNoise(0.18, { vol: 0.14, freq: 1950, q: 1.2 });
+    softTone(320, 0.20, { type: 'triangle', vol: 0.14, slide: 580, cutoff: 3600 });
+    softTone(660, 0.16, { type: 'sine', vol: 0.10, delay: 0.04, slide: -220, cutoff: 3800 });
+  },
   toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
   isMuted: () => prefs.muted,
   setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },

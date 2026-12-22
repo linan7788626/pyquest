@@ -652,3 +652,33 @@ export function stepContextualActionRibbons(scene, now = 0) {
     if (scene.hud?.hintEl?.textContent === msg) scene.hud.hint(null);
   });
 }
+
+export function applyWorldSpinAttack(scene, cx, cy, radius = 236, dmg = 2) {
+  if (!scene) return;
+  sfx.spinSlash?.();
+  if (scene.textures?.exists('sf_vfx_spin_ring')) {
+    const ring = scene.add.image(cx, cy - 28, 'sf_vfx_spin_ring')
+      .setDisplaySize(radius * 1.85, radius * 1.85)
+      .setAlpha(0.92)
+      .setTint(0xffe985)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(fixedFxDepth(scene, 1860));
+    scene.tweens?.add({
+      targets: ring,
+      angle: 360,
+      scaleX: ring.scaleX * 1.18,
+      scaleY: ring.scaleY * 1.18,
+      alpha: 0,
+      duration: 280,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.active && ring.destroy(),
+    });
+  }
+  spawnGroundImpact(scene, cx, cy + 6, { tint: 0xffe47a, size: Math.round(radius * 1.75) });
+  spawnHitSparks(scene, cx, cy - 28, { tint: 0xffe985, size: 280, duration: 380 });
+  scene.shakeCamera?.('medium', 120, 0.0032);
+  const rect = new Phaser.Geom.Rectangle(cx - radius, cy - radius, radius * 2, radius * 2);
+  scene.applyAttack?.(rect, dmg, null, { knockMult: 1.55, comboStep: 3 });
+  scene.floatText?.(cx, cy - 155, t('🌪️ 旋风回旋斩！', '🌪️ Hurricane Spin!'), '#ffe066');
+  if (unlockBounty(G, 'hurricane_spin')) saveGame();
+}

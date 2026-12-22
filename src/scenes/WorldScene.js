@@ -30,6 +30,7 @@ import {
   igniteWorldBrazier,
   spawnWorldHeroArrow,
   stepWorldHeroArrows,
+  stepWorldCliffLedges,
 } from './worldHazards.js';
 import { stepTownNpc } from '../data/cottageInteriors.js';
 import { spawnWorldProp } from './worldProps.js';
@@ -371,6 +372,9 @@ export class WorldScene extends Phaser.Scene {
       this.pushCrates = [];
       this.pressurePlates = [];
       this.spikeTraps = [];
+      this.cliffLedges = [];
+      this._activeLedgeHop = null;
+      this._ledgeHoldMs = 0;
       for (const tb of (this.thrownBarrels || [])) {
         if (tb.sprite?.active) tb.sprite.destroy();
         if (tb.shadow?.active) tb.shadow.destroy();
@@ -397,7 +401,7 @@ export class WorldScene extends Phaser.Scene {
     this.inputMode = createInputModeTracker('keyboard');
     this.keys = this.input.keyboard.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
-      w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', f: 'F', j: 'J', m: 'M', l: 'L', c: 'C',
+      w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', f: 'F', j: 'J', space: 'SPACE', m: 'M', l: 'L', c: 'C',
     });
     this.input.keyboard.on('keydown', () => this.inputMode?.recordKeyboard());
     const modalBlocked = () => (
@@ -1141,6 +1145,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     this.player.update(this.keys);
+    stepWorldCliffLedges(this, delta);
     this._updatePushCrates(delta);
     this._updateThrownBarrels(delta);
     let enemyEngaged = false;

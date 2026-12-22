@@ -119,6 +119,94 @@ export function drawDualWangLayer(ctx, w, h, sheetImg, isTerrainB, { skipZero = 
   return true;
 }
 
+/**
+ * Render a native 1:1 256px (2x2 tile super-grid) Wang corner layer for indoor
+ * Sanctum Marble aisles & Cottage Wood<->Stone hearth thresholds (zero miniature 32px bricks!).
+ */
+export function drawSuperDualWangLayer(ctx, w, h, sheetImg, isSuperB, { superTile = TILE * 2, skipZero = false } = {}) {
+  const cells = sliceWangSheetCells(sheetImg, superTile);
+  if (!cells) return false;
+  const sw = Math.ceil(w / 2) + 1;
+  const sh = Math.ceil(h / 2) + 1;
+  const half = superTile >> 1;
+  for (let gy = -1; gy < sh; gy++) {
+    const dy = gy * superTile + half;
+    for (let gx = -1; gx < sw; gx++) {
+      const mask = computeDualWangMask(sw, sh, gx, gy, isSuperB);
+      if (skipZero && mask === 0) continue;
+      ctx.drawImage(cells[mask], gx * superTile + half, dy);
+    }
+  }
+  return true;
+}
+
+const ALPINE_ROCK_PROPS = new Set(['mountain_cave_arch', 'mountain_minecart', 'ruins', 'astral_tower', 'stone_pillars', 'cliff_plateau']);
+
+/**
+ * Pure Alpine highland Mountain-Slate outcrop placement rule (C4F / C7F, Pass 24 / M44).
+ * Strictly avoids roads (T.PATH) and water buffers so dual-grid Grass<->Slate Wang outcrops
+ * never clip pond banks or packed-earth lanes.
+ */
+export function shouldPlaceAlpineSlate(def, tx, ty) {
+  if (!def || (def.key !== 'C4F' && def.key !== 'C7F')) return false;
+  if (tx <= 0 || ty <= 0 || tx >= def.w - 1 || ty >= def.h - 1) return false;
+  const v = def.grid?.[ty]?.[tx];
+  if (v === undefined || v === T.PATH || isWater(v)) return false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nv = def.grid?.[ty + dy]?.[tx + dx];
+      if (isWater(nv)) return false;
+    }
+  }
+  for (const pr of (def.props || [])) {
+    if (!ALPINE_ROCK_PROPS.has(pr.type)) continue;
+    const px = Math.floor(pr.x / TILE);
+    const py = Math.floor(pr.y / TILE);
+    if (Math.abs(tx - px) <= 1 && Math.abs(ty - py) <= 1) return true;
+  }
+  if (v === T.GRASS4) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (def.grid?.[ty + dy]?.[tx + dx] === T.PATH) return false;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Pure Cottage Wood<->Stone 2x2 super-cell predicate (Pass 24 / M44) */
+export function isCottageStoneSuperCell(defKey, sx, sy) {
+  if (defKey === 'VillageShop') {
+    return (sy === 0 && sx >= 3 && sx <= 4) || (sy === 4 && sx === 3);
+  }
+  if (defKey === 'VillageInn') {
+    return (sy === 0 && sx >= 2 && sx <= 4) || (sy === 4 && sx === 3);
+  }
+  if (defKey === 'VillageSmithy') {
+    return (sx <= 4 && sy <= 3) || (sy === 4 && sx === 3);
+  }
+  return false;
+}
+
+/** Pure Royal Sanctum / Arena Travertine<->Marble 2x2 super-cell predicate (Pass 24 / M44) */
+export function isSanctumMarbleSuperCell(defKey, superW, superH, sx, sy) {
+  if (defKey === 'VillageSanctum') {
+    return sx >= 2 && sx <= 4 && sy >= 0 && sy <= 4;
+  }
+  if (defKey === 'C11L') {
+    const mid = Math.floor(superW / 2);
+    return (
+      (sy >= 1 && sy <= 3 && sx >= 2 && sx <= superW - 3) ||
+      (sx >= mid - 2 && sx <= mid + 2 && sy >= 1 && sy <= superH - 2)
+    );
+  }
+  if (defKey === 'BossRush') {
+    return sx >= 3 && sx <= superW - 4 && sy >= 1 && sy <= superH - 3;
+  }
+  return false;
+}
+
 const _maskedWaterCellCache = new WeakMap();
 
 /**
@@ -495,6 +583,8 @@ export function gatherSoftTerrainAssets(scene) {
     wangSandWater: get('sf_wang_sand_water'),
     wangGrassSand: get('sf_wang_grass_sand'),
     wangGrassMoss: get('sf_wang_grass_moss'),
+    wangGrassSlate: get('sf_wang_grass_slate'),
+    wangDirtSlate: get('sf_wang_dirt_slate'),
   };
 }
 
@@ -534,9 +624,10 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, () => false, { skipZero: false });
     }
 
-    // 1a-alpine. Subtle feathered rocky slate outcrops strictly beneath Alpine stone landmarks (never full-screen!)
-    if (isAlpine && soft.mountainSlate) {
-      const ALPINE_ROCK_PROPS = new Set(['mountain_cave_arch', 'mountain_minecart', 'ruins', 'astral_tower', 'stone_pillars']);
+    // 1a-alpine. Official v1.1.0 Grass <-> MountainSlate Wang outcrops (MAE=0.0 with grass_moss cell-0!)
+    if (isAlpine && soft.wangGrassSlate) {
+      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassSlate, (tx, ty) => shouldPlaceAlpineSlate(def, tx, ty), { skipZero: true });
+    } else if (isAlpine && soft.mountainSlate) {
       const slatePat = makeScaledPattern(ctx, soft.mountainSlate, 384);
       const nearWater = (wx, wy) => {
         const cx = Math.floor(wx / TILE);
@@ -597,6 +688,19 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         );
       };
       drawStorybookPathDetails(ctx, def, isPlaza, seedBase);
+      // 1c-alpine. Subtle v1.1.0 DirtPath <-> MountainSlate gravel verges where Alpine roads touch slate ridges
+      if (isAlpine && soft.wangDirtSlate) {
+        const vergeLayer = canvasOf(fullW, fullH);
+        const vg = vergeLayer.getContext('2d');
+        drawDualWangLayer(vg, def.w, def.h, soft.wangDirtSlate, (tx, ty) => shouldPlaceAlpineSlate(def, tx, ty), { skipZero: true });
+        const pathClip = buildUnionCanvasMask(def.w, def.h, def.grid, isPath, 10, 26, 16);
+        vg.globalCompositeOperation = 'destination-in';
+        vg.drawImage(pathClip, 0, 0);
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        ctx.drawImage(vergeLayer, 0, 0);
+        ctx.restore();
+      }
     }
 
     // 1d. P2.6 Grass <-> Water / Beach Sand <-> Water Organic Embankments & Seafoam Basins (path-safe!)

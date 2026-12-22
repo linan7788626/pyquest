@@ -1,5 +1,20 @@
 # 项目变更记录
 
+## 四轮 `soft-fantasy-arpg-assets v1.1.0` 地形与立体层次、经典塞尔达回旋斩及实操演练升级：四生态原比例王氏地板、单向跳崖与深渊吊桥、蓄力 360° 旋风斩、11 周魔典实操演练与构筑去重（Milestone 44–47，2026-12-22）
+
+- **Pass 24 · 4 张 `v1.1.0` 1024×1024 双网格王氏地形全量接入（Milestone 44）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/softTerrain.js`、`src/textures/ground.js`、`tests/pass24-27-v11-elevation-spin.test.mjs`）：
+  - **10 项 `v1.1.0` 官方无损 WebP 资产导出**：新增 4 张 `1024×1024` 4×4 王氏角点自动拼接表（`sf_wang_grass_slate`、`sf_wang_dirt_slate`、`sf_wang_floor_marble`、`sf_wang_wood_stone`）与 6 枚 2.5D 高差/吊桥/瀑布摆件（`sf_cliff_ledge_south`、`sf_cliff_face`、`sf_cliff_corner_sw`、`sf_cliff_waterfall`、`sf_bridge_rope_h`、`sf_bridge_rope_v`）；`public/anim/` 共 `210` 项仅 **`10.00 MB < 12 MB`**，无任何冗余 PNG/JPG。
+  - **原生比例超网格王氏地板与高山青岩衔接**：新增 `drawSuperDualWangLayer`（以 `256×256` 2×2 超网格绘制，保留原版 4×4 大理石方砖与木纹地板尺寸而不微缩），为 `VillageShop` / `VillageSmithy` / `VillageInn` 铺设蜂蜜橡木↔石壁炉过渡地面（`sf_wang_wood_stone`），为 `VillageSanctum` / `C11L` / `BossRush` 铺设皇家金嵌象牙大理石中殿与旅石柱廊过渡（`sf_wang_floor_marble`）；为 `C4F` / `C7F` 高山高原接入与 `sf_wang_grass_moss` 0 号格逐像素一致（`MAE = 0.0`）的草地↔高山青岩王氏露头（`sf_wang_grass_slate`）与路缘衔接（`sf_wang_dirt_slate`）。
+- **Pass 25 · 2.5D 单向跳崖台阶、石崖瀑布与可通行深渊绳索吊桥（Milestone 45）**（`src/core/elevationLedges.js`、`src/scenes/worldProps.js`、`src/scenes/worldHazards.js`、`src/textures/ground.js`、`src/data/maps.js`、`tests/pass4-wang-and-inn.test.mjs`）：
+  - **经典织梦岛南向单向跳崖**：新增零 Phaser 依赖 `src/core/elevationLedges.js`（`evaluateSouthLedgeHop` 135ms 推崖判定 + `stepLedgeHop` 380ms 抛物线越崖动画与落地尘雾），向北阻挡、向南长推一跃而下，接入 `buildForest` 与 `buildField` 开阔草坪且严格位于 `rand()` 序列之后（零改动冻结的 `buildVillage` 与全 11 章既定坐标）。
+  - **石崖瀑布与深渊绳索吊桥**：为全野外水塘接入带青绿柔光与水雾涟漪的石崖瀑布口 `cliff_waterfall_mouth`；升级地牢 `carveSafeAbyssChasms` 与 `buildVoidUnionMask` 支持 `bridgedVoidCells`，在星海/熔岩深渊上架设可稳步行走的双绳木板吊桥 `rope_bridge`（`h`/`v`）。
+- **Pass 26 · 长按 `J`/`Space` 360° 旋风回旋斩与魔典 11 周 BOSS 实操演练（Milestone 46）**（`src/core/zeldaActions.js`、`src/core/bounties.js`、`src/audio/sfx.js`、`src/entities/Player.js`、`src/scenes/worldInteractions.js`、`src/scenes/WorldScene.js`、`src/ui/QuizOverlay.js`、`src/ui/Spellbook.js`、`index.html`、`tests/zelda-gameplay.test.mjs`）：
+  - **经典塞尔达蓄力 360° 旋风斩**：长按 `J` 或 `Space` 满 `460ms` 进入星辉蓄力漫步状态（`0.64×` 移动速度、`#hud-eq-sword-slot.spin-ready` 金辉脉冲与剑刃蓄力音），松手释放 360° 旋风剑环（`sf_vfx_spin_ring`，范围 `236px`、`+1` 伤害、强击退、可弹反敌方法球并一次清割周身灌木/木桶/水晶开关），新增第 9 枚大师悬赏 `hurricane_spin`（`🌪️ 旋风剑圣 / Hurricane Blademaster`）。
+  - **魔典 11 周《天文锦囊》零惩罚实操演练**：为 `QuizOverlay.open` 新增 `liveCodePractice` 模式，并在魔典《天文锦囊》全部 11 张章节卡片底部加入 `💻 实操演练 / Live Code Lab` 按钮，随时在 Pyodide + NumPy 沙盒中免费重练任意章节的 BOSS 真题代码而不扣血、不覆盖通关进度。
+- **Pass 27 · 构筑体积去重、发布审计与全门禁验收（Milestone 47）**（`.gitignore`、`vite.config.js`、`tests/pass15-release-audit.test.mjs`、`tests/pass24-27-v11-elevation-spin.test.mjs`）：
+  - **零损去重外部预览包**：将外部资产同步产生的 `public/assets/diorama/` 加入 `.gitignore` 并在 `vite.config.js` 增加 `prune-sdk-preview-pack` 打包后清理钩子（保留本地磁盘文件不删除，`dist/` 精简至 **`25.02 MiB`** 且不含 `dist/assets/diorama`）；`WorldScene.js` 保持 **`1,228 < 1,280`** 行。
+  - **全量门禁与四分辨率实机通过**：`204/204` 单元测试 + `smoke.mjs`、`7/7` 视觉不变量、`276/276` i18n、`139+11+276` 题库实跑、`15/15` 回归、`e2e.mjs` + `e2e-lang-toggle.mjs`、`4` 档分辨率 + `20×` 场景重启与单向跳崖/深渊吊桥/蓄力旋风斩/魔典实操演练全流程实机验收 `0` 报错。
+
 ## 四轮终极织梦岛视效、Phaser 4.3 光影与游戏手感打磨：绘本标题页与 11 章群岛海图、定向提灯/花窗光柱与 SDF 震波、翠风灵药/5 生态车轮战及首遇动作锦囊（Milestone 40–43，2026-12-21）
 
 - **Pass 20 · 织梦岛微缩模型标题页与 11 章完整手绘群岛海图（Milestone 40）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`index.html`、`src/ui/modal.js`、`src/ui/WorldMap.js`、`tests/pass20-23-final-polish.test.mjs`）：

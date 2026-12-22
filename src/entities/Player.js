@@ -19,9 +19,12 @@ import {
   BOW_COOLDOWN_MS,
   BOW_ANIM_MS,
   SWIM_SPEED_MULT,
+  SPIN_SLASH_RADIUS,
   computeJumpState,
+  computeSpinChargeState,
   isShallowSwimTile,
 } from '../core/zeldaActions.js';
+import { applyWorldSpinAttack } from '../scenes/worldInteractions.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact, spawnDarkMatterBurst } from '../display/softVfx.js';
@@ -76,6 +79,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.bowAnimUntil = 0;
     this.bowCdUntil = 0;
     this.galeUntil = 0;
+    this.spinChargeStartAt = 0;
+    this._spinReadyChimed = false;
+    this._nextChargeSparkAt = 0;
     this.isSwimming = false;
     this._jumpZ = 0;
     this._nextSwimRipple = 0;
@@ -101,7 +107,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this._onCloak = () => { if (this.active && !this.dying) this.applyBaseTint(); };
     if (typeof document !== 'undefined') document.addEventListener('pyquest:cloak', this._onCloak);
     scene.events?.once('shutdown', () => {
-      if (typeof document !== 'undefined') document.removeEventListener('pyquest:cloak', this._onCloak);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('pyquest:cloak', this._onCloak);
+        document.getElementById('hud-eq-sword-slot')?.classList.remove('spin-ready');
+      }
       if (this.sunShadow) { this.sunShadow.destroy(); this.sunShadow = null; }
       if (this.carryingProp?.sprite?.active) this.carryingProp.sprite.destroy();
       this.carryingProp = null;
@@ -211,11 +220,48 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.shielding = false;
     }
 
-    const rimMode = this.shielding ? 'shield' : (empowered ? 'empower' : 'none');
+    const holdingAttack = !!(keys?.j?.isDown || keys?.space?.isDown);
+    const spinBlocked = this.dying || this.carryingProp || this.isSwimming || jp.airborne || this.shielding || now < this.knockUntil || now < this.dashUntil;
+    let spinCharging = false;
+    if (holdingAttack && !spinBlocked && now >= this.attackAnimUntil) {
+      if (!this.spinChargeStartAt) {
+        this.spinChargeStartAt = now;
+        this._spinReadyChimed = false;
+      }
+      const sc = computeSpinChargeState({ holdingAttack: true, chargeStartAt: this.spinChargeStartAt, nowMs: now });
+      spinCharging = sc.charging;
+      if (now >= (this._nextChargeSparkAt || 0)) {
+        this._nextChargeSparkAt = now + (sc.ready ? 95 : 135);
+        spawnHitSparks(this.scene, this.x, this.y - 36, {
+          tint: sc.ready ? 0xfff3a8 : 0xffd257,
+          size: sc.ready ? 155 : 96,
+          duration: 210,
+        });
+      }
+      if (sc.ready && !this._spinReadyChimed) {
+        this._spinReadyChimed = true;
+        sfx.spinReady?.();
+        if (typeof document !== 'undefined') {
+          document.getElementById('hud-eq-sword-slot')?.classList.add('spin-ready');
+        }
+      }
+    } else if (this.spinChargeStartAt || this._spinReadyChimed) {
+      const shouldUnleash = !holdingAttack && !spinBlocked && this._spinReadyChimed;
+      this.spinChargeStartAt = 0;
+      this._spinReadyChimed = false;
+      if (typeof document !== 'undefined') {
+        document.getElementById('hud-eq-sword-slot')?.classList.remove('spin-ready');
+      }
+      if (shouldUnleash) this.unleashSpinAttack();
+    }
+
+    const rimMode = this.shielding ? 'shield' : (this._spinReadyChimed ? 'spin' : (empowered ? 'empower' : 'none'));
     if (rimMode !== this._p4RimMode) {
       this._p4RimMode = rimMode;
       if (rimMode === 'shield') {
         setActorRimGlow(this.scene, this, { active: true, color: 0x7fd8ff, outerStrength: 2.0 });
+      } else if (rimMode === 'spin') {
+        setActorRimGlow(this.scene, this, { active: true, color: 0xfff08a, outerStrength: 2.6 });
       } else if (rimMode === 'empower') {
         setActorRimGlow(this.scene, this, { active: true, color: 0xffe47a, outerStrength: 2.2 });
       } else {
@@ -224,7 +270,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const galeActive = now < (this.galeUntil || 0);
-    const baseSpeed = this.speed * (empowered ? 1.22 : 1) * (galeActive ? 1.15 : 1);
+    const baseSpeed = this.speed * (empowered ? 1.22 : 1) * (galeActive ? 1.15 : 1) * (spinCharging ? 0.80 : 1);
     const speed = this.isSwimming
       ? baseSpeed * SWIM_SPEED_MULT
       : jp.airborne
@@ -531,6 +577,26 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const rect = new Phaser.Geom.Rectangle(this.x + ox - w / 2, this.y + oy - h / 2, w, h);
     const dmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus;
     this.scene.applyAttack(rect, dmg, null, { knockMult: spec.knockMult, comboStep: step });
+    return true;
+  }
+
+  unleashSpinAttack() {
+    const scene = this.scene;
+    if (!scene || this.dying || transitionRunning() || scene.settling) return false;
+    const now = scene.time.now;
+    this.shielding = false;
+    this.spinChargeStartAt = 0;
+    this._spinReadyChimed = false;
+    if (typeof document !== 'undefined') {
+      document.getElementById('hud-eq-sword-slot')?.classList.remove('spin-ready');
+    }
+    this.attackCdUntil = now + 380;
+    this.attackAnimUntil = now + 290;
+    this.invulUntil = Math.max(this.invulUntil, now + 210);
+    if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
+    this._playToyScalePulse(1.13, 0.88, 70);
+    const dmg = (now < (this.empowerUntil || 0) ? 3 : 2);
+    applyWorldSpinAttack(scene, this.x, this.y, SPIN_SLASH_RADIUS, dmg);
     return true;
   }
 

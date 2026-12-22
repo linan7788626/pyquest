@@ -233,6 +233,17 @@ export const ANIM_IMAGES = Object.freeze({
   sf_supply_crates: anim('sf_supply_crates.webp'),
   sf_chest_red: anim('sf_chest_red.webp'),
   sf_item_potion_green: anim('sf_item_potion_green.webp'),
+  // M44-M45 Passes 24-25 soft-fantasy-arpg-assets v1.1.0 Wang Sets & Modular Elevation/Bridges
+  sf_wang_grass_slate: anim('sf_wang_grass_slate.webp'),
+  sf_wang_dirt_slate: anim('sf_wang_dirt_slate.webp'),
+  sf_wang_floor_marble: anim('sf_wang_floor_marble.webp'),
+  sf_wang_wood_stone: anim('sf_wang_wood_stone.webp'),
+  sf_cliff_ledge_south: anim('sf_cliff_ledge_south.webp'),
+  sf_cliff_face: anim('sf_cliff_face.webp'),
+  sf_cliff_corner_sw: anim('sf_cliff_corner_sw.webp'),
+  sf_cliff_waterfall: anim('sf_cliff_waterfall.webp'),
+  sf_bridge_rope_h: anim('sf_bridge_rope_h.webp'),
+  sf_bridge_rope_v: anim('sf_bridge_rope_v.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([

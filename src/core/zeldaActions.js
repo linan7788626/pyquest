@@ -94,3 +94,26 @@ export function igniteBrazierState(braziers, targetId, nowMs = 0) {
     totalCount,
   };
 }
+
+// Pass 26 (M46): Classic Zelda Hold-J / Space Hurricane Spin-Charge Attack
+export const SPIN_CHARGE_HOLD_MS = 460;
+export const SPIN_SLASH_RADIUS = 236;
+
+/** Pure spin-charge progress evaluator (zero Phaser/DOM dependency) */
+export function computeSpinChargeState({
+  holdingAttack = false,
+  chargeStartAt = 0,
+  nowMs = 0,
+  blocked = false,
+} = {}) {
+  if (!holdingAttack || blocked || !chargeStartAt || nowMs < chargeStartAt) {
+    return { charging: false, progress: 0, ready: false };
+  }
+  const elapsed = nowMs - chargeStartAt;
+  const progress = Math.max(0, Math.min(1, elapsed / SPIN_CHARGE_HOLD_MS));
+  return {
+    charging: true,
+    progress,
+    ready: progress >= 1,
+  };
+}

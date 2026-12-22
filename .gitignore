@@ -34,3 +34,4 @@ scripts/tmp-*.mjs
 test-results/
 graphify-out/
 **/__pycache__/
+/public/assets/diorama/

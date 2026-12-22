@@ -69,6 +69,14 @@ export const BOUNTIES = [
     descZh: '用星辰弓（I/X）远程点燃火盆或破咏暴击 BOSS',
     descEn: 'Ignite a brazier from range or land a Bow Interrupt Crit on a Boss',
   },
+  {
+    id: 'hurricane_spin',
+    icon: '🌪️',
+    nameZh: '旋风剑圣',
+    nameEn: 'Hurricane Blademaster',
+    descZh: '按住 J / 空格蓄力释放 360° 旋风回旋斩',
+    descEn: 'Hold J / Space to charge and unleash a 360° Hurricane Spin Slash',
+  },
 ];
 
 const BOUNTY_BY_ID = Object.fromEntries(BOUNTIES.map((b) => [b.id, b]));

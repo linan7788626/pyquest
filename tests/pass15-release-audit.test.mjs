@@ -28,7 +28,7 @@ const ALLOWED_PNGS = new Set([
   'sf_hud_shard.png',
 ]);
 
-test('Pass 15: public/anim/ keeps zero orphan PNG/JPG duplicates and stays compact (< 10 MB)', () => {
+test('Pass 15: public/anim/ keeps zero orphan PNG/JPG duplicates and stays compact (< 12 MB)', () => {
   const animDir = join(process.cwd(), 'public', 'anim');
   const files = readdirSync(animDir).filter((f) => !f.startsWith('.'));
   let totalBytes = 0;
@@ -39,7 +39,7 @@ test('Pass 15: public/anim/ keeps zero orphan PNG/JPG duplicates and stays compa
     if (f.endsWith('.png') && !ALLOWED_PNGS.has(f)) badFiles.push(f);
   }
   assert.deepEqual(badFiles, [], `Unexpected non-WebP files in public/anim/: ${badFiles.join(', ')}`);
-  assert.ok(totalBytes < 10 * 1024 * 1024, `public/anim/ exceeded 10 MB: ${(totalBytes / 1024 / 1024).toFixed(2)} MB`);
+  assert.ok(totalBytes < 12 * 1024 * 1024, `public/anim/ exceeded 12 MB: ${(totalBytes / 1024 / 1024).toFixed(2)} MB`);
 });
 
 test('Pass 15: frozen NLI_REQUIRED_KEYS (49), VFX_KEYS (26), and lean WorldScene (< 1,280 lines) remain intact', () => {

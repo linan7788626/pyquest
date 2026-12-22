@@ -1,7 +1,14 @@
 // NLI产品地面：只组合已导出的平面Q材质；最终grid是唯一边界依据。
 import { T } from '../data/maps.js';
 import { MATERIAL_ALPHA, NLI_GROUND_PROFILES, NLI_GROUND_RECIPE, NLI_TERRAIN_ASSETS, VILLAGE_GROUND_PADS } from './nliGroundProfiles.js';
-import { gatherSoftTerrainAssets, drawSoftFantasyOutdoor, classifyCellEdges } from './softTerrain.js';
+import {
+  gatherSoftTerrainAssets,
+  drawSoftFantasyOutdoor,
+  classifyCellEdges,
+  drawSuperDualWangLayer,
+  isCottageStoneSuperCell,
+  isSanctumMarbleSuperCell,
+} from './softTerrain.js';
 
 const TILE = 128;
 const KEYS = ['grass', 'forest', 'path', 'water', 'floor', 'wall', 'ground_flowers'];
@@ -285,14 +292,14 @@ function prepareWallCapPattern(ctx, wallCapImg, isSanctum) {
 /**
  * Build a crisp 1:1 rounded union mask of T.VOID abyssal chasm cells with smooth concave fillets.
  */
-function buildVoidUnionMask(def, inset, outerR, innerR) {
+function buildVoidUnionMask(def, inset, outerR, innerR, bridgedSet = null) {
   const maskC = canvasOf(def.w * TILE, def.h * TILE);
   const g = maskC.getContext('2d');
   g.fillStyle = '#ffffff';
-  const isVoid = (v) => v === T.VOID;
+  const isVoid = (v, x, y) => v === T.VOID || Boolean(bridgedSet?.has(`${x},${y}`));
   for (let ty = 0; ty < def.h; ty++) {
     for (let tx = 0; tx < def.w; tx++) {
-      if (def.grid[ty][tx] !== T.VOID) continue;
+      if (!isVoid(def.grid[ty][tx], tx, ty)) continue;
       const info = classifyCellEdges(def.grid, tx, ty, isVoid);
       const x0 = tx * TILE;
       const y0 = ty * TILE;
@@ -344,9 +351,13 @@ function buildVoidUnionMask(def, inset, outerR, innerR) {
 function drawTrueScaleAbyssChasms(ctx, def, mood, pitPat, isSanctum) {
   const fullW = def.w * TILE;
   const fullH = def.h * TILE;
-  const outerMask = buildVoidUnionMask(def, 2, 28, 16);
-  const creaseMask = buildVoidUnionMask(def, 6, 24, 15);
-  const coreMask = buildVoidUnionMask(def, 9, 22, 14);
+  const bridgedSet = def.bridgedVoidCells?.length
+    ? new Set(def.bridgedVoidCells.map(([bx, by]) => `${bx},${by}`))
+    : null;
+  const isVisVoid = (x, y) => def.grid[y]?.[x] === T.VOID || Boolean(bridgedSet?.has(`${x},${y}`));
+  const outerMask = buildVoidUnionMask(def, 2, 28, 16, bridgedSet);
+  const creaseMask = buildVoidUnionMask(def, 6, 24, 15, bridgedSet);
+  const coreMask = buildVoidUnionMask(def, 9, 22, 14, bridgedSet);
 
   // 1. Sunlit outer carved stone bevel ring (outerMask - coreMask)
   const bevelRing = canvasOf(fullW, fullH);
@@ -385,29 +396,29 @@ function drawTrueScaleAbyssChasms(ctx, def, mood, pitPat, isSanctum) {
   };
   for (let y = 0; y < def.h; y++) {
     for (let x = 0; x < def.w; x++) {
-      if (def.grid[y][x] !== T.VOID) continue;
+      if (!isVisVoid(x, y)) continue;
       const dx = x * TILE;
       const dy = y * TILE;
-      if (def.grid[y - 1]?.[x] !== T.VOID) {
+      if (!isVisVoid(x, y - 1)) {
         fillG(dx, dy, TILE, 52, 0, dy + 6, 0, dy + 52, [
           [0, cliffTop],
           [0.68, 'rgba(20, 16, 32, 0.92)'],
           [1, 'rgba(7, 6, 15, 0)'],
         ]);
       }
-      if (def.grid[y]?.[x - 1] !== T.VOID) {
+      if (!isVisVoid(x - 1, y)) {
         fillG(dx, dy, 24, TILE, dx + 6, 0, dx + 26, 0, [
           [0, 'rgba(6, 5, 14, 0.68)'],
           [1, 'rgba(6, 5, 14, 0)'],
         ]);
       }
-      if (def.grid[y]?.[x + 1] !== T.VOID) {
+      if (!isVisVoid(x + 1, y)) {
         fillG(dx + TILE - 24, dy, 24, TILE, dx + TILE - 6, 0, dx + TILE - 26, 0, [
           [0, 'rgba(6, 5, 14, 0.68)'],
           [1, 'rgba(6, 5, 14, 0)'],
         ]);
       }
-      if (def.grid[y + 1]?.[x] !== T.VOID) {
+      if (!isVisVoid(x, y + 1)) {
         fillG(dx, dy + TILE - 22, TILE, 22, 0, dy + TILE - 6, 0, dy + TILE - 24, [
           [0, 'rgba(6, 5, 14, 0.68)'],
           [1, 'rgba(6, 5, 14, 0)'],
@@ -428,11 +439,21 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     const isWall = (tx, ty) => def.grid[ty]?.[tx] === T.DWALL;
     const isFloor = (tx, ty) => def.grid[ty]?.[tx] === T.DFLOOR;
 
-    // 1. Crisp 4×4 carved diorama travertine slabs (512px repeat) + subtle per-cell tonal variation
-    const floorTile = canvasOf(TILE * 4, TILE * 4);
-    floorTile.getContext('2d').drawImage(diorama.floor, 0, 0, TILE * 4, TILE * 4);
-    ctx.fillStyle = ctx.createPattern(floorTile, 'repeat');
-    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    // 1. Crisp floor base: v1.1.0 native 256px super-grid Wang floors for Cottages & Sanctums, or 512px travertine slabs
+    const isWoodStoneCottage = (def.key === 'VillageShop' || def.key === 'VillageInn' || def.key === 'VillageSmithy') && Boolean(diorama.wangWoodStone);
+    const isMarbleSanctum = (def.key === 'VillageSanctum' || def.key === 'C11L' || def.key === 'BossRush') && Boolean(diorama.wangFloorMarble);
+    if (isWoodStoneCottage) {
+      drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangWoodStone, (sx, sy) => isCottageStoneSuperCell(def.key, sx, sy));
+    } else if (isMarbleSanctum) {
+      const superW = Math.ceil(def.w / 2);
+      const superH = Math.ceil(def.h / 2);
+      drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangFloorMarble, (sx, sy) => isSanctumMarbleSuperCell(def.key, superW, superH, sx, sy));
+    } else {
+      const floorTile = canvasOf(TILE * 4, TILE * 4);
+      floorTile.getContext('2d').drawImage(diorama.floor, 0, 0, TILE * 4, TILE * 4);
+      ctx.fillStyle = ctx.createPattern(floorTile, 'repeat');
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    }
 
     // Rich chapter biome mood wash so each boss lair/forge/core has distinct atmosphere
     ctx.save();
@@ -508,7 +529,7 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     fCtx.restore();
 
     // 3a. Carve true-scale 2.5D beveled VOID abyssal chasms directly into the 512px floor (zero miniature-grid halo!)
-    const hasVoid = def.grid.some((row) => row.includes(T.VOID));
+    const hasVoid = def.grid.some((row) => row.includes(T.VOID)) || Boolean(def.bridgedVoidCells?.length);
     if (hasVoid) {
       drawTrueScaleAbyssChasms(ctx, def, mood, pitPat, isSanctum);
     }
@@ -672,6 +693,8 @@ export function makeGroundTexture(scene, def) {
       wallCap: wallCapOverride || (isCottage && sourceImage(scene, 'sf_tile_interior_wall_cap')) || sourceImage(scene, 'diorama_wall_cap'),
       pit: sourceImage(scene, 'sf_dungeon_pit'),
       wangFloorPit: sourceImage(scene, 'sf_wang_floor_pit'),
+      wangFloorMarble: sourceImage(scene, 'sf_wang_floor_marble'),
+      wangWoodStone: sourceImage(scene, 'sf_wang_wood_stone'),
     } : null;
     if (indoor) {
       drawIndoor(ctx, def, patterns, profile, diorama);

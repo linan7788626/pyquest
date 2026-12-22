@@ -135,6 +135,7 @@ test('carveSafeAbyssChasms carves conflict-free 2x2 T.VOID chasms in all 11 Lair
       for (let x = 0; x < lair.w; x++) {
         if (lair.grid[y][x] !== T.VOID) continue;
         for (const pr of lair.props) {
+          if (pr.type === 'rope_bridge') continue;
           assert.ok(Math.hypot(pr.x / 128 - (x + 0.5), pr.y / 128 - (y + 0.5)) >= 2.0, `${lair.key} prop ${pr.type} too close to VOID`);
         }
         for (const sp of Object.values(lair.spawns)) {

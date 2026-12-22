@@ -27,6 +27,7 @@ import {
   doesTileBlockArrow,
   igniteBrazierState,
 } from '../core/zeldaActions.js';
+import { evaluateSouthLedgeHop, stepLedgeHop } from '../core/elevationLedges.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { transitionRunning } from '../ui/wipe.js';
@@ -688,5 +689,56 @@ export function stepWorldProjectiles(scene, delta) {
       pr.sprite.destroy();
       scene.enemyProjectiles.splice(i, 1);
     }
+  }
+}
+
+export function stepWorldCliffLedges(scene, delta) {
+  const p = scene?.player;
+  if (!p || p.dying || scene.settling || !scene.cliffLedges?.length) return;
+  const dtMs = Math.min(50, Math.max(0, Number(delta) || 16));
+
+  if (scene._activeLedgeHop) {
+    const hop = scene._activeLedgeHop;
+    const st = stepLedgeHop(hop, dtMs);
+    p.setVelocity(0, 0);
+    p.setPosition(st.x, st.y);
+    p.facing = 'down';
+    p.setOrigin(0.5, (136 + st.liftPx / 2) / 192);
+    p.body?.setOffset?.(66, 132 + st.liftPx / 2);
+    p.setDepth(p.y);
+    p.shadow?.setPosition(p.x, p.y + 4)?.setDisplaySize(124 * st.shadowScale, 58 * st.shadowScale)?.setDepth(p.y - 0.5);
+    if (p.use4Dir && scene.anims?.exists?.('sf_hero_jump_south')) {
+      p.anims.play('sf_hero_jump_south', true);
+    }
+    if (st.done) {
+      scene._activeLedgeHop = null;
+      p.setOrigin(0.5, 136 / 192);
+      p.body?.setOffset?.(66, 132);
+      if (hop.ledge?.hitbox?.body) hop.ledge.hitbox.body.enable = true;
+      spawnRunDust(scene, p.x, p.y + 8, p.y - 0.4, 148);
+      sfx.step?.(false);
+      p._playToyScalePulse?.(1.09, 0.90, 60);
+    }
+    return;
+  }
+
+  if (p.carryingProp || p.isSwimming || p.isJumping?.()) {
+    scene._ledgeHoldMs = 0;
+    return;
+  }
+  const res = evaluateSouthLedgeHop({
+    heroX: p.x,
+    heroY: p.y,
+    moveY: p.moveIntentY || 0,
+    ledges: scene.cliffLedges,
+    prevHoldMs: scene._ledgeHoldMs || 0,
+    dtMs,
+  });
+  scene._ledgeHoldMs = res.holdMs;
+  if (res.triggered && res.hop) {
+    scene._activeLedgeHop = res.hop;
+    if (res.ledge?.hitbox?.body) res.ledge.hitbox.body.enable = false;
+    sfx.jumpFeather?.();
+    spawnRunDust(scene, p.x, p.y + 8, p.y - 0.4, 140);
   }
 }

@@ -25,6 +25,7 @@ import {
 } from '../core/certificate.js';
 import { listBounties } from '../core/bounties.js';
 import { filterCheatSheets } from '../core/astronomyCodex.js';
+import { getBossChallenge } from '../data/bossCodingChallenges.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
@@ -207,6 +208,31 @@ export class Spellbook {
     });
   }
 
+  _startLiveCodePractice(chapterId) {
+    const chId = Number(chapterId) || 1;
+    const challenge = getBossChallenge(chId);
+    if (!challenge) return;
+    const chObj = L(CHAPTERS.find((c) => c.id === chId) || CHAPTERS[0]);
+    const fallbackQ = {
+      id: `livecode_ch${chId}`,
+      chapter: chObj?.title || `Chapter ${chId}`,
+      chapterBoss: true,
+      prompt: t(challenge.promptZh, challenge.promptEn),
+      code: challenge.starter,
+      options: [t('切回「⚡ 实操代码」标签运行真实 Python', 'Switch to "⚡ Live Code" tab to run real Python')],
+      answer: 0,
+      explain: t(challenge.hintZh, challenge.hintEn),
+    };
+    this.close();
+    this.scene.quiz.open(fallbackQ, {
+      practice: true,
+      liveCodePractice: true,
+      chapterId: chId,
+      onCorrect: () => this.open('cheatsheet'),
+      onCancel: () => this.open('cheatsheet'),
+    });
+  }
+
   _startQuickDrill() {
     const picked = pickDrillQuestion(QUESTIONS, {
       chapterId: this.filterChapter,
@@ -237,15 +263,25 @@ export class Spellbook {
         this.bodyEl.innerHTML = `<div class="sb-empty">${t('没有找到匹配的天文锦囊，换个关键词试试吧。', 'No matching astronomy reference cards found.')}</div>`;
         return;
       }
-      this.bodyEl.innerHTML = cards.map((c) => `
+      this.bodyEl.innerHTML = cards.map((c) => {
+        const hasLab = Boolean(getBossChallenge(c.id));
+        const labBtn = hasLab
+          ? `<button type="button" class="btn sb-livecode-btn" data-livecode-ch="${c.id}">💻 ${t('实操演练', 'Live Code Lab')}</button>`
+          : '';
+        return `
         <div class="sb-card">
           <div class="sb-card-head">
             <span class="sb-badge">${esc(t(c.titleZh, c.titleEn))}</span>
+            ${labBtn}
           </div>
           <div class="sb-prompt">🔭 ${esc(t(c.formulaZh, c.formulaEn))}</div>
           <div class="code-block sb-code">${highlight(c.code)}</div>
           <div class="sb-explain"><b>${t('实战要点：', 'Pro Tip: ')}</b>${esc(t(c.tipZh, c.tipEn))}</div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
+      this.bodyEl.querySelectorAll('.sb-livecode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => this._startLiveCodePractice(Number(btn.dataset.livecodeCh)));
+      });
       return;
     }
     if (this.tab !== 'codex') return;

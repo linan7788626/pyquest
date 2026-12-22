@@ -1275,6 +1275,23 @@
     }
     .portrait #title #title-crest-img { width: 58px; height: 58px; }
     #hud-coins.gain { animation: gainPop .34s ease-out; }
+    #hud-eq-sword-slot.spin-ready {
+      box-shadow: 0 0 12px 3px rgba(255, 224, 102, .88);
+      transform: scale(1.08);
+      transition: transform .12s ease-out, box-shadow .12s ease-out;
+    }
+    .sb-livecode-btn {
+      margin-left: auto;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      line-height: 1.3;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #fff5d4 0%, #f2d896 100%);
+      border: 1px solid #c5953c;
+      color: #5b3812;
+      font-weight: 700;
+    }
+    .sb-livecode-btn:hover { filter: brightness(1.04); }
     /* ---- 胜利画面 · 章节封印页（#13）：与标题星空模板彻底脱钩 ----
        一张羊皮纸「通关证书」浮在暗色暖光里：暮紫窄条压顶承载金字标题，
        章节金印盖在条与纸的交界，三枚统计印并排取代 dot-sep 数据行。

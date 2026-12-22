@@ -156,7 +156,7 @@ export class QuizOverlay {
     document.addEventListener('pyquest:lang', this._onLang);
   }
 
-  open(q, { onCorrect, onCancel, practice = false, bossRune = false, chapterId = G.current } = {}) {
+  open(q, { onCorrect, onCancel, practice = false, bossRune = false, liveCodePractice = false, chapterId = G.current } = {}) {
     this.isOpen = true;
     bgm.setModalDucked('quiz', true);
     this.qRaw = q;                 // 原始 zh 题目（判定字段权威源）
@@ -164,11 +164,12 @@ export class QuizOverlay {
     this.selected = -1;
     this.phase = 'answering';
     this.mode = 'quiz';
-    this.practice = !!practice;
+    this.practice = !!practice || !!liveCodePractice;
+    this.liveCodePractice = !!liveCodePractice;
     this.hadMiss = false;
     this.lastStreakBonus = 0;
     this.chapterId = chapterId || G.current;
-    this.bossChallenge = bossRune && !this.practice ? getBossChallenge(this.chapterId) : null;
+    this.bossChallenge = (bossRune && !this.practice) || this.liveCodePractice ? getBossChallenge(this.chapterId) : null;
     clearTimeout(this.recastTimer);
     this.recastLocked = false;
     this.codeRunning = false;
@@ -190,10 +191,12 @@ export class QuizOverlay {
     if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
     this.scene.scene.pause();
 
-    this.chapterEl.textContent = this.practice
-      ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
-      : this.q.chapter;
-    this.chapterEl.classList.toggle('boss', !!this.q.chapterBoss || !!bossRune);
+    this.chapterEl.textContent = this.liveCodePractice
+      ? `${t('实操演练 · ', 'Live Code Lab · ')}${this.q.chapter}`
+      : (this.practice
+        ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
+        : this.q.chapter);
+    this.chapterEl.classList.toggle('boss', !!this.q.chapterBoss || !!bossRune || !!this.liveCodePractice);
     if (this.modeBarEl) {
       this.modeBarEl.classList.toggle('show', !!this.bossChallenge);
     }
@@ -212,7 +215,7 @@ export class QuizOverlay {
     this.cancelBtn.style.display = 'inline-block';
 
     this._renderOptions();
-    this._setMode('quiz');
+    this._setMode(this.liveCodePractice && this.bossChallenge ? 'code' : 'quiz');
 
     this.backdrop.classList.add('show');
   }
@@ -310,12 +313,14 @@ export class QuizOverlay {
       updateHud();
       if (this.codeOutEl) {
         this.codeOutEl.className = 'ok';
-        this.codeOutEl.textContent = t('✅ 全部隐藏断言测试通过！BOSS 护盾即将瓦解！', '✅ All hidden assertions passed! Ready to shatter the Boss shield!');
+        this.codeOutEl.textContent = this.liveCodePractice
+          ? t('✅ 全部隐藏断言测试通过！实操演练圆满完成！', '✅ All hidden assertions passed! Live Code drill complete!')
+          : t('✅ 全部隐藏断言测试通过！BOSS 护盾即将瓦解！', '✅ All hidden assertions passed! Ready to shatter the Boss shield!');
       }
       this.feedbackEl.className = 'ok';
       this.feedbackEl.innerHTML = `<div class="fb-line">${t('✨ 实操代码咒语生效了！', '✨ Live Python spell succeeded!')}</div>`;
       this.confirmBtn.disabled = false;
-      this.confirmBtn.textContent = t('领取奖励', 'Claim Reward');
+      this.confirmBtn.textContent = this.liveCodePractice ? t('完成演练', 'Done Practicing') : t('领取奖励', 'Claim Reward');
       this.cancelBtn.style.display = 'none';
       sfx.correct();
     } else if (res.offline) {

@@ -69,7 +69,27 @@ export function carveSafeAbyssChasms(def, candidateOrigins = null) {
       return true;
     });
     if (!ok) continue;
-    for (const [cx, cy] of cells) def.grid[cy][cx] = T.VOID;
+    // Pass 25 (M45): On the first carved chasm, if north row & side landings are safe DFLOOR,
+    // span the middle row with a walkable v1.1.0 Rope Suspension Bridge over a 2x3 abyssal chasm!
+    const canBridge = carved === 0 && oy - 1 >= 2
+      && def.grid[oy]?.[ox - 1] === T.DFLOOR
+      && def.grid[oy]?.[ox + 2] === T.DFLOOR
+      && [[ox, oy - 1], [ox + 1, oy - 1]].every(([cx, cy]) => (
+        def.grid[cy]?.[cx] === T.DFLOOR
+        && !occ.some((o) => Math.hypot(o.x - (cx + 0.5), o.y - (cy + 0.5)) < 2.2)
+        && !crateBoxes.some((b) => cx + 0.5 >= b.minX && cx + 0.5 <= b.maxX && cy + 0.5 >= b.minY && cy + 0.5 <= b.maxY)
+      ));
+    if (canBridge) {
+      def.grid[oy - 1][ox] = T.VOID;
+      def.grid[oy - 1][ox + 1] = T.VOID;
+      def.grid[oy + 1][ox] = T.VOID;
+      def.grid[oy + 1][ox + 1] = T.VOID;
+      if (!def.bridgedVoidCells) def.bridgedVoidCells = [];
+      def.bridgedVoidCells.push([ox, oy], [ox + 1, oy]);
+      def.props.push({ type: 'rope_bridge', x: px(ox + 1), y: pc(oy), w: 336, h: 156 });
+    } else {
+      for (const [cx, cy] of cells) def.grid[cy][cx] = T.VOID;
+    }
     carved += 1;
     if (carved >= 2) break;
   }
@@ -358,7 +378,9 @@ export function buildForest(ch) {
       { type: 'stone_pillars', x: pc(18.5), y: pc(10.5) },
       { type: 'forest_shrine', x: pc(9), y: pc(10.5) },
       { type: 'rock_cluster', x: pc(30.5), y: pc(22) },
-      { type: 'wood_bridge', x: pc(4.5), y: pc(7.1), w: 224, h: 112 },
+      { type: 'rope_bridge', x: pc(4.5), y: pc(7.05), w: 268, h: 128 },
+      { type: 'cliff_waterfall_mouth', x: pc(4.5), y: pc(2.65) },
+      { type: 'cliff_ledge_south', x: pc(20.5), y: pc(10.2) },
       { type: 'cliff_plateau', x: pc(33), y: pc(2.6), w: 290, h: 230, stairs: true },
       ...bushes,
       ...shrooms,
@@ -713,6 +735,31 @@ export function buildField(ch) {
     decorSpots.forEach((s, idx) => {
       props.push({ type: landmarkCycle[idx % landmarkCycle.length], x: pc(s.tx), y: pc(s.ty) });
     });
+    // Pass 25 (M45): Carved waterfall spillway feeding NW pond + 1-way jumpable south cliff shortcut ledge
+    if (layout !== 'sanctum' && isWaterCell(grid[3]?.[5]) && !forbidden.has('5,2')) {
+      props.push({ type: 'cliff_waterfall_mouth', x: pc(5), y: pc(2.65) });
+    }
+    const entityTiles = [
+      ...Object.values(spawns).map((s) => [s.x / 128, s.y / 128]),
+      ...props.filter((pr) => pr.type !== 'tree' && pr.type !== 'bush').map((pr) => [pr.x / 128, pr.y / 128]),
+      ...slimeSpots.map((s) => [s.tx + 0.5, s.ty + 0.5]),
+    ];
+    let placedLedge = false;
+    for (let ty = 7; ty <= h - 8 && !placedLedge; ty++) {
+      for (let tx = 6; tx <= w - 7 && !placedLedge; tx++) {
+        let clear = true;
+        for (let dy = -1; dy <= 1 && clear; dy++) {
+          for (let dx = -1; dx <= 1 && clear; dx++) {
+            const c = grid[ty + dy]?.[tx + dx];
+            if (c === undefined || c === T.PATH || isWaterCell(c) || decorForbidden.has(`${tx + dx},${ty + dy}`)) clear = false;
+          }
+        }
+        if (clear && entityTiles.every(([ex, ey]) => Math.hypot(ex - (tx + 0.5), ey - (ty + 0.5)) >= 3.0)) {
+          props.push({ type: 'cliff_ledge_south', x: pc(tx), y: pc(ty) });
+          placedLedge = true;
+        }
+      }
+    }
     if (ch.id === 11) {
       props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(5) });
     }

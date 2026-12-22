@@ -1292,6 +1292,93 @@ export function spawnWorldProp(scene, p) {
       void gc;
       break;
     }
+    case 'cliff_ledge_south': {
+      if (!scene.textures?.exists('sf_cliff_ledge_south')) break;
+      const w = p.w || 256;
+      const h = p.h || 116;
+      const ledge = scene.add.image(p.x, p.y, 'sf_cliff_ledge_south')
+        .setOrigin(0.5, 0.52)
+        .setDisplaySize(w, h)
+        .setDepth(-3.6);
+      attachDioramaShadow(scene, p.x, p.y + 28, Math.round(w * 0.94), 48, { depth: -4.0, indoor: false });
+      const hitbox = scene.add.rectangle(p.x, p.y + 8, Math.round(w * 0.86), 54).setVisible(false);
+      scene.solids.add(hitbox);
+      if (!scene.cliffLedges) scene.cliffLedges = [];
+      scene.cliffLedges.push({
+        id: p.id || `ledge_${scene.cliffLedges.length}`,
+        x: p.x,
+        y: p.y,
+        w,
+        sprite: ledge,
+        hitbox,
+      });
+      break;
+    }
+    case 'cliff_face_segment': {
+      const tex = p.corner ? 'sf_cliff_corner_sw' : 'sf_cliff_face';
+      if (!scene.textures?.exists(tex)) break;
+      const w = p.w || 256;
+      const h = p.h || 168;
+      const cf = scene.add.image(p.x, p.y + 16, tex)
+        .setOrigin(0.5, 0.90)
+        .setDisplaySize(w, h)
+        .setDepth(p.y + 6);
+      if (p.flipX) cf.setFlipX(true);
+      scene.solids.add(cf);
+      cf.body.setSize(Math.round(w * 0.86), Math.round(h * 0.62)).setOffset(Math.round(w * 0.07), Math.round(h * 0.30));
+      attachDioramaShadow(scene, p.x, p.y + 18, Math.round(w * 0.95), 62, { depth: p.y - 1.5, indoor: false });
+      break;
+    }
+    case 'cliff_waterfall_mouth': {
+      if (!scene.textures?.exists('sf_cliff_waterfall')) break;
+      const w = p.w || 268;
+      const h = p.h || 198;
+      const wf = scene.add.image(p.x, p.y + 12, 'sf_cliff_waterfall')
+        .setOrigin(0.5, 0.76)
+        .setDisplaySize(w, h)
+        .setDepth(p.y - 4);
+      attachDioramaShadow(scene, p.x, p.y + 18, Math.round(w * 0.92), 54, { depth: p.y - 6, indoor: false });
+      if (scene.textures?.exists('sf_water_ripple')) {
+        const mist = scene.add.image(p.x, p.y + 32, 'sf_water_ripple')
+          .setOrigin(0.5, 0.5)
+          .setDisplaySize(132, 54)
+          .setAlpha(0.45)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(p.y - 3);
+        scene.tweens?.add({
+          targets: mist,
+          alpha: 0.78,
+          scaleX: mist.scaleX * 1.16,
+          scaleY: mist.scaleY * 1.12,
+          duration: 860,
+          yoyo: true,
+          repeat: -1,
+          ease: 'sine.inout',
+        });
+      }
+      scene.pointLightRig?.addLight({ x: p.x, y: p.y + 8, preset: 'crystal_blue', radius: 190, intensity: 0.14 });
+      void wf;
+      break;
+    }
+    case 'rope_bridge': {
+      const tex = p.vertical ? 'sf_bridge_rope_v' : 'sf_bridge_rope_h';
+      if (!scene.textures?.exists(tex)) break;
+      const w = p.w || (p.vertical ? 166 : 320);
+      const h = p.h || (p.vertical ? 320 : 152);
+      const rb = scene.add.image(p.x, p.y, tex)
+        .setOrigin(0.5, 0.5)
+        .setDisplaySize(w, h)
+        .setDepth(-3.8);
+      if (scene.textures?.exists('ts_shadow')) {
+        scene.add.image(p.x + 4, p.y + 22, 'ts_shadow')
+          .setDisplaySize(Math.round(w * 0.92), Math.round(h * 0.42))
+          .setTint(0x0b1626)
+          .setAlpha(0.36)
+          .setDepth(-4.2);
+      }
+      void rb;
+      break;
+    }
     default: break;
   }
 }

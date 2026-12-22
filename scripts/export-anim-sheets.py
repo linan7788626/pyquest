@@ -1838,6 +1838,37 @@ def export_m40_title_bossrush_and_elixirs(assets_by_id: dict) -> list[Path]:
     return saved
 
 
+def export_m44_v11_wang_and_elevation(assets_by_id: dict) -> list[Path]:
+    """Export M44-M45 soft-fantasy-arpg-assets v1.1.0 assets:
+    4 full-res 1024x1024 4x4 Wang corner autotile sets + 6 modular cliff/ledge/waterfall/rope-bridge props."""
+    saved: list[Path] = []
+    wang_specs = [
+        ("autotile_wang_grass_slate", "sf_wang_grass_slate.png"),
+        ("autotile_wang_dirt_slate", "sf_wang_dirt_slate.png"),
+        ("autotile_wang_floor_marble", "sf_wang_floor_marble.png"),
+        ("autotile_wang_wood_stone", "sf_wang_wood_stone.png"),
+    ]
+    for aid, dst_name in wang_specs:
+        entry = assets_by_id[aid]
+        src_path = ASSET_ROOT / entry["file"]
+        with Image.open(src_path) as im:
+            out_path = OUT_DIR / dst_name
+            im.convert("RGB").save(out_path, "PNG", optimize=True)
+            saved.append(out_path)
+
+    elevation_specs = [
+        ("prop_cliff_ledge_south", "sf_cliff_ledge_south.png", 268),
+        ("prop_cliff_face_segment", "sf_cliff_face.png", 268),
+        ("prop_cliff_corner_sw", "sf_cliff_corner_sw.png", 268),
+        ("prop_cliff_waterfall_mouth", "sf_cliff_waterfall.png", 280),
+        ("prop_bridge_rope_h", "sf_bridge_rope_h.png", 368),
+        ("prop_bridge_rope_v", "sf_bridge_rope_v.png", 368),
+    ]
+    for aid, dst_name, max_dim in elevation_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+    return saved
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -1921,6 +1952,7 @@ def main() -> None:
     outputs += export_m36_clean_koholint_path(assets_by_id)
     outputs += export_m38_landmarks_gems_and_gear_tiers(assets_by_id)
     outputs += export_m40_title_bossrush_and_elixirs(assets_by_id)
+    outputs += export_m44_v11_wang_and_elevation(assets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))
