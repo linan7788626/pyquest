@@ -22,6 +22,7 @@ import { ICON } from './icons.js';
 import { assetUrl } from '../assets/urls.js';
 import { SECRET_CHESTS, chestForChapter } from '../core/treasures.js';
 import { VALID_RELIC_IDS, hasRelic } from '../core/relics.js';
+import { heartPieceForChapter, getHeartPieceStatus } from '../core/heartPieces.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -34,15 +35,23 @@ export function buildWorldMapExplorerStats(state) {
   const relicSet = state?.relics;
   const hasRelicId = (id) => Boolean(relicSet?.has?.(id) || (Array.isArray(relicSet) && relicSet.includes(id)));
   const relicsFound = VALID_RELIC_IDS.filter(hasRelicId).length;
+  const hpStatus = getHeartPieceStatus(state);
   return {
     chestsFound,
     chestsTotal: chestIds.length,
     relicsFound,
     relicsTotal: VALID_RELIC_IDS.length,
+    heartPiecesFound: hpStatus.count,
+    heartPiecesTotal: hpStatus.total,
     chestStatusForChapter(chapterId) {
       const chest = chestForChapter(chapterId);
       if (!chest) return { hasChest: false, opened: false, chest: null };
       return { hasChest: true, opened: hasChestId(chest.id), chest };
+    },
+    heartPieceStatusForChapter(chapterId) {
+      const piece = heartPieceForChapter(chapterId);
+      if (!piece) return { hasHeartPiece: false, collected: false, piece: null };
+      return { hasHeartPiece: true, collected: hpStatus.hasId(piece.id), piece };
     },
   };
 }
@@ -163,6 +172,7 @@ export function buildWorldMapChapterDossier(chapterId, state, { lang = 'zh' } = 
   const row = rep.rows.find((r) => r.id === id) || { solvedInChapter: 0, totalInChapter: 0, bestRank: null };
   const exp = buildWorldMapExplorerStats(state);
   const chestInfo = exp.chestStatusForChapter(id);
+  const hpInfo = exp.heartPieceStatusForChapter(id);
   const bossCode = getBossChallenge(id);
   const shortName = loc.title.replace(/^(第[一二三四五六七八九十]+章|Chapter\s*\d+)\s*·\s*/, '');
 
@@ -193,6 +203,11 @@ export function buildWorldMapChapterDossier(chapterId, state, { lang = 'zh' } = 
       opened: chestInfo.opened,
       rewardName: isEn ? chestInfo.chest.nameEn : chestInfo.chest.nameZh,
     } : { hasChest: false, opened: false, rewardName: '' },
+    heartPiece: hpInfo.hasHeartPiece ? {
+      hasHeartPiece: true,
+      collected: hpInfo.collected,
+      name: isEn ? hpInfo.piece.nameEn : hpInfo.piece.nameZh,
+    } : { hasHeartPiece: false, collected: false, name: '' },
     facilities: isEn ? meta.facilitiesEn : meta.facilitiesZh,
     hasSunRelic: hasRelic(state, 'solar_amulet'),
     hasMoonRelic: hasRelic(state, 'lunar_astrolabe'),
@@ -529,8 +544,8 @@ export class WorldMap {
     const doneCount = CHAPTERS.filter((c) => phaseOf(c.id) === PHASE.DONE).length;
     const exp = buildWorldMapExplorerStats(G);
     return t(
-      `P4A 两部旅程<span class="dot-sep"></span>已通关 <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>秘宝 <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 遗物 <b>${exp.relicsFound} / ${exp.relicsTotal}</b><span class="dot-sep"></span><kbd>Tab</kbd> 关闭`,
-      `P4A Two-Part Journey<span class="dot-sep"></span>Cleared <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>Chests <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · Relics <b>${exp.relicsFound} / ${exp.relicsTotal}</b><span class="dot-sep"></span><kbd>Tab</kbd> to close`
+      `P4A 两部旅程<span class="dot-sep"></span>已通关 <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>秘宝 <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 💗心片 <b>${exp.heartPiecesFound} / ${exp.heartPiecesTotal}</b> · 遗物 <b>${exp.relicsFound} / ${exp.relicsTotal}</b><span class="dot-sep"></span><kbd>Tab</kbd> 关闭`,
+      `P4A Two-Part Journey<span class="dot-sep"></span>Cleared <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>Chests <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 💗Hearts <b>${exp.heartPiecesFound} / ${exp.heartPiecesTotal}</b> · Relics <b>${exp.relicsFound} / ${exp.relicsTotal}</b><span class="dot-sep"></span><kbd>Tab</kbd> to close`
     );
   }
 
@@ -576,6 +591,11 @@ export class WorldMap {
         ? t(`🗝️ 秘宝已开启：${d.chest.rewardName}`, `🗝️ Opened: ${d.chest.rewardName}`)
         : t(`🗝️ 隐藏秘宝：${d.chest.rewardName}`, `🗝️ Hidden Chest: ${d.chest.rewardName}`);
       specialHtml = `<div class="mi-poi-box"><div class="${d.chest.opened ? 'mi-ok-txt' : 'mi-warn-txt'}">${esc(chestTxt)}</div><div class="mi-poi-note">${esc(d.facilities)}</div></div>`;
+    } else if (d.heartPiece?.hasHeartPiece) {
+      const hpTxt = d.heartPiece.collected
+        ? t(`💗 心之碎片已收集：${d.heartPiece.name}`, `💗 Collected: ${d.heartPiece.name}`)
+        : t(`💗 隐藏心之碎片：${d.heartPiece.name}`, `💗 Hidden Piece of Heart: ${d.heartPiece.name}`);
+      specialHtml = `<div class="mi-poi-box"><div class="${d.heartPiece.collected ? 'mi-ok-txt' : 'mi-warn-txt'}">${esc(hpTxt)}</div><div class="mi-poi-note">${esc(d.facilities)}</div></div>`;
     } else {
       specialHtml = `<div class="mi-poi-box"><div class="mi-poi-note">${esc(d.facilities)}</div></div>`;
     }

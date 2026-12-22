@@ -2106,6 +2106,81 @@ def export_m56_armory_treasure_parchment_and_skill_vfx(assets_by_id: dict) -> li
     ]
 
 
+def export_m69_v15_serpent_torches_plaza_basalt_and_relics(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M69 Passes 49-52 soft-fantasy-arpg-assets v1.5.0 assets:
+    - 3 multi-frame animSheets: Armored Serpent Boss Head (4f), Serpent Body/Tail Core (4f), Animated Dungeon Wall Torch (4f)
+    - 2 certified seamless base tiles (Cobble Plaza, Volcanic Basalt)
+    - 2 certified 4x4 (1024x1024) Wang corner autotile sheets (Grass<->CobblePlaza, DungeonFloor<->VolcanicBasalt)
+    - 4 Link's Awakening progression collectible icons (Heart Container, Heart Piece, Pegasus Boots, Roc's Feather)."""
+    saved: list[Path] = []
+
+    # 1. Armored Serpent Boss Head (4f: 0..1 idle, 1..2 windup, 2..3 roaring lunge, 3 hurt)
+    sh_ps = float(sheets_by_id["boss_serpent_head"]["pixelScale"]) * 1.62
+    sh_frames = load_catalog_sheet_frames(
+        sheets_by_id, "boss_serpent_head", BOSS_CELL, 212, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=sh_ps,
+    )
+    sh_strip = Image.new("RGBA", (BOSS_CELL * len(sh_frames), BOSS_CELL), (0, 0, 0, 0))
+    for i, fr in enumerate(sh_frames):
+        sh_strip.paste(fr, (i * BOSS_CELL, 0))
+    out_head = OUT_DIR / "boss_serpent_head_4f.webp"
+    sh_strip.save(out_head, "WEBP", quality=92, method=6)
+    saved.append(out_head)
+
+    # 2. Armored Serpent Segments (4f: 0..1 emerald-brass armored body, 2..3 glowing ruby-amber Moldorm tail weakpoint core)
+    seg_cell = 192
+    sg_ps = float(sheets_by_id["boss_serpent_segments"]["pixelScale"]) * 1.55
+    sg_frames = load_catalog_sheet_frames(
+        sheets_by_id, "boss_serpent_segments", seg_cell, 152, seg_cell // 2, 160, uniform_scale=sg_ps,
+    )
+    sg_strip = Image.new("RGBA", (seg_cell * len(sg_frames), seg_cell), (0, 0, 0, 0))
+    for i, fr in enumerate(sg_frames):
+        sg_strip.paste(fr, (i * seg_cell, 0))
+    out_seg = OUT_DIR / "boss_serpent_seg_4f.webp"
+    sg_strip.save(out_seg, "WEBP", quality=92, method=6)
+    saved.append(out_seg)
+
+    # 3. Animated 4-Frame Dungeon Wall Torch (0..3 flickering flame sconce)
+    torch_cell = 160
+    tr_ps = float(sheets_by_id["prop_dungeon_torch_lit"]["pixelScale"]) * 1.65
+    tr_frames = load_catalog_sheet_frames(
+        sheets_by_id, "prop_dungeon_torch_lit", torch_cell, 144, torch_cell // 2, 148, uniform_scale=tr_ps,
+    )
+    saved.append(save_sheet(tr_frames, "sf_wall_torch_lit_4f.png", quantize_colors=0))
+
+    # 4. 2 Seamless Base Tiles (512x512 RGB JPG -> Q92 WebP via convert_anim_dir_to_webp)
+    for aid, dst_name in (
+        ("tile_cobble_plaza", "sf_tile_cobble_plaza.jpg"),
+        ("tile_volcanic_basalt", "sf_tile_volcanic_basalt.jpg"),
+    ):
+        with Image.open(ASSET_ROOT / assets_by_id[aid]["file"]) as tim:
+            rgb = tim.convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
+            dst_tile = OUT_DIR / dst_name
+            rgb.save(dst_tile, "JPEG", quality=92, subsampling=0, optimize=True)
+            saved.append(dst_tile)
+
+    # 5. 2 Certified 4x4 (1024x1024) Wang Corner Autotile Sheets (crisp Q92 RGB WebP, cell-0 MAE = 0.0!)
+    for aid, dst_name in (
+        ("autotile_wang_grass_cobble", "sf_wang_grass_cobble.webp"),
+        ("autotile_wang_floor_volcanic", "sf_wang_floor_basalt.webp"),
+    ):
+        with Image.open(ASSET_ROOT / assets_by_id[aid]["file"]) as wim:
+            out_w = OUT_DIR / dst_name
+            wim.convert("RGB").save(out_w, "WEBP", quality=92, method=6)
+            saved.append(out_w)
+
+    # 6. 4 Link's Awakening Progression Collectibles (lossless RGBA WebP via convert_anim_dir_to_webp)
+    item_specs = [
+        ("item_heart_container", "sf_item_heart_container.png", 112),
+        ("item_heart_piece", "sf_item_heart_piece.png", 96),
+        ("item_pegasus_boots", "sf_item_pegasus_boots.png", 96),
+        ("item_rocs_feather", "sf_item_rocs_feather.png", 96),
+    ]
+    for aid, dst_name, max_dim in item_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+
+    return saved
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -2132,16 +2207,39 @@ KEEP_PNG_NAMES = frozenset({
     "sf_hud_shard.png",
 })
 
+# Opaque RGB 1024x1024 Wang sheets encoded as high-fidelity Q92 RGB WebP (method=6) to keep public/anim/ < 10.5 MB.
+# NOTE: sf_wang_grass_moss and sf_wang_grass_dirt stay 100% lossless so export_m36_clean_koholint_path c0_mae <= 0.5 holds.
+Q92_OPAQUE_WANG_STEMS = frozenset({
+    "sf_wang_grass_water",
+    "sf_wang_sand_water",
+    "sf_wang_grass_sand",
+    "sf_wang_grass_slate",
+    "sf_wang_dirt_slate",
+    "sf_wang_floor_marble",
+    "sf_wang_floor_pit",
+    "sf_wang_wood_stone",
+    "sf_wang_grass_cobble",
+    "sf_wang_floor_basalt",
+})
+
 
 def convert_anim_dir_to_webp(out_dir: Path) -> tuple[int, int]:
-    """Convert non-CSS/SVG PNGs to bit-exact lossless WebP and JPGs to Q92 WebP,
-    removing replaced PNG/JPG files so zero orphan duplicates remain in public/anim/."""
+    """Convert non-CSS/SVG PNGs to bit-exact lossless WebP (or Q92 RGB WebP for non-master opaque Wang sheets)
+    and JPGs to Q92 WebP, removing replaced PNG/JPG files so zero orphan duplicates remain in public/anim/."""
     converted = 0
     saved_bytes = 0
     for p in sorted(out_dir.iterdir()):
         if not p.is_file():
             continue
         ext = p.suffix.lower()
+        if ext == ".webp" and p.stem in Q92_OPAQUE_WANG_STEMS and p.stat().st_size > 210 * 1024:
+            before = p.stat().st_size
+            with Image.open(p) as im:
+                im.convert("RGB").save(p, "WEBP", quality=92, method=6)
+            after = p.stat().st_size
+            converted += 1
+            saved_bytes += max(0, before - after)
+            continue
         if ext == ".png" and p.name in KEEP_PNG_NAMES:
             continue
         if ext not in (".png", ".jpg", ".jpeg"):
@@ -2149,7 +2247,9 @@ def convert_anim_dir_to_webp(out_dir: Path) -> tuple[int, int]:
         dst = p.with_suffix(".webp")
         before = p.stat().st_size
         with Image.open(p) as im:
-            if ext == ".png":
+            if ext == ".png" and p.stem in Q92_OPAQUE_WANG_STEMS:
+                im.convert("RGB").save(dst, "WEBP", quality=92, method=6)
+            elif ext == ".png":
                 # Lossless 32-bit RGBA/RGB WebP (MAE = 0.000, bit-exact pixel parity!)
                 mode = "RGBA" if ("A" in im.getbands() or im.mode == "P") else "RGB"
                 im.convert(mode).save(dst, "WEBP", lossless=True, quality=100, method=4)
@@ -2195,6 +2295,7 @@ def main() -> None:
     outputs += export_m52_v13_living_world_and_ui(assets_by_id, sheets_by_id)
     outputs += export_m60_v14_archmage_biomes_and_emotions(assets_by_id, sheets_by_id)
     outputs += export_m56_armory_treasure_parchment_and_skill_vfx(assets_by_id)
+    outputs += export_m69_v15_serpent_torches_plaza_basalt_and_relics(assets_by_id, sheets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))

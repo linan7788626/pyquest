@@ -9,6 +9,7 @@ import {
   isCottageStoneSuperCell,
   isSanctumMarbleSuperCell,
   isAstralObsidianSuperCell,
+  isVolcanicBasaltSuperCell,
 } from './softTerrain.js';
 
 const TILE = 128;
@@ -440,10 +441,11 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     const isWall = (tx, ty) => def.grid[ty]?.[tx] === T.DWALL;
     const isFloor = (tx, ty) => def.grid[ty]?.[tx] === T.DFLOOR;
 
-    // 1. Crisp floor base: v1.1.0 / v1.4.0 native 256px super-grid Wang floors for Cottages, Sanctums & Astral Lairs
+    // 1. Crisp floor base: v1.1.0 / v1.4.0 / v1.5.0 native 256px super-grid Wang floors for Cottages, Sanctums, Astral & Forge Lairs
     const isWoodStoneCottage = (def.key === 'VillageShop' || def.key === 'VillageInn' || def.key === 'VillageSmithy') && Boolean(diorama.wangWoodStone);
     const isMarbleSanctum = (def.key === 'VillageSanctum' || def.key === 'C11L' || def.key === 'BossRush') && Boolean(diorama.wangFloorMarble);
     const isAstralObsidianLair = (def.key === 'C8L' || def.key === 'C9L' || def.key === 'C10L') && Boolean(diorama.wangFloorObsidian);
+    const isVolcanicForgeLair = def.key === 'C5L' && Boolean(diorama.wangFloorBasalt);
     if (isWoodStoneCottage) {
       drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangWoodStone, (sx, sy) => isCottageStoneSuperCell(def.key, sx, sy));
     } else if (isMarbleSanctum) {
@@ -454,6 +456,10 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
       const superW = Math.ceil(def.w / 2);
       const superH = Math.ceil(def.h / 2);
       drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangFloorObsidian, (sx, sy) => isAstralObsidianSuperCell(def.key, superW, superH, sx, sy));
+    } else if (isVolcanicForgeLair) {
+      const superW = Math.ceil(def.w / 2);
+      const superH = Math.ceil(def.h / 2);
+      drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangFloorBasalt, (sx, sy) => isVolcanicBasaltSuperCell(def.key, superW, superH, sx, sy));
     } else {
       const floorTile = canvasOf(TILE * 4, TILE * 4);
       floorTile.getContext('2d').drawImage(diorama.floor, 0, 0, TILE * 4, TILE * 4);
@@ -464,7 +470,7 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     // Rich chapter biome mood wash so each boss lair/forge/core has distinct atmosphere
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = mood.floorAlpha;
+    ctx.globalAlpha = isVolcanicForgeLair ? 0.10 : mood.floorAlpha;
     ctx.fillStyle = mood.floor;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.restore();
@@ -701,6 +707,7 @@ export function makeGroundTexture(scene, def) {
       wangFloorPit: sourceImage(scene, 'sf_wang_floor_pit'),
       wangFloorMarble: sourceImage(scene, 'sf_wang_floor_marble'),
       wangFloorObsidian: sourceImage(scene, 'sf_wang_floor_obsidian'),
+      wangFloorBasalt: sourceImage(scene, 'sf_wang_floor_basalt'),
       wangWoodStone: sourceImage(scene, 'sf_wang_wood_stone'),
     } : null;
     if (indoor) {

@@ -41,6 +41,7 @@ import { spawnWorldProp } from './worldProps.js';
 import {
   tryWorldInteract,
   openWorldChest,
+  collectWorldHeartPiece,
   plantWorldBombOnCrackedWall,
   stepWorldTownNpcs,
   updateWorldInteractHint,
@@ -569,6 +570,10 @@ export class WorldScene extends Phaser.Scene {
     openWorldChest(this, it);
   }
 
+  collectHeartPiece(it) {
+    return collectWorldHeartPiece(this, it);
+  }
+
   /** Toggle Diorama tilt-shift WebGL grading & CSS lens overlay live without touching save v2 */
   applyDioramaFxPref(enabled = loadDioramaFxEnabled()) {
     const on = !!enabled;
@@ -873,6 +878,9 @@ export class WorldScene extends Phaser.Scene {
         const before = s.hp;
         s.hurt(dmg, this.player.x, this.player.y, opts);
         if (s.dead || s.hp < before) landed = true;
+      } else if (s.tryHitTailWeakpointRect?.(rect, dmg, this.player.x, this.player.y, opts)) {
+        if (hitSet) hitSet.add(s);
+        landed = true;
       }
     });
     // Classic Zelda sword parry: deflect enemy projectiles right back at them!

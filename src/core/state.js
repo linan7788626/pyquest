@@ -42,6 +42,7 @@ export const G = {
   bounties: new Set(),      // 已达成的动作探索悬赏 id
   coins: 0,                 // 收集的星辰金币（可在杂货屋/锻坊兑换永久遗物护符）
   relics: new Set(),        // 已解锁的永久观星遗物 id
+  heartPieces: new Set(),   // 已收集的心之碎片 id（满 4 枚合成 +1 永久心之容器）
   bushSlashCount: 0,        // 本次会话割草/破桶计数（悬赏判定用）
   current: 1,               // 玩家当前所在章节 id
   progress: buildAllProgress(),
@@ -66,6 +67,7 @@ export function resetState({ hardcore = false } = {}) {
   G.bounties = new Set();
   G.coins = 0;
   G.relics = new Set();
+  G.heartPieces = new Set();
   G.bushSlashCount = 0;
   G.current = 1;
   G.progress = buildAllProgress();

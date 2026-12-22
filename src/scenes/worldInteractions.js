@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import { G, updateHud, healHearts, addCoins, cp } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
+import { collectHeartPiece } from '../core/heartPieces.js';
 import { purchaseRelic, getRelicModifiers, resolveCoinDropTier } from '../core/relics.js';
 import { unlockBounty } from '../core/bounties.js';
 import { findNearestLiftableBarrel } from '../core/dungeonPuzzles.js';
@@ -115,6 +116,10 @@ export function tryWorldInteract(scene) {
   for (const it of scene.interactables) {
     if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
       scene.openChest(it);
+      return;
+    }
+    if (it.kind === 'heart_piece' && it.alive && dist(it.x, it.y) < 210) {
+      collectWorldHeartPiece(scene, it);
       return;
     }
     if (it.kind === 'cracked_wall' && it.alive && !it.planting && dist(it.x, it.y + 42) < 210) {
@@ -269,11 +274,46 @@ export function openWorldChest(scene, it) {
     ? t('💖 获得心之容器！最大生命 +1', '💖 Heart Container! Max HP +1')
     : t(`🧥 解锁披风：${chest.nameZh}！`, `🧥 Cloak Unlocked: ${chest.nameEn}!`);
   scene.floatText(it.x, it.y - 160, label, '#ffe066');
-  scene.triggerHeroHoist(chest.reward === 'heart' ? 'sf_hud_heart_full' : 'sf_quest_key');
+  if (chest.reward === 'heart') {
+    sfx.itemFanfare?.();
+    const hcTex = scene.textures?.exists('sf_item_heart_container') ? 'sf_item_heart_container' : 'sf_hud_heart_full';
+    scene.triggerHeroHoist(hcTex);
+  } else {
+    scene.triggerHeroHoist('sf_quest_key');
+  }
   addCoins(5);
   unlockBounty(G, 'treasure_hunter');
   updateHud();
   saveGame();
+}
+
+export function collectWorldHeartPiece(scene, it) {
+  if (!it?.alive) return false;
+  const res = collectHeartPiece(G, it.id);
+  if (!res.ok) return false;
+  it.alive = false;
+  if (it.bobTween) { it.bobTween.stop(); it.bobTween = null; }
+  if (it.sprite?.active) it.sprite.destroy();
+  if (it.shadow?.active) it.shadow.destroy();
+  if (it.glow?.active) it.glow.destroy();
+  scene.pointLightRig?.removeLight(`hp:${it.id}`);
+  sfx.itemFanfare?.();
+  spawnGroundImpact(scene, it.x, it.y + 12, { tint: 0xff6b8b, size: 300 });
+  spawnPickupFlipbook(scene, it.x, it.y - 36, { tint: 0xffd27a, size: 220 });
+  spawnHitSparks(scene, it.x, it.y - 32, { tint: 0xffe066, size: 260, duration: 540 });
+  scene.shakeCamera?.('medium', 150, 0.003);
+  const hoistKey = res.completedContainer
+    ? (scene.textures?.exists('sf_item_heart_container') ? 'sf_item_heart_container' : 'sf_hud_heart_full')
+    : (scene.textures?.exists('sf_item_heart_piece') ? 'sf_item_heart_piece' : 'sf_hud_heart_full');
+  scene.triggerHeroHoist?.(hoistKey);
+  const msg = res.completedContainer
+    ? t('💖 集齐 4 枚心之碎片！化为完整心之容器 (+1 最大生命)！', '💖 4/4 Pieces of Heart! Full Heart Container (+1 Max HP)!')
+    : t(`💗 获得心之碎片 (${res.count} / ${res.total})！集齐 4 枚 +1 生命上限`, `💗 Piece of Heart (${res.count} / ${res.total})! Collect 4 for +1 Max HP`);
+  scene.floatText?.(it.x, it.y - 165, msg, '#ff9eb5');
+  addCoins(3);
+  updateHud();
+  saveGame();
+  return true;
 }
 
 export function plantWorldBombOnCrackedWall(scene, it) {

@@ -7,7 +7,7 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
-import { hardcoreModifiers, snakeTailDrops } from '../core/combat.js';
+import { hardcoreModifiers, snakeTailDrops, evaluateSerpentTailHit } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import {
   pointAlongTrail, recordTrail, buildInitialSnakeTrail,
@@ -17,7 +17,7 @@ import { Slime } from './Slime.js';
 import { L, t } from '../core/i18n.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
-import { spawnBossExplosion, spawnBlueSweep } from '../display/softVfx.js';
+import { spawnBossExplosion, spawnBlueSweep, spawnHitSparks } from '../display/softVfx.js';
 
 const SEG_GAP = SNAKE_SEG_GAP; // 体节沿轨迹的世界距离
 const HEAD_SCALE = 2.5; // 基础 ×2 后保持 1.25 比例
@@ -26,9 +26,22 @@ const SEG_SCALE = 1.24;
 export class BossSnake extends Slime {
   constructor(scene, x, y) {
     super(scene, x, y);
+    const hasSerpent = !!scene.textures?.exists('sf_boss_serpent_head') && !!scene.textures?.exists('sf_boss_serpent_seg');
     const hasSfSlime = !!scene.textures?.exists('sf_enemy_slime') && !!scene.anims?.exists('sf_enemy_slime_move');
-    this.hasSfSlime = hasSfSlime;
-    if (hasSfSlime) {
+    this.useSerpent = hasSerpent;
+    this.hasSfSlime = !hasSerpent && hasSfSlime;
+    if (hasSerpent) {
+      this.setTexture('sf_boss_serpent_head', 0);
+      this.baseScale = 0.94;
+      this.setScale(this.baseScale);
+      this.setOrigin(0.5, 210 / 256);
+      this.body.setSize(148, 112).setOffset(54, 110);
+      this.animIdle = 'sf_boss_serpent_idle';
+      this.animRun = 'sf_boss_serpent_idle';
+      this.animWindup = 'sf_boss_serpent_windup';
+      this.animLunge = 'sf_boss_serpent_lunge';
+      this.animHurt = 'sf_boss_serpent_hurt';
+    } else if (hasSfSlime) {
       this.setTexture('sf_enemy_slime', 0);
       this.baseScale = 2.95;
       this.setScale(this.baseScale);
@@ -47,7 +60,7 @@ export class BossSnake extends Slime {
       this.animRun = 'ts_warrior_black_run';
     }
     this.anims.stop();
-    this.play(this.animIdle);
+    if (scene.anims?.exists(this.animIdle)) this.play(this.animIdle);
 
     const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
     this.hp = 12;
@@ -58,12 +71,24 @@ export class BossSnake extends Slime {
     this.wanderSpeed = Math.round(170 * spdMult);
     this.lost = 0; // 已断掉的体节数（决定提速）
 
-    // 体节（Moldorm-style phase-staggered multi-frame undulating serpent segments）
+    // 体节（Moldorm-style armored emerald-brass body + glowing ruby-amber tail core weakpoint）
     this.segs = [];
     this.segShadows = [];
     const segTints = [0x88ffb8, 0x9cf8a4, 0xb8f28e, 0xd4eb7c, 0xede06e, 0xffd264];
     for (let i = 0; i < SNAKE_SEG_COUNT; i++) {
-      if (hasSfSlime) {
+      if (hasSerpent) {
+        const isTail = i === SNAKE_SEG_COUNT - 1;
+        const sizePx = isTail ? 168 : Math.max(144, 178 - i * 8);
+        const s = scene.add.sprite(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y, 'sf_boss_serpent_seg', isTail ? 2 : (i % 2))
+          .setOrigin(0.5, 152 / 192)
+          .setDisplaySize(sizePx, sizePx);
+        this.segs.push(s);
+        const sh = scene.textures?.exists('ts_shadow')
+          ? scene.add.image(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y + 6, 'ts_shadow')
+            .setDisplaySize(Math.round(sizePx * 0.72), Math.round(sizePx * 0.34)).setAlpha(0.42)
+          : null;
+        this.segShadows.push(sh);
+      } else if (hasSfSlime) {
         const sc = Math.max(1.18, 1.72 - i * 0.09);
         const s = scene.add.sprite(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y, 'sf_enemy_slime', i % 4)
           .setScale(sc).setOrigin(0.5, 134 / 192).setTint(segTints[i % segTints.length]);
@@ -84,14 +109,14 @@ export class BossSnake extends Slime {
     }
     this.trail = buildInitialSnakeTrail(scene.def, x, y);
     this.segs.forEach((seg, i) => {
-      const t = pointAlongTrail(this.trail, (i + 1) * SEG_GAP);
-      seg.setPosition(t.x, t.y);
-      if (this.segShadows[i]) this.segShadows[i].setPosition(t.x, t.y + 4).setDepth(t.y - 0.5);
+      const tPos = pointAlongTrail(this.trail, (i + 1) * SEG_GAP);
+      seg.setPosition(tPos.x, tPos.y);
+      if (this.segShadows[i]) this.segShadows[i].setPosition(tPos.x, tPos.y + 4).setDepth(tPos.y - 0.5);
     });
 
-    if (G.progress[scene.ch.id].bossShielded) this.setTint(0x7f9dff);
-    else if (hasSfSlime) this.setTint(0x88ffb8);
-    this.shadow.setDisplaySize(180, 90);
+    this.syncSegmentAnims();
+    this.refreshShieldVisual();
+    this.shadow.setDisplaySize(hasSerpent ? 204 : 180, hasSerpent ? 94 : 90);
 
     this.nextDartAt = scene.time.now + 3000;
     this.teleUntil = 0;
@@ -103,6 +128,85 @@ export class BossSnake extends Slime {
     });
   }
 
+  /** Promote the active terminal segment to the glowing ruby-amber Moldorm Tail Core */
+  syncSegmentAnims() {
+    if (!this.useSerpent || !this.segs?.length) return;
+    const last = this.segs.length - 1;
+    this.segs.forEach((s, i) => {
+      if (!s?.active) return;
+      const isTail = i === last;
+      const animKey = isTail ? 'sf_boss_serpent_tail' : 'sf_boss_serpent_body';
+      const sizePx = isTail ? 168 : Math.max(144, 178 - i * 8);
+      s.setDisplaySize(sizePx, sizePx);
+      if (this.scene.anims?.exists(animKey)) {
+        if (s.anims?.currentAnim?.key !== animKey) {
+          s.play({ key: animKey, startFrame: isTail ? 0 : (i % 2) });
+        }
+      }
+    });
+  }
+
+  /** True-color painted rendering when unshielded; subtle arcane ward tint while rune-shielded */
+  refreshShieldVisual() {
+    const shielded = !!G.progress[this.scene.ch.id]?.bossShielded;
+    if (this.useSerpent) {
+      if (shielded) {
+        this.setTint(0x9bc4ff);
+        this.segs?.forEach((s) => s?.active && s.setTint(0x9bc4ff));
+      } else {
+        this.clearTint();
+        this.segs?.forEach((s) => s?.active && s.clearTint());
+      }
+      return;
+    }
+    if (shielded) this.setTint(0x7f9dff);
+    else if (this.hasSfSlime) this.setTint(0x88ffb8);
+    else this.clearTint();
+  }
+
+  /** World anchor of the active terminal glowing tail weakpoint core */
+  getTailWeakpoint() {
+    if (!this.segs?.length) return null;
+    const tail = this.segs[this.segs.length - 1];
+    if (!tail?.active) return null;
+    return { x: tail.x, y: tail.y - 30, sprite: tail };
+  }
+
+  /** Classic Link's Awakening Moldorm Tail Core Weakpoint Crit (melee AABB) */
+  tryHitTailWeakpointRect(rect, baseDmg, fromX, fromY, opts = {}) {
+    if (this.dead) return false;
+    const wp = this.getTailWeakpoint();
+    if (!wp) return false;
+    const evalRes = evaluateSerpentTailHit({ tailX: wp.x, tailY: wp.y, tailRadius: 74, rect, baseDmg });
+    if (!evalRes.hit) return false;
+    return this._applyTailWeakpointHit(wp, baseDmg, evalRes.critDmg, fromX, fromY, opts);
+  }
+
+  /** Moldorm Tail Core Weakpoint Crit for ranged Hero Arrows & Gale Boomerang */
+  tryHitTailWeakpointPoint(px, py, radius, baseDmg, opts = {}) {
+    if (this.dead) return false;
+    const wp = this.getTailWeakpoint();
+    if (!wp) return false;
+    const evalRes = evaluateSerpentTailHit({ tailX: wp.x, tailY: wp.y, tailRadius: 74, point: { x: px, y: py, r: radius }, baseDmg });
+    if (!evalRes.hit) return false;
+    return this._applyTailWeakpointHit(wp, baseDmg, evalRes.critDmg, px, py, opts);
+  }
+
+  _applyTailWeakpointHit(wp, baseDmg, critDmg, fromX, fromY, opts = {}) {
+    const shielded = !!G.progress[this.scene.ch.id]?.bossShielded;
+    if (shielded) {
+      this.hurt(baseDmg, fromX, fromY, opts);
+      return true;
+    }
+    const before = this.hp;
+    this.hurt(critDmg, wp.x, wp.y, { ...opts, tailCrit: true });
+    if (this.dead || this.hp < before) {
+      spawnHitSparks(this.scene, wp.x, wp.y, { tint: 0xffe066, size: 225, duration: 360 });
+      this.scene.floatText?.(wp.x, wp.y - 96, t('⚡ 蛇尾核心暴击！', '⚡ Tail Core Crit!'), '#ffe066');
+    }
+    return true;
+  }
+
   update() {
     if (this.dead) return;
     const now = this.scene.time.now;
@@ -111,7 +215,13 @@ export class BossSnake extends Slime {
     const p = this.scene.player;
     const dist = p ? Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) : 9999;
 
-    if (G.progress[this.scene.ch.id].bossShielded) {
+    const shielded = !!G.progress[this.scene.ch.id]?.bossShielded;
+    if (this._lastShielded !== shielded) {
+      this._lastShielded = shielded;
+      this.refreshShieldVisual();
+    }
+
+    if (shielded) {
       // 护盾期：缓慢游荡（象征符文封印）
       if (now > this.wanderUntil) {
         this.wanderUntil = now + Phaser.Math.Between(1200, 2200);
@@ -126,14 +236,25 @@ export class BossSnake extends Slime {
         const bs = this.baseScale || HEAD_SCALE;
         this.setScale(bs * (1 + sh), bs * (1 - sh));
       }
+      if (this.useSerpent) this.setTint(0xff9c8c);
     } else if (now < this.dartUntil) {
       // 冲刺：保持触发时设置的速度
+      if (this.useSerpent && !this._recoiling) {
+        const bs = this.baseScale || HEAD_SCALE;
+        this.setScale(bs, bs);
+        this.clearTint();
+      }
     } else if (p && !p.dying && dist < this.chaseRange) {
+      if (this.useSerpent && !this._recoiling) {
+        const bs = this.baseScale || HEAD_SCALE;
+        this.setScale(bs, bs);
+        this.clearTint();
+      }
       const speed = this.chaseSpeed + this.lost * 36;
       const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
       // 蛇形走位
-      const t = a + Math.sin(now / 240) * 0.5;
-      this.setVelocity(Math.cos(t) * speed, Math.sin(t) * speed);
+      const tAng = a + Math.sin(now / 240) * 0.5;
+      this.setVelocity(Math.cos(tAng) * speed, Math.sin(tAng) * speed);
       // 触发冲刺突咬
       if (dist < 1040 && now > this.nextDartAt) {
         this.nextDartAt = now + 3600;
@@ -171,7 +292,17 @@ export class BossSnake extends Slime {
 
     const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
     this.setFlipX(this.body.velocity.x < 0);
-    if (this.hasSfSlime && (now < this.teleUntil || now < this.hurtAnimUntil)) {
+    if (this.useSerpent) {
+      if (now < this.hurtAnimUntil && this.scene.anims?.exists(this.animHurt)) {
+        this.anims.play(this.animHurt, true);
+      } else if (now < this.teleUntil && this.scene.anims?.exists(this.animWindup)) {
+        this.anims.play(this.animWindup, true);
+      } else if (now < this.dartUntil && this.scene.anims?.exists(this.animLunge)) {
+        this.anims.play(this.animLunge, true);
+      } else if (this.scene.anims?.exists(this.animIdle)) {
+        this.anims.play(this.animIdle, true);
+      }
+    } else if (this.hasSfSlime && (now < this.teleUntil || now < this.hurtAnimUntil)) {
       this.anims.play(this.animHurt, true);
     } else {
       this.anims.play(moving ? this.animRun : this.animIdle, true);
@@ -182,8 +313,8 @@ export class BossSnake extends Slime {
     // 记录轨迹 + 让体节跟随
     recordTrail(this.trail, { x: this.x, y: this.y - 32 }, SEG_GAP * 8);
     this.segs.forEach((s, i) => {
-      const t = pointAlongTrail(this.trail, (i + 1) * SEG_GAP);
-      if (t) s.setPosition(t.x, t.y);
+      const tPos = pointAlongTrail(this.trail, (i + 1) * SEG_GAP);
+      if (tPos) s.setPosition(tPos.x, tPos.y);
       s.setFlipX(this.body.velocity.x < 0);
       s.setDepth(s.y);
       const sh = this.segShadows?.[i];
@@ -240,6 +371,8 @@ export class BossSnake extends Slime {
       });
     }
     s.destroy();
+    this.syncSegmentAnims();
+    this.refreshShieldVisual();
     const bname = L(this.scene.ch)?.bossName || this.scene.ch?.bossName || 'BOSS';
     this.scene.floatText(this.x, this.y - 120, t(`${bname}的尾巴断了一节！`, `${bname} lost a tail segment!`), '#9dff9d');
   }

@@ -615,6 +615,8 @@ export function stepWorldHeroArrows(scene, delta) {
           }
           spawnHitSparks(scene, ar.x, ar.y, { tint: 0xffe066, size: 185, duration: 300 });
           consumed = true;
+        } else if (s.tryHitTailWeakpointPoint?.(ar.x, ar.y, 26, ar.dmg, { isArrow: true })) {
+          consumed = true;
         }
       });
     }
@@ -865,6 +867,9 @@ export function stepWorldBoomerang(scene, _delta) {
         if (unlockBounty(G, 'gale_boomerang')) saveGame();
       }
       spawnHitSparks(scene, bx, by, { tint: 0x8cf5ff, size: 175, duration: 280 });
+    } else if (s.tryHitTailWeakpointPoint?.(bx, by, 34, 1, { isBoomerang: true })) {
+      bm.hitTargets.add(s);
+      spawnHitSparks(scene, bx, by, { tint: 0xffe066, size: 190, duration: 280 });
     }
   });
 
@@ -894,7 +899,13 @@ export function stepWorldBoomerang(scene, _delta) {
     }
   }
 
-  // 4. Scoop & carry distant world pickups straight back to the hero!
+  // 4. Scoop & carry distant world pickups straight back to the hero (and collect Heart Pieces!)
+  for (const it of (scene.interactables || [])) {
+    if (it.kind === 'heart_piece' && it.alive && dist2d(bx, by, it.x, it.y) < 92) {
+      scene.collectHeartPiece?.(it);
+      if (unlockBounty(G, 'gale_boomerang')) saveGame();
+    }
+  }
   for (const pk of (scene.worldPickups || [])) {
     if (!pk.sprite?.active) continue;
     if (!bm.carriedPickups.includes(pk) && dist2d(bx, by, pk.sprite.x, pk.sprite.y) < 88) {
@@ -938,6 +949,13 @@ export function stepWorldDungeonGadgets(scene, delta, now = 0) {
   const dtMs = Math.min(60, Math.max(0, Number(delta) || 16));
   const airborne = !!p.clearsFloorHazards?.(now);
   const dashing = now < (p.dashUntil || 0);
+
+  // 0. Walk-over collection for floating Link's Awakening Pieces of Heart
+  for (const it of (scene.interactables || [])) {
+    if (it.kind === 'heart_piece' && it.alive && dist2d(p.x, p.y, it.x, it.y) < 92) {
+      scene.collectHeartPiece?.(it);
+    }
+  }
 
   // 1. Collapsing Cracked Dungeon Floor Slabs
   for (const cf of (scene.crackedFloors || [])) {

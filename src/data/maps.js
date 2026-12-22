@@ -15,6 +15,7 @@
 // ============================================================
 
 import { chestForChapter } from '../core/treasures.js';
+import { heartPieceForChapter } from '../core/heartPieces.js';
 
 export const T = { GRASS: 0, GRASS2: 1, PATH: 2, WATER: 3, WATER2: 4, FLOWER: 5, DFLOOR: 6, DWALL: 7, VOID: 8, WATER3: 9, GRASS3: 10, GRASS4: 11 };
 
@@ -816,6 +817,23 @@ export function buildField(ch) {
     }
     if (ch.id === 11) {
       props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(5) });
+    }
+  }
+
+  // Pass 52 (M72): 4 collectible Link's Awakening Pieces of Heart (Ch. 3, 5, 7, 9 — strictly post-rand())
+  const hpSpec = heartPieceForChapter(ch.id);
+  if (hpSpec) {
+    const hpRand = lcg((th.seed || 1000 + ch.id * 77) + 4099);
+    const hpForbidden = new Set(forbidden);
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        if (grid[ty][tx] === T.PATH || isWaterCell(grid[ty + 1]?.[tx])) hpForbidden.add(`${tx},${ty}`);
+      }
+    }
+    for (const s of slimeSpots) hpForbidden.add(`${s.tx},${s.ty}`);
+    const hpSpot = scatterSlots(hpRand, w, h, 1, 4, hpForbidden)[0];
+    if (hpSpot) {
+      props.push({ type: 'heart_piece', id: hpSpec.id, x: pc(hpSpot.tx), y: pc(hpSpot.ty) });
     }
   }
 

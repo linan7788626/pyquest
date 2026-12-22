@@ -203,6 +203,18 @@
       overflow: hidden;
     }
     .hud-relic-pip img { width: 16px; height: 16px; object-fit: contain; display: block; }
+    .hud-hp-pip {
+      display: inline-flex; align-items: center; gap: 3px;
+      height: 20px; padding: 0 5px 0 3px; border-radius: 999px;
+      background: rgba(255, 107, 152, .22); border: 1px solid #ff8cb0;
+      color: #ffe3ee; font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 10.5px; font-weight: 700; line-height: 1;
+      box-shadow: 0 0 6px rgba(255, 107, 152, .38);
+    }
+    .hud-hp-pip img { width: 15px; height: 15px; object-fit: contain; display: block; }
+    @media (max-width: 560px) {
+      #hud-eq-feather-slot, #hud-eq-boots-slot { display: none; }
+    }
     .hud-stack {
       display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
       pointer-events: none;
@@ -1776,39 +1788,40 @@
     #confirm-backdrop { z-index: 50; }
     #pause-backdrop.show, #confirm-backdrop.show { display: flex; }
     #pause-modal, #confirm-modal {
-      width: min(530px, 94%); max-height: 92%; overflow-y: auto;
+      width: min(558px, 95%); max-height: 96%; overflow-y: auto;
       background: var(--panel);
       border: 3px solid var(--panel-border);
       border-radius: var(--r-lg);
       box-shadow: 0 10px 0 rgba(0, 0, 0, .32);
-      padding: 12px 18px;
+      padding: 9px 16px;
       animation: pop .16s ease-out;
     }
     #confirm-modal { width: min(410px, 90%); text-align: center; }
     .modal-title {
-      font-size: var(--fs-display); color: #5b3a17;
-      margin-bottom: 8px; text-align: center; letter-spacing: 1px;
+      font-size: 20px; color: #5b3a17;
+      margin-bottom: 5px; text-align: center; letter-spacing: 1px;
     }
     .pause-section {
       background: #fffdf6; border: 2px solid #e2cfa9; border-radius: 11px;
-      padding: 7px 12px; margin-bottom: 8px;
+      padding: 5px 10px; margin-bottom: 5px;
     }
     .pause-sec-head {
-      font-size: 14px; color: #7a5425; margin-bottom: 5px;
+      font-size: 13px; color: #7a5425; margin-bottom: 3px;
     }
     .vol-row {
-      display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 10px;
-      font-family: var(--font-kai); font-size: 14px; margin-bottom: 3px;
+      display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px;
+      font-family: var(--font-kai); font-size: 13px; margin-bottom: 2px;
     }
     .vol-row input[type="range"] { accent-color: #b98a4e; cursor: pointer; }
     #pause-controls-list {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;
-      font-family: var(--font-kai); font-size: 12.5px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px;
+      font-family: var(--font-kai); font-size: 12px;
     }
-    .ctrl-row { display: flex; align-items: center; gap: 6px; }
+    .ctrl-row { display: flex; align-items: center; gap: 5px; }
     .pause-actions, .confirm-actions {
-      display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 5px;
     }
+    #pause-modal .pause-actions .btn { padding: 5px 12px; font-size: 13.5px; }
     #confirm-msg {
       font-family: var(--font-kai); font-size: var(--fs-body-lg); line-height: 1.6;
       color: var(--ink); margin-bottom: 16px;
@@ -1927,6 +1940,37 @@
     }
     #pause-save-status {
       margin-top: 4px; text-align: center; font-family: var(--font-kai); font-size: 12.5px;
+    }
+    #pause-gear-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
+      margin-top: 0;
+    }
+    .pg-card {
+      display: flex; align-items: center; gap: 5px;
+      padding: 3px 6px; border-radius: 9px;
+      background: linear-gradient(180deg, #fffdf5 0%, #f3e4c4 100%);
+      border: 1.5px solid #cba872;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+    }
+    .pg-card img {
+      width: 24px; height: 24px; object-fit: contain; flex-shrink: 0;
+      filter: drop-shadow(0 1px 2px rgba(60, 36, 12, .28));
+    }
+    .pg-meta { min-width: 0; line-height: 1.2; }
+    .pg-name {
+      font-family: var(--font-kai); font-size: 11.5px; font-weight: 700;
+      color: #4a3118; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pg-sub {
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 10.5px;
+      color: #825b2c; font-weight: 700;
+    }
+    .ui-gear-inline {
+      width: 17px; height: 17px; object-fit: contain;
+      vertical-align: -3px; margin-right: 3px;
+    }
+    @media (max-width: 600px) {
+      #pause-gear-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     #pause-save-status.ok { color: #2e7d32; font-weight: 700; }
     #pause-save-status.bad { color: #c62828; font-weight: 700; }
@@ -2289,6 +2333,8 @@
               <span class="hud-eq-slot" id="hud-eq-shield-slot" title="Shield (L)"><img class="hud-eq-icon" id="hud-eq-shield-img" src="./anim/sf_ui_icon_shield.png" alt="" /><span class="hud-eq-key" id="eq-key-shield">L</span></span>
               <span class="hud-eq-slot bow-slot" title="Astral Bow (I)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_bow.png" alt="" /><span class="hud-eq-key" id="eq-key-bow">I</span></span>
               <span class="hud-eq-slot" id="hud-eq-boomerang-slot" title="Gale Boomerang (O)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_boomerang.png" alt="" /><span class="hud-eq-key" id="eq-key-boomerang">O</span></span>
+              <span class="hud-eq-slot" id="hud-eq-feather-slot" title="Roc's Feather · Jump (U)"><img class="hud-eq-icon" src="./anim/sf_item_rocs_feather.webp" alt="" /><span class="hud-eq-key" id="eq-key-feather">U</span></span>
+              <span class="hud-eq-slot" id="hud-eq-boots-slot" title="Pegasus Boots · Dash (Shift)"><img class="hud-eq-icon" src="./anim/sf_item_pegasus_boots.webp" alt="" /><span class="hud-eq-key" id="eq-key-boots">⇧</span></span>
               <span class="hud-coin-pill"><img src="./anim/sf_ui_coin.png" alt="" /><span id="hud-coin-count">0</span></span>
               <span id="hud-relic-pips"></span>
             </div>
@@ -2470,6 +2516,9 @@
         <div id="pause-backdrop">
           <div id="pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-title-text">
             <div class="modal-title" id="pause-title-text" data-i18n="pause-title">暂停 · 操作与音频</div>
+            <div class="pause-section" id="pause-gear-section">
+              <div id="pause-gear-strip"></div>
+            </div>
             <div class="pause-section">
               <div class="pause-sec-head" data-i18n="pause-audio-heading">音频设置</div>
               <div class="vol-row"><label for="vol-master" data-i18n="vol-master-lbl">总音量</label><input id="vol-master" type="range" min="0" max="100" value="55" /></div>

@@ -76,3 +76,29 @@ export function recoilTweenConfig(baseScale = 2) {
     ease: 'Sine.easeOut',
   };
 }
+
+/**
+ * Pure Moldorm Tail Core Weakpoint hit evaluator for BossSnake (Pass 50 / M70).
+ * Accepts either an attack AABB (`rect: { x, y, width, height }`) or a projectile
+ * point (`point: { x, y, r }`) and returns `{ hit, critDmg }`.
+ */
+export function evaluateSerpentTailHit({ tailX, tailY, tailRadius = 74, rect = null, point = null, baseDmg = 1 }) {
+  const critDmg = Math.max(1, Math.floor(Number(baseDmg) || 1)) + 1;
+  if (!Number.isFinite(tailX) || !Number.isFinite(tailY) || tailRadius <= 0) {
+    return { hit: false, critDmg };
+  }
+  if (rect && Number.isFinite(rect.x) && Number.isFinite(rect.y) && Number.isFinite(rect.width) && Number.isFinite(rect.height)) {
+    const overlap =
+      rect.x < tailX + tailRadius &&
+      rect.x + rect.width > tailX - tailRadius &&
+      rect.y < tailY + tailRadius &&
+      rect.y + rect.height > tailY - tailRadius;
+    return { hit: overlap, critDmg };
+  }
+  if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+    const r = Math.max(0, Number(point.r) || 0);
+    const hit = Math.hypot(point.x - tailX, point.y - tailY) <= tailRadius + r;
+    return { hit, critDmg };
+  }
+  return { hit: false, critDmg };
+}

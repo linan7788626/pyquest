@@ -9,6 +9,7 @@ import { ICON } from './icons.js';
 import { sfx } from '../audio/sfx.js';
 import { activeSkill, skillStaffIcon } from '../core/skills.js';
 import { resolveHeroGearTier } from '../core/relics.js';
+import { getHeartPieceStatus } from '../core/heartPieces.js';
 
 // 保持 SVG 外壳、尺寸与 #hearts svg 测试契约；内嵌 NLI 平滑 PNG。
 // PNG href 经 src/assets/urls.js 部署基座解析器发出（子目录挂载 404 修复）。
@@ -52,6 +53,8 @@ export class HUD {
     this.eqSwordImgEl = document.getElementById('hud-eq-sword-img');
     this.eqShieldSlotEl = document.getElementById('hud-eq-shield-slot');
     this.eqShieldImgEl = document.getElementById('hud-eq-shield-img');
+    this.eqFeatherSlotEl = document.getElementById('hud-eq-feather-slot');
+    this.eqBootsSlotEl = document.getElementById('hud-eq-boots-slot');
     this._lastSwordIcon = null;
     this._lastShieldIcon = null;
     this._skillCdT = 0;
@@ -294,6 +297,12 @@ export class HUD {
           ? t('星纹坚盾 (L)', 'Crest Shield (L)')
           : t('圆盾 (L)', 'Shield (L)');
     }
+    if (this.eqFeatherSlotEl) {
+      this.eqFeatherSlotEl.title = t('洛克鸟之羽 · 跳跃越渊 (U/Z)', "Roc's Feather · Jump (U/Z)");
+    }
+    if (this.eqBootsSlotEl) {
+      this.eqBootsSlotEl.title = t('飞马疾行靴 · 闪避冲刺 (Shift/K)', 'Pegasus Boots · Dash (Shift/K)');
+    }
     if (this.relicPipsEl) {
       const pips = [];
       if (G.relics?.has?.('solar_amulet')) {
@@ -301,6 +310,11 @@ export class HUD {
       }
       if (G.relics?.has?.('lunar_astrolabe')) {
         pips.push(`<span class="hud-relic-pip" title="${t('月影星盘', 'Lunar Astrolabe')}"><img src="${assetUrl('anim/sf_item_amulet_moon.webp')}" alt="" /></span>`);
+      }
+      const hpSt = getHeartPieceStatus(G);
+      if (hpSt.count > 0) {
+        const hpLabel = hpSt.count >= hpSt.total ? `${hpSt.count}/${hpSt.total} ✓` : `${hpSt.count}/${hpSt.total}`;
+        pips.push(`<span class="hud-hp-pip" title="${t(`心之碎片 ${hpLabel}`, `Pieces of Heart ${hpLabel}`)}"><img src="${assetUrl('anim/sf_item_heart_piece.webp')}" alt="" /><span>${hpLabel}</span></span>`);
       }
       this.relicPipsEl.innerHTML = pips.join('');
     }

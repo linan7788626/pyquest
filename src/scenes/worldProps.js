@@ -266,14 +266,24 @@ export function spawnWorldProp(scene, p) {
       break;
     }
     case 'torch': {
-      const useSfTorch = scene.textures?.exists('sf_wall_torch');
-      const t = useSfTorch
-        ? scene.add.image(p.x, p.y + 72, 'sf_wall_torch').setOrigin(0.5, 0.88).setDisplaySize(86, 196)
-        : scene.add.image(p.x, p.y + 80, 'torch_0').setOrigin(0.5, 0.9).setDisplaySize(112, 224);
+      const useLitSheet = scene.textures?.exists('sf_wall_torch_lit_4f') && scene.anims?.exists('sf_wall_torch_flicker');
+      const useSfTorch = !useLitSheet && scene.textures?.exists('sf_wall_torch');
+      let t;
+      if (useLitSheet) {
+        t = scene.add.sprite(p.x, p.y + 72, 'sf_wall_torch_lit_4f')
+          .setOrigin(0.5, 0.90)
+          .setDisplaySize(164, 178);
+        t.play('sf_wall_torch_flicker');
+        staggerSpriteAnim(t, p.x, p.y);
+      } else if (useSfTorch) {
+        t = scene.add.image(p.x, p.y + 72, 'sf_wall_torch').setOrigin(0.5, 0.88).setDisplaySize(86, 196);
+      } else {
+        t = scene.add.image(p.x, p.y + 80, 'torch_0').setOrigin(0.5, 0.9).setDisplaySize(112, 224);
+      }
       t.setDepth(p.y - 6);
-      const flame = useSfTorch ? { x: p.x, y: p.y - 78 } : torchFlamePoint(scene, t);
+      const flame = (useLitSheet || useSfTorch) ? { x: p.x, y: p.y - 72 } : torchFlamePoint(scene, t);
       scene.torches.push({ x: p.x, y: p.y, flameX: flame.x, flameY: flame.y });
-      if (!useSfTorch) {
+      if (!useLitSheet && !useSfTorch) {
         const fire = scene.add.sprite(p.x, p.y - 60, 'fire').setDisplaySize(144, 144).setDepth(p.y - 5);
         fire.play('ts_fire');
         staggerSpriteAnim(fire, p.x, p.y);
@@ -1558,6 +1568,48 @@ export function spawnWorldProp(scene, p) {
           .setDepth(-4.2);
       }
       void rb;
+      break;
+    }
+    case 'heart_piece': {
+      if (G.heartPieces?.has?.(p.id)) break;
+      const key = scene.textures?.exists('sf_item_heart_piece') ? 'sf_item_heart_piece' : 'sf_hud_heart_full';
+      const sh = attachDioramaShadow(scene, p.x, p.y + 30, 84, 34, { depth: p.y - 1, indoor: !!scene.def?.ambient });
+      const glow = scene.textures?.exists('fx_light_pool')
+        ? scene.add.image(p.x, p.y + 18, 'fx_light_pool')
+          .setDisplaySize(172, 172).setAlpha(0.30).setTint(0xff6b8b)
+          .setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.6)
+        : null;
+      const sp = scene.add.image(p.x, p.y - 12, key)
+        .setOrigin(0.5, 0.5)
+        .setDisplaySize(86, 80)
+        .setDepth(p.y + 4);
+      const bobTween = scene.tweens?.add({
+        targets: sp,
+        y: p.y - 26,
+        duration: 860,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+      scene.pointLightRig?.addLight({
+        id: `hp:${p.id}`,
+        x: p.x,
+        y: p.y - 10,
+        preset: 'shrine',
+        radius: 175,
+        intensity: 0.22,
+      });
+      scene.interactables.push({
+        kind: 'heart_piece',
+        id: p.id,
+        x: p.x,
+        y: p.y,
+        sprite: sp,
+        shadow: sh,
+        glow,
+        bobTween,
+        alive: true,
+      });
       break;
     }
     default: break;

@@ -243,6 +243,53 @@ export function isAstralObsidianSuperCell(defKey, superW, superH, sx, sy) {
   );
 }
 
+/** Pure Volcanic Basalt Forge Lair 2x2 super-cell predicate for C5L (Pass 51 / M71) */
+export function isVolcanicBasaltSuperCell(defKey, superW, superH, sx, sy) {
+  if (defKey !== 'C5L') return false;
+  const mid = Math.floor(superW / 2);
+  return (
+    (sy >= 1 && sy <= Math.max(2, superH - 3) && sx >= 2 && sx <= superW - 3) ||
+    (sy >= Math.max(2, superH - 3) && sy <= superH - 2 && Math.abs(sx - mid) <= 1)
+  );
+}
+
+const COBBLE_PLAZA_PROPS = new Set([
+  'well',
+  'market_stall',
+  'forest_shrine',
+  'scholar_lectern',
+  'sanctum_statue',
+  'ruins_arch',
+]);
+
+/**
+ * Pure sunlit Town & Shrine Cobblestone Plaza predicate (Pass 51 / M71).
+ * Lays sculpted Grass<->CobblePlaza courtyards beneath village wells, market stalls,
+ * cottage/sanctum forecourts, and field shrines while keeping packed-earth roads,
+ * water embankments, and Alpine slate outcrops clean and uncluttered.
+ */
+export function shouldPlaceCobblePlaza(def, tx, ty) {
+  if (!def || def.ambient) return false;
+  if (tx <= 0 || ty <= 0 || tx >= def.w - 1 || ty >= def.h - 1) return false;
+  const v = def.grid?.[ty]?.[tx];
+  if (v === undefined || v === T.PATH || isWater(v) || (def.colliding || []).includes(v)) return false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (isWater(def.grid?.[ty + dy]?.[tx + dx])) return false;
+    }
+  }
+  if (shouldPlaceAlpineSlate(def, tx, ty)) return false;
+  for (const pr of (def.props || [])) {
+    const isPlazaLandmark = COBBLE_PLAZA_PROPS.has(pr.type)
+      || (def.key === 'Village' && pr.type === 'cottage_door');
+    if (!isPlazaLandmark) continue;
+    const px = Math.floor(pr.x / TILE);
+    const py = Math.floor(pr.y / TILE);
+    if (Math.abs(tx - px) <= 1 && Math.abs(ty - py) <= 1) return true;
+  }
+  return false;
+}
+
 const _maskedWaterCellCache = new WeakMap();
 
 /**
@@ -612,6 +659,7 @@ export function gatherSoftTerrainAssets(scene) {
     mountainSlate: get('sf_tile_mountain_slate'),
     frostSnow: get('sf_tile_frost_snow'),
     beachSand: get('sf_tile_beach_sand'),
+    cobblePlaza: get('sf_tile_cobble_plaza'),
     flowers: [get('sf_flower_yellow'), get('sf_flower_pink'), get('sf_flower_white')].filter(Boolean),
     rockMoss: get('sf_rock_moss'),
     rockSmall: get('sf_rock_small'),
@@ -623,6 +671,7 @@ export function gatherSoftTerrainAssets(scene) {
     wangGrassSlate: get('sf_wang_grass_slate'),
     wangDirtSlate: get('sf_wang_dirt_slate'),
     wangSlateSnow: get('sf_wang_slate_snow'),
+    wangGrassCobble: get('sf_wang_grass_cobble'),
   };
 }
 
@@ -660,6 +709,11 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassMoss, isMoss, { skipZero: false });
     } else {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, () => false, { skipZero: false });
+    }
+
+    // 1a-plaza. Official v1.5.0 Grass <-> CobblePlaza sunlit town & shrine courtyards (cell-0 MAE=0.0 with grass_moss!)
+    if (soft.wangGrassCobble) {
+      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassCobble, (tx, ty) => shouldPlaceCobblePlaza(def, tx, ty), { skipZero: true });
     }
 
     // 1a-alpine. Official v1.1.0 Grass <-> MountainSlate Wang outcrops (MAE=0.0 with grass_moss cell-0!)

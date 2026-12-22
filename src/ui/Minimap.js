@@ -9,7 +9,9 @@ import { meetsRequires } from '../core/state.js';
 import {
   shouldPlaceAlpineSnow,
   shouldPlaceAlpineSlate,
+  shouldPlaceCobblePlaza,
   isAstralObsidianSuperCell,
+  isVolcanicBasaltSuperCell,
   isSanctumMarbleSuperCell,
   isCottageStoneSuperCell,
 } from '../textures/softTerrain.js';
@@ -46,7 +48,8 @@ export function resolveMinimapCellColor(def, x, y) {
     return isStone ? '#9e7e67' : '#9c7147';
   }
   if (key === 'C5L') {
-    return cell === T.DWALL ? '#3a2124' : '#6e4e47';
+    if (cell === T.DWALL) return '#3a2124';
+    return isVolcanicBasaltSuperCell(key, superW, superH, sx, sy) ? '#4a241e' : '#6e4e47';
   }
   if ((key === 'C4F' || key === 'C7F') && cell !== T.PATH && !WATER_CODES.has(cell)) {
     if (shouldPlaceAlpineSnow(def, x, y)) return '#eaf4ff';
@@ -60,6 +63,9 @@ export function resolveMinimapCellColor(def, x, y) {
         if (WATER_CODES.has(def?.grid?.[y + dy]?.[x + dx])) return '#dfc78e';
       }
     }
+  }
+  if (!def?.ambient && cell !== T.PATH && !WATER_CODES.has(cell) && shouldPlaceCobblePlaza(def, x, y)) {
+    return '#c8b596';
   }
   return TILE_COLOR[cell] || '#4f703d';
 }
@@ -94,6 +100,10 @@ export function computeMinimapMarkers({
     }
     if (it.kind === 'chest' && it.alive) {
       markers.push({ kind: 'chest', ...norm(it.x, it.y) });
+      continue;
+    }
+    if (it.kind === 'heart_piece' && it.alive) {
+      markers.push({ kind: 'heartPiece', ...norm(it.x, it.y) });
       continue;
     }
     if (it.kind === 'cracked_wall' && it.alive) {
@@ -228,6 +238,12 @@ export class Minimap {
         ctx.strokeStyle = '#5c330d';
         ctx.lineWidth = 1;
         ctx.strokeRect(x - 3, y - 2.5, 6, 5);
+      } else if (m.kind === 'heartPiece') {
+        ctx.fillStyle = '#ff6b98';
+        ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffe066';
+        ctx.lineWidth = 1;
+        ctx.stroke();
       } else if (m.kind === 'crackedWall') {
         ctx.fillStyle = '#f0a85c';
         ctx.fillRect(x - 2, y - 2, 4, 4);

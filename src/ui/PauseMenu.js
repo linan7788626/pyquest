@@ -11,6 +11,7 @@ import { isConfirmOpen, showConfirm } from './confirmModal.js';
 import { saveGame, exportSaveJson, importSaveJson } from '../core/save.js';
 import { G } from '../core/state.js';
 import { HERO_CLOAKS, equipCloak } from '../core/treasures.js';
+import { getHeartPieceStatus } from '../core/heartPieces.js';
 import { loadDioramaFxEnabled, saveDioramaFxEnabled } from '../core/dungeonPuzzles.js';
 import { loadScreenShakeEnabled, saveScreenShakeEnabled } from '../core/gameFeel.js';
 import { assetUrl } from '../assets/urls.js';
@@ -38,6 +39,7 @@ export class PauseMenu {
     this.saveStatusEl = document.getElementById('pause-save-status');
     this.cloakSection = document.getElementById('pause-cloak-section');
     this.cloakListEl = document.getElementById('pause-cloak-list');
+    this.gearStripEl = document.getElementById('pause-gear-strip');
 
     this._onKey = (e) => {
       if (this.isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isConfirmOpen()) {
@@ -206,15 +208,29 @@ export class PauseMenu {
   }
 
   renderLabels() {
+    if (this.gearStripEl) {
+      const hpSt = getHeartPieceStatus(G);
+      const cards = [
+        [assetUrl('anim/sf_item_rocs_feather.webp'), t('洛克鸟之羽', "Roc's Feather"), t('U / Z 跳跃', 'U / Z Jump')],
+        [assetUrl('anim/sf_item_pegasus_boots.webp'), t('飞马疾行靴', 'Pegasus Boots'), t('Shift 冲刺', 'Shift Dash')],
+        [assetUrl('anim/sf_item_heart_piece.webp'), t('心之碎片', 'Heart Pieces'), `${hpSt.count} / ${hpSt.total}`],
+        [assetUrl('anim/sf_item_heart_container.webp'), t('心之容器', 'Heart Vessels'), `${G.hearts} / ${G.maxHearts} ❤`],
+      ];
+      this.gearStripEl.innerHTML = cards.map(([src, name, sub]) => (
+        `<div class="pg-card"><img src="${src}" alt="" aria-hidden="true" /><div class="pg-meta"><div class="pg-name">${name}</div><div class="pg-sub">${sub}</div></div></div>`
+      )).join('');
+    }
     if (!this.controlsEl) return;
     const kcSpace = `<img class="ui-keycap-space-inline" src="${assetUrl('anim/sf_ui_keycap_space.webp')}" alt="" aria-hidden="true" />`;
     const kcE = `<img class="ui-keycap-inline" src="${assetUrl('anim/sf_ui_keycap_e.webp')}" alt="" aria-hidden="true" />`;
+    const icFeather = `<img class="ui-gear-inline" src="${assetUrl('anim/sf_item_rocs_feather.webp')}" alt="" aria-hidden="true" />`;
+    const icBoots = `<img class="ui-gear-inline" src="${assetUrl('anim/sf_item_pegasus_boots.webp')}" alt="" aria-hidden="true" />`;
     const rows = [
       ['WASD / ↑↓←→', t('移动角色', 'Move'), ''],
       ['J / Space', t('挥剑 / 蓄力旋风斩', 'Sword / Spin Slash'), kcSpace],
       ['L / C', t('举盾格挡 / 弹幕盾反', 'Shield Guard & Parry'), ''],
-      ['U/Z · I/X · O/V', t('跳跃 · 星辰弓 · 疾风回旋镖', 'Jump · Bow · Boomerang'), ''],
-      ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)'), ''],
+      ['U/Z · I/X · O/V', t('跳跃 · 星辰弓 · 疾风回旋镖', 'Jump · Bow · Boomerang'), icFeather],
+      ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)'), icBoots],
       ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)'), ''],
       ['E / F', t('交互对话 / 举桶投掷', 'Interact / Lift & Throw'), kcE],
       ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review'), ''],
@@ -303,7 +319,9 @@ export class PauseMenu {
     s.scene.pause();
     this.renderLabels();
     this.backdrop.classList.add('show');
-    this.resumeBtn?.focus?.();
+    const modal = document.getElementById('pause-modal');
+    if (modal) modal.scrollTop = 0;
+    this.resumeBtn?.focus?.({ preventScroll: true });
     sfx.talk();
   }
 

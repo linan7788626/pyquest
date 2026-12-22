@@ -92,6 +92,10 @@ export const ANIM_SHEETS = Object.freeze({
   sf_chest_open_seq_3f: [anim('sf_chest_open_seq_3f.webp'), 160, 160],
   // M60 Pass 40 soft-fantasy-arpg-assets v1.4.0 Dedicated Astral Archmage Caster Boss (8f)
   sf_boss_archmage: [anim('boss_archmage.webp'), 256, 256],
+  // M69 Passes 49-52 soft-fantasy-arpg-assets v1.5.0 Armored Serpent Boss (Head + Segments) & Lit 4f Wall Torch
+  sf_boss_serpent_head: [anim('boss_serpent_head_4f.webp'), 256, 256],
+  sf_boss_serpent_seg: [anim('boss_serpent_seg_4f.webp'), 192, 192],
+  sf_wall_torch_lit_4f: [anim('sf_wall_torch_lit_4f.webp'), 160, 160],
 });
 
 export const ANIM_IMAGES = Object.freeze({
@@ -300,6 +304,15 @@ export const ANIM_IMAGES = Object.freeze({
   sf_tile_astral_obsidian: anim('sf_tile_astral_obsidian.webp'),
   sf_wang_slate_snow: anim('sf_wang_slate_snow.webp'),
   sf_wang_floor_obsidian: anim('sf_wang_floor_obsidian.webp'),
+  // M69 Passes 49-52 soft-fantasy-arpg-assets v1.5.0 Plaza/Volcanic Biomes & Link's Awakening Collectibles
+  sf_tile_cobble_plaza: anim('sf_tile_cobble_plaza.webp'),
+  sf_tile_volcanic_basalt: anim('sf_tile_volcanic_basalt.webp'),
+  sf_wang_grass_cobble: anim('sf_wang_grass_cobble.webp'),
+  sf_wang_floor_basalt: anim('sf_wang_floor_basalt.webp'),
+  sf_item_heart_container: anim('sf_item_heart_container.webp'),
+  sf_item_heart_piece: anim('sf_item_heart_piece.webp'),
+  sf_item_pegasus_boots: anim('sf_item_pegasus_boots.webp'),
+  sf_item_rocs_feather: anim('sf_item_rocs_feather.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([
@@ -543,4 +556,12 @@ export function createAnimSheetAnims(scene) {
   reg('sf_boss_archmage_windup', 'sf_boss_archmage', [5], 6, -1);
   reg('sf_boss_archmage_cast', 'sf_boss_archmage', [5, 6], 9, -1);
   reg('sf_boss_archmage_stagger', 'sf_boss_archmage', [7], 6, 0);
+  // M69 v1.5.0 Armored Moldorm Serpent Boss (head + armored body + glowing tail weakpoint) & 4f Wall Torch
+  reg('sf_boss_serpent_idle', 'sf_boss_serpent_head', [0, 1], 5, -1);
+  reg('sf_boss_serpent_windup', 'sf_boss_serpent_head', [1, 2], 8, -1);
+  reg('sf_boss_serpent_lunge', 'sf_boss_serpent_head', [2, 3], 12, -1);
+  reg('sf_boss_serpent_hurt', 'sf_boss_serpent_head', [3], 10, 0);
+  reg('sf_boss_serpent_body', 'sf_boss_serpent_seg', [0, 1], 5, -1);
+  reg('sf_boss_serpent_tail', 'sf_boss_serpent_seg', [2, 3], 8, -1);
+  reg('sf_wall_torch_flicker', 'sf_wall_torch_lit_4f', [0, 1, 2, 3], 8, -1);
 }

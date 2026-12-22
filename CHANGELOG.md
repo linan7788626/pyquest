@@ -1,5 +1,20 @@
 # 项目变更记录
 
+## 四轮 `soft-fantasy-arpg-assets v1.5.0` 装甲巨蟒与蛇尾核心暴击、4 帧墙炬、火山玄武岩/城镇石板广场与 4 枚心之碎片收集（Milestone 69–72，2026-12-22）
+
+- **Pass 49 · 全部 11 项 `v1.5.0` 官方资产导出与 `public/anim/` WebP 体积瘦身（Milestone 69）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`tests/pass49-52-v15-serpent-torches-plaza-basalt-heartpieces.test.mjs`）：
+  - 导出全部 11 项 `v1.5.0-curated-diorama-pack` 资产：3 套 4 帧动态精灵表（装甲巨蟒首领头 `boss_serpent_head_4f.webp`、翡翠铜甲体节与红金发光蛇尾核心 `boss_serpent_seg_4f.webp`、4 帧跃动地牢墙炬 `sf_wall_torch_lit_4f.webp`）、2 组无缝地砖 + `1024×1024` `4×4` 王氏拼接图（`sf_tile_cobble_plaza` / `sf_wang_grass_cobble` 与 `sf_tile_volcanic_basalt` / `sf_wang_floor_basalt`，cell-0 `MAE = 0.0`）以及 4 枚经典《织梦岛》进度道具图标（`sf_item_heart_container`、`sf_item_heart_piece`、`sf_item_pegasus_boots`、`sf_item_rocs_feather`）。
+  - 为 10 张非草地主控的不透明 RGB 王氏图启用高保真 `Q92`（`method=6`）编码（严格保留 `sf_wang_grass_moss` 与 `sf_wang_grass_dirt` 无损 `c0_mae=0.000`），在新增全部 11 项高精资产的同时将 `public/anim/` 反而由 `11.86 MB` 瘦身至 **`11.24 MB < 12.00 MB`**（`271` 项，`0` 孤立 PNG/JPG）。
+- **Pass 50 · 装甲巨蟒首领（`BossSnake`）重塑、经典蛇尾核心暴击与全地牢 4 帧跃动墙炬（Milestone 70）**（`src/core/combat.js`、`src/entities/BossSnake.js`、`src/scenes/WorldScene.js`、`src/scenes/worldHazards.js`、`src/scenes/worldProps.js`）：
+  - 将第 2 章「巨蟒毕森」与 6 连车轮战第 2 关从史莱姆替身全面升级为独立 4 帧装甲巨蟒（闲置、蓄力、张口突咬、受击 4 段动画；破盾后 `clearTint()` 全彩本色呈现翡翠鳞甲、古铜护板与红金发光尾核）。
+  - 接入纯逻辑 `evaluateSerpentTailHit` 与《织梦岛》经典 **Moldorm 蛇尾核心弱点暴击**：挥剑、星辰弓或疾风回旋镖命中末端发光尾节触发 `+1` 暴击伤害（`⚡ 蛇尾核心暴击！ / ⚡ Tail Core Crit!`），每掉 2 点 HP 断尾并自动将新的末端体节晋升为发光核心。
+  - 全 11 章地牢巢穴与车轮战墙壁火把升级为 `sf_wall_torch_lit_4f`（`8 fps` 坐标错峰摇曳动画），与光晕及动态点光严格对齐。
+- **Pass 51 · 第 5 章熔炉火山玄武岩王氏地板（`C5L`）与阳光城镇/神殿石板广场（Milestone 71）**（`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/ui/Minimap.js`）：
+  - 新增纯逻辑 `isVolcanicBasaltSuperCell` 与 `shouldPlaceCobblePlaza`：为第 5 章迟缓深渊（`C5L`）核心战区铺设熔岩脉络闪耀的 `sf_wang_floor_basalt` 超网格王氏地板（小地图同步区分 `#4a241e` 熔岩核心与 `#6e4e47` 外缘石阶），并为诺瓦村古井/集市/屋前及野外神殿、书台铺设 `sf_wang_grass_cobble` 暖色石板广场（`0.0` 草地接缝，严守 `buildVillage` 冻结与纯净泥土大道）。
+- **Pass 52 · 4 枚心之碎片进阶收集与手绘洛克之羽/飞马之靴 HUD 及暂停装备栏（Milestone 72）**（`src/core/heartPieces.js`、`src/core/state.js`、`src/core/save.js`、`src/data/maps.js`、`src/scenes/worldProps.js`、`src/scenes/worldInteractions.js`、`src/scenes/worldHazards.js`、`src/ui/HUD.js`、`src/ui/PauseMenu.js`、`src/ui/WorldMap.js`、`index.html`）：
+  - 新增零依赖 `src/core/heartPieces.js` 与 Save `v2` 向后兼容可选字段 `heartPieces`（保持 `VALID_RELIC_IDS.length === 2` 与既有存档 100% 兼容），在第 3、5、7、9 章随机种子之后独立放置 4 枚浮空发光 **心之碎片**（支持走近拾取、`[E]` 交互与疾风回旋镖隔空卷取）；集齐 4/4 自动合成永久 **心之容器（`+1` 最大生命并全满）** 并播放高举动画与乐句；同步升级宝箱心之容器高举为 `sf_item_heart_container`。
+  - 在顶部 `#hud-equip-strip` 新增手绘 **洛克鸟之羽（`U`）** 与 **飞马疾行靴（`⇧`）** 装备槽（移动端 `<= 560px` 自动精简零溢出）及心之碎片 `X/4` 徽记；在暂停菜单顶部新增 **四格核心装备与心之容器状态条（`#pause-gear-strip`）** 并紧凑校准排版至 **`0px` 纵向滚动溢出**；海图顶栏、情报栏与小地图同步追踪心之碎片进度。
+
 ## 五轮《织梦岛》星海孤岛大地图、全生态小地图、星枭石像铭文、魔典车轮战殿堂榜与题库长效分包（Milestone 64–68，2026-12-22）
 
 - **Pass 48 · Switch《织梦岛》级星海孤岛大地图与交互式章节情报栏（Milestone 68）**（`src/ui/WorldMap.js`、`index.html`、`tests/pass44-47-minimap-statues-spellbook-chunks.test.mjs`）：
