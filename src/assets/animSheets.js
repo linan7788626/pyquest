@@ -35,6 +35,11 @@ export const ANIM_SHEETS = Object.freeze({
   sf_hero_bow_4dir: [anim('hero_bow_4dir.webp'), 192, 192],
   sf_hero_jump_4dir: [anim('hero_jump_4dir.webp'), 192, 192],
   sf_hero_swim_4dir: [anim('hero_swim_4dir.webp'), 192, 192],
+  // M48 v1.2 2-Frame Hero Item-Get Pose, Pot Shards VFX, Ancient Moss Guardian Boss & Mimic Chest
+  sf_hero_item_get: [anim('hero_item_get_2f.webp'), 192, 192],
+  sf_vfx_pot_shards: [anim('vfx_pot_shards_4f.webp'), 160, 160],
+  sf_boss_moss_guardian: [anim('boss_moss_guardian.webp'), 256, 256],
+  sf_enemy_mimic: [anim('enemy_mimic.webp'), 192, 192],
   sf_enemy_mushroom: [anim('enemy_mushroom.webp'), 192, 192],
   sf_enemy_slime: [anim('enemy_slime.webp'), 192, 192],
   sf_enemy_bat: [anim('enemy_bat.webp'), 192, 192],
@@ -244,6 +249,14 @@ export const ANIM_IMAGES = Object.freeze({
   sf_cliff_waterfall: anim('sf_cliff_waterfall.webp'),
   sf_bridge_rope_h: anim('sf_bridge_rope_h.webp'),
   sf_bridge_rope_v: anim('sf_bridge_rope_v.webp'),
+  // M48-M49 Passes 28-29 soft-fantasy-arpg-assets v1.2 Boomerang, Dungeon Gadgets & Minecart Tracks
+  sf_item_boomerang: anim('sf_item_boomerang.webp'),
+  sf_clay_pot: anim('sf_clay_pot.webp'),
+  sf_cracked_floor: anim('sf_cracked_floor.webp'),
+  sf_timed_switch: anim('sf_timed_switch.webp'),
+  sf_movable_statue: anim('sf_movable_statue.webp'),
+  sf_minecart_track_h: anim('sf_minecart_track_h.webp'),
+  sf_minecart_track_curve: anim('sf_minecart_track_curve.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([
@@ -319,11 +332,14 @@ export function createAnimSheetAnims(scene) {
     reg(`sf_hero_shield_${dir}`, 'sf_hero_shield_4dir', [idx], 4, -1);
     reg(`sf_hero_push_${dir}`, 'sf_hero_push_4dir', [idx * 4, idx * 4 + 1, idx * 4 + 2, idx * 4 + 3], 9, -1);
     reg(`sf_hero_lift_${dir}`, 'sf_hero_lift_4dir', [idx], 4, -1);
-    reg(`sf_hero_bow_${dir}`, 'sf_hero_bow_4dir', [idx], 4, -1);
+    const bowN = frameCount('sf_hero_bow_4dir');
+    reg(`sf_hero_bow_${dir}`, 'sf_hero_bow_4dir', bowN >= 8 ? [idx * 2, idx * 2 + 1] : [idx], bowN >= 8 ? 9 : 4, bowN >= 8 ? 0 : -1);
     reg(`sf_hero_jump_${dir}`, 'sf_hero_jump_4dir', [idx], 4, -1);
-    reg(`sf_hero_swim_${dir}`, 'sf_hero_swim_4dir', [idx], 4, -1);
+    const swimN = frameCount('sf_hero_swim_4dir');
+    reg(`sf_hero_swim_${dir}`, 'sf_hero_swim_4dir', swimN >= 8 ? [idx * 2, idx * 2 + 1] : [idx], swimN >= 8 ? 5.5 : 4, -1);
   });
   reg('sf_hero_defeat', 'sf_hero_defeat', [0, 1, 2], 5, 0);
+  reg('sf_hero_item_get', 'sf_hero_item_get', [0, 1], 4.5, -1);
 
   // 6 enemy families (upgraded in M13 with true 4-frame walk cycles + dedicated attack/telegraph states)
   const mushN = frameCount('sf_enemy_mushroom');
@@ -453,4 +469,15 @@ export function createAnimSheetAnims(scene) {
   // M28 P2.7 Lit Dungeon Brazier Flame & Arcane Orb VFX
   reg('sf_brazier_flame', 'sf_brazier_lit_3f', [0, 1, 2], 7.5, -1);
   reg('sf_fx_arcane_orb', 'sf_vfx_arcane_orb_3f', [0, 1, 2], 11, -1);
+  // M48-M50 v1.2 Pot Shards VFX, Ancient Moss Guardian Boss & Mimic Chest Ambush
+  reg('sf_fx_pot_shards', 'sf_vfx_pot_shards', [0, 1, 2, 3], 16, 0);
+  reg('sf_boss_moss_idle', 'sf_boss_moss_guardian', [0, 1], 3, -1);
+  reg('sf_boss_moss_walk', 'sf_boss_moss_guardian', [1, 2, 3, 2], 5.5, -1);
+  reg('sf_boss_moss_windup', 'sf_boss_moss_guardian', [4], 5, 0);
+  reg('sf_boss_moss_slam', 'sf_boss_moss_guardian', [5, 6], 8, 0);
+  reg('sf_boss_moss_hurt', 'sf_boss_moss_guardian', [7], 6, 0);
+  reg('sf_enemy_mimic_idle', 'sf_enemy_mimic', [0], 2, -1);
+  reg('sf_enemy_mimic_move', 'sf_enemy_mimic', [1, 2], 8.5, -1);
+  reg('sf_enemy_mimic_attack', 'sf_enemy_mimic', [1, 2, 1], 11, 0);
+  reg('sf_enemy_mimic_hurt', 'sf_enemy_mimic', [3], 7, 0);
 }

@@ -24,8 +24,13 @@ export const ACTION_RIBBONS = Object.freeze({
   }),
   barrel_lift: Object.freeze({
     id: 'barrel_lift',
-    zh: '🏺 提示：靠近木桶按 F 举起再投掷，可重创敌人！',
-    en: '🏺 Tip: Press F near a barrel to lift & hurl it at foes!',
+    zh: '🏺 提示：靠近木桶或陶罐按 F 举起再投掷，可重创敌人！',
+    en: '🏺 Tip: Press F near a barrel or clay pot to lift & hurl it at foes!',
+  }),
+  boomerang: Object.freeze({
+    id: 'boomerang',
+    zh: '🪃 提示：按 O / V 投掷疾风回旋镖：隔渊眩晕敌人、触发时之机关并卷回宝物！',
+    en: '🪃 Tip: Press O / V for Gale Boomerang: stun foes, hit switches & fetch loot!',
   }),
 });
 
@@ -87,6 +92,7 @@ export function evaluateContextualRibbon({
   enemies = [],
   projectiles = [],
   breakables = [],
+  timedSwitches = [],
   seenSet = new Set(),
 } = {}) {
   // 1. Floor spikes or active Boss shockwave -> Roc's Feather Jump (U / Z)
@@ -128,12 +134,22 @@ export function evaluateContextualRibbon({
     }
   }
 
-  // 4. Nearby unbroken barrel -> Lift & Throw (F)
+  // 4. Nearby unbroken barrel or clay pot -> Lift & Throw (F)
   if (!seenSet.has('barrel_lift')) {
     for (let i = 0; i < breakables.length; i++) {
       const b = breakables[i];
-      if (b && !b.broken && b.kind === 'barrel' && distSq(playerX, playerY, b.x, b.y) <= 230 * 230) {
+      if (b && !b.broken && (b.kind === 'barrel' || b.kind === 'clay_pot') && distSq(playerX, playerY, b.x, b.y) <= 230 * 230) {
         return ACTION_RIBBONS.barrel_lift;
+      }
+    }
+  }
+
+  // 5. Nearby Timed Hourglass Switch -> Gale Boomerang (O / V)
+  if (!seenSet.has('boomerang')) {
+    for (let i = 0; i < timedSwitches.length; i++) {
+      const ts = timedSwitches[i];
+      if (ts && !ts.completed && distSq(playerX, playerY, ts.x, ts.y) <= 240 * 240) {
+        return ACTION_RIBBONS.boomerang;
       }
     }
   }

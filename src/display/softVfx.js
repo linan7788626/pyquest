@@ -364,9 +364,16 @@ export function spawnBossExplosion(scene, x, y, scale = 1.0) {
   burstPooledEmbers(scene, x, y - 34, Math.max(8, Math.round(10 * scale)));
 }
 
-/** P3 4-frame animated cut-bush leaves or barrel burst flipbook */
+/** P3/v1.2 4-frame animated cut-bush leaves, barrel burst or terracotta clay pot shards flipbook */
 export function spawnBreakableFlipbook(scene, x, y, kind = 'bush') {
-  if (kind === 'barrel') {
+  if (kind === 'clay_pot') {
+    const potFx = playOneShotFlipbook(scene, x, y, 'sf_vfx_pot_shards', 'sf_fx_pot_shards', {
+      size: 185,
+      depth: fixedFxDepth(scene, 1840),
+    });
+    if (potFx) return potFx;
+  }
+  if (kind === 'barrel' || kind === 'clay_pot') {
     return playOneShotFlipbook(scene, x, y, 'sf_vfx_bomb_explosion', 'sf_fx_bomb_explosion', {
       size: 175,
       depth: fixedFxDepth(scene, 1840),

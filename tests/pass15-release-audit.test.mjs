@@ -21,6 +21,7 @@ const ALLOWED_PNGS = new Set([
   'sf_ui_icon_shield_2.png',
   'sf_ui_icon_shield_3.png',
   'sf_ui_icon_bow.png',
+  'sf_ui_icon_boomerang.png',
   'sf_ui_coin.png',
   'sf_hud_heart_full.png',
   'sf_hud_heart_half.png',

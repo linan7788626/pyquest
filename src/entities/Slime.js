@@ -34,6 +34,7 @@ const VARIANT_SPECS = {
   boar:     { family: 'boar',     hp: 3, chaseRange: 900, chaseSpeed: 430, wanderSpeed: 260, knockMult: 0.72, shadow: 126, charger: true },
   skeleton: { family: 'skeleton', hp: 4, chaseRange: 860, chaseSpeed: 410, wanderSpeed: 220, knockMult: 0.55, shadow: 112 },
   mage:     { family: 'mage',     hp: 3, chaseRange: 960, chaseSpeed: 420, wanderSpeed: 240, knockMult: 0.92, shadow: 102, ranged: true, arcane: true },
+  mimic:    { family: 'mimic',    hp: 4, chaseRange: 560, chaseSpeed: 460, wanderSpeed: 0,   knockMult: 0.72, shadow: 114, ambushMimic: true },
 };
 
 export class Slime extends Phaser.Physics.Arcade.Sprite {
@@ -82,6 +83,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.isChasing = false;
     this.aggroMemoryUntil = 0;
     this.flankSign = Math.random() < 0.5 ? 1 : -1;
+    this.stunnedUntil = 0;
+    this.awakened = !spec.ambushMimic;
 
     if (hasSf) {
       this.animIdle = `${sfKey}_idle`;
@@ -210,6 +213,18 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
   update() {
     if (this.dead) return;
     const now = this.scene.time.now;
+    if (now < (this.stunnedUntil || 0)) {
+      this.setVelocity(0, 0);
+      this.setTint(0x9beeff);
+      this.setDepth(this.y);
+      this.shadow.setPosition(this.x, this.y + (this.spec.flying ? 26 : 4)).setDepth(this.y - 0.5);
+      this.sunShadow?.setPosition(this.x + this._sunShadowOx, this.y + 9).setDepth(this.y - 0.8);
+      this._updateHpBar();
+      return;
+    }
+    if (this.tintTopLeft === 0x9beeff && now >= (this.stunnedUntil || 0) && now >= this.teleUntil) {
+      this.clearTint();
+    }
     if (now < this.knockUntil) {
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
@@ -220,6 +235,21 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
     const p = this.scene.player;
     const dist = p ? Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) : 9999;
+    // Pass 30 (M50): Mimic Chest Ambush stays disguised as a closed treasure chest until hero approaches <= 210px or hits it
+    if (this.spec.ambushMimic && !this.awakened) {
+      if (p && !p.dying && dist <= 210) {
+        this.awakened = true;
+        sfx.mimicChomp?.();
+        spawnHitSparks(this.scene, this.x, this.y - 44, { tint: 0xffd257, size: 170, duration: 300 });
+        this.scene.floatText?.(this.x, this.y - 120, t('⚠️ 宝箱怪！', '⚠️ Mimic!'), '#ffd257');
+      } else {
+        this.setVelocity(0, 0);
+        if (this.animIdle) this.anims.play(this.animIdle, true);
+        this.setDepth(this.y);
+        this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+        return;
+      }
+    }
     const hasLos = !!(p && !p.dying && dist < this.chaseRange * 1.35)
       ? hasGridLineOfSight(this.scene.def?.grid, this.x, this.y, p.x, p.y)
       : false;
@@ -359,6 +389,11 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
   hurt(dmg, fromX, fromY, { knockMult = 1 } = {}) {
     const now = this.scene.time.now;
     if (this.dead || now < this.hurtCdUntil) return;
+    if (this.spec?.ambushMimic && !this.awakened) {
+      this.awakened = true;
+      sfx.mimicChomp?.();
+      this.scene.floatText?.(this.x, this.y - 120, t('⚠️ 宝箱怪！', '⚠️ Mimic!'), '#ffd257');
+    }
     this.hurtCdUntil = now + 280;
     this.hurtAnimUntil = now + 220;
 
@@ -435,12 +470,18 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     spawnSmokePoof(this.scene, this.x, this.y - 16, 210);
     if (Math.random() < 0.22) this.scene.spawnHeartDrop(this.x, this.y);
     if (!this.isBoss && !this.isClone) {
-      const coinAmt = (this.variant === 'skeleton' || this.variant === 'boar' || this.variant === 'mage') ? 2 : 1;
-      this.scene.spawnCoinDrop?.(this.x + 18, this.y + 8, coinAmt);
-      if (this.variant === 'mage' && Math.random() < 0.35) {
-        this.scene.spawnSapphirePotionDrop?.(this.x - 24, this.y + 10);
-      } else if ((this.variant === 'boar' || this.variant === 'goblin') && Math.random() < 0.28) {
-        spawnWorldEmeraldPotionDrop(this.scene, this.x - 22, this.y + 10);
+      if (this.variant === 'mimic') {
+        this.scene.spawnCoinDrop?.(this.x + 18, this.y + 8, 5);
+        if (Math.random() < 0.6) spawnWorldEmeraldPotionDrop(this.scene, this.x - 22, this.y + 10);
+        else this.scene.spawnHeartDrop?.(this.x - 22, this.y + 10);
+      } else {
+        const coinAmt = (this.variant === 'skeleton' || this.variant === 'boar' || this.variant === 'mage') ? 2 : 1;
+        this.scene.spawnCoinDrop?.(this.x + 18, this.y + 8, coinAmt);
+        if (this.variant === 'mage' && Math.random() < 0.35) {
+          this.scene.spawnSapphirePotionDrop?.(this.x - 24, this.y + 10);
+        } else if ((this.variant === 'boar' || this.variant === 'goblin') && Math.random() < 0.28) {
+          spawnWorldEmeraldPotionDrop(this.scene, this.x - 22, this.y + 10);
+        }
       }
     }
     this._destroyHpBar();

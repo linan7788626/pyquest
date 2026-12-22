@@ -162,8 +162,8 @@ export const TOWN_DIALOGUE_CHOICES = Object.freeze({
     }),
     Object.freeze({
       id: 'rush',
-      labelZh: '⚔️ 请教 5 连 BOSS 车轮战 S 级速通秘诀',
-      labelEn: '⚔️ Ask for 5-Stage Boss Rush S-rank tips',
+      labelZh: '⚔️ 请教 6 连 BOSS 车轮战 S 级速通秘诀',
+      labelEn: '⚔️ Ask for 6-Stage Boss Rush S-rank tips',
       linesZh: [
         '「斗技场两侧各有一座蓝水晶信标！用剑先后敲亮两座信标就能触发『⚡ 双晶共鸣』全屏星光冲击，顺带白嫖 8 秒 +1 伤害赋能。」',
         '「面对飞弹时按住 L / C 举盾还能精准盾反——零伤 S+ 速通就靠这招！」',

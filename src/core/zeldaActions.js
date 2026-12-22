@@ -117,3 +117,49 @@ export function computeSpinChargeState({
     ready: progress >= 1,
   };
 }
+
+// Pass 28 (M48): Classic Zelda Gale Boomerang (O / V)
+export const BOOMERANG_RANGE = 470;
+export const BOOMERANG_FLIGHT_MS = 640;
+export const BOOMERANG_COOLDOWN_MS = 420;
+export const BOOMERANG_STUN_MS = 1900;
+
+/** Pure outbound-and-return boomerang flight curve with live hero homing */
+export function computeBoomerangPose({
+  originX = 0,
+  originY = 0,
+  heroX = originX,
+  heroY = originY,
+  dirX = 0,
+  dirY = 1,
+  elapsedMs = 0,
+  durationMs = BOOMERANG_FLIGHT_MS,
+  range = BOOMERANG_RANGE,
+} = {}) {
+  const safeDur = Math.max(1, Number(durationMs) || BOOMERANG_FLIGHT_MS);
+  const t = Math.max(0, Math.min(1, (Number(elapsedMs) || 0) / safeDur));
+  const apexX = originX + dirX * range;
+  const apexY = originY + dirY * range;
+  let x;
+  let y;
+  let returning = false;
+  if (t <= 0.5) {
+    const u = Math.sin(t * Math.PI);
+    x = originX + (apexX - originX) * u;
+    y = originY + (apexY - originY) * u;
+  } else {
+    returning = true;
+    const r = (t - 0.5) / 0.5;
+    const ease = r * r * (3 - 2 * r);
+    x = apexX + (heroX - apexX) * ease;
+    y = apexY + (heroY - apexY) * ease;
+  }
+  return {
+    x,
+    y,
+    t,
+    returning,
+    done: t >= 1,
+    angleDeg: ((Number(elapsedMs) || 0) * 1.15) % 360,
+  };
+}

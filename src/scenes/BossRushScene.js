@@ -26,6 +26,7 @@ import { BossSnake } from '../entities/BossSnake.js';
 import { BossCaster } from '../entities/BossCaster.js';
 import { BossTitan } from '../entities/BossTitan.js';
 import { BossMirror } from '../entities/BossMirror.js';
+import { BossMossGuardian } from '../entities/BossMossGuardian.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
@@ -39,6 +40,7 @@ import { staggerSpriteAnim } from './worldProps.js';
 const BOSS_CTOR = {
   slime: BossSlime,
   snake: BossSnake,
+  moss_guardian: BossMossGuardian,
   caster: BossCaster,
   titan: BossTitan,
   mirror: BossMirror,
@@ -454,21 +456,22 @@ export default class BossRushScene extends WorldScene {
     if (titleEl) {
       const hcTagZh = this.rushHardcore ? '★ 极限 ' : '';
       const hcTagEn = this.rushHardcore ? '★ Hardcore ' : '';
+      const totalStages = BOSS_RUSH_STAGES.length;
       titleEl.textContent = cleared
-        ? t(`🏆 ${hcTagZh}5 连 BOSS 车轮战制霸！`, `🏆 ${hcTagEn}5-Stage Boss Rush Cleared!`)
-        : t(`⚔️ ${hcTagZh}止步第 ${this.stageIdx + 1} / 5 关`, `⚔️ ${hcTagEn}Defeated on Stage ${this.stageIdx + 1} / 5`);
+        ? t(`🏆 ${hcTagZh}${totalStages} 连 BOSS 车轮战制霸！`, `🏆 ${hcTagEn}${totalStages}-Stage Boss Rush Cleared!`)
+        : t(`⚔️ ${hcTagZh}止步第 ${this.stageIdx + 1} / ${totalStages} 关`, `⚔️ ${hcTagEn}Defeated on Stage ${this.stageIdx + 1} / ${totalStages}`);
     }
     if (subEl) {
       subEl.textContent = cleared
         ? (isNewBest
-          ? t('🎉 刷新个人最快纪录！你的星辰操作已臻化境。', '🎉 New Personal Best! Stellar mastery across all 5 bosses.')
-          : t('五位星辰首领尽数败北，挑战更快的 S+ 速通吧！', 'All five bosses vanquished — push for an even faster S+ run!'))
+          ? t('🎉 刷新个人最快纪录！你的星辰操作已臻化境。', '🎉 New Personal Best! Stellar mastery across all 6 bosses.')
+          : t('六位星辰首领尽数败北，挑战更快的 S+ 速通吧！', 'All six bosses vanquished — push for an even faster S+ run!'))
         : t('善用三连终结斩、Shift 冲刺无敌帧、Q 技能爆发与双晶共鸣再战！', 'Use 3-hit finishers, Shift dash i-frames, Q skills, and Dual Crystal Resonance!');
     }
     if (statsEl) {
       const rankChip = rank
         ? `<div class="br-stat"><b>${rank}</b><span>${t('速通评级', 'Rank')}</span></div>`
-        : `<div class="br-stat"><b>${this.stageIdx + 1}/5</b><span>${t('到达关卡', 'Stage')}</span></div>`;
+        : `<div class="br-stat"><b>${this.stageIdx + 1}/${BOSS_RUSH_STAGES.length}</b><span>${t('到达关卡', 'Stage')}</span></div>`;
       const bestLine = bestMs != null
         ? `<div class="br-stat"><b>${formatRushTime(bestMs)} (${bestRank})</b><span>${this.rushHardcore ? t('极限最佳', 'Hardcore Best') : t('最佳纪录', 'Personal Best')}</span></div>`
         : '';

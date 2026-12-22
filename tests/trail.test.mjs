@@ -22,7 +22,7 @@ test('body spacing follows distance across frame rates and storage stays bounded
 
 test('initial snake trail stays clear of walls, boss rune, and exit across all snake lairs', () => {
   const snakeChapters = CHAPTERS.filter((ch) => ch.boss === 'snake');
-  assert.deepEqual(snakeChapters.map((c) => c.id), [2, 6]);
+  assert.deepEqual(snakeChapters.map((c) => c.id), [2]);
 
   for (const ch of snakeChapters) {
     const def = ch.buildLair(ch);

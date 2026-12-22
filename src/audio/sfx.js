@@ -283,6 +283,31 @@ export const sfx = {
     softTone(320, 0.20, { type: 'triangle', vol: 0.14, slide: 580, cutoff: 3600 });
     softTone(660, 0.16, { type: 'sine', vol: 0.10, delay: 0.04, slide: -220, cutoff: 3800 });
   },
+  boomerangThrow: () => {
+    softTone(Math.round(jitter(420, 0.05)), 0.07, { type: 'triangle', vol: 0.09, slide: 200, cutoff: 2800 });
+    softTone(Math.round(jitter(620, 0.05)), 0.07, { type: 'triangle', vol: 0.09, delay: 0.06, slide: -220, cutoff: 2800 });
+    softTone(Math.round(jitter(440, 0.05)), 0.08, { type: 'sine', vol: 0.07, delay: 0.12, slide: 220, cutoff: 3200 });
+  },
+  potSmash: () => {
+    softNoise(0.08, { vol: 0.11, freq: Math.round(jitter(2600, 0.06)), q: 1.4 });
+    softTone(Math.round(jitter(620, 0.05)), 0.07, { type: 'square', vol: 0.07, slide: -400, cutoff: 2400 });
+    softTone(Math.round(jitter(980, 0.05)), 0.09, { type: 'triangle', vol: 0.09, delay: 0.02, slide: -600, cutoff: 3200 });
+    softTone(340, 0.11, { type: 'sawtooth', vol: 0.06, delay: 0.04, slide: -230, cutoff: 1400 });
+  },
+  floorCrumble: () => {
+    softNoise(0.18, { vol: 0.11, freq: 420, q: 0.9, filterType: 'lowpass' });
+    softTone(165, 0.16, { type: 'sawtooth', vol: 0.08, slide: -93, cutoff: 680 });
+    softTone(120, 0.20, { type: 'triangle', vol: 0.10, delay: 0.04, slide: -72, cutoff: 520 });
+  },
+  switchTick: () => {
+    softTone(880, 0.06, { type: 'triangle', vol: 0.09, slide: 295, cutoff: 3400 });
+    softTone(1319, 0.08, { type: 'sine', vol: 0.08, delay: 0.05, cutoff: 3800 });
+  },
+  mimicChomp: () => {
+    softNoise(0.08, { vol: 0.10, freq: 1100, q: 1.0 });
+    softTone(320, 0.09, { type: 'sawtooth', vol: 0.10, slide: -180, cutoff: 1500 });
+    softTone(540, 0.11, { type: 'square', vol: 0.08, delay: 0.05, slide: -330, cutoff: 1800 });
+  },
   toggleMute: () => { prefs.muted = !prefs.muted; savePrefs(); return prefs.muted; },
   isMuted: () => prefs.muted,
   setMuted: (m) => { prefs.muted = !!m; savePrefs(); return prefs.muted; },

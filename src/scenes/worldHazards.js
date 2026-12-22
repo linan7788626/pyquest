@@ -18,6 +18,8 @@ import {
   evaluateSpikeTrap,
   findNearestLiftableBarrel,
   computeThrownArc,
+  stepCrackedFloorTile,
+  evaluateTimedSwitch,
   BARREL_THROW_DURATION_MS,
   BARREL_SPLASH_RADIUS,
   BARREL_THROW_DMG,
@@ -26,6 +28,10 @@ import {
   computeArrowSpec,
   doesTileBlockArrow,
   igniteBrazierState,
+  computeBoomerangPose,
+  BOOMERANG_FLIGHT_MS,
+  BOOMERANG_RANGE,
+  BOOMERANG_STUN_MS,
 } from '../core/zeldaActions.js';
 import { evaluateSouthLedgeHop, stepLedgeHop } from '../core/elevationLedges.js';
 import { saveGame } from '../core/save.js';
@@ -168,11 +174,13 @@ export function liftWorldBarrel(scene, b) {
   const p = scene.player;
   p.shielding = false;
   p.celebrateUntil = 0;
-  const carried = scene.add.image(p.x, p.y - 186, 'sf_prop_barrel')
+  const isPot = b.kind === 'clay_pot';
+  const tex = isPot && scene.textures?.exists('sf_clay_pot') ? 'sf_clay_pot' : 'sf_prop_barrel';
+  const carried = scene.add.image(p.x, p.y - 186, tex)
     .setOrigin(0.5, 0.5)
-    .setDisplaySize(96, 100)
+    .setDisplaySize(isPot ? 80 : 96, isPot ? 88 : 100)
     .setDepth(p.y + 3);
-  p.carryingProp = { kind: 'barrel', sprite: carried };
+  p.carryingProp = { kind: isPot ? 'clay_pot' : 'barrel', sprite: carried };
   sfx.liftBarrel?.();
   spawnRunDust(scene, b.x, b.y + 12, b.y - 0.5, 118);
   if (p.use4Dir && scene.anims?.exists(`sf_hero_lift_${p._dirSuffix()}`)) {
@@ -184,6 +192,7 @@ export function throwWorldBarrel(scene) {
   const p = scene.player;
   if (!p?.carryingProp) return;
   const carried = p.carryingProp.sprite;
+  const propKind = p.carryingProp.kind || 'barrel';
   p.carryingProp = null;
   const now = scene.time?.now || 0;
   p.attackAnimUntil = now + 180;
@@ -194,6 +203,7 @@ export function throwWorldBarrel(scene) {
       .setDisplaySize(86, 36).setTint(0x1f160e).setAlpha(0.36).setDepth(p.y - 0.5)
     : null;
   scene.thrownBarrels.push({
+    kind: propKind,
     sprite: carried,
     shadow,
     startX: p.x,
@@ -207,8 +217,10 @@ export function throwWorldBarrel(scene) {
 export function detonateWorldBarrel(scene, tb, gx, gy) {
   if (tb.sprite?.active) tb.sprite.destroy();
   if (tb.shadow?.active) tb.shadow.destroy();
-  sfx.hitEnemy();
-  spawnBreakableFlipbook(scene, gx, gy - 12, 'barrel');
+  const isPot = tb.kind === 'clay_pot';
+  if (isPot) sfx.potSmash?.();
+  else sfx.hitEnemy();
+  spawnBreakableFlipbook(scene, gx, gy - 12, isPot ? 'clay_pot' : 'barrel');
   spawnSmokePoof(scene, gx, gy - 10, 195);
   spawnGroundImpact(scene, gx, gy, { tint: 0xe6a95c, size: 270 });
   spawnHitSparks(scene, gx, gy - 20, { tint: 0xffe066, size: 230, duration: 420 });
@@ -399,8 +411,15 @@ export function clearWorldProjectiles(scene) {
   scene.enemyProjectiles = [];
   for (const ar of (scene.heroArrows || [])) {
     if (ar.sprite?.active) ar.sprite.destroy();
+    if (ar.shadow?.active) ar.shadow.destroy();
   }
   scene.heroArrows = [];
+  if (scene.heroBoomerang) {
+    if (scene.heroBoomerang.sprite?.active) scene.heroBoomerang.sprite.destroy();
+    if (scene.heroBoomerang.shadow?.active) scene.heroBoomerang.shadow.destroy();
+    scene.heroBoomerang.active = false;
+    scene.heroBoomerang = null;
+  }
 }
 
 /** Ignite a Dungeon Brazier (sword, Astral Bow, Q skill, or thrown barrel) */
@@ -559,12 +578,22 @@ export function stepWorldHeroArrows(scene, delta) {
         break;
       }
     }
-    // 2. Activate Crystal Beacons from range
+    // 2. Activate Crystal Beacons & Timed Hourglass Switches from range
     if (!consumed) {
       for (const sw of (scene.crystalSwitches || [])) {
         if (!sw.sprite?.active || now < sw.cdUntil) continue;
         if (dist2d(ar.x, ar.y, sw.x, sw.y - 24) < 74) {
           scene.applyAttackBox?.(sw.x - 60, sw.y - 60, 120, 120, 1);
+          consumed = true;
+          break;
+        }
+      }
+    }
+    if (!consumed) {
+      for (const ts of (scene.timedSwitches || [])) {
+        if (!ts.sprite?.active || ts.completed) continue;
+        if (dist2d(ar.x, ar.y, ts.x, ts.y) < 66) {
+          triggerTimedSwitch(scene, ts);
           consumed = true;
           break;
         }
@@ -740,5 +769,242 @@ export function stepWorldCliffLedges(scene, delta) {
     if (res.ledge?.hitbox?.body) res.ledge.hitbox.body.enable = false;
     sfx.jumpFeather?.();
     spawnRunDust(scene, p.x, p.y + 8, p.y - 0.4, 140);
+  }
+}
+
+/** Pass 28 (M48): Classic Zelda Gale Boomerang — stuns foes, flips switches, smashes pots, fetches loot */
+export function spawnWorldBoomerang(scene, x, y, facing = 'down') {
+  if (!scene || scene.settling || scene.heroBoomerang?.active) return;
+  const spec = computeArrowSpec(facing, false);
+  const now = scene.time?.now || 0;
+  const tex = scene.textures?.exists('sf_item_boomerang') ? 'sf_item_boomerang' : 'shard';
+  const sprite = scene.add.image(x, y, tex)
+    .setOrigin(0.5, 0.5)
+    .setDisplaySize(76, 76)
+    .setDepth(fixedFxDepth(scene, 1845));
+  const shadow = scene.textures?.exists('ts_shadow')
+    ? scene.add.image(x, y + 32, 'ts_shadow')
+      .setDisplaySize(54, 24).setTint(0x1f160e).setAlpha(0.32).setDepth(fixedFxDepth(scene, 1810))
+    : null;
+  scene.heroBoomerang = {
+    active: true,
+    sprite,
+    shadow,
+    originX: x,
+    originY: y,
+    dirX: spec.dx,
+    dirY: spec.dy,
+    range: BOOMERANG_RANGE,
+    bornAt: now,
+    hitTargets: new Set(),
+    carriedPickups: [],
+  };
+}
+
+export function stepWorldBoomerang(scene, _delta) {
+  const bm = scene?.heroBoomerang;
+  if (!bm || !bm.active) return;
+  const p = scene.player;
+  const now = scene.time?.now || 0;
+  const destroyBm = () => {
+    if (bm.sprite?.active) bm.sprite.destroy();
+    if (bm.shadow?.active) bm.shadow.destroy();
+    bm.active = false;
+    scene.heroBoomerang = null;
+  };
+  if (!bm.sprite?.active || !p || p.dying || scene.settling) {
+    destroyBm();
+    return;
+  }
+
+  const elapsedMs = now - bm.bornAt;
+  const pose = computeBoomerangPose({
+    originX: bm.originX,
+    originY: bm.originY,
+    heroX: p.x,
+    heroY: p.y - 36,
+    dirX: bm.dirX,
+    dirY: bm.dirY,
+    elapsedMs,
+    durationMs: BOOMERANG_FLIGHT_MS,
+    range: bm.range,
+  });
+
+  // Solid wall stops outbound flight and immediately snaps into the return arc
+  const tx = Math.floor(pose.x / 128);
+  const ty = Math.floor(pose.y / 128);
+  const tile = scene.def?.grid?.[ty]?.[tx];
+  if (!pose.returning && doesTileBlockArrow(scene.def, tile)) {
+    const distTravelled = Math.max(48, Math.hypot(pose.x - bm.originX, pose.y - bm.originY));
+    bm.range = distTravelled;
+    bm.bornAt = now - BOOMERANG_FLIGHT_MS * 0.5;
+    spawnHitSparks(scene, pose.x, pose.y, { tint: 0x8cf5ff, size: 120, duration: 200 });
+    sfx.shieldBlock?.();
+  } else {
+    bm.sprite.setPosition(pose.x, pose.y).setAngle(pose.angleDeg);
+    bm.shadow?.setPosition(pose.x, pose.y + 34);
+  }
+
+  const bx = bm.sprite.x;
+  const by = bm.sprite.y;
+
+  // 1. Stun enemies & chip unshielded bosses
+  eachGroupMember(scene.slimeGroup, (s) => {
+    if (!s || !s.active || s.dead || bm.hitTargets.has(s)) return;
+    if (dist2d(bx, by, s.x, s.y - 34) < 78) {
+      bm.hitTargets.add(s);
+      if (s === scene.boss) {
+        const shielded = scene.ch && cp(scene.ch.id).bossShielded;
+        if (!shielded) s.hurt(1, bx, by);
+      } else {
+        s.stunnedUntil = Math.max(s.stunnedUntil || 0, now + BOOMERANG_STUN_MS);
+        s.hurt(1, bx, by);
+        scene.floatText?.(s.x, s.y - 125, t('💫 眩晕！', '💫 Stunned!'), '#8cf5ff');
+        if (unlockBounty(G, 'gale_boomerang')) saveGame();
+      }
+      spawnHitSparks(scene, bx, by, { tint: 0x8cf5ff, size: 175, duration: 280 });
+    }
+  });
+
+  // 2. Flip Crystal Switches & Timed Hourglass Switches across chasms
+  for (const sw of (scene.crystalSwitches || [])) {
+    if (!sw.sprite?.active || now < sw.cdUntil || bm.hitTargets.has(sw)) continue;
+    if (dist2d(bx, by, sw.x, sw.y - 20) < 76) {
+      bm.hitTargets.add(sw);
+      scene.applyAttackBox?.(sw.x - 60, sw.y - 60, 120, 120, 1);
+      if (unlockBounty(G, 'gale_boomerang')) saveGame();
+    }
+  }
+  for (const ts of (scene.timedSwitches || [])) {
+    if (!ts.sprite?.active || ts.completed || bm.hitTargets.has(ts)) continue;
+    if (dist2d(bx, by, ts.x, ts.y) < 72) {
+      bm.hitTargets.add(ts);
+      triggerTimedSwitch(scene, ts);
+      if (unlockBounty(G, 'gale_boomerang')) saveGame();
+    }
+  }
+
+  // 3. Shatter bushes & terracotta clay pots
+  for (const b of (scene.breakables || [])) {
+    if (b.broken || !b.sprite?.active || (b.kind !== 'bush' && b.kind !== 'clay_pot')) continue;
+    if (dist2d(bx, by, b.x, b.y) < 68) {
+      scene._shatterBreakable?.(b);
+    }
+  }
+
+  // 4. Scoop & carry distant world pickups straight back to the hero!
+  for (const pk of (scene.worldPickups || [])) {
+    if (!pk.sprite?.active) continue;
+    if (!bm.carriedPickups.includes(pk) && dist2d(bx, by, pk.sprite.x, pk.sprite.y) < 88) {
+      bm.carriedPickups.push(pk);
+      if (unlockBounty(G, 'gale_boomerang')) saveGame();
+    }
+  }
+  for (const pk of bm.carriedPickups) {
+    if (!pk.sprite?.active) continue;
+    pk.sprite.setPosition(bx, by);
+    pk.sprite.body?.updateFromGameObject?.();
+  }
+
+  if (pose.done) {
+    for (const pk of bm.carriedPickups) {
+      if (!pk.sprite?.active) continue;
+      pk.sprite.setPosition(p.x, p.y - 12);
+      pk.sprite.body?.updateFromGameObject?.();
+    }
+    destroyBm();
+  }
+}
+
+/** Pass 29 (M49): Timed Hourglass Switch trigger & Collapsing Cracked Floor stepper */
+export function triggerTimedSwitch(scene, sw) {
+  if (!scene || !sw || sw.completed) return false;
+  const now = scene.time?.now || 0;
+  sw.activatedAt = now;
+  sw.nextTickAt = now + 1000;
+  sfx.switchTick?.();
+  sw.sprite?.setTint?.(0x96f7ff);
+  scene.pointLightRig?.setLightColor?.(sw.lightId, 0xffe066);
+  spawnHitSparks(scene, sw.x, sw.y - 14, { tint: 0x8cf5ff, size: 175, duration: 320 });
+  scene.floatText?.(sw.x, sw.y - 105, t('⏳ 时之开关启动！速触中厅符文或机关！', '⏳ Hourglass Active! Reach Rune or Switch!'), '#8cf5ff');
+  return true;
+}
+
+export function stepWorldDungeonGadgets(scene, delta, now = 0) {
+  const p = scene?.player;
+  if (!p || p.dying || scene.settling || transitionRunning()) return;
+  const dtMs = Math.min(60, Math.max(0, Number(delta) || 16));
+  const airborne = !!p.clearsFloorHazards?.(now);
+  const dashing = now < (p.dashUntil || 0);
+
+  // 1. Collapsing Cracked Dungeon Floor Slabs
+  for (const cf of (scene.crackedFloors || [])) {
+    if (!cf.sprite?.active) continue;
+    const d = dist2d(p.x, p.y, cf.x, cf.y);
+    const res = stepCrackedFloorTile(cf, { heroDist: d, heroAirborne: airborne, heroDashing: dashing, dtMs });
+    if (res.justCracked) {
+      sfx.floorCrumble?.();
+      cf.sprite.setTint(0xffcf88);
+      scene.tweens?.add({
+        targets: cf.sprite,
+        x: { from: cf.x - 4, to: cf.x + 4 },
+        duration: 55,
+        yoyo: true,
+        repeat: 4,
+        onComplete: () => { if (cf.sprite?.active) cf.sprite.x = cf.x; },
+      });
+    } else if (res.justCollapsed) {
+      cf.sprite.setTint(0x160f24).setAlpha(0.86);
+      spawnSmokePoof(scene, cf.x, cf.y, 130);
+    } else if (res.justReformed) {
+      cf.sprite.clearTint().setAlpha(1);
+      spawnHitSparks(scene, cf.x, cf.y, { tint: 0xcfe8ff, size: 110, duration: 220 });
+    }
+    if (res.pitHazard) {
+      p.takeDamage(1, cf.x, cf.y);
+    } else if (cf.phase === 'collapsed' && d <= 48 && airborne && now > (cf._vaultToastCd || 0)) {
+      cf._vaultToastCd = now + 900;
+      scene.floatText?.(p.x, p.y - 135, t('🪶 飞羽跃塌陷！', '🪶 Vaulted Pitfall!'), '#8cf5ff');
+      if (unlockBounty(G, 'sky_vaulter')) saveGame();
+    }
+  }
+
+  // 2. Timed Hourglass Switches
+  for (const sw of (scene.timedSwitches || [])) {
+    if (!sw.sprite?.active || sw.completed) continue;
+    const ev = evaluateTimedSwitch({ activatedAt: sw.activatedAt, nowMs: now });
+    if (!ev.active) {
+      if (sw.activatedAt > 0) {
+        sw.activatedAt = 0;
+        sw.sprite.clearTint();
+        scene.pointLightRig?.setLightColor?.(sw.lightId, 0x5be6ff);
+      }
+      if (dist2d(p.x, p.y, sw.x, sw.y) <= 58 && !airborne) {
+        triggerTimedSwitch(scene, sw);
+      }
+      continue;
+    }
+    if (ev.urgent && now >= (sw.nextTickAt || 0)) {
+      sw.nextTickAt = now + 520;
+      sfx.switchTick?.();
+    }
+    sw.sprite.setAlpha(ev.urgent ? (0.72 + 0.28 * Math.sin(now * 0.025)) : 1);
+    const hitCenterPedestal = (scene.interactables || []).some(
+      (it) => it.kind === 'rune' && dist2d(p.x, p.y, it.x, it.y) <= 185,
+    );
+    const hitSwitchOrPlate = (scene.pressurePlates || []).some((pl) => pl.pressed)
+      || (scene.crystalSwitches || []).some((cs) => cs.activatedAt >= sw.activatedAt);
+    if (hitCenterPedestal || hitSwitchOrPlate) {
+      sw.completed = true;
+      sw.sprite.setAlpha(1).setTint(0xffe066);
+      scene.pointLightRig?.setLightColor?.(sw.lightId, 0xffe066);
+      const relicMods = getRelicModifiers(G);
+      p.empowerUntil = Math.max(p.empowerUntil || 0, now + 10000 + relicMods.empowerBonusMs);
+      sfx.secretDiscover?.();
+      spawnGroundImpact(scene, p.x, p.y + 8, { tint: 0xffe066, size: 280 });
+      scene.spawnCoinDrop?.(p.x, p.y - 16, 3);
+      scene.floatText?.(p.x, p.y - 148, t('⏳ 时之机关破解！星光赐福 +3 🪙！', '⏳ Chronos Switch Solved! +3 🪙!'), '#ffe066');
+      if (unlockBounty(G, 'crystal_spark')) saveGame();
+    }
   }
 }

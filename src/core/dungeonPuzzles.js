@@ -200,7 +200,7 @@ export function findNearestLiftableBarrel(
   let best = null;
   let bestDist = maxDist;
   for (const b of (breakables || [])) {
-    if (!b || b.kind !== 'barrel' || b.broken) continue;
+    if (!b || (b.kind !== 'barrel' && b.kind !== 'clay_pot') || b.broken) continue;
     const d = Math.hypot(b.x - heroX, b.y - heroY);
     if (d <= bestDist) {
       bestDist = d;
@@ -233,5 +233,81 @@ export function computeThrownArc(
     drawY: groundY - arcLiftY,
     arcLiftY,
     t,
+  };
+}
+
+// Pass 29 (M49): Collapsing Cracked Dungeon Floor Slabs & Timed Hourglass Switches
+export const CRACKED_SHAKE_MS = 420;
+export const CRACKED_RESPAWN_MS = 3600;
+export const TIMED_SWITCH_WINDOW_MS = 6500;
+
+/**
+ * Pure state machine for collapsing dungeon floor tiles:
+ * intact -> shaking (420ms rumble) -> collapsed (3600ms pit hazard, jump/dash clears it) -> intact.
+ */
+export function stepCrackedFloorTile(
+  state,
+  { heroDist = 999, heroAirborne = false, heroDashing = false, dtMs = 16 } = {},
+) {
+  const s = state || { phase: 'intact', timerMs: 0 };
+  const dt = Math.min(60, Math.max(0, Number(dtMs) || 0));
+  let justCracked = false;
+  let justCollapsed = false;
+  let justReformed = false;
+  let pitHazard = false;
+
+  if (s.phase === 'intact') {
+    if (heroDist <= 56 && !heroAirborne) {
+      s.phase = 'shaking';
+      s.timerMs = 0;
+      justCracked = true;
+    }
+  } else if (s.phase === 'shaking') {
+    s.timerMs = (s.timerMs || 0) + dt;
+    if (s.timerMs >= CRACKED_SHAKE_MS) {
+      s.phase = 'collapsed';
+      s.timerMs = 0;
+      justCollapsed = true;
+    }
+  } else if (s.phase === 'collapsed') {
+    if (heroDist <= 48 && !heroAirborne && !heroDashing) {
+      pitHazard = true;
+    }
+    s.timerMs = (s.timerMs || 0) + dt;
+    if (s.timerMs >= CRACKED_RESPAWN_MS) {
+      s.phase = 'intact';
+      s.timerMs = 0;
+      justReformed = true;
+    }
+  }
+
+  return {
+    phase: s.phase,
+    timerMs: s.timerMs,
+    justCracked,
+    justCollapsed,
+    justReformed,
+    pitHazard,
+  };
+}
+
+/** Pure countdown evaluator for Timed Hourglass dungeon floor switches */
+export function evaluateTimedSwitch({
+  activatedAt = 0,
+  nowMs = 0,
+  windowMs = TIMED_SWITCH_WINDOW_MS,
+} = {}) {
+  const safeWindow = Math.max(1, Number(windowMs) || TIMED_SWITCH_WINDOW_MS);
+  if (!activatedAt || nowMs < activatedAt) {
+    return { active: false, remainingMs: 0, progress: 0, urgent: false };
+  }
+  const elapsed = nowMs - activatedAt;
+  const remainingMs = Math.max(0, safeWindow - elapsed);
+  const active = remainingMs > 0;
+  return {
+    active,
+    remainingMs,
+    progress: active ? remainingMs / safeWindow : 0,
+    urgent: active && remainingMs <= 2000,
   };
 }

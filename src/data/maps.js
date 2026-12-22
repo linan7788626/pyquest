@@ -96,6 +96,37 @@ export function carveSafeAbyssChasms(def, candidateOrigins = null) {
   return carved;
 }
 
+/**
+ * Deterministic post-chasm indoor spot finder (Pass 29 / M49):
+ * picks the first candidate tile that is walkable DFLOOR, >= minVoidDist tiles clear
+ * of every T.VOID chasm cell, and >= minEntityDist tiles clear of all props/spawns/slimes/boss.
+ */
+function findSafeIndoorSpot(def, candidates, { minVoidDist = 2.25, minEntityDist = 1.55 } = {}) {
+  if (!def?.grid) return null;
+  const voids = [];
+  for (let y = 0; y < def.h; y++) {
+    for (let x = 0; x < def.w; x++) {
+      if (def.grid[y][x] === T.VOID) voids.push([x + 0.5, y + 0.5]);
+    }
+  }
+  const entities = [
+    ...(def.props || []).map((p) => [p.x / 128, p.y / 128]),
+    ...(def.slimes || []).map((s) => [s.x / 128, s.y / 128]),
+    ...(def.boss ? [[def.boss.x / 128, def.boss.y / 128]] : []),
+    ...Object.values(def.spawns || {}).map((s) => [s.x / 128, s.y / 128]),
+  ];
+  for (const [tx, ty] of candidates) {
+    if (tx < 2 || ty < 2 || tx >= def.w - 2 || ty >= def.h - 2) continue;
+    if (def.grid[ty]?.[tx] !== T.DFLOOR) continue;
+    const cx = tx + 0.5;
+    const cy = ty + 0.5;
+    if (voids.some(([vx, vy]) => Math.hypot(cx - vx, cy - vy) < minVoidDist)) continue;
+    if (entities.some(([ex, ey]) => Math.hypot(cx - ex, cy - ey) < minEntityDist)) continue;
+    return { tx, ty };
+  }
+  return null;
+}
+
 // ------------------------------------------------------------
 // 第1章野外 · 诺瓦村庄（36 × 24）
 // ------------------------------------------------------------
@@ -285,6 +316,14 @@ export function buildDungeon(ch) {
     ],
   };
   carveSafeAbyssChasms(dungeonDef);
+  // Pass 29 (M49): Terracotta Clay Pots in safe entrance/mid-hall alcoves
+  for (const cand of [
+    [[11, 16], [10, 16], [12, 16]],
+    [[16, 16], [17, 16], [15, 16]],
+  ]) {
+    const spot = findSafeIndoorSpot(dungeonDef, cand);
+    if (spot) dungeonDef.props.push({ type: 'clay_pot', x: pc(spot.tx), y: pc(spot.ty) });
+  }
   return dungeonDef;
 }
 
@@ -472,6 +511,21 @@ export function buildCave(ch) {
     ],
   };
   carveSafeAbyssChasms(caveDef);
+  // Pass 29 (M49): Terracotta Clay Pots & Collapsing Cracked Floor Slabs in Cave side lanes
+  for (const cand of [
+    [[12, 22], [11, 22], [13, 22]],
+    [[19, 22], [18, 22], [20, 22]],
+  ]) {
+    const spot = findSafeIndoorSpot(caveDef, cand);
+    if (spot) caveDef.props.push({ type: 'clay_pot', x: pc(spot.tx), y: pc(spot.ty) });
+  }
+  for (const [idx, cand] of [
+    [[12, 16], [13, 16], [11, 16]],
+    [[19, 16], [18, 16], [20, 16]],
+  ].entries()) {
+    const spot = findSafeIndoorSpot(caveDef, cand);
+    if (spot) caveDef.props.push({ type: 'cracked_floor', id: `cracked_c2_${idx}`, x: pc(spot.tx), y: pc(spot.ty) });
+  }
   return caveDef;
 }
 
@@ -916,7 +970,7 @@ export function buildLair(ch) {
       ...heal,
       { type: 'rune', x: pc(midX + 0.5), y: pc(ch.lairKey === 'C11L' ? 9.2 : 9), qid: `c${ch.id}boss`, bossRune: true },
       { type: 'pressure_plate', id: `plate_c${ch.id}`, x: pc(midX + 6), y: pc(h - 4.7) },
-      { type: 'push_crate', id: `crate_c${ch.id}`, x: pc(midX + 4), y: pc(h - 4.7), minX: pc(midX + 2.5), maxX: pc(w - 3.2), minY: pc(h - 5), maxY: pc(h - 2.3) },
+      { type: 'push_crate', variant: (ch.id >= 4 && layout !== 'forge') ? 'statue' : 'crate', id: `crate_c${ch.id}`, x: pc(midX + 4), y: pc(h - 4.7), minX: pc(midX + 2.5), maxX: pc(w - 3.2), minY: pc(h - 5), maxY: pc(h - 2.3) },
       { type: 'cracked_wall', id: `crack_c${ch.id}`, x: pc(9), y: Math.round((h - 6 + 0.68) * 128) },
       { type: 'barrel', x: pc(8), y: pc(15) },
       ...(layout !== 'forge' ? [{ type: 'barrel', x: pc(3), y: pc(h - 4) }] : []),
@@ -937,5 +991,40 @@ export function buildLair(ch) {
     ],
   };
   carveSafeAbyssChasms(lairDef);
+  // Pass 29–30 (M49–M50): Post-chasm Zelda Dungeon Gadgets (Clay Pots, Cracked Floors, Timed Switch) & Mimic Chest Ambush
+  for (const cand of [
+    [[midX - 2, h - 5], [midX - 3, h - 5], [midX - 2, h - 4]],
+    [[midX + 3, h - 5], [midX + 2, h - 5], [midX + 3, h - 4]],
+  ]) {
+    const spot = findSafeIndoorSpot(lairDef, cand);
+    if (spot) lairDef.props.push({ type: 'clay_pot', x: pc(spot.tx), y: pc(spot.ty) });
+  }
+  if (ch.id >= 4) {
+    const tsSpot = findSafeIndoorSpot(lairDef, [
+      [midX - 5, h - 5], [midX - 4, h - 5], [midX - 6, h - 5], [midX - 5, h - 4],
+    ]);
+    if (tsSpot) {
+      lairDef.props.push({ type: 'timed_switch', id: `tswitch_c${ch.id}`, x: pc(tsSpot.tx), y: pc(tsSpot.ty) });
+    }
+    for (const [idx, cand] of [
+      [[midX - 3, 13], [midX - 2, 13], [midX - 3, 14]],
+      [[midX + 4, 13], [midX + 3, 13], [midX + 4, 14]],
+    ].entries()) {
+      const cfSpot = findSafeIndoorSpot(lairDef, cand);
+      if (cfSpot) {
+        lairDef.props.push({ type: 'cracked_floor', id: `cracked_c${ch.id}_${idx}`, x: pc(cfSpot.tx), y: pc(cfSpot.ty) });
+      }
+    }
+  }
+  if (ch.id >= 6) {
+    const mimicSpot = findSafeIndoorSpot(
+      lairDef,
+      [[w - 6, 15], [w - 7, 15], [6, 15], [w - 6, 16], [7, 15], [midX + 6, 15]],
+      { minVoidDist: 2.25, minEntityDist: 1.8 },
+    );
+    if (mimicSpot) {
+      lairDef.slimes.push({ x: pc(mimicSpot.tx), y: pc(mimicSpot.ty), variant: 'mimic' });
+    }
+  }
   return lairDef;
 }

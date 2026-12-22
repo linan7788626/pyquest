@@ -59,7 +59,7 @@ test('secret chests award permanent heart containers and unlockable cloaks idemp
 
 test('gameplay bounties unlock idempotently and dispatch pyquest:bounty toast event once', () => {
   resetState();
-  assert.equal(BOUNTIES.length, 9);
+  assert.equal(BOUNTIES.length, 10);
   const events = [];
   const onBounty = (e) => events.push(e.detail?.bounty?.id);
   document.addEventListener('pyquest:bounty', onBounty);
@@ -93,16 +93,16 @@ test('boss rush covers all 5 archetypes, computes ranks, persists best times ind
     removeItem: (k) => store.delete(k),
   };
 
-  assert.equal(BOSS_RUSH_STAGES.length, 5);
-  assert.deepEqual(BOSS_RUSH_STAGES.map((s) => s.type), ['slime', 'snake', 'caster', 'titan', 'mirror']);
+  assert.equal(BOSS_RUSH_STAGES.length, 6);
+  assert.deepEqual(BOSS_RUSH_STAGES.map((s) => s.type), ['slime', 'snake', 'moss_guardian', 'caster', 'titan', 'mirror']);
   assert.equal(formatRushTime(0), '00:00.0');
   assert.equal(formatRushTime(74350), '01:14.3');
 
-  assert.equal(computeBossRushRank(65000, 1), 'S+');
-  assert.equal(computeBossRushRank(65000, 4), 'S');
-  assert.equal(computeBossRushRank(110000, 5), 'S');
-  assert.equal(computeBossRushRank(150000, 8), 'A');
-  assert.equal(computeBossRushRank(210000, 10), 'B');
+  assert.equal(computeBossRushRank(85000, 1), 'S+');
+  assert.equal(computeBossRushRank(85000, 4), 'S');
+  assert.equal(computeBossRushRank(130000, 5), 'S');
+  assert.equal(computeBossRushRank(180000, 8), 'A');
+  assert.equal(computeBossRushRank(220000, 10), 'B');
 
   assert.equal(loadBossRushBest(), null);
   const first = saveBossRushRecord({ elapsedMs: 112400, rank: 'S' });

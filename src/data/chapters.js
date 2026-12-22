@@ -265,7 +265,7 @@ export const CHAPTERS = [
     fieldKey: 'C6F', lairKey: 'C6L',
     fieldName: '数值神殿外庭', lairName: '优化迷宫',
     buildField, buildLair,
-    boss: 'snake', bossName: '优化牛头怪',
+    boss: 'moss_guardian', bossName: '优化牛头怪',
     npcKind: 'tablet', npcName: '神殿石碑',
     pools: { shard: 'w6shard', heal: 'w6lair', lair: 'w6lair', boss: 'w6boss' },
     theme: {

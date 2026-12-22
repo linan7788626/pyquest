@@ -18,7 +18,8 @@ import { transitionRunning } from '../ui/wipe.js';
 import { TOWN_DIALOGUES, COTTAGE_INSPECTABLES, stepTownNpc } from '../data/cottageInteriors.js';
 import { t, getLang, localizeDoorLabel } from '../core/i18n.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
-import { spawnGroundImpact, spawnHitSparks, spawnPickupFlipbook } from '../display/softVfx.js';
+import { spawnGroundImpact, spawnHitSparks, spawnPickupFlipbook, spawnBreakableFlipbook, spawnSmokePoof } from '../display/softVfx.js';
+import { spawnPaintedLeafBurst } from '../display/worldReactivity.js';
 import { hardcoreModifiers } from '../core/combat.js';
 import { pulseCameraImpact, retireObjectGpuFx } from '../display/phaser4Fx.js';
 import { buildTownDialogueChoices } from '../core/dialogueChoices.js';
@@ -623,7 +624,7 @@ export function stepContextualActionRibbons(scene, now = 0) {
   if (now < (scene._nextRibbonCheckAt || 0) || now < (scene._ribbonCooldownUntil || 0)) return;
   scene._nextRibbonCheckAt = now + 360;
   if (!scene._seenRibbons) scene._seenRibbons = loadSeenRibbons();
-  if (scene._seenRibbons.size >= 4) return;
+  if (scene._seenRibbons.size >= 5) return;
 
   const enemies = [];
   if (scene.slimeGroup) {
@@ -640,6 +641,7 @@ export function stepContextualActionRibbons(scene, now = 0) {
     enemies,
     projectiles: scene.enemyProjectiles || [],
     breakables: scene.breakables || [],
+    timedSwitches: scene.timedSwitches || [],
     seenSet: scene._seenRibbons,
   });
   if (!hit) return;
@@ -681,4 +683,62 @@ export function applyWorldSpinAttack(scene, cx, cy, radius = 236, dmg = 2) {
   scene.applyAttack?.(rect, dmg, null, { knockMult: 1.55, comboStep: 3 });
   scene.floatText?.(cx, cy - 155, t('🌪️ 旋风回旋斩！', '🌪️ Hurricane Spin!'), '#ffe066');
   if (unlockBounty(G, 'hurricane_spin')) saveGame();
+}
+
+/** Non-blocking celebratory overhead treasure / quest-key hoist (uses v1.2 2f Hero Item-Get when loaded) */
+export function triggerWorldHeroHoist(scene, texKey = 'sf_quest_key', tint = null) {
+  const p = scene?.player;
+  if (!p || p.dying) return;
+  const now = scene.time?.now || 0;
+  p.celebrateUntil = now + 700;
+  if (!p.carryingProp && p.use4Dir) {
+    if (scene.anims?.exists('sf_hero_item_get')) p.anims.play('sf_hero_item_get', true);
+    else if (scene.anims?.exists('sf_hero_lift_south')) p.anims.play('sf_hero_lift_south', true);
+  }
+  const key = scene.textures?.exists(texKey) ? texKey : 'particle';
+  const icon = scene.add.image(p.x, p.y - 186, key)
+    .setOrigin(0.5, 0.5)
+    .setDisplaySize(86, 92)
+    .setDepth(fixedFxDepth(scene, 1960));
+  if (tint) icon.setTint(tint);
+  spawnPickupFlipbook(scene, p.x, p.y - 186, { tint: tint || 0xffe066, size: 190 });
+  scene.tweens?.add({
+    targets: icon,
+    y: p.y - 232,
+    alpha: 0,
+    duration: 680,
+    ease: 'Cubic.easeOut',
+    onComplete: () => { if (icon.active) icon.destroy(); },
+  });
+}
+
+/** Breakable bush / barrel / terracotta clay pot shatter with v1.2 pot shards flipbook & loot drops */
+export function shatterWorldBreakable(scene, b) {
+  if (!scene || !b || b.broken) return;
+  b.broken = true;
+  const isPot = b.kind === 'clay_pot';
+  const isSolidContainer = b.kind === 'barrel' || isPot;
+  if (isPot) sfx.potSmash?.();
+  else sfx.hitEnemy();
+  spawnBreakableFlipbook(scene, b.x, b.y - 16, b.kind);
+  spawnSmokePoof(scene, b.x, b.y - 12, isSolidContainer ? 185 : 150);
+  if (b.kind === 'bush') {
+    spawnPaintedLeafBurst(scene, b.x, b.y - 16, { count: 6, key: 'sf_leaf_mote', spread: 135 });
+  } else {
+    spawnPaintedLeafBurst(scene, b.x, b.y - 16, { count: 5, key: 'sf_petal_mote', tint: isPot ? 0xd97d48 : 0xc88a4b, spread: 130 });
+  }
+  if (b.sprite?.body) b.sprite.body.enable = false;
+  if (isSolidContainer && scene.solids && b.sprite) scene.solids.remove(b.sprite, true, true);
+  else if (b.sprite?.active) b.sprite.destroy();
+  if (b.shadows) {
+    b.shadows.forEach((sh) => sh?.destroy?.());
+    b.shadows = null;
+  }
+
+  const injured = G.hearts < G.maxHearts;
+  const dropChance = injured ? (isSolidContainer ? 0.45 : 0.30) : (isSolidContainer ? 0.14 : 0.06);
+  if (Math.random() < dropChance) scene.spawnHeartDrop?.(b.x, b.y);
+  else if (isSolidContainer && Math.random() < (isPot ? 0.65 : 0.5)) scene.spawnCoinDrop?.(b.x, b.y, 1);
+  G.bushSlashCount = (G.bushSlashCount || 0) + 1;
+  if (G.bushSlashCount >= 5 && unlockBounty(G, 'bush_harvester')) saveGame();
 }

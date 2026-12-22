@@ -69,7 +69,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
       } else {
         btnBossRush.textContent = best?.bestMs != null
           ? t(`⚔️ BOSS 车轮战 · 最佳 ${formatRushTime(best.bestMs)} (${best.bestRank})`, `⚔️ Boss Rush · Best ${formatRushTime(best.bestMs)} (${best.bestRank})`)
-          : t('⚔️ 5 连 BOSS 车轮战 (速通模式)', '⚔️ 5-Stage Boss Rush (Speedrun)');
+          : t('⚔️ 6 连 BOSS 车轮战 (速通模式)', '⚔️ 6-Stage Boss Rush (Speedrun)');
       }
     }
     if (!saved) { btnStart.textContent = t('开始冒险', 'Start Adventure'); return; }

@@ -77,6 +77,14 @@ export const BOUNTIES = [
     descZh: '按住 J / 空格蓄力释放 360° 旋风回旋斩',
     descEn: 'Hold J / Space to charge and unleash a 360° Hurricane Spin Slash',
   },
+  {
+    id: 'gale_boomerang',
+    icon: '🪃',
+    nameZh: '疾风回旋客',
+    nameEn: 'Gale Boomerang Ace',
+    descZh: '用疾风回旋镖（O/V）眩晕敌人或隔空触发机关/卷回宝物',
+    descEn: 'Stun a foe, trigger a switch, or fetch loot with the Gale Boomerang (O/V)',
+  },
 ];
 
 const BOUNTY_BY_ID = Object.fromEntries(BOUNTIES.map((b) => [b.id, b]));

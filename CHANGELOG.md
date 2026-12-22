@@ -1,5 +1,20 @@
 # 项目变更记录
 
+## 四轮 `soft-fantasy-arpg-assets v1.2` 全量接入：多帧动作与疾风回旋镖、塞尔达地牢机关与矿车铁轨、古苔瀑灵神卫与宝箱怪及 6 连车轮战（Milestone 48–51，2026-12-22）
+
+- **Pass 28 · 14 项 `v1.2` 资产无损导出、多帧主角动作、5 项官方音效与疾风回旋镖（`O`/`V`）（Milestone 48）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/audio/sfx.js`、`src/core/zeldaActions.js`、`src/core/bounties.js`、`src/entities/Player.js`、`src/scenes/worldHazards.js`、`index.html`、`tests/pass28-31-v12-gadgets-moss-boomerang.test.mjs`）：
+  - **全部 14 项 `v1.2` 官方资产无损 WebP/PNG 导出**：将四向星辰弓（`hero_bow_4dir.webp`）与涉水游泳（`hero_swim_4dir.webp`）原地升级为每向 2 帧完整拉弓放箭/划水动作（8 帧表），新增 2 帧高举庆祝姿势（`hero_item_get_2f.webp`）、4 帧陶罐碎片特效（`vfx_pot_shards_4f.webp`）、8 帧远古苔木守护者 BOSS（`boss_moss_guardian.webp`）、4 帧宝箱怪（`enemy_mimic.webp`）、7 项地牢机关/铁轨/回旋镖世界精灵及紧凑 HUD 图标 `sf_ui_icon_boomerang.png`；`public/anim/` 共 `222` 项仅 **`10.59 MB < 12 MB`**，零多余非白名单 PNG/JPG。
+  - **经典织梦岛疾风回旋镖（`O` / `V`）与第 10 枚大师悬赏**：新增纯函数 `computeBoomerangPose`、5 项 WebAudio 音效（`boomerangThrow`/`potSmash`/`floorCrumble`/`switchTick`/`mimicChomp`）与左上角装备条回旋镖槽位（绝不改动 `#hearts`）；回旋镖可跨渊眩晕小怪（`1.9s`）、削血未护盾 BOSS、隔空切水晶/时之开关、击碎陶罐与草丛并卷回远方星币/宝石/药水，解锁第 10 枚悬赏 `gale_boomerang`（`🪃 疾风回旋客 / Gale Boomerang Ace`）。
+- **Pass 29 · 经典塞尔达地牢机关（陶罐、塌陷裂纹地板、时之沙漏开关、可推猫头鹰骑士雕像）与高山矿车铁轨（Milestone 49）**（`src/core/dungeonPuzzles.js`、`src/display/softVfx.js`、`src/scenes/worldProps.js`、`src/scenes/worldHazards.js`、`src/data/maps.js`）：
+  - **可举可摔陶罐与裂纹塌陷地板**：扩展 `findNearestLiftableBarrel` 同时支持木桶与陶罐（`clay_pot`），击碎触发 `sf_fx_pot_shards` 与清脆陶片音效；新增纯状态机 `stepCrackedFloorTile`（`intact → shaking 420ms → collapsed 3600ms → intact`），踩塌后形成临时陷阱，可用羽毛跳跃或冲刺凌空越过且 3.6 秒后自动复原防卡关。
+  - **时之沙漏开关、可推石像与矿车铁轨**：新增 `evaluateTimedSwitch`（`6.5s` 倒计时与末 2 秒急促滴答），触发后于限时内抵达中厅符文或联动机关即可开启时之星光秘藏（`+3 🪙` 与 10 秒赋能）；第 4、6–11 章神殿/观星台巢穴将推箱升级为雕花猫头鹰骑士石像（`sf_movable_statue`）；`C4F`/`C7F` 高山矿车下方铺设三段弯直相连的铁轨（`sf_minecart_track_curve` + `sf_minecart_track_h`）。所有新机关通过 `findSafeIndoorSpot` 在深渊切割之后落位，零改动冻结 `buildVillage` 与全 11 章既定随机序列。
+- **Pass 30 · 第 6 位全新 BOSS「古苔瀑灵神卫」与第 8 类敌人「宝箱怪」伏击（Milestone 50）**（`src/entities/BossMossGuardian.js`、`src/entities/Slime.js`、`src/data/chapters.js`、`src/scenes/WorldScene.js`、`src/data/maps.js`）：
+  - **`BossMossGuardian` 实装第六章翡翠优化迷宫（`C6L`）**：8 帧 256×256 全动画首领交替施展 Phaser 4.3 径向渐变预警的「翡翠根脉震波」（可用羽毛跳跃跃过触发 `sky_vaulter`）与 3/5 联发可弹反「瀑灵孢子潮」，保持 `hp=10` 与 `e2e-ch6.mjs` 全兼容。
+  - **`Mimic` 宝箱怪伏击**：第 6–11 章巢穴偏角新增伪装为普通宝箱的宝箱怪，主角靠近 `<= 210px` 或先手攻击即张口咬击苏醒（`mimicChomp`），击败必掉 5 枚红宝石星币与药水/红心。
+- **Pass 31 · 6 连星辰首领车轮战、`WorldScene.js` 瘦身与全门禁/线上验收（Milestone 51）**（`src/core/bossRush.js`、`src/scenes/BossRushScene.js`、`src/ui/AreaBanner.js`、`src/ui/modal.js`、`src/core/dialogueChoices.js`、`src/data/cottageInteriors.js`、`src/core/actionRibbons.js`、`src/scenes/worldInteractions.js`、`src/scenes/WorldScene.js`、`tests/*.test.mjs`）：
+  - **6 连完整首领谱系车轮战与动作锦囊**：在车轮战第 3 关加入「古苔瀑灵神卫」凑齐全部 6 大独立首领，同步升级 6 生态舞台主题与双语文案；新增第 5 条回旋镖首遇动作锦囊；提取 `triggerWorldHeroHoist` 与 `shatterWorldBreakable` 将 `WorldScene.js` 进一步精简至 **`1,215 < 1,280`** 行。
+  - **全量门禁绿灯**：`208/208` 单元测试 + `smoke.mjs`、`7/7` 视觉不变量、`276/276` i18n、`276+139+11` 题库实跑、`dist/` = **`25.64 MiB`**（`dist/assets/diorama` 已剔除）、`15/15` 回归、`e2e.mjs` + `e2e-ch6.mjs`（`34/34`）+ `e2e-lang-toggle.mjs` 及 4 档分辨率 + `20×` 重启实机验收 `0` 报错。
+
 ## 四轮 `soft-fantasy-arpg-assets v1.1.0` 地形与立体层次、经典塞尔达回旋斩及实操演练升级：四生态原比例王氏地板、单向跳崖与深渊吊桥、蓄力 360° 旋风斩、11 周魔典实操演练与构筑去重（Milestone 44–47，2026-12-22）
 
 - **Pass 24 · 4 张 `v1.1.0` 1024×1024 双网格王氏地形全量接入（Milestone 44）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/softTerrain.js`、`src/textures/ground.js`、`tests/pass24-27-v11-elevation-spin.test.mjs`）：

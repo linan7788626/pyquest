@@ -31,6 +31,10 @@ import {
   spawnWorldHeroArrow,
   stepWorldHeroArrows,
   stepWorldCliffLedges,
+  spawnWorldBoomerang,
+  stepWorldBoomerang,
+  triggerTimedSwitch,
+  stepWorldDungeonGadgets,
 } from './worldHazards.js';
 import { stepTownNpc } from '../data/cottageInteriors.js';
 import { spawnWorldProp } from './worldProps.js';
@@ -46,6 +50,8 @@ import {
   spawnWorldCoinDrop,
   stepWorldPickupMagnet,
   stepContextualActionRibbons,
+  triggerWorldHeroHoist,
+  shatterWorldBreakable,
 } from './worldInteractions.js';
 import {
   loadDojoState,
@@ -60,6 +66,7 @@ import { BossSnake } from '../entities/BossSnake.js';
 import { BossCaster } from '../entities/BossCaster.js';
 import { BossTitan } from '../entities/BossTitan.js';
 import { BossMirror } from '../entities/BossMirror.js';
+import { BossMossGuardian } from '../entities/BossMossGuardian.js';
 import { HUD } from '../ui/HUD.js';
 import { DialogueBox } from '../ui/DialogueBox.js';
 import { QuizOverlay } from '../ui/QuizOverlay.js';
@@ -183,6 +190,9 @@ export class WorldScene extends Phaser.Scene {
     this._activeTownNpc = null;
     this.braziers = [];
     this.heroArrows = [];
+    this.heroBoomerang = null;
+    this.crackedFloors = [];
+    this.timedSwitches = [];
     this.worldPickups = [];
 
     this.physics.world.setBounds(0, 0, def.w * 128, def.h * 128);
@@ -241,6 +251,7 @@ export class WorldScene extends Phaser.Scene {
         caster: BossCaster,
         titan: BossTitan,
         mirror: BossMirror,
+        moss_guardian: BossMossGuardian,
         slime: BossSlime,
       };
       const BossCtor = BossMap[def.boss.type] || BossSlime;
@@ -372,6 +383,8 @@ export class WorldScene extends Phaser.Scene {
       this.pushCrates = [];
       this.pressurePlates = [];
       this.spikeTraps = [];
+      this.crackedFloors = [];
+      this.timedSwitches = [];
       this.cliffLedges = [];
       this._activeLedgeHop = null;
       this._ledgeHoldMs = 0;
@@ -424,6 +437,8 @@ export class WorldScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-Z', () => bufferOrRun('jump', () => this.player.tryJump()));
     this.input.keyboard.on('keydown-I', () => bufferOrRun('bow', () => this.player.tryBow()));
     this.input.keyboard.on('keydown-X', () => bufferOrRun('bow', () => this.player.tryBow()));
+    this.input.keyboard.on('keydown-O', () => bufferOrRun('boomerang', () => this.player.tryBoomerang()));
+    this.input.keyboard.on('keydown-V', () => bufferOrRun('boomerang', () => this.player.tryBoomerang()));
     this.input.keyboard.on('keydown-Q', () => bufferOrRun('skill', () => this.player.trySkill()));
     this.input.keyboard.on('keydown-H', () => {
       if (modalBlocked() || this.settling || transitionRunning()) return;
@@ -731,30 +746,9 @@ export class WorldScene extends Phaser.Scene {
   spawnSapphirePotionDrop(x, y) { spawnWorldSapphirePotionDrop(this, x, y); }
   spawnCoinDrop(x, y, amount = 1) { spawnWorldCoinDrop(this, x, y, amount); }
 
-  /** Non-blocking celebratory overhead treasure / quest-key hoist (cancelled immediately by movement) */
+  /** Non-blocking celebratory overhead treasure / quest-key hoist */
   triggerHeroHoist(texKey = 'sf_quest_key', tint = null) {
-    const p = this.player;
-    if (!p || p.dying) return;
-    const now = this.time?.now || 0;
-    p.celebrateUntil = now + 650;
-    if (!p.carryingProp && p.use4Dir && this.anims?.exists('sf_hero_lift_south')) {
-      p.anims.play('sf_hero_lift_south', true);
-    }
-    const key = this.textures?.exists(texKey) ? texKey : 'particle';
-    const icon = this.add.image(p.x, p.y - 186, key)
-      .setOrigin(0.5, 0.5)
-      .setDisplaySize(86, 92)
-      .setDepth(fixedFxDepth(this, 1960));
-    if (tint) icon.setTint(tint);
-    spawnPickupFlipbook(this, p.x, p.y - 186, { tint: tint || 0xffe066, size: 190 });
-    this.tweens?.add({
-      targets: icon,
-      y: p.y - 232,
-      alpha: 0,
-      duration: 680,
-      ease: 'Cubic.easeOut',
-      onComplete: () => { if (icon.active) icon.destroy(); },
-    });
+    triggerWorldHeroHoist(this, texKey, tint);
   }
 
   /** F key: lift nearest unbroken barrel overhead OR hurl currently carried barrel */
@@ -795,6 +789,11 @@ export class WorldScene extends Phaser.Scene {
   /** 星辰弓箭矢（可越过深渊点燃火盆或远程击敌） */
   spawnHeroArrow(x, y, facing, empowered = false) {
     spawnWorldHeroArrow(this, x, y, facing, empowered);
+  }
+
+  /** 疾风回旋镖（眩晕敌人、跨渊切开关、卷回宝物） */
+  spawnHeroBoomerang(x, y, facing) {
+    spawnWorldBoomerang(this, x, y, facing);
   }
 
   _clearProjectiles() {
@@ -855,31 +854,9 @@ export class WorldScene extends Phaser.Scene {
     }, waitMs);
   }
 
-  /** 破坏草丛/木桶（经典塞尔达手感：挥剑割草/破桶并有概率掉落红心） */
+  /** 破坏草丛/木桶/陶罐 */
   _shatterBreakable(b) {
-    b.broken = true;
-    sfx.hitEnemy();
-    spawnBreakableFlipbook(this, b.x, b.y - 16, b.kind);
-    spawnSmokePoof(this, b.x, b.y - 12, b.kind === 'barrel' ? 185 : 150);
-    if (b.kind === 'bush') {
-      spawnPaintedLeafBurst(this, b.x, b.y - 16, { count: 6, key: 'sf_leaf_mote', spread: 135 });
-    } else {
-      spawnPaintedLeafBurst(this, b.x, b.y - 16, { count: 5, key: 'sf_petal_mote', tint: 0xc88a4b, spread: 130 });
-    }
-    if (b.sprite?.body) b.sprite.body.enable = false;
-    if (b.kind === 'barrel' && this.solids && b.sprite) this.solids.remove(b.sprite, true, true);
-    else if (b.sprite?.active) b.sprite.destroy();
-    if (b.shadows) {
-      b.shadows.forEach((sh) => sh?.destroy?.());
-      b.shadows = null;
-    }
-
-    const injured = G.hearts < G.maxHearts;
-    const dropChance = injured ? (b.kind === 'barrel' ? 0.45 : 0.30) : (b.kind === 'barrel' ? 0.14 : 0.06);
-    if (Math.random() < dropChance) this.spawnHeartDrop(b.x, b.y);
-    else if (b.kind === 'barrel' && Math.random() < 0.5) this.spawnCoinDrop(b.x, b.y, 1);
-    G.bushSlashCount = (G.bushSlashCount || 0) + 1;
-    if (G.bushSlashCount >= 5 && unlockBounty(G, 'bush_harvester')) saveGame();
+    shatterWorldBreakable(this, b);
   }
 
   /** 挥剑命中判定：攻击矩形检测敌人、可破坏草丛/木桶，以及反弹敌方弹幕 */
@@ -985,11 +962,17 @@ export class WorldScene extends Phaser.Scene {
         this._shatterBreakable(b);
       }
     }
-    // Sword slash or Python Q-skill ignites unlit Dungeon Braziers
+    // Sword slash or Python Q-skill ignites unlit Dungeon Braziers & flips Timed Switches
     for (const br of (this.braziers || [])) {
       if (br.lit || !br.sprite?.active) continue;
       if (Phaser.Geom.Intersects.RectangleToRectangle(rect, br.sprite.getBounds())) {
         igniteWorldBrazier(this, br);
+      }
+    }
+    for (const ts of (this.timedSwitches || [])) {
+      if (ts.completed || !ts.sprite?.active) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(rect, ts.sprite.getBounds())) {
+        triggerTimedSwitch(this, ts);
       }
     }
     // Reactive meadow tufts & nearby tree canopies (optional-chained for invariant mockWorld safety!)
@@ -1140,6 +1123,8 @@ export class WorldScene extends Phaser.Scene {
         this.player.tryAttack();
       } else if (this.actionBuffer.consumeIf('bow', nowPerf, () => this.player?.canBow?.())) {
         this.player.tryBow();
+      } else if (this.actionBuffer.consumeIf('boomerang', nowPerf, () => this.player?.canBoomerang?.())) {
+        this.player.tryBoomerang();
       } else if (this.actionBuffer.consumeIf('lift', nowPerf, () => !this.player?.dying)) {
         this.tryLiftOrThrow();
       }
@@ -1162,8 +1147,10 @@ export class WorldScene extends Phaser.Scene {
     this._updateProjectiles(delta);
     stepWorldPickupMagnet(this, delta);
     stepWorldHeroArrows(this, delta);
+    stepWorldBoomerang(this, delta);
     const now = this.time?.now || 0;
     this._updateSpikeTraps(now);
+    stepWorldDungeonGadgets(this, delta, now);
     stepContextualActionRibbons(this, now);
     if (this.reactiveTufts?.length) updateReactiveFoliage(this, this.reactiveTufts, now);
     if (this.dioramaLighting?.enabled) this.dioramaLighting.update(now);

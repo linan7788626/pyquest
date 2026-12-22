@@ -81,19 +81,20 @@ test('computeLanternConeGeometry aligns tip vector accurately across all 4 facin
   assert.ok(Math.abs(d.tipX - 500) < 1e-6 && d.tipY > 690);
 });
 
-// 4. M42 5-Biome Boss Rush Arena Themes
-test('getBossRushStageTheme covers stages 1..5 with progressive braziers and intermission caches', () => {
-  assert.equal(BOSS_RUSH_STAGE_THEMES.length, 5);
+// 4. M42 / M51 6-Biome Boss Rush Arena Themes
+test('getBossRushStageTheme covers stages 1..6 with progressive braziers and intermission caches', () => {
+  assert.equal(BOSS_RUSH_STAGE_THEMES.length, 6);
   assert.equal(getBossRushStageTheme(1).brazierLitCount, 1);
   assert.equal(getBossRushStageTheme(2).brazierLitCount, 2);
-  assert.equal(getBossRushStageTheme(3).brazierLitCount, 3);
+  assert.equal(getBossRushStageTheme(3).brazierLitCount, 2);
   assert.equal(getBossRushStageTheme(3).spawnsSupplyCache, true);
-  assert.equal(getBossRushStageTheme(4).brazierLitCount, 4);
+  assert.equal(getBossRushStageTheme(4).brazierLitCount, 3);
   assert.equal(getBossRushStageTheme(5).brazierLitCount, 4);
   assert.equal(getBossRushStageTheme(5).spawnsSupplyCache, true);
+  assert.equal(getBossRushStageTheme(6).brazierLitCount, 4);
   // Clamping safety
   assert.equal(getBossRushStageTheme(0).stage, 1);
-  assert.equal(getBossRushStageTheme(99).stage, 5);
+  assert.equal(getBossRushStageTheme(99).stage, 6);
 });
 
 // 5. M43 Contextual First-Encounter Action Ribbons & Save v2 Isolation
@@ -158,7 +159,17 @@ test('evaluateContextualRibbon fires each of the 4 tips once and persists outsid
   assert.equal(r4?.id, 'barrel_lift');
   markRibbonSeen(r4.id, seen, mockStorage);
 
-  // Reload from mockStorage -> all 4 persisted under pyquest:ribbons:v1, zero Save v2 keys written
+  // Nearby timed switch -> boomerang
+  const r5 = evaluateContextualRibbon({
+    playerX: 100,
+    playerY: 100,
+    timedSwitches: [{ x: 220, y: 100, completed: false }],
+    seenSet: seen,
+  });
+  assert.equal(r5?.id, 'boomerang');
+  markRibbonSeen(r5.id, seen, mockStorage);
+
+  // Reload from mockStorage -> all persisted under pyquest:ribbons:v1, zero Save v2 keys written
   const reloaded = loadSeenRibbons(mockStorage);
   assert.equal(reloaded.size, Object.keys(ACTION_RIBBONS).length);
   assert.ok(storeMap.has(ACTION_RIBBON_STORAGE_KEY));

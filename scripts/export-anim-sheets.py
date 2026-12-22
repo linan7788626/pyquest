@@ -1869,6 +1869,103 @@ def export_m44_v11_wang_and_elevation(assets_by_id: dict) -> list[Path]:
     return saved
 
 
+def export_m48_v12_gadgets_boss_and_hero(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M48-M51 soft-fantasy-arpg-assets v1.2 assets:
+    - 8-frame 4-dir Hero Bow (draw+release) & Swim (glide+stroke) upgrades + 2f Hero Item-Get
+    - 4-frame Terracotta Pot Shards VFX, 8-frame Ancient Moss Guardian Boss & 4-frame Mimic Chest
+    - 7 dungeon gadgets/tracks/boomerang world sprites + compact HUD boomerang icon PNG."""
+    saved: list[Path] = []
+
+    # 1. Upgrade hero_bow_4dir & hero_swim_4dir to 8 frames (2 frames per dir: south, north, east, west)
+    paired_hero_specs = [
+        ("hero_bow", "hero_bow_release", "hero_bow_4dir.png"),
+        ("hero_swim", "hero_swim_stroke", "hero_swim_4dir.png"),
+    ]
+    for sid0, sid1, dst_name in paired_hero_specs:
+        sh0 = sheets_by_id[sid0]
+        sh1 = sheets_by_id[sid1]
+        sc0 = float(sh0["pixelScale"]) * HERO_SCALE_MULT
+        sc1 = float(sh1["pixelScale"]) * HERO_SCALE_MULT
+        by_dir0 = {fr["name"].split("_")[2]: fr for fr in sh0["frames"]}
+        by_dir1 = {fr["name"].split("_")[2]: fr for fr in sh1["frames"]}
+        with Image.open(ASSET_ROOT / sh0["file"]) as im0, Image.open(ASSET_ROOT / sh1["file"]) as im1:
+            rgba0 = im0.convert("RGBA")
+            rgba1 = im1.convert("RGBA")
+            frames = []
+            for d in ("south", "north", "east", "west"):
+                frames.append(
+                    place_calibrated_frame(
+                        rgba0, by_dir0[d]["rect"], by_dir0[d]["pivot"],
+                        sc0, HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y,
+                    )
+                )
+                frames.append(
+                    place_calibrated_frame(
+                        rgba1, by_dir1[d]["rect"], by_dir1[d]["pivot"],
+                        sc1, HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y,
+                    )
+                )
+        saved.append(save_sheet(frames, dst_name, quantize_colors=0))
+
+    # 2. 2-frame south-facing Hero Item-Get celebration pose
+    ig_sh = sheets_by_id["hero_item_get"]
+    ig_sc = float(ig_sh["pixelScale"]) * HERO_SCALE_MULT
+    with Image.open(ASSET_ROOT / ig_sh["file"]) as iim:
+        ig_rgba = iim.convert("RGBA")
+        ig_frames = [
+            place_calibrated_frame(
+                ig_rgba, fr["rect"], fr["pivot"],
+                ig_sc, HERO_CELL, HERO_FOOT_X, HERO_FOOT_Y,
+            )
+            for fr in ig_sh["frames"]
+        ]
+    saved.append(save_sheet(ig_frames, "hero_item_get_2f.png", quantize_colors=0))
+
+    # 3. 4-frame Terracotta Clay Pot Shards VFX flipbook (160x160)
+    pot_sh = sheets_by_id["vfx_pot_shards"]
+    with Image.open(ASSET_ROOT / pot_sh["file"]) as pim:
+        pot_frames = [
+            place_catalog_frame(
+                pim, fr["rect"], fr["pivot"], 160, 160, 138, 80, 80,
+                max_w_ratio=0.92, center_vertical=True,
+            )
+            for fr in pot_sh["frames"]
+        ]
+    saved.append(save_sheet(pot_frames, "vfx_pot_shards_4f.png", quantize_colors=0))
+
+    # 4. 8-frame Ancient Moss Guardian Boss (4f idle + 4f attack at shared uniform scale)
+    mg_ps = float(sheets_by_id["boss_moss_guardian_idle"]["pixelScale"]) * 1.52
+    mg_idle = load_catalog_sheet_frames(
+        sheets_by_id, "boss_moss_guardian_idle", BOSS_CELL, 196, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=mg_ps,
+    )
+    mg_atk = load_catalog_sheet_frames(
+        sheets_by_id, "boss_moss_guardian_attack", BOSS_CELL, 196, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=mg_ps,
+    )
+    saved.append(save_sheet(mg_idle + mg_atk, "boss_moss_guardian.png", quantize_colors=0))
+
+    # 5. 4-frame Mimic Chest Ambush Enemy (192x192)
+    mm_ps = float(sheets_by_id["enemy_mimic_chest"]["pixelScale"]) * 1.48
+    mm_frames = load_catalog_sheet_frames(
+        sheets_by_id, "enemy_mimic_chest", ENEMY_CELL, 102, ENEMY_FOOT_X, ENEMY_FOOT_Y, uniform_scale=mm_ps,
+    )
+    saved.append(save_sheet(mm_frames, "enemy_mimic.png", quantize_colors=0))
+
+    # 6. Seven world props/items (lossless WebP) + 1 compact HUD PNG icon (kept PNG via KEEP_PNG_NAMES)
+    prop_specs = [
+        ("item_boomerang", "sf_item_boomerang.png", 96),
+        ("prop_clay_pot", "sf_clay_pot.png", 124),
+        ("prop_cracked_floor", "sf_cracked_floor.png", 144),
+        ("prop_timed_switch", "sf_timed_switch.png", 128),
+        ("prop_movable_statue", "sf_movable_statue.png", 168),
+        ("prop_minecart_track_h", "sf_minecart_track_h.png", 144),
+        ("prop_minecart_track_curve", "sf_minecart_track_curve.png", 144),
+        ("item_boomerang", "sf_ui_icon_boomerang.png", 48),
+    ]
+    for aid, dst_name, max_dim in prop_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+    return saved
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -1886,6 +1983,7 @@ KEEP_PNG_NAMES = frozenset({
     "sf_ui_icon_shield_2.png",
     "sf_ui_icon_shield_3.png",
     "sf_ui_icon_bow.png",
+    "sf_ui_icon_boomerang.png",
     "sf_ui_coin.png",
     # SVG <image href="./anim/sf_hud_*.png"/> in src/ui/HUD.js
     "sf_hud_heart_full.png",
@@ -1953,6 +2051,7 @@ def main() -> None:
     outputs += export_m38_landmarks_gems_and_gear_tiers(assets_by_id)
     outputs += export_m40_title_bossrush_and_elixirs(assets_by_id)
     outputs += export_m44_v11_wang_and_elevation(assets_by_id)
+    outputs += export_m48_v12_gadgets_boss_and_hero(assets_by_id, sheets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))

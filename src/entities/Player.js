@@ -20,6 +20,7 @@ import {
   BOW_ANIM_MS,
   SWIM_SPEED_MULT,
   SPIN_SLASH_RADIUS,
+  BOOMERANG_COOLDOWN_MS,
   computeJumpState,
   computeSpinChargeState,
   isShallowSwimTile,
@@ -78,6 +79,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.jumpCdUntil = 0;
     this.bowAnimUntil = 0;
     this.bowCdUntil = 0;
+    this.boomerangCdUntil = 0;
     this.galeUntil = 0;
     this.spinChargeStartAt = 0;
     this._spinReadyChimed = false;
@@ -317,6 +319,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       else if (this.carryingProp && this.scene.anims?.exists?.(`sf_hero_lift_${d}`)) this.anims.play(`sf_hero_lift_${d}`, true);
       else if (this.shielding && this.scene.anims?.exists?.(`sf_hero_shield_${d}`)) this.anims.play(`sf_hero_shield_${d}`, true);
       else if (now < (this.pushingUntil || 0) && moving && this.scene.anims?.exists?.(`sf_hero_push_${d}`)) this.anims.play(`sf_hero_push_${d}`, true);
+      else if (!moving && now < (this.celebrateUntil || 0) && this.scene.anims?.exists?.('sf_hero_item_get')) this.anims.play('sf_hero_item_get', true);
       else if (!moving && now < (this.celebrateUntil || 0) && this.scene.anims?.exists?.('sf_hero_lift_south')) this.anims.play('sf_hero_lift_south', true);
       else this.anims.play(moving ? `sf_hero_walk_${d}` : `sf_hero_idle_${d}`, true);
     } else {
@@ -403,6 +406,26 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   canBow(now = this.scene?.time?.now ?? 0) {
     return !this.dying && !transitionRunning() && !this.scene?.settling && !this.carryingProp && !this.isSwimming && now >= this.knockUntil && now >= this.bowCdUntil;
+  }
+
+  canBoomerang(now = this.scene?.time?.now ?? 0) {
+    return !this.dying && !transitionRunning() && !this.scene?.settling && !this.carryingProp && !this.isSwimming && !this.scene?.heroBoomerang?.active && now >= this.knockUntil && now >= this.boomerangCdUntil;
+  }
+
+  tryBoomerang() {
+    const scene = this.scene;
+    const now = scene.time.now;
+    if (!this.canBoomerang(now)) return false;
+    this.shielding = false;
+    this.celebrateUntil = 0;
+    this.attackAnimUntil = now + 180;
+    this.boomerangCdUntil = now + BOOMERANG_COOLDOWN_MS;
+    sfx.boomerangThrow?.();
+    if (this.use4Dir && scene.anims?.exists?.(`sf_hero_attack_${this._dirSuffix()}`)) {
+      this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
+    }
+    scene.spawnHeroBoomerang?.(this.x, this.y - 40, this.facing);
+    return true;
   }
 
   tryJump() {

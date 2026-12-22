@@ -703,6 +703,17 @@ export function spawnWorldProp(scene, p) {
     }
     case 'mountain_minecart': {
       if (!scene.textures?.exists('sf_mountain_minecart')) break;
+      // Pass 29 (M49): Lay connected 3-segment iron-and-oak railway siding beneath Alpine minecarts
+      if (scene.textures?.exists('sf_minecart_track_curve')) {
+        scene.add.image(p.x - 118, p.y + 16, 'sf_minecart_track_curve')
+          .setOrigin(0.5, 0.5).setDisplaySize(134, 134).setDepth(-3.9);
+      }
+      if (scene.textures?.exists('sf_minecart_track_h')) {
+        scene.add.image(p.x, p.y + 18, 'sf_minecart_track_h')
+          .setOrigin(0.5, 0.5).setDisplaySize(134, 86).setDepth(-3.9);
+        scene.add.image(p.x + 118, p.y + 18, 'sf_minecart_track_h')
+          .setOrigin(0.5, 0.5).setDisplaySize(134, 86).setDepth(-3.9);
+      }
       const w = 178, h = 158;
       const cart = scene.add.image(p.x, p.y + 18, 'sf_mountain_minecart').setOrigin(0.5, 0.90).setDisplaySize(w, h);
       cart.setDepth(p.y);
@@ -714,6 +725,16 @@ export function spawnWorldProp(scene, p) {
       const aura = scene.add.image(p.x, p.y - 42, glowKey)
         .setDisplaySize(175, 160).setAlpha(0.22).setTint(0x7ae8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y + 0.6);
       scene.tweens.add({ targets: aura, alpha: 0.34, duration: 1120, yoyo: true, repeat: -1, ease: 'sine.inout' });
+      break;
+    }
+    case 'minecart_track': {
+      const tex = p.curve ? 'sf_minecart_track_curve' : 'sf_minecart_track_h';
+      if (!scene.textures?.exists(tex)) break;
+      const tr = scene.add.image(p.x, p.y, tex)
+        .setOrigin(0.5, 0.5)
+        .setDisplaySize(p.w || 134, p.h || (p.curve ? 134 : 86))
+        .setDepth(-3.9);
+      if (p.angle) tr.setAngle(p.angle);
       break;
     }
     case 'beach_driftwood': {
@@ -1084,10 +1105,15 @@ export function spawnWorldProp(scene, p) {
       });
       break;
     }
+    case 'movable_statue':
     case 'push_crate': {
-      if (!scene.textures?.exists('sf_crate_push')) break;
-      const sprite = scene.add.image(p.x, p.y + 22, 'sf_crate_push')
-        .setOrigin(0.5, 0.88).setDisplaySize(116, 122).setDepth(p.y);
+      const isStatue = (p.type === 'movable_statue' || p.variant === 'statue') && scene.textures?.exists('sf_movable_statue');
+      const tex = isStatue ? 'sf_movable_statue' : 'sf_crate_push';
+      if (!scene.textures?.exists(tex)) break;
+      const sprite = scene.add.image(p.x, p.y + 22, tex)
+        .setOrigin(0.5, isStatue ? 0.90 : 0.88)
+        .setDisplaySize(isStatue ? 112 : 116, isStatue ? 168 : 122)
+        .setDepth(p.y);
       const shadow = scene.textures?.exists('ts_shadow')
         ? scene.add.image(p.x, p.y + 24, 'ts_shadow')
           .setDisplaySize(114, 48).setTint(0x140d1e).setAlpha(0.46).setDepth(p.y - 1)
@@ -1097,6 +1123,7 @@ export function spawnWorldProp(scene, p) {
       scene.solids.add(hitbox);
       scene.pushCrates.push({
         id: p.id || `crate_${scene.pushCrates.length}`,
+        variant: isStatue ? 'statue' : 'crate',
         x: p.x,
         y: p.y,
         minX: p.minX,
@@ -1108,6 +1135,52 @@ export function spawnWorldProp(scene, p) {
         hitbox,
         locked: false,
         nextDustAt: 0,
+      });
+      break;
+    }
+    case 'clay_pot': {
+      const tex = scene.textures?.exists('sf_clay_pot') ? 'sf_clay_pot' : 'sf_prop_barrel';
+      if (!scene.textures?.exists(tex)) break;
+      const pot = scene.add.image(p.x, p.y + 20, tex)
+        .setOrigin(0.5, 0.88).setDisplaySize(86, 94).setDepth(p.y);
+      scene.solids.add(pot);
+      pot.body.setSize(58, 36).setOffset(14, 50);
+      const shadows = attachDioramaShadow(scene, p.x, p.y + 20, 82, 36, { depth: p.y - 1, indoor: !!scene.def?.ambient });
+      scene.breakables.push({ kind: 'clay_pot', sprite: pot, shadows, x: p.x, y: p.y, broken: false });
+      break;
+    }
+    case 'cracked_floor': {
+      if (!scene.textures?.exists('sf_cracked_floor')) break;
+      const cf = scene.add.image(p.x, p.y, 'sf_cracked_floor')
+        .setOrigin(0.5, 0.5).setDisplaySize(124, 124).setDepth(-6.75);
+      if (!scene.crackedFloors) scene.crackedFloors = [];
+      scene.crackedFloors.push({
+        id: p.id || `cracked_${scene.crackedFloors.length}`,
+        x: p.x,
+        y: p.y,
+        sprite: cf,
+        phase: 'intact',
+        timerMs: 0,
+        _vaultToastCd: 0,
+      });
+      break;
+    }
+    case 'timed_switch': {
+      if (!scene.textures?.exists('sf_timed_switch')) break;
+      const ts = scene.add.image(p.x, p.y, 'sf_timed_switch')
+        .setOrigin(0.5, 0.5).setDisplaySize(108, 96).setDepth(-6.72);
+      if (!scene.timedSwitches) scene.timedSwitches = [];
+      const lightId = `tswitch:${p.id || scene.timedSwitches.length}`;
+      scene.pointLightRig?.addLight({ id: lightId, x: p.x, y: p.y - 8, preset: 'crystal_blue', radius: 150, intensity: 0.14 });
+      scene.timedSwitches.push({
+        id: p.id || `tswitch_${scene.timedSwitches.length}`,
+        x: p.x,
+        y: p.y,
+        sprite: ts,
+        activatedAt: 0,
+        completed: false,
+        nextTickAt: 0,
+        lightId,
       });
       break;
     }

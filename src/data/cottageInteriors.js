@@ -207,11 +207,11 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameEn: 'Forge Warden Hal',
     linesZh: [
       '在敌人出招前 260 毫秒内按下 L / C 举盾，就能触发「🛡️ 完美格挡」，毫发无伤还能白赚 4 秒星光赋能！',
-      '如果想检验自己的极限操作，通关后不妨试试标题页或暂停菜单里的「★ 极限观星」与 5 连 BOSS 车轮战！',
+      '如果想检验自己的极限操作，通关后不妨试试标题页或暂停菜单里的「★ 极限观星」与 6 连 BOSS 车轮战！',
     ],
     linesEn: [
       'Raise your shield with [L] or [C] within 260ms of impact to trigger a 🛡️ PERFECT GUARD — zero damage taken plus 4 seconds of Starlight Empowerment!',
-      'Ready to test your mastery? Try ★ Hardcore Mode or the 5-Stage Boss Rush from the Title Screen or Pause Menu!',
+      'Ready to test your mastery? Try ★ Hardcore Mode or the 6-Stage Boss Rush from the Title Screen or Pause Menu!',
     ],
   }),
   innkeeper_lyra: Object.freeze({
