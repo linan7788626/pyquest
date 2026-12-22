@@ -40,6 +40,7 @@ export class BossCaster extends Slime {
       this.animRun = scene.anims?.exists('sf_boss_archmage_float') ? 'sf_boss_archmage_float' : 'sf_boss_archmage_idle';
       this.animGuard = scene.anims?.exists('sf_boss_archmage_ward') ? 'sf_boss_archmage_ward' : 'sf_boss_archmage_idle';
       this.animSlash = scene.anims?.exists('sf_boss_archmage_cast') ? 'sf_boss_archmage_cast' : 'sf_boss_archmage_idle';
+      this.animWindup = scene.anims?.exists('sf_boss_archmage_windup') ? 'sf_boss_archmage_windup' : this.animSlash;
       this.animStagger = scene.anims?.exists('sf_boss_archmage_stagger') ? 'sf_boss_archmage_stagger' : null;
     } else if (hasKnight) {
       this.setTexture('sf_boss_knight', 0);
@@ -51,6 +52,7 @@ export class BossCaster extends Slime {
       this.animRun = scene.anims?.exists('sf_boss_knight_walk') ? 'sf_boss_knight_walk' : 'sf_boss_knight_idle';
       this.animGuard = 'sf_boss_knight_guard';
       this.animSlash = 'sf_boss_knight_slash';
+      this.animWindup = this.animSlash;
       this.animStagger = scene.anims?.exists('sf_boss_knight_stagger') ? 'sf_boss_knight_stagger' : null;
     } else {
       this.setTexture('warrior_purple_idle');
@@ -73,9 +75,11 @@ export class BossCaster extends Slime {
     this.nextCastAt = scene.time.now + 2200;
     this.nextBlinkAt = scene.time.now + 4400;
     this.teleUntil = 0;
+    this.castUntil = 0;
     this.staggerUntil = 0;
 
-    if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
+    if (G.progress[scene.ch.id]?.bossShielded) this.setTint(0x9fb8ff);
+    else if (this.hasArchmage) this.clearTint();
     else this.setTint(this.accentTint);
     this.shadow.setDisplaySize(210, 105);
 
@@ -118,6 +122,7 @@ export class BossCaster extends Slime {
   _castVolley(p) {
     const scene = this.scene;
     if (!scene.spawnEnemyProjectile || !p || this.dead) return;
+    this.castUntil = scene.time.now + 320;
     const baseAngle = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
     spawnHitSparks(scene, this.x, this.y - 70, { tint: this.accentTint, size: 240 });
     sfx.skillCast();
@@ -203,7 +208,8 @@ export class BossCaster extends Slime {
     this.setFlipX(p ? p.x < this.x : false);
     if (this.hasKnight) {
       if (this.animStagger && now < this.staggerUntil) this.anims.play(this.animStagger, true);
-      else if (now < this.teleUntil) this.anims.play(this.animSlash, true);
+      else if (now < this.teleUntil) this.anims.play(this.animWindup || this.animSlash, true);
+      else if (now < (this.castUntil || 0)) this.anims.play(this.animSlash, true);
       else if (shielded) this.anims.play(this.animGuard, true);
       else this.anims.play(moving ? this.animRun : this.animIdle, true);
     }
@@ -240,7 +246,9 @@ export class BossCaster extends Slime {
       this.scene.time.delayedCall(80, () => {
         if (!this.dead && this.active) {
           this.setTintMode?.(Phaser.TintModes?.MULTIPLY ?? 0);
-          this.setTint(this.accentTint);
+          if (G.progress[this.scene.ch.id]?.bossShielded) this.setTint(0x9fb8ff);
+          else if (this.hasArchmage) this.clearTint();
+          else this.setTint(this.accentTint);
         }
       });
     }

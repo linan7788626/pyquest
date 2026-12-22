@@ -62,7 +62,7 @@ export function tryWorldInteract(scene) {
               if (res.ok && res.relic) {
                 updateHud();
                 saveGame();
-                sfx.secretDiscover?.();
+                sfx.chestOpen?.();
                 spawnGroundImpact(scene, it.x, it.y + 12, { tint: 0xffe066, size: 280 });
                 spawnPickupFlipbook(scene, it.x, it.y - 46, { tint: 0xffe066, size: 210 });
                 scene.triggerHeroHoist?.(res.relic.iconKey);
@@ -149,7 +149,7 @@ export function tryWorldInteract(scene) {
       });
       if (spec.sanctumBlessing) {
         saveGame();
-        sfx.secretDiscover?.();
+        sfx.innRest?.();
         spawnGroundImpact(scene, it.x, it.y + 12, { tint: 0xffe494, size: 280 });
         spawnHitSparks(scene, it.x, it.y - 46, { tint: 0xfff0b0, size: 240, duration: 480 });
         if (hcSealed && scene.player) {
@@ -158,14 +158,13 @@ export function tryWorldInteract(scene) {
         } else {
           if (G.hearts < G.maxHearts) {
             healHearts(G.maxHearts);
-            sfx.heal();
           }
           scene.floatText(it.x, it.y - 170, t('✨ 旅途已保存 · 生命全满！', '✨ Journey Saved · HP Restored!'), '#ffe066');
         }
       }
       if (spec.restFullHeal && !hcSealed && G.hearts < G.maxHearts) {
         healHearts(G.maxHearts);
-        sfx.heal();
+        sfx.innRest?.();
         scene.floatText(it.x, it.y - 160, t('💖 炉火小憩 · 生命全满！', '💖 Rested by the Hearth · HP Restored!'), '#ff9ec0');
       }
       if (spec.healsTwoHearts && scene.player) {

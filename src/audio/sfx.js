@@ -215,8 +215,9 @@ export const sfx = {
     });
   },
   chestOpen: () => {
-    if (!foley.playSting('sting_item_fanfare', { vol: 0.54 })) {
-      foley.play('chest', { vol: 0.48, rateJitter: 0.02 });
+    foley.notifySting(1500);
+    foley.play('chest', { vol: 0.32, rateJitter: 0.02 });
+    if (!foley.playSting('sting_item_fanfare', { vol: 0.54, duckMs: 1500 })) {
       // Classic Zelda rising treasure fanfare fallback
       const notes = [440, 493.88, 554.37, 587.33, 880];
       notes.forEach((f, i) => {
@@ -275,7 +276,8 @@ export const sfx = {
     });
   },
   secretDiscover: () => {
-    if (!foley.playSting('sting_puzzle_secret', { vol: 0.56 })) {
+    foley.notifySting(1250);
+    if (!foley.playSting('sting_puzzle_secret', { vol: 0.56, duckMs: 1250 })) {
       foley.play('key', { vol: 0.48, rateJitter: 0.02 });
       // Classic 5-note warm celesta/harp secret-discovery stinger fallback
       const notes = [783.99, 880.0, 987.77, 1244.51, 1318.51];
@@ -286,7 +288,8 @@ export const sfx = {
     }
   },
   puzzleSecret: () => {
-    if (!foley.playSting('sting_puzzle_secret', { vol: 0.56 })) {
+    foley.notifySting(1250);
+    if (!foley.playSting('sting_puzzle_secret', { vol: 0.56, duckMs: 1250 })) {
       const notes = [783.99, 739.99, 622.25, 440.0, 415.3, 659.25, 830.61, 1046.5];
       notes.forEach((f, i) => {
         const last = i === notes.length - 1;
@@ -295,7 +298,8 @@ export const sfx = {
     }
   },
   bossIntro: () => {
-    if (!foley.playSting('sting_boss_intro', { vol: 0.60 })) {
+    foley.notifySting(1450);
+    if (!foley.playSting('sting_boss_intro', { vol: 0.60, duckMs: 1450 })) {
       softTone(146.83, 0.36, { type: 'sawtooth', vol: 0.10, cutoff: 820 });
       softTone(220.0, 0.36, { type: 'triangle', vol: 0.10, delay: 0.04, cutoff: 1200 });
       softTone(116.54, 0.58, { type: 'sawtooth', vol: 0.12, delay: 0.38, cutoff: 760 });
@@ -303,7 +307,8 @@ export const sfx = {
     }
   },
   innRest: () => {
-    if (!foley.playSting('sting_inn_rest', { vol: 0.56 })) {
+    foley.notifySting(1550);
+    if (!foley.playSting('sting_inn_rest', { vol: 0.56, duckMs: 1550 })) {
       const notes = [349.23, 440.0, 523.25, 659.25, 698.46];
       notes.forEach((f, i) => {
         const last = i === notes.length - 1;

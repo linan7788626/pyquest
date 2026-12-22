@@ -90,8 +90,11 @@ const SCENE_WEATHER_MAP = Object.freeze({
   C5F: 'embers',
   C5L: 'embers',
   C8F: 'fireflies',
+  C8L: 'fireflies',
   C9F: 'fireflies',
+  C9L: 'fireflies',
   C10F: 'fireflies',
+  C10L: 'fireflies',
   C11F: 'fireflies',
   C11L: 'fireflies',
 });

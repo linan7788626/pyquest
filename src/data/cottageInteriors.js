@@ -145,12 +145,12 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameZh: '花篮村民小葵',
     nameEn: 'Villager Mei',
     linesZh: [
-      '欢迎来到诺瓦村庄！沿着东侧石板路往前，蓝顶「星象杂货与书屋」、橙顶「铁砧锻冶工坊」，还有路南红瓦的「星光旅店」都可以按 E 进门做客哦。',
-      '小贴士：Python 列表下标从 0 开始，就像观星台里的第 0 号基准星一样！',
+      '欢迎来到诺瓦村庄！沿着东侧石板路往前，蓝顶「杂货与书屋」、橙顶「铁砧锻冶工坊」，还有路南红瓦的旅店酒馆都可以按 E 进门做客哦。',
+      '哇，快看村北宏伟的圣殿！小贴士：Python 列表下标从 0 开始，就像观星台里的第 0 号基准星一样太神奇啦！',
     ],
     linesEn: [
-      'Welcome to Nova Village! Follow the east lane — the blue-roofed Astral General Store, the orange-roofed Anvil & Forge Workshop, and the red-tiled Starlight Tavern south of the road are all open to visit with [E].',
-      'Quick tip: Python list indexing starts at 0 — just like Star #0 in a calibration catalog!',
+      'Welcome to Nova Village! Follow the east lane — the blue-roofed General Store, the orange-roofed Anvil & Forge Workshop, and the red-tiled village tavern south of the road are all open to visit with [E].',
+      'Whoa, look north toward the grand sanctum! Quick tip: Python list indexing starts at 0 — just like Star #0 in an amazing calibration catalog!',
     ],
   }),
   shopkeeper_boli: Object.freeze({
@@ -158,12 +158,12 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameEn: 'Shopkeeper Boli',
     healsOneHeart: true,
     linesZh: [
-      '欢迎光临星象杂货与书屋！旅途中按 B 键打开「Python 魔典」，不仅能随时检索已学咒语，还能在错题本里零扣血重练。',
-      '书架上摆着几位学长留下的 Python 天文笔记，别忘了上前翻翻看！来杯热腾腾的星光花茶暖暖身子吧。',
+      '星象杂货与书屋今日货架齐备！旅途中按 B 键打开「Python 魔典」，不仅能随时检索已学咒语，还能在错题本里零扣血重练。',
+      '书架上摆着几位学长留下的 Python 天文笔记，别忘了上前翻翻看！欢迎光临，来杯热气腾腾的星光花茶暖暖身子吧。',
     ],
     linesEn: [
-      'Welcome to the Astral General Store & Study! Press [B] anytime to open your Python Spellbook — search learned spells or retry missed runes in Mistake Practice with zero HP loss.',
-      'Our north bookshelves hold P4A astronomy notes left by senior scholars. Have a cup of warm starlight chamomile tea on the house!',
+      'The Astral General Store & Study is stocked for your journey! Press [B] anytime to open your Python Spellbook — search learned spells or retry missed runes in Mistake Practice with zero HP loss.',
+      'Our north bookshelves hold P4A astronomy notes left by senior scholars. Welcome — have a cup of warm starlight chamomile tea on the house!',
     ],
   }),
   shop_student: Object.freeze({
@@ -171,23 +171,23 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameEn: 'Apprentice Lin',
     linesZh: [
       '我在整理今晚的 P4A 作业！读代码题时记得留意 //（整除）和 /（浮点除法）的区别。',
-      '遇到 BOSS 破盾符文时，还可以切换「⚡ 实操代码」模式，在浏览器里直接运行真实的 Python！',
+      '遇到 BOSS 破盾符文时，居然还能切换「⚡ 实操代码」模式，在浏览器里直接运行真实的 Python，太酷了！',
     ],
     linesEn: [
       'Reviewing tonight’s P4A exercises! When reading code runes, watch closely for // (floor division) vs / (float division).',
-      'At any Boss shield rune, you can also toggle Live Code mode to run real Python right in your browser!',
+      'At any Boss shield rune, you can toggle Live Code mode to run real Python right in your browser — awesome!',
     ],
   }),
   blacksmith_doran: Object.freeze({
     nameZh: '铁匠铁锤大叔',
     nameEn: 'Blacksmith Doran',
     linesZh: [
-      '哈哈，欢迎来到铁砧锻冶工坊！连挥第三剑（J×3）会劈出宽幅黄金终结技，额外 +1 伤害；出发前还可以到旁边的精锻星铁砧按 E 淬火！',
-      '看到敌人的飞石或星弹别慌——迎面挥剑或按住 L / C 举盾都能反弹回去（🛡️ 盾反！）；在 BOSS 巢穴里点亮双晶柱更能引发全屏共鸣！',
+      '哈哈，铁砧锻冶工坊炉火正旺！连挥第三剑（J×3）会劈出宽幅黄金终结技，额外 +1 伤害；出发前还可以到旁边的精锻星铁砧按 E 淬火！',
+      '千锤百炼的锋利好剑配坚固圆盾正是我的得意杰作——迎面挥剑或按住 L / C 举盾都能反弹飞弹（🛡️ 盾反），在 BOSS 巢穴点亮双晶柱更能引发全屏共鸣！',
     ],
     linesEn: [
-      'Hah, welcome to the Anvil & Forge Workshop! Your 3rd consecutive slash (J×3) unleashes a wide golden finisher for +1 extra damage — and press [E] at my Starforged Anvil to temper your blade before setting out!',
-      'Don’t fear enemy orbs or stones — slash or hold [L]/[C] to raise your shield and PARRY them right back! In Boss Lairs, strike both Crystal Beacons for Dual Crystal Resonance!',
+      'Hah, the forge hearth is blazing at the Anvil & Forge Workshop! Your 3rd consecutive slash (J×3) unleashes a wide golden finisher for +1 extra damage — press [E] at my Star-Iron Anvil to temper your edge!',
+      'A tempered, razor-sharp blade and sturdy shield are my proud masterpiece — slash or hold [L]/[C] to PARRY enemy orbs right back, and strike both Crystal Beacons in Boss Lairs for Dual Crystal Resonance!',
     ],
   }),
   village_guard: Object.freeze({
@@ -195,11 +195,11 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameEn: 'Gate Guard Rowan',
     linesZh: [
       '敬礼，年轻的观星学者！北方石门通往「数据地牢」，集齐村里的 5 枚代码碎片就能开启石门。',
-      '地牢侧厅藏着铁铆推箱、符文压力板和微裂暗墙——按住 L / C 举盾可格挡弹幕，在裂墙前按 E 就能安放奥术炸弹！',
+      '小心警戒！地牢侧厅藏着魔物、推箱机关和微裂暗墙——按住 L / C 举盾可格挡弹幕，在裂墙前按 E 就能安放奥术炸弹！',
     ],
     linesEn: [
-      'Salute, young stargazer! The North Stone Gate leads into the Data Dungeon — gather all 5 village code shards to unseal it.',
-      'Watch the dungeon side alcoves for push-crates, arcane pressure plates, and fissured walls — hold [L]/[C] to shield-parry orbs, and press [E] at cracked stone to plant an Arcane Bomb!',
+      'Salute, young stargazer! The North Stone Gate leads into the Data Dungeon — gather all 5 village code shards to open the gate.',
+      'Stay alert — danger and monsters lurk in the dungeon alcoves! Hold [L]/[C] to shield-parry orbs, and press [E] at cracked stone to plant an Arcane Bomb!',
     ],
   }),
   forge_guard: Object.freeze({
@@ -207,11 +207,11 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameEn: 'Forge Warden Hal',
     linesZh: [
       '在敌人出招前 260 毫秒内按下 L / C 举盾，就能触发「🛡️ 完美格挡」，毫发无伤还能白赚 4 秒星光赋能！',
-      '如果想检验自己的极限操作，通关后不妨试试标题页或暂停菜单里的「★ 极限观星」与 6 连 BOSS 车轮战！',
+      '严阵以待、不可大意！如果想检验自己的极限操作，通关后不妨试试标题页或暂停菜单里的「★ 极限观星」与 6 连 BOSS 车轮战！',
     ],
     linesEn: [
       'Raise your shield with [L] or [C] within 260ms of impact to trigger a 🛡️ PERFECT GUARD — zero damage taken plus 4 seconds of Starlight Empowerment!',
-      'Ready to test your mastery? Try ★ Hardcore Mode or the 6-Stage Boss Rush from the Title Screen or Pause Menu!',
+      'On guard and stay vigilant! Ready to test your mastery? Try ★ Hardcore Mode or the 6-Stage Boss Rush from the Title Screen or Pause Menu!',
     ],
   }),
   innkeeper_lyra: Object.freeze({
@@ -219,12 +219,12 @@ export const TOWN_DIALOGUES = Object.freeze({
     nameEn: 'Innkeeper Lyra',
     healsOneHeart: true,
     linesZh: [
-      '欢迎光临诺瓦村「星光旅店」！傍晚的烛台吊灯刚点亮，长桌上的热麦酒与炖菜正冒着香气呢。',
-      '国科大的观星学者常来这里核对代码、讨论星等与光谱——先歇口气，需要来点星光苹果饮或听听观星台秘闻吗？',
+      '诺瓦村旅店傍晚的烛台吊灯刚点亮，长桌上的热麦酒与炖菜正冒着香气呢。',
+      '国科大的观星学者常来这里核对代码、讨论星等与光谱——欢迎光临，来杯热气腾腾的星光苹果饮歇口气吧？',
     ],
     linesEn: [
-      'Welcome to the Starlight Tavern & Inn! We just lit the oak candle chandeliers, and warm supper is simmering on the banquet tables.',
-      'UCAS astronomy travelers gather here every evening to swap Python scripts and star-catalog tips — care for warm Starlight Cider or a tale of dark-sky observatories?',
+      'Evening candle chandeliers are lit here at the village tavern, and supper is simmering on the oak banquet tables.',
+      'UCAS astronomy travelers gather here every evening to swap Python scripts and star-catalog tips — welcome! Care for a warm mug of Starlight Cider on the house?',
     ],
   }),
   inn_astronomer: Object.freeze({

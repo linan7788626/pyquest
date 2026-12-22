@@ -17,7 +17,10 @@ import {
   isAstralObsidianSuperCell,
 } from '../src/textures/softTerrain.js';
 import { FOLEY_STING_KEYS, foley } from '../src/audio/foley.js';
+import { bgm } from '../src/audio/bgm.js';
 import { sfx } from '../src/audio/sfx.js';
+import { TOWN_DIALOGUES } from '../src/data/cottageInteriors.js';
+import { weatherPresetForScene } from '../src/display/dioramaWeather.js';
 import { T, buildField, buildVillage } from '../src/data/maps.js';
 import { getChapter } from '../src/data/chapters.js';
 
@@ -199,4 +202,56 @@ test('Pass 43 (M60): 4 Zelda-style .ogg musical stings exist on disk, appear in 
     sfx.chestOpen();
     sfx.secretDiscover();
   });
+});
+
+test('Pass 41 (M61): Real in-game Town NPC dialogues transition cleanly from neutral (Line 0) to emotion (Line 1) in ZH & EN', () => {
+  const cases = [
+    ['village_greeter', 'sf_portrait_villager', 'sf_portrait_villager_excited'],
+    ['shopkeeper_boli', 'sf_portrait_shopkeeper', 'sf_portrait_shopkeeper_happy'],
+    ['shop_student', 'sf_portrait_villager', 'sf_portrait_villager_excited'],
+    ['blacksmith_doran', 'sf_portrait_blacksmith', 'sf_portrait_blacksmith_proud'],
+    ['village_guard', 'sf_portrait_guard', 'sf_portrait_guard_alert'],
+    ['forge_guard', 'sf_portrait_guard', 'sf_portrait_guard_alert'],
+    ['innkeeper_lyra', 'sf_portrait_shopkeeper', 'sf_portrait_shopkeeper_happy'],
+  ];
+  for (const [id, neutralKey, emotionKey] of cases) {
+    const dlg = TOWN_DIALOGUES[id];
+    assert.ok(dlg, `Missing TOWN_DIALOGUES.${id}`);
+    assert.equal(
+      resolveDialogueLinePortrait({ name: dlg.nameZh, line: dlg.linesZh[0] }),
+      neutralKey,
+      `${id} ZH line 0 should show neutral ${neutralKey}`,
+    );
+    assert.equal(
+      resolveDialogueLinePortrait({ name: dlg.nameZh, line: dlg.linesZh[1] }),
+      emotionKey,
+      `${id} ZH line 1 should shift to ${emotionKey}`,
+    );
+    assert.equal(
+      resolveDialogueLinePortrait({ name: dlg.nameEn, line: dlg.linesEn[0] }),
+      neutralKey,
+      `${id} EN line 0 should show neutral ${neutralKey}`,
+    );
+    assert.equal(
+      resolveDialogueLinePortrait({ name: dlg.nameEn, line: dlg.linesEn[1] }),
+      emotionKey,
+      `${id} EN line 1 should shift to ${emotionKey}`,
+    );
+  }
+});
+
+test('Pass 42 & 43 (M62-M63): Cosmic lair starlight motes light C8L/C9L/C10L & musical stings duck BGM temporarily without altering modal state', () => {
+  for (const key of ['C8L', 'C9L', 'C10L', 'C11L']) {
+    assert.equal(weatherPresetForScene({ key }), 'fireflies', `${key} should use cosmic starlight motes`);
+  }
+  assert.equal(weatherPresetForScene({ key: 'Dungeon' }), null);
+
+  bgm.clearModalDucking();
+  assert.equal(bgm.isDucked(), false);
+  assert.equal(bgm.isStingDucked(1000), false);
+  assert.equal(bgm.duckForSting(1400, 1000), true);
+  assert.equal(bgm.isStingDucked(1500), true);
+  assert.equal(bgm.isDucked(), false, 'Temporary sting ducking must not alter modal ducking state');
+  assert.equal(bgm.isStingDucked(2500), false, 'Temporary sting ducking must auto-expire cleanly');
+  bgm.clearModalDucking();
 });

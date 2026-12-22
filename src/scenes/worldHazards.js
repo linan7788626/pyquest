@@ -133,7 +133,7 @@ export function stepWorldPushCrates(scene, delta) {
         scene.spawnHeartDrop?.(pl.x, pl.y + 82);
       }
       sfx.resonance();
-      sfx.secretDiscover?.();
+      sfx.puzzleSecret?.();
       spawnGroundImpact(scene, pl.x, pl.y, { tint: 0x80f0ff, size: 280 });
       spawnHitSparks(scene, pl.x, pl.y - 24, { tint: 0xffe066, size: 230, duration: 460 });
       scene.floatText?.(
@@ -460,7 +460,7 @@ export function igniteWorldBrazier(scene, br) {
 
   if (res.allLit) {
     const relicMods = getRelicModifiers(G);
-    sfx.secretDiscover?.();
+    sfx.puzzleSecret?.();
     if (scene.player) {
       scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, now + 10000 + relicMods.empowerBonusMs);
     }
@@ -1002,7 +1002,7 @@ export function stepWorldDungeonGadgets(scene, delta, now = 0) {
       scene.pointLightRig?.setLightColor?.(sw.lightId, 0xffe066);
       const relicMods = getRelicModifiers(G);
       p.empowerUntil = Math.max(p.empowerUntil || 0, now + 10000 + relicMods.empowerBonusMs);
-      sfx.secretDiscover?.();
+      sfx.puzzleSecret?.();
       spawnGroundImpact(scene, p.x, p.y + 8, { tint: 0xffe066, size: 280 });
       scene.spawnCoinDrop?.(p.x, p.y - 16, 3);
       scene.floatText?.(p.x, p.y - 148, t('⏳ 时之机关破解！星光赐福 +3 🪙！', '⏳ Chronos Switch Solved! +3 🪙!'), '#ffe066');

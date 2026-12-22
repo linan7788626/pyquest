@@ -1,5 +1,20 @@
 # 项目变更记录
 
+## 四轮 `soft-fantasy-arpg-assets v1.4.0` 星辰大法师首领、全员 13/13 情感立绘、高山雪冠/星曜黑曜王氏地砖与 4 首塞尔达乐句音效（Milestone 60–63，2026-12-22）
+
+- **Pass 40 · 独立 8 帧「星辰大法师」法系首领与 6 段完整施法动画（Milestone 60）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/entities/BossCaster.js`、`tests/pass40-43-v14-archmage-emotions-stings.test.mjs`）：
+  - 导出官方 `v1.4.0` 独立 8 帧 256×256 `sf_boss_archmage`（`boss_archmage.webp`）并注册 6 段完整动作（`idle` / `float` / `ward` / `windup` / `cast` / `stagger`），覆盖第 4 章「单位术士」、第 7 章「傅里叶魅影」、第 9 章「贝叶斯祭司」与 6 连车轮战第 4 关。
+  - 保留星辰大法师深紫与古金手绘本色（仅护盾期叠加秘蓝晶光、按章节色调渲染光环/预警射线/法球），并在 420ms 咏唱预警窗播放高举法杖 `windup`、释放弹幕后接 `cast` 爆发帧，让弓箭「⚡ 破咏暴击」时机清晰直观。
+- **Pass 41 · 补齐全部 4 枚城镇 NPC 情感立绘（13/13 完整立绘库）与实机逐句神情切换（Milestone 61）**（`src/assets/animSheets.js`、`src/ui/DialogueBox.js`、`src/data/cottageInteriors.js`）：
+  - 导出 `sf_portrait_shopkeeper_happy`、`sf_portrait_blacksmith_proud`、`sf_portrait_villager_excited`、`sf_portrait_guard_alert`，至此全部 6 位可对话角色共 **`13/13`** 枚中性 + 情感手绘立绘全部实装。
+  - 润色 7 位诺瓦村与室内 NPC 的中英双语台词，使对话第 1 句自然呈现中性问候、第 2 句动态切换至笑颜/得意/兴奋/警戒情感立绘，按 `E` 推进即可直观看到神情变化。
+- **Pass 42 · 高山霜雪王氏雪冠、星曜黑曜仪式地砖与终盘星海微尘（Milestone 62）**（`scripts/export-anim-sheets.py`、`src/textures/softTerrain.js`、`src/textures/ground.js`、`src/display/dioramaWeather.js`）：
+  - 导出 `sf_tile_frost_snow` / `sf_wang_slate_snow` 与 `sf_tile_astral_obsidian` / `sf_wang_floor_obsidian`（`public/anim/` 共 `260` 项仅 **`11.86 MiB < 12 MiB`**）。
+  - `shouldPlaceAlpineSnow` 严格限定雪冠落于 `C4F` / `C7F` 的 `3×3` 高山青岩核心区（`0px` 草雪接缝、零改动 `buildVillage`）；`isAstralObsidianSuperCell` 为 `C8L` / `C9L` / `C10L` 终盘巢穴铺设星曜黑曜石仪式地板，并在 `dioramaWeather.js` 中为三座星曜巢穴接入飘浮星辉微尘。
+- **Pass 43 · 4 首塞尔达风 Opus `.ogg` 乐句音效、零环依赖 BGM 瞬时压低与全门禁发布（Milestone 63）**（`public/audio/`、`src/audio/foley.js`、`src/audio/bgm.js`、`src/audio/sfx.js`、`src/ui/BossIntro.js`、`src/scenes/worldInteractions.js`、`src/scenes/worldHazards.js`、`README.md`）：
+  - 接入 `sting_puzzle_secret.ogg`（压力板/火盆全燃/时之机关/暗墙揭秘）、`sting_item_fanfare.ogg`（宝箱开启 + 遗物兑换高举，叠加轻脆箱扣拟音）、`sting_boss_intro.ogg`（首领横幅登场）与 `sting_inn_rest.ogg`（旅店星光苹果饮 / 铁匠炉火小憩 / 星辰女神像赐福），`public/audio/` 24 项总计仅 **`127.6 KB`**。
+  - 通过叶子模块 `foley.setStingHook` 与 `bgm.duckForSting()` 实现零循环依赖的 1.25s–1.55s BGM 瞬时自动压低（不干扰弹窗压低状态 `bgm.isDucked()`），确保每次乐句与背景配乐和声分离、清澈动听。
+
 ## 四轮典藏兵甲宝藏与法杖冷却槽、羊皮纸对话框、立体声空间拟音及 `README.md` 全面焕新（Milestone 56–59，2026-12-22）
 
 - **Pass 36 · 15 项官方软绘兵甲、金币宝藏堆、羊皮纸/蓝条 UI 与元素战技特效无损接入（Milestone 56）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`tests/pass36-39-armory-staves-spatial-audio.test.mjs`）：

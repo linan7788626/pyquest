@@ -3,7 +3,7 @@
 一款**用塞尔达式（*织梦岛*微缩盒景风格）动作冒险学习 Python 天文应用**的双语（中文 / English）网页 RPG。  
 关卡体系完整对齐 **P4A@UCAS（Python for Astronomy，64 学时 · 两部 11 章）**课程：从第 1 周 Python 变量一路冒险到第 8 周暗物质晕 NFW 轮廓、第 9 周天文统计与 MCMC、第 10 周 Vibe Coding 与幻觉验证，直达第 11 周科研项目毕业试炼。
 
-基于 **Phaser `4.3.0`（MIT License）WebGL + `soft-fantasy-arpg-assets v1.3.0` 全彩微缩盒景美术 + Opus-in-OGG 混合真实拟音与四生态音景**打造，包含四向多帧角色与城镇巡逻 NPC、8 类生态小怪（含远程奥术法师与伪装宝箱怪）、6 类机制各异的 BOSS、4 座可进入诺瓦村室内建筑、4 阶课程解锁 Python 战技、实时小地图与离屏罗盘、4 页签 Python 魔典（含全 11 周零扣血 Pyodide 实操代码演练）以及 **6 连 BOSS 车轮战**。
+基于 **Phaser `4.3.0`（MIT License）WebGL + `soft-fantasy-arpg-assets v1.4.0` 全彩微缩盒景美术 + Opus-in-OGG 立体声拟音、4 首塞尔达风乐句与四生态音景**打造，包含四向多帧角色与城镇巡逻 NPC、8 类生态小怪（含远程奥术法师与伪装宝箱怪）、6 类机制各异的 BOSS（含独立 8 帧星辰大法师）、4 座可进入诺瓦村室内建筑、4 阶课程解锁 Python 战技、实时小地图与离屏罗盘、4 页签 Python 魔典（含全 11 周零扣血 Pyodide 实操代码演练）以及 **6 连 BOSS 车轮战**。
 
 ![技术栈](https://img.shields.io/badge/Phaser%204-4.3.0-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![课程](https://img.shields.io/badge/P4A@UCAS-11%20Chapters%20%C2%B7%20276%20Questions-gold) ![双语](https://img.shields.io/badge/i18n-ZH%20%2F%20EN-teal) ![许可证](https://img.shields.io/badge/License-MIT-blue)
 
@@ -45,12 +45,12 @@ npm run preview    # 本地预览生产构建
 | 第一章 · 基础村 | Week 1 | 诺瓦村庄 + 数据地牢 | 数据史莱姆王（深红骑士 · 召唤） | 变量、运算符、字符串、print、列表、元组 |
 | 第二章 · 函数之森 | Week 2 | 函数之森 + 控制流洞窟 | 巨蟒毕森（断尾巨蟒 · 突咬） | `def`/参数/`return`/作用域、字典、`if`/`while`/`for` |
 | 第三章 · 科学计算高原 | Week 3 | 科学计算高原 + 混沌巢穴 | 混沌曲线魔君（深红骑士 · 召唤） | `ndarray`、索引切片、广播、向量化、Matplotlib、蒙特卡洛 |
-| 第四章 · 天文包星图塔 | Week 4 | 星图塔平原 + FITS 神殿 | 单位术士（瞬移弹幕术士） | FITS、Astropy 单位/坐标、`healpy`、`emcee`、`sklearn` |
+| 第四章 · 天文包星图塔 | Week 4 | 星图塔平原 + FITS 神殿 | 单位术士（星辰大法师 · 瞬移弹幕） | FITS、Astropy 单位/坐标、`healpy`、`emcee`、`sklearn` |
 | 第五章 · 加速熔炉 | Week 5 | 加速熔炉 + 迟缓深渊 | 迟缓巨魔（震地巨像） | 向量化、numba `@jit`、多进程、MPI、KISS 法则 |
 | 第六章 · 数值方法神殿 | Week 6 | 数值神殿外庭 + 优化迷宫 | 古苔瀑灵神卫（翡翠根脉震波 + 孢子潮） | `quad`、`solve_ivp`、`curve_fit`、`brentq`、`interp1d` |
-| 第七章 · 信号圣殿 | Week 7 | 信号圣殿平原 + 频域回廊 | 傅里叶魅影（正弦波弹幕术士） | `eig`、`cov`、FFT、卷积、机器学习工作流 |
+| 第七章 · 信号圣殿 | Week 7 | 信号圣殿平原 + 频域回廊 | 傅里叶魅影（星辰大法师 · 正弦波弹幕） | `eig`、`cov`、FFT、卷积、机器学习工作流 |
 | 第八章 · 深空晕环 | Week 8 | 深空晕环 + 暗物质核心 | NFW 幻龙（引力井震地巨像） | NFW 轮廓、M₂₀₀、N-body 模拟、密度积分拟合 |
-| 第九章 · 统计圣所 | Week 9 | 统计圣所外庭 + 后验神殿 | 贝叶斯祭司（径向弹幕术士） | 泊松/高斯分布、误差传播、χ²、贝叶斯后验、MCMC、AIC |
+| 第九章 · 统计圣所 | Week 9 | 统计圣所外庭 + 后验神殿 | 贝叶斯祭司（星辰大法师 · 径向弹幕） | 泊松/高斯分布、误差传播、χ²、贝叶斯后验、MCMC、AIC |
 | 第十章 · 灵思之塔 | Week 10 | 灵思之塔外廊 + 幻言迷宫 | 幻言魔像（分身验证魔像） | Vibe Coding 四步流程、幻觉识别、测试先行与回归验证 |
 | 第十一章 · 毕业试炼 | Week 11 | 三途星台 + 毕业圣殿 | 三途守门人（终章震地巨像） | 拟合/模拟/机器学习与自选科研项目全流程 |
 
@@ -63,13 +63,13 @@ npm run preview    # 本地预览生产构建
   - 首次连击回复红心（`🔥 ×3`）、`S`/`A`/`B` 章节评级（`S` 级授予手绘金徽）、**10 项大师探索悬赏**、6 枚学术成就勋章与防篡改 `P4A-XXXX-XXXX` 结业证书 PNG。
   - **助教核验台（`?ta=1`）** 批量校验打卡码与学生 `pyquest-save-v2.json` 并一键导出 UTF-8 BOM 成绩单 CSV；暂停菜单支持跨机便携存档导出/导入。
 - **Switch《织梦岛》级 Phaser 4.3 微缩盒景美术与动态生机世界**：
-  - **无损双网格王氏地形与立体层次**：`1024×1024` 4×4 王氏自动拼接覆盖草地/泥路/高山青岩/沙滩/深渊/蜂蜜橡木与皇家大理石；全野外配备单向跳崖台阶（`cliff_ledge_south`）、石崖瀑布与深渊绳索吊桥，地牢配备 2.5D 前景墙帽与 Phaser 4.3 `SkyStars`/`NoiseSimplex2D` 深渊星空。
+  - **无损双网格王氏地形与立体层次**：`4×4` 王氏自动拼接覆盖草地/泥路/高山青岩/高山霜雪雪冠（`C4F`/`C7F`）/沙滩/深渊/蜂蜜橡木/皇家大理石与星曜黑曜仪式地砖（`C8L`/`C9L`/`C10L`）；全野外配备单向跳崖台阶（`cliff_ledge_south`）、石崖瀑布与深渊绳索吊桥，地牢配备 2.5D 前景墙帽与 Phaser 4.3 `SkyStars`/`NoiseSimplex2D` 深渊星空。
   - **Phaser 4.3 原生 WebGL 光影管线**：单 Pass `FilterDioramaGrade` 移轴景深与暖冷调色、单 Draw Call 批处理 `PointLight`、毛玻璃弹窗模糊、GLSL 池塘焦散、定向提灯扇形光锥与花窗 `fillLinearGradient` 丁达尔光柱。
   - **会呼吸的城镇与 4 座可进入室内**：微风错峰摇曳树冠与野花、民居烟囱袅袅炊烟、室内跳动炉火与 3 帧开箱动画；诺瓦村开放 **星象杂货与书屋（`VillageShop`）**、**铁砧锻冶工坊（`VillageSmithy`）**、**星光旅店（`VillageInn`）** 与 **星辰圣殿（`VillageSanctum`）**，陈设可交互书架、药水柜台、玄铁/白银星甲展架与四向巡逻 NPC。
   - **完整地牢机关、6 连首领车轮战与 ★ 极限观星模式**：陶罐、塌陷裂纹地板、6.5 秒时之沙漏开关、可推猫头鹰骑士石像、裂墙奥术炸弹、三段节拍地刺、双晶共鸣与宝箱怪伏击；通关或标题页可随时挑战 **6 连 BOSS 车轮战** 与 **★ 极限观星（4❤·+22%速）**。
-- **情感立绘、手绘 UI 与立体声混合真实拟音**：
-  - 逐句动态切换长老欢笑与勇者坚定/惊愕立绘，战斗中触发非阻塞左下角勇者立绘反应条；全量换装手绘实体键帽（`E`/`Space`/`ABXY`）、羊皮地图卷轴、罗盘/首领钥匙指示、标题存档卷轴与羊皮纸对话框。
-  - `public/audio/` 内置 `140 KB` 的 **16 项 Opus-in-OGG 立体声空间拟音** + **4 套无缝生态环境循环**（微风鸟鸣 / 小屋炉火 / 海岸浪潮 / 地牢回响），自动联动音量滑块、弹窗压低（ducking）与 WebAudio 零失败回退。
+- **13/13 全员情感立绘、手绘 UI 与立体声混合真实拟音/乐句**：
+  - 全部 6 位可对话角色配备 **`13/13`** 中性与情感手绘立绘（长老欢笑、勇者坚定/惊愕、店主/掌柜笑颜、铁匠得意、村民兴奋、卫兵警戒），对话逐句动态变脸，战斗中触发非阻塞左下角勇者立绘反应条；全量换装手绘实体键帽（`E`/`Space`/`ABXY`）、羊皮地图卷轴、罗盘/首领钥匙指示、标题存档卷轴与羊皮纸对话框。
+  - `public/audio/` 内置 `127.6 KB` 的 **16 项 Opus-in-OGG 立体声空间拟音** + **4 首塞尔达风乐句音效**（机关揭秘 / 宝箱遗物高举 / 首领登场 / 旅店圣殿休憩，播放时自动瞬时压低 BGM）+ **4 套无缝生态环境循环**（微风鸟鸣 / 小屋炉火 / 海岸浪潮 / 地牢回响），自动联动音量滑块、弹窗压低（ducking）与 WebAudio 零失败回退。
 
 ## 🏗️ 项目结构
 
@@ -93,8 +93,8 @@ src/
 ├── scenes/                       # BootScene / WorldScene / worldProps / worldHazards / worldInteractions / ChapterScene / CottageScene / BossRushScene
 └── ui/                           # HUD / DialogueBox / HeroCallout / QuizOverlay / Spellbook / WorldMap / PauseMenu / BossBar / RuneCompass / Minimap / TaConsole
 public/
-├── anim/                         # 251 项官方 Soft-Fantasy 无损 WebP/PNG 动画表、王氏地形与手绘 UI（< 12 MB）
-├── audio/                        # 20 项 Opus-in-OGG 真实拟音与四生态无缝循环音景（140 KB）
+├── anim/                         # 260 项官方 Soft-Fantasy 无损 WebP/PNG 动画表、王氏地形与手绘 UI（< 12 MB）
+├── audio/                        # 24 项 Opus-in-OGG 立体声拟音、4 首乐句与四生态无缝循环音景（127.6 KB）
 ├── vfx/                          # 26 项软绘战斗/环境 VFX 与认证地砖贴图
 └── nli-preview/                  # 49 项冻结核心软绘基线贴图
 ```

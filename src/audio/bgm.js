@@ -65,6 +65,7 @@ let fanfareDelayTimer = null;
 let hidden = false;
 let unlocked = false;
 const duckSources = new Set();
+let stingDuckUntilMs = 0;
 
 export const BGM_DUCK_GAIN_MULT = 0.42;
 export const BGM_DUCK_CUTOFF_MULT = 0.72;
@@ -115,10 +116,18 @@ function isModalDucked() {
   return duckSources.size > 0;
 }
 
+function isStingDuckedAt(nowMs = Date.now()) {
+  return nowMs < stingDuckUntilMs;
+}
+
+function isBgmDucked(nowMs = Date.now()) {
+  return isModalDucked() || isStingDuckedAt(nowMs);
+}
+
 function effectiveBgmGain() {
   const p = sfx.getAudioPrefs();
   if (p.muted || hidden) return 0;
-  return p.master * p.bgm * (isModalDucked() ? BGM_DUCK_GAIN_MULT : 1);
+  return p.master * p.bgm * (isBgmDucked() ? BGM_DUCK_GAIN_MULT : 1);
 }
 
 function playNote(ctx, freq, dur, type, vol, cutoff, delay = 0) {
@@ -162,12 +171,13 @@ function tick() {
   const stepMs = currentStepMs(spec);
   const dur = (stepMs / 1000) * 0.92;
   const baseCutoff = intensity === 'enraged' ? spec.melCutoff * 1.25 : spec.melCutoff;
-  const cutoff = isModalDucked() ? Math.round(baseCutoff * BGM_DUCK_CUTOFF_MULT) : baseCutoff;
+  const bgmDucked = isBgmDucked();
+  const cutoff = bgmDucked ? Math.round(baseCutoff * BGM_DUCK_CUTOFF_MULT) : baseCutoff;
   if (m) playNote(ctx, MIDI_HZ(m), dur, spec.melType, spec.melGain * volScale, cutoff);
-  if (h) playNote(ctx, MIDI_HZ(h), dur * 1.65, 'sine', (spec.harmGain || 0.04) * volScale, isModalDucked() ? 1120 : 1550);
+  if (h) playNote(ctx, MIDI_HZ(h), dur * 1.65, 'sine', (spec.harmGain || 0.04) * volScale, bgmDucked ? 1120 : 1550);
   if (b) playNote(ctx, MIDI_HZ(b), dur * 1.35, 'sine', spec.bassGain * volScale, 680);
-  // Bar-quantized adaptive combat percussion/octave pulse (zero tempo jolt, suppressed when modal-ducked)
-  if (combatLive && !isModalDucked()) {
+  // Bar-quantized adaptive combat percussion/octave pulse (zero tempo jolt, suppressed when ducked)
+  if (combatLive && !bgmDucked) {
     if (b && idx % 2 === 0) {
       playNote(ctx, MIDI_HZ(b + 12), dur * 0.52, 'triangle', 0.042 * volScale, 1450);
     }
@@ -259,8 +269,18 @@ export const bgm = {
   isDucked() {
     return isModalDucked();
   },
+  duckForSting(durationMs = 1450, nowMs = Date.now()) {
+    const dur = Math.max(0, Number(durationMs) || 0);
+    if (dur <= 0) return false;
+    stingDuckUntilMs = Math.max(stingDuckUntilMs, nowMs + dur);
+    return true;
+  },
+  isStingDucked(nowMs = Date.now()) {
+    return isStingDuckedAt(nowMs);
+  },
   clearModalDucking() {
     duckSources.clear();
+    stingDuckUntilMs = 0;
     foley.setDucked(false);
   },
   setCombatActive(active, nowMs = Date.now()) {
@@ -277,6 +297,7 @@ export const bgm = {
     currentTrack = null;
     intensity = 'normal';
     duckSources.clear();
+    stingDuckUntilMs = 0;
     foley.setDucked(false);
     foley.stopAmbience();
     adaptiveCombat.reset();
@@ -284,3 +305,5 @@ export const bgm = {
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
   },
 };
+
+foley.setStingHook((durationMs) => bgm.duckForSting(durationMs));

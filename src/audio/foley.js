@@ -83,6 +83,7 @@ let prefsGetter = () => ({ muted: false, master: 0.55, bgm: 0.35, sfx: 0.7 });
 let preloadStarted = false;
 let modalDucked = false;
 let tabHidden = false;
+let stingHook = null;
 
 let desiredPreset = null;
 let activePreset = null;
@@ -252,6 +253,14 @@ export const foley = {
     if (typeof getAudioContext === 'function') ctxGetter = getAudioContext;
     if (typeof getAudioPrefs === 'function') prefsGetter = getAudioPrefs;
   },
+  setStingHook(fn) {
+    stingHook = typeof fn === 'function' ? fn : null;
+  },
+  notifySting(durationMs = 1450) {
+    if (typeof stingHook === 'function') {
+      try { stingHook(durationMs); } catch { /* ignore */ }
+    }
+  },
   /** Play a decoded Opus .ogg foley one-shot if ready; returns true if played, false to fall back */
   play(cueKey, { vol = 0.5, rateJitter = 0.04, delay = 0, pan = 0 } = {}) {
     if (!cueKey || !FOLEY_SFX_KEYS.includes(cueKey)) return false;
@@ -287,7 +296,7 @@ export const foley = {
     }
   },
   /** Play a decoded Zelda-style Opus .ogg musical sting with pure tuning (zero pitch jitter) */
-  playSting(stingKey, { vol = 0.58, delay = 0 } = {}) {
+  playSting(stingKey, { vol = 0.58, delay = 0, duckMs = 1450 } = {}) {
     if (!stingKey || !FOLEY_STING_KEYS.includes(stingKey)) return false;
     const p = prefsGetter();
     const g = vol * p.master * p.sfx;
@@ -299,6 +308,7 @@ export const foley = {
     const buf = buffers.get(stingKey);
     if (!buf) return false;
     try {
+      if (duckMs > 0) this.notifySting(duckMs);
       const src = ctx.createBufferSource();
       src.buffer = buf;
       const gain = ctx.createGain();
