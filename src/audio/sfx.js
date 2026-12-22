@@ -215,13 +215,15 @@ export const sfx = {
     });
   },
   chestOpen: () => {
-    foley.play('chest', { vol: 0.48, rateJitter: 0.02 });
-    // Classic Zelda rising treasure fanfare
-    const notes = [440, 493.88, 554.37, 587.33, 880];
-    notes.forEach((f, i) => {
-      softTone(f, i === 4 ? 0.45 : 0.13, { type: 'triangle', vol: 0.12, delay: i * 0.085, cutoff: 3600 });
-    });
-    softTone(1108.73, 0.42, { type: 'sine', vol: 0.09, delay: 0.36, cutoff: 4000 });
+    if (!foley.playSting('sting_item_fanfare', { vol: 0.54 })) {
+      foley.play('chest', { vol: 0.48, rateJitter: 0.02 });
+      // Classic Zelda rising treasure fanfare fallback
+      const notes = [440, 493.88, 554.37, 587.33, 880];
+      notes.forEach((f, i) => {
+        softTone(f, i === 4 ? 0.45 : 0.13, { type: 'triangle', vol: 0.12, delay: i * 0.085, cutoff: 3600 });
+      });
+      softTone(1108.73, 0.42, { type: 'sine', vol: 0.09, delay: 0.36, cutoff: 4000 });
+    }
   },
   resonance: () => {
     softNoise(0.2, { vol: 0.13, freq: 2400, q: 1.3 });
@@ -273,13 +275,41 @@ export const sfx = {
     });
   },
   secretDiscover: () => {
-    foley.play('key', { vol: 0.48, rateJitter: 0.02 });
-    // Classic 5-note warm celesta/harp secret-discovery stinger
-    const notes = [783.99, 880.0, 987.77, 1244.51, 1318.51];
-    notes.forEach((f, i) => {
-      const last = i === notes.length - 1;
-      softTone(f, last ? 0.42 : 0.14, { type: last ? 'sine' : 'triangle', vol: 0.10, delay: i * 0.072, cutoff: 3800 });
-    });
+    if (!foley.playSting('sting_puzzle_secret', { vol: 0.56 })) {
+      foley.play('key', { vol: 0.48, rateJitter: 0.02 });
+      // Classic 5-note warm celesta/harp secret-discovery stinger fallback
+      const notes = [783.99, 880.0, 987.77, 1244.51, 1318.51];
+      notes.forEach((f, i) => {
+        const last = i === notes.length - 1;
+        softTone(f, last ? 0.42 : 0.14, { type: last ? 'sine' : 'triangle', vol: 0.10, delay: i * 0.072, cutoff: 3800 });
+      });
+    }
+  },
+  puzzleSecret: () => {
+    if (!foley.playSting('sting_puzzle_secret', { vol: 0.56 })) {
+      const notes = [783.99, 739.99, 622.25, 440.0, 415.3, 659.25, 830.61, 1046.5];
+      notes.forEach((f, i) => {
+        const last = i === notes.length - 1;
+        softTone(f, last ? 0.38 : 0.12, { type: last ? 'sine' : 'triangle', vol: 0.10, delay: i * 0.085, cutoff: 3800 });
+      });
+    }
+  },
+  bossIntro: () => {
+    if (!foley.playSting('sting_boss_intro', { vol: 0.60 })) {
+      softTone(146.83, 0.36, { type: 'sawtooth', vol: 0.10, cutoff: 820 });
+      softTone(220.0, 0.36, { type: 'triangle', vol: 0.10, delay: 0.04, cutoff: 1200 });
+      softTone(116.54, 0.58, { type: 'sawtooth', vol: 0.12, delay: 0.38, cutoff: 760 });
+      softTone(277.18, 0.52, { type: 'triangle', vol: 0.10, delay: 0.40, cutoff: 1800 });
+    }
+  },
+  innRest: () => {
+    if (!foley.playSting('sting_inn_rest', { vol: 0.56 })) {
+      const notes = [349.23, 440.0, 523.25, 659.25, 698.46];
+      notes.forEach((f, i) => {
+        const last = i === notes.length - 1;
+        softTone(f, last ? 0.52 : 0.20, { type: 'sine', vol: 0.11, delay: i * 0.12, cutoff: 3200 });
+      });
+    }
   },
   jumpFeather: () => {
     softTone(360, 0.11, { type: 'triangle', vol: 0.10, slide: 760, cutoff: 3200 });

@@ -2035,7 +2035,13 @@ def export_m60_v14_archmage_biomes_and_emotions(assets_by_id: dict, sheets_by_id
     am_cast = load_catalog_sheet_frames(
         sheets_by_id, "boss_astral_archmage_cast", BOSS_CELL, 196, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=am_ps,
     )
-    saved.append(save_sheet(am_idle + am_cast, "boss_archmage.png", quantize_colors=0))
+    am_frames = am_idle + am_cast
+    am_strip = Image.new("RGBA", (BOSS_CELL * len(am_frames), BOSS_CELL), (0, 0, 0, 0))
+    for i, fr in enumerate(am_frames):
+        am_strip.paste(fr, (i * BOSS_CELL, 0))
+    out_archmage = OUT_DIR / "boss_archmage.webp"
+    am_strip.save(out_archmage, "WEBP", quality=92, method=6)
+    saved.append(out_archmage)
 
     # 2. Remaining 4 Town NPC Emotion Portraits (160px square_pad matching existing sf_portrait_*.webp)
     portrait_specs = [
@@ -2058,17 +2064,17 @@ def export_m60_v14_archmage_biomes_and_emotions(assets_by_id: dict, sheets_by_id
             rgb.save(dst_tile, "JPEG", quality=92, subsampling=0, optimize=True)
             saved.append(dst_tile)
 
-    # 4. 2 Certified 4x4 Wang Corner Autotile Sheets:
-    #    - Outdoor MountainSlate<->FrostSnow: 512x512 lossless PNG -> lossless WebP (1:1 128px/cell for drawDualWangLayer)
+    # 4. 2 Certified 4x4 Wang Corner Autotile Sheets (direct crisp WebP keeping public/anim/ < 12.00 MB):
+    #    - Outdoor MountainSlate<->FrostSnow: 512x512 Q90 WebP (1:1 128px/cell for drawDualWangLayer)
     with Image.open(ASSET_ROOT / assets_by_id["autotile_wang_slate_snow"]["file"]) as wim:
-        out_snow = OUT_DIR / "sf_wang_slate_snow.png"
-        wim.convert("RGB").resize((512, 512), Image.Resampling.LANCZOS).save(out_snow, "PNG", optimize=True)
+        out_snow = OUT_DIR / "sf_wang_slate_snow.webp"
+        wim.convert("RGB").resize((512, 512), Image.Resampling.LANCZOS).save(out_snow, "WEBP", quality=90, method=6)
         saved.append(out_snow)
 
-    #    - Indoor DungeonFloor<->AstralObsidian: 1024x1024 direct Q94 WebP (1:1 256px/cell for drawSuperDualWangLayer)
+    #    - Indoor DungeonFloor<->AstralObsidian: 768x768 Q88 WebP (crisp 192px/cell for drawSuperDualWangLayer)
     with Image.open(ASSET_ROOT / assets_by_id["autotile_wang_floor_obsidian"]["file"]) as wim:
         out_obs = OUT_DIR / "sf_wang_floor_obsidian.webp"
-        wim.convert("RGB").save(out_obs, "WEBP", quality=94, method=6)
+        wim.convert("RGB").resize((768, 768), Image.Resampling.LANCZOS).save(out_obs, "WEBP", quality=88, method=6)
         saved.append(out_obs)
 
     return saved

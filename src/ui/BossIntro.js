@@ -5,6 +5,7 @@
 // - Holds Ch. 1-11 bilingual boss epithets locally (keeps chapters i18n clean)
 // ============================================================
 import { t } from '../core/i18n.js';
+import { sfx } from '../audio/sfx.js';
 
 export const BOSS_EPITHETS = Object.freeze({
   1: { zh: '第一章 · 数据地牢守望者', en: 'Chapter 1 · Warden of the Data Dungeon' },
@@ -30,6 +31,7 @@ export function showBossIntro({ nameZh, nameEn, subZh = '', subEn = '' } = {}) {
   if (!el) return;
   if (titleEl) titleEl.textContent = t(nameZh || 'BOSS', nameEn || nameZh || 'BOSS');
   if (subEl) subEl.textContent = t(subZh, subEn);
+  sfx.bossIntro?.();
   clearTimeout(hideTimer);
   el.classList.remove('show');
   void el.offsetWidth;

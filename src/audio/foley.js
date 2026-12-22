@@ -26,6 +26,13 @@ export const FOLEY_SFX_KEYS = Object.freeze([
   'mimic_chomp',
 ]);
 
+export const FOLEY_STING_KEYS = Object.freeze([
+  'sting_puzzle_secret',
+  'sting_item_fanfare',
+  'sting_boss_intro',
+  'sting_inn_rest',
+]);
+
 export const AMBIENT_LOOP_PRESETS = Object.freeze({
   village: 'ambient_village_breeze',
   interior: 'ambient_inn_hearth',
@@ -126,6 +133,9 @@ function ensurePreload() {
   if (!ctx) return;
   preloadStarted = true;
   for (const key of FOLEY_SFX_KEYS) {
+    decodeFile(key, key);
+  }
+  for (const key of FOLEY_STING_KEYS) {
     decodeFile(key, key);
   }
   for (const [preset, fileStem] of Object.entries(AMBIENT_LOOP_PRESETS)) {
@@ -270,6 +280,30 @@ export const foley = {
       } else {
         src.connect(gain).connect(ctx.destination);
       }
+      src.start(ctx.currentTime + Math.max(0, delay));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  /** Play a decoded Zelda-style Opus .ogg musical sting with pure tuning (zero pitch jitter) */
+  playSting(stingKey, { vol = 0.58, delay = 0 } = {}) {
+    if (!stingKey || !FOLEY_STING_KEYS.includes(stingKey)) return false;
+    const p = prefsGetter();
+    const g = vol * p.master * p.sfx;
+    if (p.muted || g <= 0.0005) return false;
+    const ctx = getCtx();
+    if (!ctx) return false;
+    ensurePreload();
+    if (ctx.state !== 'running') return false;
+    const buf = buffers.get(stingKey);
+    if (!buf) return false;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = ctx.createGain();
+      gain.gain.value = Math.min(1, g);
+      src.connect(gain).connect(ctx.destination);
       src.start(ctx.currentTime + Math.max(0, delay));
       return true;
     } catch {

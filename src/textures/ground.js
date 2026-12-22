@@ -8,6 +8,7 @@ import {
   drawSuperDualWangLayer,
   isCottageStoneSuperCell,
   isSanctumMarbleSuperCell,
+  isAstralObsidianSuperCell,
 } from './softTerrain.js';
 
 const TILE = 128;
@@ -439,15 +440,20 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     const isWall = (tx, ty) => def.grid[ty]?.[tx] === T.DWALL;
     const isFloor = (tx, ty) => def.grid[ty]?.[tx] === T.DFLOOR;
 
-    // 1. Crisp floor base: v1.1.0 native 256px super-grid Wang floors for Cottages & Sanctums, or 512px travertine slabs
+    // 1. Crisp floor base: v1.1.0 / v1.4.0 native 256px super-grid Wang floors for Cottages, Sanctums & Astral Lairs
     const isWoodStoneCottage = (def.key === 'VillageShop' || def.key === 'VillageInn' || def.key === 'VillageSmithy') && Boolean(diorama.wangWoodStone);
     const isMarbleSanctum = (def.key === 'VillageSanctum' || def.key === 'C11L' || def.key === 'BossRush') && Boolean(diorama.wangFloorMarble);
+    const isAstralObsidianLair = (def.key === 'C8L' || def.key === 'C9L' || def.key === 'C10L') && Boolean(diorama.wangFloorObsidian);
     if (isWoodStoneCottage) {
       drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangWoodStone, (sx, sy) => isCottageStoneSuperCell(def.key, sx, sy));
     } else if (isMarbleSanctum) {
       const superW = Math.ceil(def.w / 2);
       const superH = Math.ceil(def.h / 2);
       drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangFloorMarble, (sx, sy) => isSanctumMarbleSuperCell(def.key, superW, superH, sx, sy));
+    } else if (isAstralObsidianLair) {
+      const superW = Math.ceil(def.w / 2);
+      const superH = Math.ceil(def.h / 2);
+      drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangFloorObsidian, (sx, sy) => isAstralObsidianSuperCell(def.key, superW, superH, sx, sy));
     } else {
       const floorTile = canvasOf(TILE * 4, TILE * 4);
       floorTile.getContext('2d').drawImage(diorama.floor, 0, 0, TILE * 4, TILE * 4);
@@ -694,6 +700,7 @@ export function makeGroundTexture(scene, def) {
       pit: sourceImage(scene, 'sf_dungeon_pit'),
       wangFloorPit: sourceImage(scene, 'sf_wang_floor_pit'),
       wangFloorMarble: sourceImage(scene, 'sf_wang_floor_marble'),
+      wangFloorObsidian: sourceImage(scene, 'sf_wang_floor_obsidian'),
       wangWoodStone: sourceImage(scene, 'sf_wang_wood_stone'),
     } : null;
     if (indoor) {

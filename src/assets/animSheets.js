@@ -90,6 +90,8 @@ export const ANIM_SHEETS = Object.freeze({
   sf_flowers_sway_3f: [anim('sf_flowers_sway_3f.webp'), 128, 128],
   sf_hearth_flame_smoke_4f: [anim('sf_hearth_flame_smoke_4f.webp'), 160, 160],
   sf_chest_open_seq_3f: [anim('sf_chest_open_seq_3f.webp'), 160, 160],
+  // M60 Pass 40 soft-fantasy-arpg-assets v1.4.0 Dedicated Astral Archmage Caster Boss (8f)
+  sf_boss_archmage: [anim('boss_archmage.webp'), 256, 256],
 });
 
 export const ANIM_IMAGES = Object.freeze({
@@ -289,6 +291,15 @@ export const ANIM_IMAGES = Object.freeze({
   sf_ui_panel_parchment: anim('sf_ui_panel_parchment.webp'),
   sf_vfx_ice_burst: anim('sf_vfx_ice_burst.webp'),
   sf_vfx_rock_impact: anim('sf_vfx_rock_impact.webp'),
+  // M60 Passes 40-43 soft-fantasy-arpg-assets v1.4.0 Remaining Town NPC Emotions & Frost/Obsidian Biomes
+  sf_portrait_shopkeeper_happy: anim('sf_portrait_shopkeeper_happy.webp'),
+  sf_portrait_blacksmith_proud: anim('sf_portrait_blacksmith_proud.webp'),
+  sf_portrait_villager_excited: anim('sf_portrait_villager_excited.webp'),
+  sf_portrait_guard_alert: anim('sf_portrait_guard_alert.webp'),
+  sf_tile_frost_snow: anim('sf_tile_frost_snow.webp'),
+  sf_tile_astral_obsidian: anim('sf_tile_astral_obsidian.webp'),
+  sf_wang_slate_snow: anim('sf_wang_slate_snow.webp'),
+  sf_wang_floor_obsidian: anim('sf_wang_floor_obsidian.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([
@@ -298,9 +309,13 @@ export const PORTRAIT_KEYS = Object.freeze([
   'sf_portrait_elder',
   'sf_portrait_elder_happy',
   'sf_portrait_shopkeeper',
+  'sf_portrait_shopkeeper_happy',
   'sf_portrait_blacksmith',
+  'sf_portrait_blacksmith_proud',
   'sf_portrait_villager',
+  'sf_portrait_villager_excited',
   'sf_portrait_guard',
+  'sf_portrait_guard_alert',
 ]);
 
 export function portraitAssetUrl(key) {
@@ -521,4 +536,11 @@ export function createAnimSheetAnims(scene) {
   reg('sf_hearth_flame_flicker', 'sf_hearth_flame_smoke_4f', [0, 1], 6.5, -1);
   reg('sf_chimney_smoke_puff', 'sf_hearth_flame_smoke_4f', [2, 3], 3.0, -1);
   reg('sf_chest_open_seq', 'sf_chest_open_seq_3f', [0, 1, 2], 9, 0);
+  // M60 v1.4.0 Dedicated Astral Archmage Caster Boss (0..1 idle, 2..3 float, 4 ward, 5 windup, 5..6 cast, 7 stagger)
+  reg('sf_boss_archmage_idle', 'sf_boss_archmage', [0, 1], 4, -1);
+  reg('sf_boss_archmage_float', 'sf_boss_archmage', [2, 3, 0, 1], 6, -1);
+  reg('sf_boss_archmage_ward', 'sf_boss_archmage', [4], 4, -1);
+  reg('sf_boss_archmage_windup', 'sf_boss_archmage', [5], 6, -1);
+  reg('sf_boss_archmage_cast', 'sf_boss_archmage', [5, 6], 9, -1);
+  reg('sf_boss_archmage_stagger', 'sf_boss_archmage', [7], 6, 0);
 }

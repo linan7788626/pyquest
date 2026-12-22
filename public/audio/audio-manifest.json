@@ -1,10 +1,11 @@
 {
-  "version": "1.3.0-curated-diorama-pack",
+  "version": "1.4.0-curated-diorama-pack",
   "codec": "opus-ogg",
   "sampleRate": 48000,
   "sfxCount": 16,
+  "stingCount": 4,
   "ambienceCount": 4,
-  "totalBytes": 102418,
+  "totalBytes": 130627,
   "sfx": {
     "slash": {
       "file": "audio/slash.ogg",
@@ -87,28 +88,54 @@
       "durationSec": 0.28
     }
   },
+  "stings": {
+    "sting_puzzle_secret": {
+      "file": "audio/sting_puzzle_secret.ogg",
+      "bytes": 6072,
+      "durationSec": 1.18,
+      "sting": true
+    },
+    "sting_item_fanfare": {
+      "file": "audio/sting_item_fanfare.ogg",
+      "bytes": 7501,
+      "durationSec": 1.48,
+      "sting": true
+    },
+    "sting_boss_intro": {
+      "file": "audio/sting_boss_intro.ogg",
+      "bytes": 6383,
+      "durationSec": 1.42,
+      "sting": true
+    },
+    "sting_inn_rest": {
+      "file": "audio/sting_inn_rest.ogg",
+      "bytes": 6893,
+      "durationSec": 1.56,
+      "sting": true
+    }
+  },
   "ambience": {
     "ambient_village_breeze": {
       "file": "audio/ambient_village_breeze.ogg",
-      "bytes": 13707,
+      "bytes": 14337,
       "durationSec": 3.0,
       "loop": true
     },
     "ambient_inn_hearth": {
       "file": "audio/ambient_inn_hearth.ogg",
-      "bytes": 17676,
+      "bytes": 17599,
       "durationSec": 3.0,
       "loop": true
     },
     "ambient_dungeon_echo": {
       "file": "audio/ambient_dungeon_echo.ogg",
-      "bytes": 14049,
+      "bytes": 14291,
       "durationSec": 3.0,
       "loop": true
     },
     "ambient_ocean_surf": {
       "file": "audio/ambient_ocean_surf.ogg",
-      "bytes": 13766,
+      "bytes": 13707,
       "durationSec": 3.0,
       "loop": true
     }

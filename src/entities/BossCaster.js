@@ -26,9 +26,22 @@ const CASTER_TINTS = {
 export class BossCaster extends Slime {
   constructor(scene, x, y) {
     super(scene, x, y);
+    const hasArchmage = !!scene.textures?.exists('sf_boss_archmage');
     const hasKnight = !!scene.textures?.exists('sf_boss_knight');
-    this.hasKnight = hasKnight;
-    if (hasKnight) {
+    this.hasArchmage = hasArchmage;
+    this.hasKnight = hasArchmage || hasKnight;
+    if (hasArchmage) {
+      this.setTexture('sf_boss_archmage', 0);
+      this.baseScale = 2.05;
+      this.setScale(this.baseScale);
+      this.setOrigin(0.5, 216 / 256);
+      this.body.setSize(88, 42).setOffset(84, 180);
+      this.animIdle = 'sf_boss_archmage_idle';
+      this.animRun = scene.anims?.exists('sf_boss_archmage_float') ? 'sf_boss_archmage_float' : 'sf_boss_archmage_idle';
+      this.animGuard = scene.anims?.exists('sf_boss_archmage_ward') ? 'sf_boss_archmage_ward' : 'sf_boss_archmage_idle';
+      this.animSlash = scene.anims?.exists('sf_boss_archmage_cast') ? 'sf_boss_archmage_cast' : 'sf_boss_archmage_idle';
+      this.animStagger = scene.anims?.exists('sf_boss_archmage_stagger') ? 'sf_boss_archmage_stagger' : null;
+    } else if (hasKnight) {
       this.setTexture('sf_boss_knight', 0);
       this.baseScale = 2.05;
       this.setScale(this.baseScale);

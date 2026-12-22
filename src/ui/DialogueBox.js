@@ -48,11 +48,14 @@ export function inferSpeakerPortrait(name = '', explicitPortrait = undefined) {
 const ELDER_HAPPY_RE = /太棒了|真棒|祝贺|恭喜|干得好|了不起|欣慰|荣耀|圆满|精通|通关|祝福你|欢迎回|气色真好|Well done|Bravo|Splendid|Congratulations|Marvelous|Proud of you|Mastered|Blessing|Welcome back|triumph|radiant/i;
 const HERO_SURPRISED_RE = /？！|\?!|小心|埋伏|宝箱怪|怎么会|竟然|什么！|Watch out|Ambush|Mimic|What\?!|Whoa|Impossible/i;
 const HERO_DETERMINED_RE = /破除|迎战|出发|绝不|试炼|斩断|放马过来|一鼓作气|准备好了|Let['’]s go|I['’]ll break|Stand back|Bring it on|ready for battle|strike now/i;
+const SHOPKEEPER_HAPPY_RE = /星光苹果饮|热气腾腾|微笑着|欢迎光临|好茶|新鲜|划算|成交|慢走|常来|客官|热茶|招牌|补给充足|恢复精神|Welcome|Fresh|finest|Great deal|Enjoy|Come back|warm tea|on the house|restored|hearty meal/i;
+const BLACKSMITH_PROUD_RE = /好剑|精钢|千锤百炼|杰作|得意|锋利|坚固|趁手|炉火纯青|打造出|升级完成|Masterpiece|Fine steel|Tempered|razor-sharp|finest blade|proud|forged|sturdy shield|upgraded/i;
+const VILLAGER_EXCITED_RE = /太神奇|好厉害|真的吗|快看|哇|传说|大英雄|太酷了|星光|宝藏|居然|Amazing|Incredible|Really\?!|Look!|Whoa|legendary|hero!|awesome|treasure|starlight/i;
+const GUARD_ALERT_RE = /站住|小心|警戒|危险|魔物|封印|严阵以待|不可大意|巡逻|异动|止步|Halt|Stay alert|Danger|monsters|On guard|careful|seal|vigilant|patrol|breach/i;
 
 /**
- * Pure per-line emotional portrait resolver (Pass 33 / M53).
- * Preserves inferSpeakerPortrait() compatibility while dynamically upgrading
- * Elder -> sf_portrait_elder_happy and Hero -> sf_portrait_hero_determined / sf_portrait_hero_surprised.
+ * Pure per-line emotional portrait resolver (Passes 33 & 41 / M53 & M60).
+ * Dynamically upgrades all 6 playable speakers across 13 painted portraits.
  */
 export function resolveDialogueLinePortrait({
   name = '',
@@ -64,6 +67,10 @@ export function resolveDialogueLinePortrait({
   if (mood === 'elder_happy') return 'sf_portrait_elder_happy';
   if (mood === 'hero_surprised') return 'sf_portrait_hero_surprised';
   if (mood === 'hero_determined') return 'sf_portrait_hero_determined';
+  if (mood === 'shopkeeper_happy') return 'sf_portrait_shopkeeper_happy';
+  if (mood === 'blacksmith_proud') return 'sf_portrait_blacksmith_proud';
+  if (mood === 'villager_excited') return 'sf_portrait_villager_excited';
+  if (mood === 'guard_alert') return 'sf_portrait_guard_alert';
   const base = inferSpeakerPortrait(name, explicitPortrait);
   const text = String(line || '');
   if (base === 'sf_portrait_elder' && (mood === 'happy' || ELDER_HAPPY_RE.test(text))) {
@@ -72,6 +79,18 @@ export function resolveDialogueLinePortrait({
   if (base === 'sf_portrait_hero') {
     if (mood === 'surprised' || HERO_SURPRISED_RE.test(text)) return 'sf_portrait_hero_surprised';
     if (mood === 'determined' || HERO_DETERMINED_RE.test(text)) return 'sf_portrait_hero_determined';
+  }
+  if (base === 'sf_portrait_shopkeeper' && (mood === 'happy' || SHOPKEEPER_HAPPY_RE.test(text))) {
+    return 'sf_portrait_shopkeeper_happy';
+  }
+  if (base === 'sf_portrait_blacksmith' && (mood === 'proud' || mood === 'happy' || BLACKSMITH_PROUD_RE.test(text))) {
+    return 'sf_portrait_blacksmith_proud';
+  }
+  if (base === 'sf_portrait_villager' && (mood === 'excited' || mood === 'happy' || VILLAGER_EXCITED_RE.test(text))) {
+    return 'sf_portrait_villager_excited';
+  }
+  if (base === 'sf_portrait_guard' && (mood === 'alert' || mood === 'determined' || GUARD_ALERT_RE.test(text))) {
+    return 'sf_portrait_guard_alert';
   }
   return base;
 }

@@ -207,6 +207,42 @@ export function isSanctumMarbleSuperCell(defKey, superW, superH, sx, sy) {
   return false;
 }
 
+const ALPINE_SUMMIT_PROPS = new Set(['mountain_cave_arch', 'astral_tower', 'cliff_plateau', 'ruins']);
+
+/**
+ * Pure Alpine Frost Snowcap placement rule (C4F / C7F, Pass 42 / M60).
+ * Strictly requires all 9 cells in the 3x3 neighborhood [tx-1..tx+1]x[ty-1..ty+1]
+ * to satisfy shouldPlaceAlpineSlate(), guaranteeing every dual-grid MountainSlate<->FrostSnow
+ * Wang transition cell (masks 1..15) lands 100% atop pure Mountain Slate with 0px grass seams.
+ */
+export function shouldPlaceAlpineSnow(def, tx, ty) {
+  if (!def || (def.key !== 'C4F' && def.key !== 'C7F')) return false;
+  if (tx <= 1 || ty <= 1 || tx >= def.w - 2 || ty >= def.h - 2) return false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!shouldPlaceAlpineSlate(def, tx + dx, ty + dy)) return false;
+    }
+  }
+  if (ty <= Math.floor(def.h * 0.62)) return true;
+  for (const pr of (def.props || [])) {
+    if (!ALPINE_SUMMIT_PROPS.has(pr.type)) continue;
+    const px = Math.floor(pr.x / TILE);
+    const py = Math.floor(pr.y / TILE);
+    if (Math.abs(tx - px) <= 1 && Math.abs(ty - py) <= 1) return true;
+  }
+  return false;
+}
+
+/** Pure Late-Game Astral Obsidian 2x2 super-cell predicate for C8L / C9L / C10L (Pass 42 / M60) */
+export function isAstralObsidianSuperCell(defKey, superW, superH, sx, sy) {
+  if (defKey !== 'C8L' && defKey !== 'C9L' && defKey !== 'C10L') return false;
+  const mid = Math.floor(superW / 2);
+  return (
+    (sy >= 1 && sy <= Math.max(2, superH - 3) && sx >= 2 && sx <= superW - 3) ||
+    (sy >= Math.max(2, superH - 3) && sy <= superH - 2 && Math.abs(sx - mid) <= 1)
+  );
+}
+
 const _maskedWaterCellCache = new WeakMap();
 
 /**
@@ -574,6 +610,7 @@ export function gatherSoftTerrainAssets(scene) {
     autotileCliff: get('sf_autotile_cliff'),
     grassTuft: get('sf_grass_tuft'),
     mountainSlate: get('sf_tile_mountain_slate'),
+    frostSnow: get('sf_tile_frost_snow'),
     beachSand: get('sf_tile_beach_sand'),
     flowers: [get('sf_flower_yellow'), get('sf_flower_pink'), get('sf_flower_white')].filter(Boolean),
     rockMoss: get('sf_rock_moss'),
@@ -585,6 +622,7 @@ export function gatherSoftTerrainAssets(scene) {
     wangGrassMoss: get('sf_wang_grass_moss'),
     wangGrassSlate: get('sf_wang_grass_slate'),
     wangDirtSlate: get('sf_wang_dirt_slate'),
+    wangSlateSnow: get('sf_wang_slate_snow'),
   };
 }
 
@@ -627,6 +665,10 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
     // 1a-alpine. Official v1.1.0 Grass <-> MountainSlate Wang outcrops (MAE=0.0 with grass_moss cell-0!)
     if (isAlpine && soft.wangGrassSlate) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassSlate, (tx, ty) => shouldPlaceAlpineSlate(def, tx, ty), { skipZero: true });
+      // 1a-snow. Official v1.4.0 MountainSlate <-> FrostSnow alpine summit snowcaps (strictly inside 3x3 slate cores)
+      if (soft.wangSlateSnow) {
+        drawDualWangLayer(ctx, def.w, def.h, soft.wangSlateSnow, (tx, ty) => shouldPlaceAlpineSnow(def, tx, ty), { skipZero: true });
+      }
     } else if (isAlpine && soft.mountainSlate) {
       const slatePat = makeScaledPattern(ctx, soft.mountainSlate, 384);
       const nearWater = (wx, wy) => {

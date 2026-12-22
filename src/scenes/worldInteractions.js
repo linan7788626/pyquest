@@ -85,12 +85,12 @@ export function tryWorldInteract(scene) {
             const hcSealed = hardcoreModifiers(G.hardcore).healRunesSealed;
             if (hcSealed && scene.player) {
               scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 6000);
-              sfx.potionDrink?.();
+              sfx.innRest?.();
               spawnHitSparks(scene, it.x, it.y - 40, { tint: 0xffd27a, size: 200, duration: 380 });
               scene.floatText(it.x, it.y - 165, t('🍵 星光苹果饮 · 疾风赋能！', '🍵 Starlight Cider · Surge!'), '#ffd257');
             } else {
               if (G.hearts < G.maxHearts) healHearts(2);
-              sfx.potionDrink?.();
+              sfx.innRest?.();
               spawnPickupFlipbook(scene, it.x, it.y - 40, { tint: 0xffc88a, size: 190 });
               scene.floatText(it.x, it.y - 165, t('🍵 热星光苹果饮 +2 ❤', '🍵 Starlight Cider +2 ❤'), '#ff9eb5');
             }
