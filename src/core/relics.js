@@ -104,7 +104,8 @@ export function resolveHeroGearTier(state) {
   const hasSun = hasRelic(state, 'solar_amulet');
   const hasMoon = hasRelic(state, 'lunar_astrolabe');
   const relicCount = (hasSun ? 1 : 0) + (hasMoon ? 1 : 0);
-  const chestCount = state?.chests?.size ?? (Array.isArray(state?.chests) ? state.chests.length : 0);
+  const openedSet = state?.chestsOpened ?? state?.chests;
+  const chestCount = openedSet?.size ?? (Array.isArray(openedSet) ? openedSet.length : 0);
 
   const swordTier = (hasSun || highestChapter >= 8) ? 3 : (relicCount >= 1 || highestChapter >= 4) ? 2 : 1;
   const shieldTier = (hasMoon || highestChapter >= 9) ? 3 : (chestCount >= 1 || highestChapter >= 5) ? 2 : 1;

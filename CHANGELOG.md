@@ -1,5 +1,22 @@
 # 项目变更记录
 
+## 五轮《织梦岛》星海孤岛大地图、全生态小地图、星枭石像铭文、魔典车轮战殿堂榜与题库长效分包（Milestone 64–68，2026-12-22）
+
+- **Pass 48 · Switch《织梦岛》级星海孤岛大地图与交互式章节情报栏（Milestone 68）**（`src/ui/WorldMap.js`、`index.html`、`tests/pass44-47-minimap-statues-spellbook-chunks.test.mjs`）：
+  - 重绘有机弯曲海岸线、双层海浪白沫、近海礁滩小岛、7 大生态水彩地貌（诺瓦低语草原、迷雾函数古林、风蚀阶梯台地、塔尔塔尔星图雪岭、熔炉火山盆地、翡翠双瀑河湖、黄金统计海湾与暗物质紫渊海角）、`10×6` 制图坐标网格（`A–J` / `1–6`）、8 向鎏金罗盘玫瑰、9 处双语地理注记与 **22 座手绘盒景地标**（严格保留全部 7 枚 `map_*` + `castle_medium` 既有基线与 `0.62` 缩放保护），并在当前所在章节徽章顶挂载勇者动态立绘信标。
+  - 升级为左右双栏地图子界面（移动端竖屏自动上下堆叠），右侧新增实时 **星海孤岛情报栏（`#map-inspector` / `buildWorldMapChapterDossier`）**：鼠标悬停或方向键切换任意章节即实时预览网格坐标、生态画片、野外→迷宫→首领与护盾/封印状态、符文碎片与题库掌握度、BOSS 实操题、隐藏秘宝 / 诺瓦村 4 室内设施 / 车轮战纪录，并支持一键 `🚀 快速传送` 与直达该章 `📖 本章魔典`；底栏新增交互式地图筛选胶囊（`全部` / `🏰 首领未破` / `🗝️ 秘宝章节` / `🏠 城镇&斗技`）。
+- **Pass 44 · 全生态同步小地图与 11 章海图秘宝/遗物追踪（Milestone 64）**（`src/ui/Minimap.js`、`src/ui/WorldMap.js`、`index.html`、`tests/pass44-47-minimap-statues-spellbook-chunks.test.mjs`）：
+  - 在 `Minimap.js` 新增纯逻辑 `resolveMinimapCellColor`，直接复用高山霜雪/青岩、海岸金沙、星曜黑曜、皇家大理石、小屋木石与熔炉玄武岩地形判定，使右下角蓝金小地图逐格同步展示当前生态地貌；同步在 `computeMinimapMarkers` 中增补裂墙暗格与斗技场传送阵标记。
+  - 在 `WorldMap.js` 新增 `buildWorldMapExplorerStats`，于海图顶栏实时显示 `秘宝 X/5 · 遗物 Y/2` 探索进度，并在第 2/4/6/8/10 章已解锁地标显示 `🗝️` / `🗝️✓` 隐藏宝箱徽章。
+- **Pass 45 · 经典《织梦岛》星枭石像铭文交互与盾牌进阶修复（Milestone 65）**（`src/core/astronomyCodex.js`、`src/scenes/worldInteractions.js`、`src/core/relics.js`）：
+  - 为第 4、6–11 章天文塔与圣殿巢穴内的可推星枭石像（`movable_statue`）接入 `[E]` 键铭文解读（`OWL_STATUE_INSCRIPTIONS` / `findNearestOwlStatue`，推箱移位后依然精准跟随），每座石像均给出对应 BOSS 的破招技巧与 P4A 天文编程锦囊。
+  - 修复 `resolveHeroGearTier` 读取实时 `G.chestsOpened`，开启首个隐藏宝箱后 HUD 盾牌图标即刻进阶至 2 阶蓝晶星盾。
+- **Pass 46 · 魔典学习报告 6 连车轮战殿堂纪录卡与错题本分章筛选（Milestone 66）**（`src/ui/Spellbook.js`、`index.html`）：
+  - 在魔典 `📊 学习报告` 增设 `🏆 6 连首领车轮战 · 殿堂最佳纪录` 卡片，双轨展示普通与 `★ 极限观星` 最佳速通时间、评级徽章（`S`/`S+` 镶嵌黄金大师徽章）与一键直达 `⚔️ 挑战 6 连车轮战` 按钮。
+  - 为 `错题复习` 页签接入按章筛选条（`全部` / `Ch.1`–`Ch.11`），便于学生考前按周次定向清零错题。
+- **Pass 47 · 课程题库长效缓存分包与零警告生产构建（Milestone 67）**（`vite.config.js`、`README.md`）：
+  - 在 `vite.config.js` 将 276 题双语题库、11 章实操题与天文速查拆分为独立 `quiz-data` 分包（`phaser` + `quiz-data` + `index` 三分包并行缓存），并将 `chunkSizeWarningLimit` 校准至 `1700`，实现 `npm run build` **0 警告**产出。
+
 ## 四轮 `soft-fantasy-arpg-assets v1.4.0` 星辰大法师首领、全员 13/13 情感立绘、高山雪冠/星曜黑曜王氏地砖与 4 首塞尔达乐句音效（Milestone 60–63，2026-12-22）
 
 - **Pass 40 · 独立 8 帧「星辰大法师」法系首领与 6 段完整施法动画（Milestone 60）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/entities/BossCaster.js`、`tests/pass40-43-v14-archmage-emotions-stings.test.mjs`）：

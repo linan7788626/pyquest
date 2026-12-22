@@ -6,8 +6,63 @@
 // ============================================================
 import { T } from '../data/maps.js';
 import { meetsRequires } from '../core/state.js';
+import {
+  shouldPlaceAlpineSnow,
+  shouldPlaceAlpineSlate,
+  isAstralObsidianSuperCell,
+  isSanctumMarbleSuperCell,
+  isCottageStoneSuperCell,
+} from '../textures/softTerrain.js';
 
 let minimapVisible = true;
+
+const WATER_CODES = new Set([T.WATER, T.WATER2, T.WATER3]);
+
+/**
+ * Pure biome-accurate minimap cell color resolver (Pass 44 / M64).
+ * Mirrors v1.1–v1.4 Wang terrain palettes (Alpine Snowcaps/Slate, Coastal Sand,
+ * Astral Obsidian Ritual Lairs, Royal Marble Sanctums, Cottage Wood/Stone, Forge).
+ */
+export function resolveMinimapCellColor(def, x, y) {
+  const cell = def?.grid?.[y]?.[x];
+  if (cell === T.VOID) return TILE_COLOR[T.VOID];
+  const key = def?.key || '';
+  const superW = Math.ceil((def?.w || 1) / 2);
+  const superH = Math.ceil((def?.h || 1) / 2);
+  const sx = Math.floor(x / 2);
+  const sy = Math.floor(y / 2);
+
+  if (key === 'VillageSanctum' || key === 'C11L' || key === 'BossRush' || def?.floorTexture === 'sf_tile_sanctum_marble') {
+    if (cell === T.DWALL) return '#7b6a52';
+    return isSanctumMarbleSuperCell(key, superW, superH, sx, sy) ? '#e8dec6' : '#cfc3aa';
+  }
+  if (key === 'C8L' || key === 'C9L' || key === 'C10L') {
+    if (cell === T.DWALL) return '#28213a';
+    return isAstralObsidianSuperCell(key, superW, superH, sx, sy) ? '#282546' : '#595164';
+  }
+  if (def?.interiorStyle === 'cottage') {
+    if (cell === T.DWALL) return '#4a301d';
+    const isStone = def.floorTexture === 'sf_tile_interior_stone' || isCottageStoneSuperCell(key, sx, sy);
+    return isStone ? '#9e7e67' : '#9c7147';
+  }
+  if (key === 'C5L') {
+    return cell === T.DWALL ? '#3a2124' : '#6e4e47';
+  }
+  if ((key === 'C4F' || key === 'C7F') && cell !== T.PATH && !WATER_CODES.has(cell)) {
+    if (shouldPlaceAlpineSnow(def, x, y)) return '#eaf4ff';
+    if (shouldPlaceAlpineSlate(def, x, y)) return '#78899c';
+    return '#507348';
+  }
+  if ((key === 'C9F' || key === 'C11F') && cell !== T.PATH && !WATER_CODES.has(cell)) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        if (WATER_CODES.has(def?.grid?.[y + dy]?.[x + dx])) return '#dfc78e';
+      }
+    }
+  }
+  return TILE_COLOR[cell] || '#4f703d';
+}
 
 /** Pure helper: extract normalized [0..1] marker positions for a scene snapshot */
 export function computeMinimapMarkers({
@@ -39,6 +94,14 @@ export function computeMinimapMarkers({
     }
     if (it.kind === 'chest' && it.alive) {
       markers.push({ kind: 'chest', ...norm(it.x, it.y) });
+      continue;
+    }
+    if (it.kind === 'cracked_wall' && it.alive) {
+      markers.push({ kind: 'crackedWall', ...norm(it.x, it.y) });
+      continue;
+    }
+    if (it.kind === 'arena_portal' && it.alive) {
+      markers.push({ kind: 'arenaPortal', ...norm(it.x, it.y) });
       continue;
     }
     if (it.kind !== 'rune' || !it.alive) continue;
@@ -112,18 +175,9 @@ export class Minimap {
     bctx.fillRect(0, 0, w, h);
     const tw = w / def.w;
     const th = h / def.h;
-    const isCottage = def.interiorStyle === 'cottage';
-    const isForgeFloor = def.floorTexture === 'sf_tile_interior_stone';
-    const isSanctumFloor = def.floorTexture === 'sf_tile_sanctum_marble';
     for (let y = 0; y < def.h; y++) {
-      const row = def.grid[y];
       for (let x = 0; x < def.w; x++) {
-        const cell = row[x];
-        bctx.fillStyle = isSanctumFloor
-          ? (cell === T.DWALL ? '#7b6a52' : (cell === T.VOID ? TILE_COLOR[T.VOID] : '#dfd4be'))
-          : isCottage
-            ? (cell === T.DWALL ? '#4a301d' : (isForgeFloor ? '#9c7355' : '#9c7147'))
-            : (TILE_COLOR[cell] || '#4f703d');
+        bctx.fillStyle = resolveMinimapCellColor(def, x, y);
         bctx.fillRect(Math.floor(x * tw), Math.floor(y * th), Math.ceil(tw), Math.ceil(th));
       }
     }
@@ -174,6 +228,12 @@ export class Minimap {
         ctx.strokeStyle = '#5c330d';
         ctx.lineWidth = 1;
         ctx.strokeRect(x - 3, y - 2.5, 6, 5);
+      } else if (m.kind === 'crackedWall') {
+        ctx.fillStyle = '#f0a85c';
+        ctx.fillRect(x - 2, y - 2, 4, 4);
+      } else if (m.kind === 'arenaPortal') {
+        ctx.fillStyle = '#c792ff';
+        ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2); ctx.fill();
       } else if (m.kind === 'boss') {
         ctx.fillStyle = '#ff4b5c';
         ctx.beginPath();

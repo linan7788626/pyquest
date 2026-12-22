@@ -25,7 +25,9 @@ import {
 } from '../core/certificate.js';
 import { listBounties } from '../core/bounties.js';
 import { filterCheatSheets } from '../core/astronomyCodex.js';
+import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { getBossChallenge } from '../data/bossCodingChallenges.js';
+import { assetUrl } from '../assets/urls.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
@@ -388,6 +390,26 @@ export class Spellbook {
           </div>`;
       }).join('');
       const prof = loadStudentProfile();
+      const rushBest = loadBossRushBest();
+      const rushNormal = rushBest?.bestMs != null
+        ? { bestMs: rushBest.bestMs, rank: rushBest.bestRank || 'B' }
+        : null;
+      const rushHard = rushBest?.hardcoreBestMs != null
+        ? { bestMs: rushBest.hardcoreBestMs, rank: rushBest.hardcoreBestRank || 'B' }
+        : null;
+      const renderRushPill = (rec, isHc) => {
+        const lbl = isHc ? t('★ 极限', '★ Hardcore') : t('普通', 'Standard');
+        if (!rec) {
+          return `<span class="sb-rush-pill${isHc ? ' hc' : ''}">${lbl} · ${t('未挑战', 'No record')}</span>`;
+        }
+        const seal = (rec.rank === 'S' || rec.rank === 'S+')
+          ? `<img class="sb-rush-seal" src="${assetUrl('anim/sf_item_gold_token.webp')}" alt="" aria-hidden="true" />`
+          : '';
+        return `<span class="sb-rush-pill${isHc ? ' hc' : ''}">${lbl} ${seal}<span class="mn-rank mn-rank--${esc(rec.rank)}">${esc(rec.rank)}</span> ${esc(formatRushTime(rec.bestMs))}</span>`;
+      };
+      const rushLaunchBtn = this.scene?.isBossRush
+        ? ''
+        : `<button class="btn primary" id="sb-rush-launch" type="button">⚔️ ${t('挑战 6 连车轮战', 'Launch Boss Rush')}</button>`;
       this.bodyEl.innerHTML = `
         <div class="sb-rep-kpis">
           <div class="sb-kpi"><b>${rep.doneCount} / ${rep.totalChapters}</b><span>${t('通关章节', 'Chapters Cleared')}</span></div>
@@ -403,6 +425,13 @@ export class Spellbook {
             <button class="btn primary" id="sb-cert-png" type="button">📜 ${t('下载证书 PNG', 'Download PNG')}</button>
             <button class="btn" id="sb-cert-code" type="button">🔐 ${t('复制核验码', 'Copy Code')}</button>
             <button class="btn" id="sb-ta-open" type="button">🔎 ${t('助教核验', 'TA Verify')}</button>
+          </div>
+        </div>
+        <div class="sb-cert-box sb-rush-box" id="sb-bossrush-box">
+          <div class="sb-cert-head">🏆 ${t('6 连首领车轮战 · 殿堂最佳纪录', '6-Stage Pantheon Boss Rush · Personal Best')}</div>
+          <div class="sb-rush-row">
+            <div class="sb-rush-pills">${renderRushPill(rushNormal, false)}${renderRushPill(rushHard, true)}</div>
+            ${rushLaunchBtn}
           </div>
         </div>
         <div class="sb-medals">${medalsHtml}</div>
@@ -464,17 +493,40 @@ export class Spellbook {
         });
         openTaConsole({ prefillText: cert.checkInLine });
       });
+      this.bodyEl.querySelector('#sb-rush-launch')?.addEventListener('click', () => {
+        if (this.scene?.isBossRush) return;
+        const retScene = this.scene?.scene?.key || 'Village';
+        const retSpawn = this.scene?.spawnKey || 'start';
+        saveGame();
+        this.close();
+        this.scene?.scene?.start?.('BossRush', {
+          returnScene: retScene,
+          returnSpawn: retSpawn,
+          hardcore: !!G.hardcore,
+        });
+      });
     } else {
-      if (this.filtersEl) this.filtersEl.innerHTML = '';
       if (!mistakes.length) {
+        if (this.filtersEl) this.filtersEl.innerHTML = '';
         this.bodyEl.innerHTML = `<div class="sb-empty">${t(
           '太棒了！当前没有待复习的错题。',
           'Clean slate! You have no mistakes waiting for review.',
         )}</div>`;
         return;
       }
+      this._renderFilters();
+      const shownMistakes = this.filterChapter
+        ? mistakes.filter((e) => e.chapterId === this.filterChapter)
+        : mistakes;
+      if (!shownMistakes.length) {
+        this.bodyEl.innerHTML = `<div class="sb-empty">${t(
+          '本章没有待复习的错题！切回「全部」可查看其他章节错题。',
+          'No mistakes waiting in this chapter! Select "All" to review other chapters.',
+        )}</div>`;
+        return;
+      }
       this.bodyEl.innerHTML = '';
-      for (const e of mistakes) {
+      for (const e of shownMistakes) {
         const q = localizeQuestion({ ...e.question, id: e.id });
         const card = document.createElement('div');
         card.className = 'sb-card sb-card--mistake';

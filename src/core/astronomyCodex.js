@@ -126,3 +126,112 @@ export function filterCheatSheets(query = '', chapterId = 0) {
     return blob.includes(q);
   });
 }
+
+/**
+ * Link's Awakening–style Owl-Knight Statue inscriptions for observatory & sanctum lairs (Pass 45 / M65).
+ * Each entry pairs a tactical boss counterplay cue with a P4A@UCAS astronomy pearl.
+ */
+export const OWL_STATUE_INSCRIPTIONS = Object.freeze({
+  4: Object.freeze({
+    zh: [
+      '「当星辰大法师高举法杖吟唱预警光束时，立刻拉响【I / X】星辰弓——一箭即可触发『⚡ 破咏暴击』并打断弹幕！」',
+      '「星图箴言：用 Astropy Quantity 携带物理单位并调用 SkyCoord.separation()，切莫把球面天区当作平面直角坐标。」',
+    ],
+    en: [
+      '"When the Astral Archmage raises its staff overhead to channel warning beams, loose an Astral Arrow with [I / X] for an instant Interrupt Crit!"',
+      '"Star-Chart Lore: Keep physical units attached with Astropy Quantity and measure spherical angles via SkyCoord.separation()."',
+    ],
+  }),
+  6: Object.freeze({
+    zh: [
+      '「古苔瀑灵神卫捶地扩散翡翠根脉震波时，看准波环按下【U / Z】飞羽跳跃，腾空越环即可毫发无伤！」',
+      '「拟合箴言：调用 scipy.optimize.curve_fit 时别忘了传入合理初值 p0 与观测误差 sigma，并用残差图检验系统偏差。」',
+    ],
+    en: [
+      '"When the Ancient Moss Guardian slams the floor, leap clean over its expanding emerald root shockwave with Roc’s Feather Jump [U / Z]!"',
+      '"Fitting Lore: Pass sensible p0 guesses and sigma error bars into scipy.optimize.curve_fit, then always inspect residuals for bias."',
+    ],
+  }),
+  7: Object.freeze({
+    zh: [
+      '「面对傅里叶魅影的紫光正弦弹幕，既可按住【L / C】举盾反弹，也可趁它高举法杖吟唱时用【I / X】星辰弓破咏暴击！」',
+      '「信号箴言：均匀采样用 rfft 前先去均值消零频；存在昼夜采样间隙的天文光变曲线，务必改用 Lomb-Scargle 周期图。」',
+    ],
+    en: [
+      '"Deflect the Fourier Phantom’s sinusoidal orbs with Shield Parry [L / C], or shoot its overhead windup with [I / X] for an Interrupt Crit!"',
+      '"Signal Lore: Subtract the mean before rfft on uniform series, and always switch to Lomb-Scargle for gappy astronomical light curves."',
+    ],
+  }),
+  8: Object.freeze({
+    zh: [
+      '「暗物质泰坦掀动引力井与震地环时，善用【Shift / K】幻影冲刺挣脱吸力，再以【U / Z】飞羽跳跃跨过冲击波！」',
+      '「晕环箴言：可见星盘与 NFW 暗物质晕的速度贡献按平方和开根号叠加（v² = v_disk² + v_nfw²），而非线性相加。」',
+    ],
+    en: [
+      '"Break free of the NFW Titan’s gravity pull with Phantom Dash [Shift / K], and vault its ground shockwaves with [U / Z]!"',
+      '"Halo Lore: Add stellar disk and NFW dark-matter circular velocities in quadrature (v² = v_disk² + v_nfw²), never linearly."',
+    ],
+  }),
+  9: Object.freeze({
+    zh: [
+      '「贝叶斯祭司在星曜黑曜祭坛上吟唱径向弹幕时，用【I / X】星辰弓打断吟唱或挥剑【J】弹反金光法球最为高效！」',
+      '「后验箴言：MCMC 采样后务必丢弃 burn-in 阶段，以 16% / 50% / 84% 分位数报告稳健中值与 1σ 可信区间。」',
+    ],
+    en: [
+      '"Interrupt the Bayesian Priest’s radial volley over the Astral Obsidian altar with [I / X] arrows, or sword-parry [J] its golden orbs right back!"',
+      '"Posterior Lore: Discard MCMC burn-in steps first, then report 16th / 50th / 84th percentiles for robust median and 1σ bounds."',
+    ],
+  }),
+  10: Object.freeze({
+    zh: [
+      '「幻言魔像分化三道身影时切勿盲目挥剑——仔细观察脚下泛起金色验证光环的那一尊，才是真正能扣血的本体！」',
+      '「验证箴言：面对 AI 生成的优雅代码，先用已知解析解与边界条件写 assert np.isclose 单元测试，通过验证再接入管线。」',
+    ],
+    en: [
+      '"When the Hallucination Golem splits into three, inspect their feet — only the real boss bears the glowing golden verification ring!"',
+      '"Verification Lore: Never trust plausible AI code by eye alone; lock down analytic cases and edge bounds with assert np.isclose tests."',
+    ],
+  }),
+  11: Object.freeze({
+    zh: [
+      '「先先后敲亮圣殿两侧蓝水晶柱引发『⚡ 双晶共鸣』，再借助飞羽跳跃与 360° 蓄力旋风斩（长按 J）迎战三途守门人！」',
+      '「毕业箴言：优秀的天文科研脚本 = 显式物理单位 + 矢量化建模 + 诚实误差传播 + 固定随机种子的可复现断言！」',
+    ],
+    en: [
+      '"Strike both flanking Crystal Beacons to unleash Dual Crystal Resonance, then combine Feather Vaults and Hold-[J] Hurricane Spin against the Gatekeeper!"',
+      '"Capstone Lore: Publication-grade astronomy code pairs explicit units, vectorized models, honest error propagation, and reproducible assertions!"',
+    ],
+  }),
+  default: Object.freeze({
+    zh: [
+      '「推动星枭石像可压下符文机关，而细读每座巢穴的铭文则能揭示守殿首领的破绽。」',
+      '「随时按【B】打开 Python 魔典，查阅全 11 周天文公式速查卡并免费演练 BOSS 实操代码！」',
+    ],
+    en: [
+      '"Push Owl-Knight Statues onto pressure plates to reveal secrets, and read their inscriptions for boss counterplay wisdom."',
+      '"Press [B] anytime to open your Python Spellbook for 11-week astronomy cheat-sheets and zero-penalty Live Code practice!"',
+    ],
+  }),
+});
+
+export function getOwlStatueLines(chapterId, lang = 'zh') {
+  const entry = OWL_STATUE_INSCRIPTIONS[Number(chapterId)] || OWL_STATUE_INSCRIPTIONS.default;
+  return lang === 'en' ? entry.en : entry.zh;
+}
+
+/** Pure nearest inspectable Owl-Knight Statue finder (Pass 45 / M65; tracks live pushed x/y) */
+export function findNearestOwlStatue(pushCrates, px, py, maxDist = 195) {
+  if (!Array.isArray(pushCrates) || !Number.isFinite(px) || !Number.isFinite(py)) return null;
+  let best = null;
+  let bestD = maxDist;
+  for (const c of pushCrates) {
+    if (!c || c.variant !== 'statue') continue;
+    if (c.sprite && !c.sprite.active) continue;
+    const d = Math.hypot(c.x - px, c.y - py);
+    if (d < bestD) {
+      bestD = d;
+      best = c;
+    }
+  }
+  return best;
+}

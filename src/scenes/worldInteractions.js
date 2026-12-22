@@ -24,6 +24,8 @@ import { spawnPaintedLeafBurst } from '../display/worldReactivity.js';
 import { hardcoreModifiers } from '../core/combat.js';
 import { pulseCameraImpact, retireObjectGpuFx } from '../display/phaser4Fx.js';
 import { buildTownDialogueChoices } from '../core/dialogueChoices.js';
+import { getOwlStatueLines, findNearestOwlStatue } from '../core/astronomyCodex.js';
+export { findNearestOwlStatue };
 import { evaluateContextualRibbon, loadSeenRibbons, markRibbonSeen } from '../core/actionRibbons.js';
 import { eachGroupMember } from '../core/groupIter.js';
 
@@ -211,6 +213,16 @@ export function tryWorldInteract(scene) {
   if (scene.gate && !cp(scene.ch.id).gateOpen && dist(scene.gate.x, scene.gate.y + 140) < INTERACT_GATE_RADIUS) {
     scene.tryOpenGate();
     return;
+  }
+  if (!scene.player?.carryingProp) {
+    const nearStatue = findNearestOwlStatue(scene.pushCrates, px, py);
+    if (nearStatue) {
+      scene.dialogue.say({
+        name: t('🦉 星枭石像铭文', '🦉 Owl-Knight Astral Inscription'),
+        lines: getOwlStatueLines(scene.ch?.id, getLang()),
+      });
+      return;
+    }
   }
   if (scene.player?.carryingProp) {
     scene.throwCarriedBarrel();
@@ -440,6 +452,13 @@ export function updateWorldInteractHint(scene) {
   if (!hint && scene.gate && !cp(scene.ch.id).gateOpen && dist(scene.gate.x, scene.gate.y + 140) < INTERACT_GATE_RADIUS) {
     hint = t('按 <kbd>E</kbd> 检查石门', 'Press <kbd>E</kbd> to inspect the stone gate');
     promptTarget = { x: scene.gate.x, y: scene.gate.y - 140, label: 'E', key: 'gate' };
+  }
+  if (!hint && !scene.player?.carryingProp) {
+    const statue = findNearestOwlStatue(scene.pushCrates, px, py);
+    if (statue) {
+      hint = t('按 <kbd>E</kbd> 解读星枭石像铭文', 'Press <kbd>E</kbd> to read Owl-Knight Statue');
+      promptTarget = { x: statue.x, y: statue.y - 148, label: 'E', key: `statue:${statue.id}` };
+    }
   }
   if (!hint && scene.player?.carryingProp) {
     hint = t('按 <kbd>F</kbd> / <kbd>J</kbd> 投掷木桶', 'Press <kbd>F</kbd> / <kbd>J</kbd> to hurl barrel');
