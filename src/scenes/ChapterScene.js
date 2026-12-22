@@ -19,6 +19,7 @@ import { attachPortalVortex, spawnGroundImpact, spawnShieldShatter } from '../di
 import { setActorRimGlow, pulseCameraImpact, focusCameraMoment } from '../display/phaser4Fx.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { BOSS_EPITHETS, showBossIntro, hideBossIntro } from '../ui/BossIntro.js';
+import { showHeroCallout, hideHeroCallout } from '../ui/HeroCallout.js';
 
 export class FieldScene extends WorldScene {
   constructor(key, ch) { super(key); this.ch = ch; }
@@ -40,7 +41,8 @@ export class FieldScene extends WorldScene {
   /** 引导 NPC（长老/石碑）：跨章问候优先，台词按章内阶段查表（core/phase.js）；第 2–11 章附可选 Python 天文锦囊 */
   talkToElder() {
     const choices = this.ch.id >= 2 ? buildScholarChoices(this.ch.id, getLang()) : null;
-    this.dialogue.say({ name: L(this.ch).npcName, lines: npcLinesFor(L(this.ch), G), choices });
+    const mood = cp(this.ch.id).done ? 'happy' : undefined;
+    this.dialogue.say({ name: L(this.ch).npcName, lines: npcLinesFor(L(this.ch), G), choices, mood });
   }
 
   /** 封印之门被按 E 检查：集齐碎片则当场解锁 */
@@ -122,6 +124,7 @@ export class LairScene extends WorldScene {
     }
     this.events.once('shutdown', () => {
       hideBossIntro();
+      hideHeroCallout();
       bgm.setIntensity('normal');
     });
   }
@@ -141,6 +144,21 @@ export class LairScene extends WorldScene {
     this.cameras.main.shake(300, 0.006);
     pulseCameraImpact(this, { zoomBump: 0.018, bloomBump: 0.22, durationMs: 185 });
     this.floatText(this.boss.x, this.boss.y - 32, t('护盾破碎了！', 'Shield shattered!'), '#ff9db3');
+    showHeroCallout('determined', '护盾已破，一鼓作气！', 'Shield shattered — strike now!');
+    if (this.textures?.exists('sf_ui_icon_boss_key')) {
+      const bk = this.add.image(this.boss.x, this.boss.y - 44, 'sf_ui_icon_boss_key')
+        .setOrigin(0.5, 0.5)
+        .setDisplaySize(64, 96)
+        .setDepth(this.boss.y + 40);
+      this.tweens?.add({
+        targets: bk,
+        y: bk.y - 68,
+        alpha: 0,
+        duration: 720,
+        ease: 'Cubic.easeOut',
+        onComplete: () => bk.destroy(),
+      });
+    }
   }
 
   onBossDefeated() {

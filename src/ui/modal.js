@@ -15,6 +15,33 @@ import { showConfirm, isConfirmOpen } from './confirmModal.js';
 import { openTaConsole, isTaConsoleOpen } from './TaConsole.js';
 import { assetUrl } from '../assets/urls.js';
 
+/** Pure Title Save-Slot summary formatter (Pass 34 / M54; Node-safe) */
+export function summarizeSavedSlot(rawJson, lang = 'zh') {
+  if (!rawJson || typeof rawJson !== 'string') return null;
+  try {
+    const d = JSON.parse(rawJson);
+    if (!d || typeof d !== 'object') return null;
+    let chapter = Math.max(1, Math.min(CHAPTERS.length, Number(d.current) || 1));
+    if (d.progress && typeof d.progress === 'object') {
+      let furthest = 1;
+      for (const ch of CHAPTERS) {
+        if (d.progress[ch.id]?.done) furthest = Math.min(CHAPTERS.length, ch.id + 1);
+      }
+      chapter = Math.max(chapter, furthest);
+    }
+    const solved = Array.isArray(d.answered) ? d.answered.length : 0;
+    const coins = Math.max(0, Number(d.coins) || 0);
+    const hardcore = !!d.hardcore;
+    const hcTag = hardcore ? (lang === 'en' ? ' · ★ HC' : ' · ★ 极限') : '';
+    const text = lang === 'en'
+      ? `Save Slot · Ch. ${chapter} · 🧩 ${solved} · 🪙 ${coins}${hcTag}`
+      : `冒险存档 · 第 ${chapter} 章 · 🧩 ${solved} 题 · 🪙 ${coins}${hcTag}`;
+    return { chapter, solved, coins, hardcore, text };
+  } catch {
+    return null;
+  }
+}
+
 let _victoryKeyHandler = null;
 function unbindVictoryKeys() {
   if (_victoryKeyHandler && typeof window !== 'undefined') {
@@ -36,6 +63,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   const btnClassToggle = document.getElementById('btn-classroom-toggle');
   const btnTaOpen = document.getElementById('btn-ta-open');
   const classDrawer = document.getElementById('classroom-drawer');
+  const saveSlotEl = document.getElementById('title-save-slot');
   const crestImg = document.getElementById('title-crest-img');
   if (crestImg) crestImg.src = assetUrl('anim/sf_castle_large.webp');
   const urlWeek = typeof window !== 'undefined' ? parseClassroomWeek(window.location?.search) : null;
@@ -70,6 +98,20 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
         btnBossRush.textContent = best?.bestMs != null
           ? t(`⚔️ BOSS 车轮战 · 最佳 ${formatRushTime(best.bestMs)} (${best.bestRank})`, `⚔️ Boss Rush · Best ${formatRushTime(best.bestMs)} (${best.bestRank})`)
           : t('⚔️ 6 连 BOSS 车轮战 (速通模式)', '⚔️ 6-Stage Boss Rush (Speedrun)');
+      }
+    }
+    if (saveSlotEl) {
+      let raw = null;
+      try { raw = typeof localStorage !== 'undefined' ? localStorage.getItem('pyquest:save:v2') : null; } catch { raw = null; }
+      const info = saved ? summarizeSavedSlot(raw, getLang()) : null;
+      if (info) {
+        saveSlotEl.textContent = info.text;
+        saveSlotEl.classList.remove('hidden');
+        saveSlotEl.setAttribute('aria-hidden', 'false');
+      } else {
+        saveSlotEl.textContent = '';
+        saveSlotEl.classList.add('hidden');
+        saveSlotEl.setAttribute('aria-hidden', 'true');
       }
     }
     if (!saved) { btnStart.textContent = t('开始冒险', 'Start Adventure'); return; }

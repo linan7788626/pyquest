@@ -8,6 +8,7 @@ import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { resolveChoiceKey } from '../core/dialogueChoices.js';
 import { portraitAssetUrl } from '../assets/animSheets.js';
+import { assetUrl } from '../assets/urls.js';
 import { ICON } from './icons.js';
 
 // 文本先转义再拼 kbd 标记，防注入
@@ -42,6 +43,37 @@ export function inferSpeakerPortrait(name = '', explicitPortrait = undefined) {
     return null;
   }
   return null;
+}
+
+const ELDER_HAPPY_RE = /太棒了|真棒|祝贺|恭喜|干得好|了不起|欣慰|荣耀|圆满|精通|通关|祝福你|欢迎回|气色真好|Well done|Bravo|Splendid|Congratulations|Marvelous|Proud of you|Mastered|Blessing|Welcome back|triumph|radiant/i;
+const HERO_SURPRISED_RE = /？！|\?!|小心|埋伏|宝箱怪|怎么会|竟然|什么！|Watch out|Ambush|Mimic|What\?!|Whoa|Impossible/i;
+const HERO_DETERMINED_RE = /破除|迎战|出发|绝不|试炼|斩断|放马过来|一鼓作气|准备好了|Let['’]s go|I['’]ll break|Stand back|Bring it on|ready for battle|strike now/i;
+
+/**
+ * Pure per-line emotional portrait resolver (Pass 33 / M53).
+ * Preserves inferSpeakerPortrait() compatibility while dynamically upgrading
+ * Elder -> sf_portrait_elder_happy and Hero -> sf_portrait_hero_determined / sf_portrait_hero_surprised.
+ */
+export function resolveDialogueLinePortrait({
+  name = '',
+  line = '',
+  explicitPortrait = undefined,
+  mood = undefined,
+} = {}) {
+  if (explicitPortrait === null) return null;
+  if (mood === 'elder_happy') return 'sf_portrait_elder_happy';
+  if (mood === 'hero_surprised') return 'sf_portrait_hero_surprised';
+  if (mood === 'hero_determined') return 'sf_portrait_hero_determined';
+  const base = inferSpeakerPortrait(name, explicitPortrait);
+  const text = String(line || '');
+  if (base === 'sf_portrait_elder' && (mood === 'happy' || ELDER_HAPPY_RE.test(text))) {
+    return 'sf_portrait_elder_happy';
+  }
+  if (base === 'sf_portrait_hero') {
+    if (mood === 'surprised' || HERO_SURPRISED_RE.test(text)) return 'sf_portrait_hero_surprised';
+    if (mood === 'determined' || HERO_DETERMINED_RE.test(text)) return 'sf_portrait_hero_determined';
+  }
+  return base;
 }
 
 /** Natural typewriter cadence pause (ms) after punctuation marks */
@@ -159,7 +191,7 @@ export class DialogueBox {
       );
       return;
     }
-    this.nextEl.innerHTML = `${ICON.chevron}${t('按 <kbd>E</kbd> / 点击 继续', 'Press <kbd>E</kbd> / click to continue')}`;
+    this.nextEl.innerHTML = `${ICON.chevron}<img class="ui-keycap-inline" src="${assetUrl('anim/sf_ui_keycap_e.webp')}" alt="" aria-hidden="true" />${t('按 <kbd>E</kbd> / 点击 继续', 'Press <kbd>E</kbd> / click to continue')}`;
   }
 
   _clearChoices() {
@@ -219,6 +251,14 @@ export class DialogueBox {
       chosen.onSelect(chosen);
     }
     if (Array.isArray(chosen.lines) && chosen.lines.length > 0) {
+      if (chosen.speaker !== undefined) {
+        this.speakerName = chosen.speaker;
+        this.nameEl.textContent = chosen.speaker;
+        this.nameEl.style.display = chosen.speaker ? 'block' : 'none';
+      }
+      if (chosen.portrait !== undefined) this.explicitPortrait = chosen.portrait;
+      if (chosen.mood !== undefined) this.mood = chosen.mood;
+      this.linePortraits = Array.isArray(chosen.linePortraits) ? chosen.linePortraits : null;
       this.lines = chosen.lines;
       this.lineIndex = 0;
       this._showLine();
@@ -252,14 +292,31 @@ export class DialogueBox {
     this.portraitWrapEl.classList.add('speaking');
   }
 
-  /** say({ name, lines: [], voice, choices, portrait }, onDone) */
-  say({ name = '', lines = [], voice = null, choices = null, portrait = undefined }, onDone) {
+  /** say({ name, lines: [], voice, choices, portrait, mood, linePortraits }, onDone) */
+  say({
+    name = '',
+    lines = [],
+    voice = null,
+    choices = null,
+    portrait = undefined,
+    mood = undefined,
+    linePortraits = null,
+  }, onDone) {
     this.isOpen = true;
     bgm.setModalDucked('dialogue', true);
+    this.speakerName = name;
+    this.explicitPortrait = portrait;
+    this.mood = mood;
+    this.linePortraits = Array.isArray(linePortraits) ? linePortraits : null;
     this.lines = lines;
     this.lineIndex = 0;
     this.voice = voice || inferSpeakerVoice(name);
-    this._applyPortrait(inferSpeakerPortrait(name, portrait));
+    this._applyPortrait(resolveDialogueLinePortrait({
+      name,
+      line: lines[0] || '',
+      explicitPortrait: portrait,
+      mood: this.linePortraits?.[0] || mood,
+    }));
     this.choices = Array.isArray(choices) && choices.length ? choices : null;
     this._clearChoices();
     this.onDone = onDone || null;
@@ -275,6 +332,12 @@ export class DialogueBox {
   _showLine() {
     const line = this.lines[this.lineIndex];
     if (line == null) { this.close(); return; } // 空 lines 守卫：直接收起对话
+    this._applyPortrait(resolveDialogueLinePortrait({
+      name: this.speakerName,
+      line,
+      explicitPortrait: this.explicitPortrait,
+      mood: this.linePortraits?.[this.lineIndex] || this.mood,
+    }));
     this._pulsePortrait();
     this.typing = true;
     // 打字机以「步」为单位：普通字符 1 步 1 字，【键帽】整组 1 步（按键一次落下）

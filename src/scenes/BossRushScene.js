@@ -32,6 +32,7 @@ import { bgm } from '../audio/bgm.js';
 import { t } from '../core/i18n.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { showBossIntro, hideBossIntro } from '../ui/BossIntro.js';
+import { showHeroCallout, hideHeroCallout } from '../ui/HeroCallout.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnGroundImpact, spawnHitSparks, spawnPickupFlipbook } from '../display/softVfx.js';
 import { spawnWorldEmeraldPotionDrop, spawnWorldCoinDrop } from './worldInteractions.js';
@@ -190,6 +191,7 @@ export default class BossRushScene extends WorldScene {
       subZh: this.rushHardcore ? `★ 极限 · ${s0.epithetZh}` : s0.epithetZh,
       subEn: this.rushHardcore ? `★ HARDCORE · ${s0.epithetEn}` : s0.epithetEn,
     });
+    showHeroCallout('determined', '6 连试炼开始，全力迎战！', '6-Stage Gauntlet — strike true!');
 
     this.events.once('shutdown', () => {
       this._unbindRushResultKeys?.();
@@ -198,6 +200,7 @@ export default class BossRushScene extends WorldScene {
       (this._rushCacheSprites || []).forEach((o) => o?.active && o.destroy());
       this._rushCacheSprites = [];
       hideBossIntro();
+      hideHeroCallout();
       bgm.setIntensity('normal');
       if (this.rushHudEl) this.rushHudEl.classList.remove('show');
       if (this.rushModalEl) this.rushModalEl.classList.remove('show');

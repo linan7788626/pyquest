@@ -1501,6 +1501,71 @@
       display: inline-block; font-size: 13px; line-height: 1;
       transition: transform .08s linear;
     }
+    #rune-compass-icon {
+      width: 18px; height: 18px; object-fit: contain; display: block;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55));
+    }
+    .hud-tool-img {
+      width: 22px; height: 22px; object-fit: contain; display: block; margin: auto;
+      pointer-events: none;
+    }
+    .map-title-icon {
+      width: 24px; height: 24px; object-fit: contain;
+      vertical-align: -5px; margin-right: 6px;
+      filter: drop-shadow(0 1px 2px rgba(90, 60, 22, .35));
+    }
+    .ui-keycap-inline {
+      width: 16px; height: 15px; object-fit: contain;
+      vertical-align: -3px; margin-right: 3px;
+    }
+    .ui-keycap-space-inline {
+      width: 26px; height: 12px; object-fit: contain;
+      vertical-align: -1px; margin-right: 3px;
+    }
+    .ctrl-key-wrap { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .pause-gamepad-row {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      margin-top: 3px; padding: 3px 8px;
+      border-radius: 8px; background: #f8efd8; border: 1px solid #dfd0ae;
+      font-size: 11.5px; color: #5b4120;
+    }
+    .pause-gamepad-icon { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }
+    /* Title Painted Save-Slot Banner (Pass 34 / M54) */
+    .title-save-slot {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 278px; max-width: 90%;
+      padding: 7px 22px; margin-bottom: 6px;
+      background: url("./anim/sf_ui_panel_save_slot.webp") center / 100% 100% no-repeat;
+      font-family: var(--font-kai); font-size: 13px; font-weight: 700;
+      color: #462c0e; letter-spacing: .4px;
+      text-shadow: 0 1px 0 rgba(255, 248, 224, .75);
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35));
+    }
+    .title-save-slot.hidden { display: none; }
+    /* Non-Blocking Action Hero Reaction Callout (Pass 33 / M53) */
+    #hero-callout {
+      position: absolute; left: 16px; bottom: 54px;
+      display: flex; align-items: center; gap: 8px;
+      max-width: 320px; padding: 5px 12px 5px 6px;
+      background: linear-gradient(180deg, rgba(255, 249, 232, .96), rgba(244, 229, 196, .95));
+      border: 2.5px solid #b98a4e; border-radius: 14px;
+      box-shadow: 0 5px 14px rgba(18, 12, 28, .42);
+      pointer-events: none; z-index: 12;
+      opacity: 0; transform: translateY(10px) scale(.96);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    #hero-callout.show { opacity: 1; transform: translateY(0) scale(1); }
+    #hero-callout[data-mood="surprised"] { border-color: #d95d62; }
+    #hero-callout-img {
+      width: 44px; height: 44px; object-fit: cover; flex-shrink: 0;
+      border-radius: 9px; border: 2px solid #b98a4e;
+      background: radial-gradient(circle at 50% 35%, #fff6df, #dfc391);
+    }
+    #hero-callout-text {
+      font-family: var(--font-kai); font-size: 13px; font-weight: 700;
+      color: #3d2812; line-height: 1.3;
+    }
 
     /* ---- 暂停与设置菜单（PauseMenu） ---- */
     #pause-backdrop, #confirm-backdrop {
@@ -1656,7 +1721,11 @@
     }
     .vc-item.pass { background: #e8f8e4; border-color: #6ab56a; color: #1f5c23; }
     .vc-item.fail { background: #fdecec; border-color: #e07676; color: #9c1f1f; }
-    .pause-save-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .pause-save-row {
+      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+      padding: 6px 10px; border-radius: 10px;
+      background: url("./anim/sf_ui_panel_save_slot.webp") center / 100% 100% no-repeat;
+    }
     #pause-save-status {
       margin-top: 4px; text-align: center; font-family: var(--font-kai); font-size: 12.5px;
     }
@@ -2030,7 +2099,7 @@
               <div class="hud-tools" role="toolbar" aria-label="游戏工具">
                 <button class="hud-icon-btn" id="btn-hud-audio" type="button" title="静音 (M)" aria-pressed="false">🔊</button>
                 <button class="hud-icon-btn" id="btn-hud-book" type="button" title="Python 魔典 / 错题本 (B)">📖<span id="book-mistake-dot">0</span></button>
-                <button class="hud-icon-btn" id="btn-hud-map" type="button" title="世界地图 (Tab)">🗺</button>
+                <button class="hud-icon-btn" id="btn-hud-map" type="button" title="世界地图 (Tab)"><img class="hud-tool-img" src="./anim/sf_ui_icon_dungeon_map.webp" alt="" /></button>
                 <button class="hud-icon-btn" id="btn-hud-pause" type="button" title="暂停 / 控制 (Esc)">⚙</button>
               </div>
               <div class="lang-pill" role="group" aria-label="语言 / Language">
@@ -2060,8 +2129,13 @@
           <div id="boss-bar-shield"></div>
         </div>
         <div id="rune-compass" aria-hidden="true">
+          <img id="rune-compass-icon" src="./anim/sf_ui_icon_compass.webp" alt="" />
           <span id="rune-compass-arrow">➤</span>
           <span id="rune-compass-label">符文</span>
+        </div>
+        <div id="hero-callout" aria-hidden="true">
+          <img id="hero-callout-img" src="./anim/sf_portrait_hero_determined.webp" alt="" />
+          <span id="hero-callout-text"></span>
         </div>
         <div id="hint" class="hidden"></div>
         <div id="lang-toast" aria-live="polite"></div>
@@ -2157,6 +2231,7 @@
             <kbd>方向键</kbd> / <kbd>WASD</kbd> 移动 &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>空格</kbd> 挥剑 &nbsp;·&nbsp; <kbd>U</kbd> / <kbd>Z</kbd> 跳跃 &nbsp;·&nbsp; <kbd>I</kbd> / <kbd>X</kbd> 星辰弓 &nbsp;·&nbsp; <kbd>L</kbd> / <kbd>C</kbd> 举盾 &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> 闪避 &nbsp;·&nbsp; <kbd>E</kbd> 交互 &nbsp;·&nbsp; <kbd>F</kbd> 举桶 &nbsp;·&nbsp; <kbd>B</kbd> 魔典 &nbsp;·&nbsp; <kbd>Esc</kbd> 暂停<br />
             第一部（1–8章）：基础 → 函数 → NumPy → 天文包 → 加速 → 数值方法 → 信号 → 暗物质 · 第二部（9–11章）：统计 → 灵思验证 → 毕业试炼！
           </div>
+          <div id="title-save-slot" class="title-save-slot hidden" aria-hidden="true"></div>
           <button class="btn primary" id="btn-start">开始冒险</button>
           <div class="title-sub-actions">
             <button class="btn ghost" id="btn-new" style="display:none">新的冒险</button>

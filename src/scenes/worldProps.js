@@ -18,6 +18,18 @@ export function staggerSpriteAnim(sprite, seedX = 0, seedY = 0) {
   sprite.anims.setCurrentFrame?.(frames[idx]);
 }
 
+function attachHearthOrSmokeAnim(scene, x, y, { animKey, w, h, depth, alpha = 1 }) {
+  if (!scene.textures?.exists('sf_hearth_flame_smoke_4f') || !scene.anims?.exists(animKey)) return null;
+  const sp = scene.add.sprite(x, y, 'sf_hearth_flame_smoke_4f')
+    .setOrigin(0.5, 0.9)
+    .setDisplaySize(w, h)
+    .setAlpha(alpha)
+    .setDepth(depth);
+  sp.play(animKey);
+  staggerSpriteAnim(sp, x / 64, y / 64);
+  return sp;
+}
+
 export function spawnWorldProp(scene, p) {
   switch (p.type) {
     case 'tree': {
@@ -38,7 +50,16 @@ export function spawnWorldProp(scene, p) {
         const isLarge = tex === 'sf_tree_large';
         const w = isLarge ? 276 : 256;
         const h = isLarge ? 286 : 256;
-        const t = scene.add.image(p.x, p.y + h * 0.30, tex).setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        const useWindSway = tex === 'sf_tree_canopy'
+          && scene.textures?.exists('sf_tree_wind_sway_3f')
+          && scene.anims?.exists('sf_tree_wind_sway');
+        const t = useWindSway
+          ? scene.add.sprite(p.x, p.y + h * 0.30, 'sf_tree_wind_sway_3f').setOrigin(0.5, 0.92).setDisplaySize(w, h)
+          : scene.add.image(p.x, p.y + h * 0.30, tex).setOrigin(0.5, 0.92).setDisplaySize(w, h);
+        if (useWindSway) {
+          t.play('sf_tree_wind_sway');
+          staggerSpriteAnim(t, p.x / 128, p.y / 128);
+        }
         scene.solids.add(t);
         t.body.setSize(104, 60).setOffset((w - 104) / 2, h - 72);
         t.setDepth(p.y + 4);
@@ -335,13 +356,20 @@ export function spawnWorldProp(scene, p) {
         attachToySway(scene, s, { amp: 0.036, dur: 1900 });
         scene.pointLightRig?.addLight({ x: p.x, y: p.y - 12, preset: 'mushroom_glow' });
       } else {
-        const flowerKeys = ['sf_flower_pink', 'sf_flower_yellow', 'sf_flower_white'].filter((k2) => scene.textures?.exists(k2));
-        const key = flowerKeys.length
-          ? flowerKeys[Math.abs(Math.round(p.x / 64) * 5 + Math.round(p.y / 64) * 11) % flowerKeys.length]
-          : 'shroom';
-        const sz = key === 'shroom' ? 112 : 78;
-        const s = scene.add.image(p.x, p.y, key).setOrigin(0.5, 0.9).setDisplaySize(sz, sz).setDepth(p.y - 0.4);
-        attachToySway(scene, s, { amp: 0.04, dur: 1900 });
+        if (scene.textures?.exists('sf_flowers_sway_3f') && scene.anims?.exists('sf_flowers_wind_sway')) {
+          const s = scene.add.sprite(p.x, p.y, 'sf_flowers_sway_3f')
+            .setOrigin(0.5, 0.90).setDisplaySize(86, 86).setDepth(p.y - 0.4);
+          s.play('sf_flowers_wind_sway');
+          staggerSpriteAnim(s, p.x / 64, p.y / 64);
+        } else {
+          const flowerKeys = ['sf_flower_pink', 'sf_flower_yellow', 'sf_flower_white'].filter((k2) => scene.textures?.exists(k2));
+          const key = flowerKeys.length
+            ? flowerKeys[Math.abs(Math.round(p.x / 64) * 5 + Math.round(p.y / 64) * 11) % flowerKeys.length]
+            : 'shroom';
+          const sz = key === 'shroom' ? 112 : 78;
+          const s = scene.add.image(p.x, p.y, key).setOrigin(0.5, 0.9).setDisplaySize(sz, sz).setDepth(p.y - 0.4);
+          attachToySway(scene, s, { amp: 0.04, dur: 1900 });
+        }
       }
       break;
     }
@@ -521,6 +549,14 @@ export function spawnWorldProp(scene, p) {
       attachDioramaShadow(scene, p.x, p.y + 26, 340, 108, { depth: p.y - 1.5, indoor: false });
       attachPlantedGrounding(scene, p.x, p.y + 26, 152, { depth: p.y + 20.5, def: scene.def, size: 54 });
       scene.nliOccluders?.push({ image: c, footY: p.y + 20, faded: false });
+      const chimneyX = p.x + (p.variant === 'blue' ? 76 : p.variant === 'orange' ? -74 : 66);
+      attachHearthOrSmokeAnim(scene, chimneyX, p.y - 234, {
+        animKey: 'sf_chimney_smoke_puff',
+        w: 76,
+        h: 92,
+        depth: p.y + 21,
+        alpha: 0.76,
+      });
       if (p.enterTo) {
         const doorX = p.x + (p.doorOffsetX ?? (p.variant === 'blue' ? -88 : p.variant === 'orange' ? 74 : p.variant === 'inn' ? -56 : 0));
         const doorY = p.y + 48;
@@ -759,6 +795,12 @@ export function spawnWorldProp(scene, p) {
       scene.dioramaLighting?.registerLantern(p.x, p.y + 18, 0xffb866);
       attachFloorLightPool(scene, p.x, p.y + 62, { tint: 0xffba66, size: 360, alpha: 0.30 });
       scene.pointLightRig?.addLight({ x: p.x, y: p.y - 24, preset: 'torch', radius: 268, intensity: 0.24 });
+      attachHearthOrSmokeAnim(scene, p.x, p.y + 16, {
+        animKey: 'sf_hearth_flame_flicker',
+        w: 82,
+        h: 90,
+        depth: p.y + 4.5,
+      });
       break;
     }
     case 'interior_bookshelf': {
@@ -847,6 +889,12 @@ export function spawnWorldProp(scene, p) {
       scene.dioramaLighting?.registerLantern(p.x, p.y + 18, 0xff9a42);
       attachFloorLightPool(scene, p.x, p.y + 66, { tint: 0xff9e44, size: 390, alpha: 0.34 });
       scene.pointLightRig?.addLight({ x: p.x, y: p.y - 18, preset: 'torch', color: 0xff9438, radius: 290, intensity: 0.27 });
+      attachHearthOrSmokeAnim(scene, p.x, p.y + 8, {
+        animKey: 'sf_hearth_flame_flicker',
+        w: 92,
+        h: 98,
+        depth: p.y + 4.5,
+      });
       break;
     }
     case 'forge_anvil': {
@@ -888,6 +936,12 @@ export function spawnWorldProp(scene, p) {
       scene.dioramaLighting?.registerLantern(p.x, p.y + 14, 0xffb25c);
       attachFloorLightPool(scene, p.x, p.y + 52, { tint: 0xffb25c, size: 240, alpha: 0.22 });
       scene.pointLightRig?.addLight({ x: p.x, y: p.y - 10, preset: 'torch', radius: 210, intensity: 0.18 });
+      attachHearthOrSmokeAnim(scene, p.x + 8, p.y - 4, {
+        animKey: 'sf_hearth_flame_flicker',
+        w: 62,
+        h: 68,
+        depth: p.y + 3.5,
+      });
       if (p.inspectId) {
         scene.interactables.push({ kind: 'inspectable', inspectId: p.inspectId, x: p.x, y: p.y + 20, sprite: st, alive: true });
       }
@@ -1289,6 +1343,18 @@ export function spawnWorldProp(scene, p) {
       break;
     }
     case 'daisy_clump': {
+      const useSway = Math.abs(Math.round(p.x / 64) + Math.round(p.y / 64)) % 2 === 0
+        && scene.textures?.exists('sf_flowers_sway_3f')
+        && scene.anims?.exists('sf_flowers_wind_sway');
+      if (useSway) {
+        const fl = scene.add.sprite(p.x, p.y, 'sf_flowers_sway_3f')
+          .setOrigin(0.5, 0.90)
+          .setDisplaySize(86, 86)
+          .setDepth(p.y - 8);
+        fl.play('sf_flowers_wind_sway');
+        staggerSpriteAnim(fl, p.x / 64, p.y / 64);
+        break;
+      }
       if (!scene.textures?.exists('sf_daisy_clump')) break;
       scene.add.image(p.x, p.y, 'sf_daisy_clump')
         .setOrigin(0.5, 0.90)

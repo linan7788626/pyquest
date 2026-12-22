@@ -83,6 +83,7 @@ import { pickQuestion } from '../data/quizData.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
+import { foley, resolveSceneAmbience } from '../audio/foley.js';
 import {
   wipeTransition, transitionRunning, transitionPhase, currentTransitionId, cancelTransition,
   projectWorldToScreenPct,
@@ -301,6 +302,7 @@ export class WorldScene extends Phaser.Scene {
     this.compass = new RuneCompass(this);
     this.bossBar = new BossBar(this);
     this.worldPrompt = new WorldPromptBubble(this);
+    foley.setAmbience(resolveSceneAmbience({ key: def.key || this.scene.key, isLair: !!this.isLair, isBossRush: !!this.isBossRush, isCottageInterior: !!this.isCottageInterior, chId: this.ch?.id || 1 }));
 
     // Link's Awakening tilt-shift lens mood + low-HP pulse (cleaned up on shutdown)
     this._lensEl = document.getElementById('diorama-lens');

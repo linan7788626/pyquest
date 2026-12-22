@@ -234,6 +234,18 @@ export function openWorldChest(scene, it) {
     const openKey = scene.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
     it.sprite.setTexture(openKey);
     it.sprite.setDisplaySize(132, 118);
+    if (scene.textures?.exists('sf_chest_open_seq_3f') && scene.anims?.exists('sf_chest_open_seq')) {
+      it.sprite.setVisible(false);
+      const seq = scene.add.sprite(it.sprite.x, it.sprite.y, 'sf_chest_open_seq_3f')
+        .setOrigin(0.5, 0.9)
+        .setDisplaySize(136, 128)
+        .setDepth((it.sprite.depth || it.y) + 0.2);
+      seq.play('sf_chest_open_seq');
+      seq.once('animationcomplete', () => {
+        if (it.sprite?.active) it.sprite.setVisible(true);
+        seq.destroy();
+      });
+    }
   }
   if (it.glow?.active) { it.glow.destroy(); it.glow = null; }
   sfx.chestOpen();
@@ -260,7 +272,7 @@ export function plantWorldBombOnCrackedWall(scene, it) {
     .setOrigin(0.5, 0.85)
     .setDisplaySize(84, 96)
     .setDepth(it.y + 45);
-  sfx.talk();
+  sfx.bombFuse?.();
   spawnHitSparks(scene, it.x + 12, it.y - 26, { tint: 0xffd257, size: 120, duration: 360 });
   scene.tweens?.add({
     targets: bomb,

@@ -85,6 +85,11 @@ export const ANIM_SHEETS = Object.freeze({
   sf_vfx_water_splash: [anim('vfx_water_splash_4f.webp'), 160, 160],
   sf_vfx_pickup_sparkle: [anim('vfx_pickup_sparkle_4f.webp'), 160, 160],
   sf_vfx_beach_shore: [anim('vfx_beach_shore_3f.webp'), 160, 160],
+  // M52 Pass 32 soft-fantasy-arpg-assets v1.3.0 Living Environment AnimSheets
+  sf_tree_wind_sway_3f: [anim('sf_tree_wind_sway_3f.webp'), 256, 256],
+  sf_flowers_sway_3f: [anim('sf_flowers_sway_3f.webp'), 128, 128],
+  sf_hearth_flame_smoke_4f: [anim('sf_hearth_flame_smoke_4f.webp'), 160, 160],
+  sf_chest_open_seq_3f: [anim('sf_chest_open_seq_3f.webp'), 160, 160],
 });
 
 export const ANIM_IMAGES = Object.freeze({
@@ -257,11 +262,25 @@ export const ANIM_IMAGES = Object.freeze({
   sf_movable_statue: anim('sf_movable_statue.webp'),
   sf_minecart_track_h: anim('sf_minecart_track_h.webp'),
   sf_minecart_track_curve: anim('sf_minecart_track_curve.webp'),
+  // M53-M54 Passes 33-34 soft-fantasy-arpg-assets v1.3.0 Emotional Portraits & Painted Keycap/Relic/Save-Slot UI
+  sf_portrait_hero_determined: anim('sf_portrait_hero_determined.webp'),
+  sf_portrait_hero_surprised: anim('sf_portrait_hero_surprised.webp'),
+  sf_portrait_elder_happy: anim('sf_portrait_elder_happy.webp'),
+  sf_ui_keycap_e: anim('sf_ui_keycap_e.webp'),
+  sf_ui_keycap_space: anim('sf_ui_keycap_space.webp'),
+  sf_ui_gamepad_abxy: anim('sf_ui_gamepad_abxy.webp'),
+  sf_ui_icon_dungeon_map: anim('sf_ui_icon_dungeon_map.webp'),
+  sf_ui_icon_compass: anim('sf_ui_icon_compass.webp'),
+  sf_ui_icon_boss_key: anim('sf_ui_icon_boss_key.webp'),
+  sf_ui_panel_save_slot: anim('sf_ui_panel_save_slot.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([
   'sf_portrait_hero',
+  'sf_portrait_hero_determined',
+  'sf_portrait_hero_surprised',
   'sf_portrait_elder',
+  'sf_portrait_elder_happy',
   'sf_portrait_shopkeeper',
   'sf_portrait_blacksmith',
   'sf_portrait_villager',
@@ -480,4 +499,10 @@ export function createAnimSheetAnims(scene) {
   reg('sf_enemy_mimic_move', 'sf_enemy_mimic', [1, 2], 8.5, -1);
   reg('sf_enemy_mimic_attack', 'sf_enemy_mimic', [1, 2, 1], 11, 0);
   reg('sf_enemy_mimic_hurt', 'sf_enemy_mimic', [3], 7, 0);
+  // M52 v1.3.0 Living Environment Wind-Sway, Hearth Flame / Chimney Smoke & 3f Chest Open Sequence
+  reg('sf_tree_wind_sway', 'sf_tree_wind_sway_3f', [0, 1, 2, 1], 3.5, -1);
+  reg('sf_flowers_wind_sway', 'sf_flowers_sway_3f', [0, 1, 2, 1], 4.2, -1);
+  reg('sf_hearth_flame_flicker', 'sf_hearth_flame_smoke_4f', [0, 1], 6.5, -1);
+  reg('sf_chimney_smoke_puff', 'sf_hearth_flame_smoke_4f', [2, 3], 3.0, -1);
+  reg('sf_chest_open_seq', 'sf_chest_open_seq_3f', [0, 1, 2], 9, 0);
 }

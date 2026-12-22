@@ -1,5 +1,21 @@
 # 项目变更记录
 
+## 四轮 `soft-fantasy-arpg-assets v1.3.0` 生机世界、情感立绘、手绘键帽遗物 UI 与真实拟音生态音景接入（Milestone 52–55，2026-12-22）
+
+- **Pass 32 · 14 项 `v1.3.0` 资产无损导出与会呼吸的微缩生机世界（Milestone 52）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/scenes/worldProps.js`、`src/scenes/worldInteractions.js`、`tests/pass32-35-v13-living-world-foley.test.mjs`）：
+  - **全部 14 项 `v1.3.0-living-world-ui` 官方资产无损 WebP 导出**：新增 4 套生态动态精灵表（3 帧微风摇曳树冠 `sf_tree_wind_sway_3f.webp`、3 帧摇曳野花丛 `sf_flowers_sway_3f.webp`、4 帧炉火/烟囱袅烟 `sf_hearth_flame_smoke_4f.webp`、3 帧开箱动画序列 `sf_chest_open_seq_3f.webp`）、3 枚角色情感立绘（`sf_portrait_hero_determined.webp`、`sf_portrait_hero_surprised.webp`、`sf_portrait_elder_happy.webp`）及 7 枚手绘键帽/手柄/地牢地图/罗盘/首领钥匙/存档横幅 UI 精灵；`public/anim/` 共 `236` 项仅 **`11.08 MB < 12 MB`**，零新增非白名单 PNG。
+  - **动态环境微风与开箱序列**：在零改动冻结 `buildVillage` 的前提下，为野外阔叶树冠与草地野花接入坐标错峰摇曳动画（`staggerSpriteAnim`），为诺瓦村庄屋外屋顶添加袅袅炊烟（`sf_chimney_smoke_puff`），为草药铺壁炉、铁匠铺熔炉与星光旅店炉灶点亮跳动炉火（`sf_hearth_flame_flicker`），并让世界宝箱开启播放 3 帧开盖序列后再稳落 `sf_chest_open`。
+- **Pass 33 · 动态情感对话立绘与非阻塞战斗反应弹幕（Milestone 53）**（`src/ui/DialogueBox.js`、`src/ui/HeroCallout.js`、`src/entities/Slime.js`、`src/scenes/ChapterScene.js`、`src/scenes/BossRushScene.js`、`index.html`）：
+  - **逐句情感立绘切换**：新增纯函数 `resolveDialogueLinePortrait`（完全兼容既有 `inferSpeakerPortrait` 契约），按台词情感与 `mood` 实时在长老慈祥欢笑（`sf_portrait_elder_happy`）及勇者坚定/惊愕立绘间自然切换。
+  - **非阻塞战斗立绘反应条（`#hero-callout`）**：新增 `pointer-events: none` 左下角迷你立绘气泡，遭遇宝箱怪伏击时弹出勇者惊愕警示（`sf_portrait_hero_surprised`），击碎首领符文护盾或开启 6 连车轮战时弹出勇者坚定宣言（`sf_portrait_hero_determined`），绝不暂停战斗或干扰 E2E 流程。
+- **Pass 34 · 手绘实体键帽、地牢地图/罗盘/首领钥匙遗物与存档横幅（Milestone 54）**（`src/display/dioramaVfx.js`、`src/ui/RuneCompass.js`、`src/ui/WorldMap.js`、`src/ui/PauseMenu.js`、`src/ui/modal.js`、`index.html`）：
+  - **世界气泡与菜单手绘键帽**：升级头顶悬浮 `WorldPromptBubble` 以手绘 `sf_ui_keycap_e` / `sf_ui_gamepad_abxy` 呈现 `[E]`/`[A]` 提示；对话框 `#dlg-next`、暂停菜单键位表同步点缀 `E`/`Space` 手绘键帽与手柄即插即用行（并补齐 `O/V` 疾风回旋镖说明，保持 `960×640` 零溢出）。
+  - **地牢遗物图标与标题存档卷轴**：HUD 地图按钮 `#btn-hud-map` 与世界地图标题升级为手绘羊皮地图卷轴 `sf_ui_icon_dungeon_map`；`RuneCompass` 新增 `compassIconForTarget`（指向破盾符文/封印门时切换为金绘 `sf_ui_icon_boss_key`，其余显示 `sf_ui_icon_compass`），击碎首领护盾时同步升起金色首领钥匙徽记；标题页与暂停存档区接入 `sf_ui_panel_save_slot` 卷轴横幅（`#title-save-slot` 独立于 `#btn-start`，严格保留按钮原文契约）。
+- **Pass 35 · 20 项 Opus-in-OGG 真实拟音与四生态无缝环境音景（Milestone 55）**（`public/audio/*`、`src/audio/foley.js`、`src/audio/sfx.js`、`src/audio/bgm.js`、`src/entities/Player.js`、`src/scenes/WorldScene.js`）：
+  - **零启动阻塞混合拟音层**：将 `140 KB` 的 16 项真实动作拟音与 4 套无缝生态循环音景放入独立 `public/audio/`，由纯 ESM 叶子模块 `src/audio/foley.js` 在 WebAudio 解锁后后台异步解码并无缝叠加至 `sfx.js`（新增 `bombFuse` 与 `swimStroke`，不支持 Ogg Opus 时静默回退 WebAudio 合成，零 `BootScene` 加载失败风险）。
+  - **四生态自动环境音景**：新增 `resolveSceneAmbience`，自动为野外草地/森林/高山播放微风鸟鸣（`village`）、小屋室内播放壁炉噼啪（`interior`）、第 9/11 章海岸播放浪潮（`coast`）、地牢/圣殿/车轮战播放洞窟回响（`dungeon`），完整联动静音、音量滑块、弹窗压低（ducking）与切后台休眠。
+  - **全量门禁绿灯**：`212/212` 单元测试 + `smoke.mjs`、`7/7` 视觉不变量、`276/276` i18n、`276+139+11` 题库实跑、`WorldScene.js = 1,217 < 1,280` 行、`dist/` = **`26.24 MiB`**（`dist/audio/*.ogg` 已打包、`dist/assets/diorama` 已剔除）、`15/15` 回归、`e2e.mjs` + `e2e-lang-toggle.mjs` 及 4 档分辨率 + `20×` 重启实机验收 `0` 报错。
+
 ## 四轮 `soft-fantasy-arpg-assets v1.2` 全量接入：多帧动作与疾风回旋镖、塞尔达地牢机关与矿车铁轨、古苔瀑灵神卫与宝箱怪及 6 连车轮战（Milestone 48–51，2026-12-22）
 
 - **Pass 28 · 14 项 `v1.2` 资产无损导出、多帧主角动作、5 项官方音效与疾风回旋镖（`O`/`V`）（Milestone 48）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/audio/sfx.js`、`src/core/zeldaActions.js`、`src/core/bounties.js`、`src/entities/Player.js`、`src/scenes/worldHazards.js`、`index.html`、`tests/pass28-31-v12-gadgets-moss-boomerang.test.mjs`）：

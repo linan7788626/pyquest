@@ -349,6 +349,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.isSwimming && moving && now > this._nextSwimRipple) {
       this._nextSwimRipple = now + 240;
       spawnWaterRipple(this.scene, this.x, this.y + 10, this.y - 0.6);
+      if (now > (this._nextSwimSfx || 0)) {
+        this._nextSwimSfx = now + 480;
+        sfx.swimStroke?.();
+      }
     }
 
     // Walk-cycle-synced terrain-aware footfalls (frames 1 & 4 plant feet -> dust on paths/stone, leaf on turf, ripple by ponds!)

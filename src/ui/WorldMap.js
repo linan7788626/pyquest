@@ -131,7 +131,8 @@ export class WorldMap {
 
   /** 地图头/脚静态文案（构造与语言切换共用） */
   _renderHead() {
-    document.querySelector('.map-title').innerHTML = `${ICON.map}${t('冒险地图', 'Adventure Map')}`;
+    const mapIcon = `<img class="map-title-icon" src="${assetUrl('anim/sf_ui_icon_dungeon_map.webp')}" alt="" aria-hidden="true" />`;
+    document.querySelector('.map-title').innerHTML = `${mapIcon}${t('冒险地图', 'Adventure Map')}`;
     document.querySelector('.map-tip').innerHTML = `${ICON.swirl}${t('点击点亮的地标快速传送（通关前一章即解锁）', 'Click a lit landmark to fast-travel (unlocked by clearing the previous chapter)')}`;
     this.subEl && (this.subEl.innerHTML = this._subText());
   }

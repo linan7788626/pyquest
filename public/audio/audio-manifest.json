@@ -1,0 +1,136 @@
+{
+  "version": "1.3.0-curated-diorama-pack",
+  "codec": "opus-ogg",
+  "sampleRate": 48000,
+  "sfxCount": 16,
+  "ambienceCount": 4,
+  "totalBytes": 102418,
+  "sfx": {
+    "slash": {
+      "file": "audio/slash.ogg",
+      "bytes": 1784,
+      "durationSec": 0.19
+    },
+    "spin": {
+      "file": "audio/spin.ogg",
+      "bytes": 2833,
+      "durationSec": 0.42
+    },
+    "hit": {
+      "file": "audio/hit.ogg",
+      "bytes": 1158,
+      "durationSec": 0.16
+    },
+    "block": {
+      "file": "audio/block.ogg",
+      "bytes": 2448,
+      "durationSec": 0.24
+    },
+    "bow": {
+      "file": "audio/bow.ogg",
+      "bytes": 2008,
+      "durationSec": 0.22
+    },
+    "boomerang": {
+      "file": "audio/boomerang.ogg",
+      "bytes": 2422,
+      "durationSec": 0.36
+    },
+    "fuse": {
+      "file": "audio/fuse.ogg",
+      "bytes": 2129,
+      "durationSec": 0.26
+    },
+    "boom": {
+      "file": "audio/boom.ogg",
+      "bytes": 3360,
+      "durationSec": 0.55
+    },
+    "pot_smash": {
+      "file": "audio/pot_smash.ogg",
+      "bytes": 2238,
+      "durationSec": 0.34
+    },
+    "chest": {
+      "file": "audio/chest.ogg",
+      "bytes": 7203,
+      "durationSec": 0.68
+    },
+    "gem": {
+      "file": "audio/gem.ogg",
+      "bytes": 1902,
+      "durationSec": 0.28
+    },
+    "key": {
+      "file": "audio/key.ogg",
+      "bytes": 2460,
+      "durationSec": 0.34
+    },
+    "door": {
+      "file": "audio/door.ogg",
+      "bytes": 2202,
+      "durationSec": 0.36
+    },
+    "swim": {
+      "file": "audio/swim.ogg",
+      "bytes": 1686,
+      "durationSec": 0.28
+    },
+    "floor_crumble": {
+      "file": "audio/floor_crumble.ogg",
+      "bytes": 2702,
+      "durationSec": 0.38
+    },
+    "mimic_chomp": {
+      "file": "audio/mimic_chomp.ogg",
+      "bytes": 1762,
+      "durationSec": 0.28
+    }
+  },
+  "ambience": {
+    "ambient_village_breeze": {
+      "file": "audio/ambient_village_breeze.ogg",
+      "bytes": 13707,
+      "durationSec": 3.0,
+      "loop": true
+    },
+    "ambient_inn_hearth": {
+      "file": "audio/ambient_inn_hearth.ogg",
+      "bytes": 17676,
+      "durationSec": 3.0,
+      "loop": true
+    },
+    "ambient_dungeon_echo": {
+      "file": "audio/ambient_dungeon_echo.ogg",
+      "bytes": 14049,
+      "durationSec": 3.0,
+      "loop": true
+    },
+    "ambient_ocean_surf": {
+      "file": "audio/ambient_ocean_surf.ogg",
+      "bytes": 13766,
+      "durationSec": 3.0,
+      "loop": true
+    }
+  },
+  "roomAmbienceMap": {
+    "overworld": "village",
+    "village": "village",
+    "wilds": "village",
+    "forest": "village",
+    "highlands": "village",
+    "crag": "village",
+    "interior": "interior",
+    "inn": "interior",
+    "forge": "interior",
+    "beach": "coast",
+    "coast": "coast",
+    "hall": "dungeon",
+    "elbow": "dungeon",
+    "puzzle": "dungeon",
+    "crypt": "dungeon",
+    "arena": "dungeon",
+    "sanctum": "dungeon",
+    "tiled_dungeon": "dungeon"
+  }
+}

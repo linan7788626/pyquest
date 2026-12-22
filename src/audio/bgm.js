@@ -5,6 +5,7 @@
 // a rising Boss Victory Fanfare arpeggio.
 // ============================================================
 import { sfx } from './sfx.js';
+import { foley } from './foley.js';
 
 const MIDI_HZ = (m) => 440 * (2 ** ((m - 69) / 12));
 
@@ -207,6 +208,7 @@ if (typeof document !== 'undefined') {
 export const bgm = {
   setTrack(name) {
     if (!TRACKS[name]) return;
+    if (name === 'title') foley.stopAmbience();
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
     intensity = 'normal';
     if (currentTrack === name) { restartTimer(); return; }
@@ -223,6 +225,7 @@ export const bgm = {
   },
   getIntensity() { return intensity; },
   playVictoryFanfare(resumeTrack = 'title') {
+    foley.stopAmbience();
     if (timer) { clearInterval(timer); timer = null; }
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
     intensity = 'normal';
@@ -250,6 +253,7 @@ export const bgm = {
     const key = String(source || 'modal');
     if (active) duckSources.add(key);
     else duckSources.delete(key);
+    foley.setDucked(isModalDucked());
     return isModalDucked();
   },
   isDucked() {
@@ -257,6 +261,7 @@ export const bgm = {
   },
   clearModalDucking() {
     duckSources.clear();
+    foley.setDucked(false);
   },
   setCombatActive(active, nowMs = Date.now()) {
     return adaptiveCombat.setActive(Boolean(active), nowMs);
@@ -272,6 +277,8 @@ export const bgm = {
     currentTrack = null;
     intensity = 'normal';
     duckSources.clear();
+    foley.setDucked(false);
+    foley.stopAmbience();
     adaptiveCombat.reset();
     if (timer) { clearInterval(timer); timer = null; }
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }

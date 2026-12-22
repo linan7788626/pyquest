@@ -13,6 +13,7 @@ import { G } from '../core/state.js';
 import { HERO_CLOAKS, equipCloak } from '../core/treasures.js';
 import { loadDioramaFxEnabled, saveDioramaFxEnabled } from '../core/dungeonPuzzles.js';
 import { loadScreenShakeEnabled, saveScreenShakeEnabled } from '../core/gameFeel.js';
+import { assetUrl } from '../assets/urls.js';
 
 export class PauseMenu {
   constructor(scene) {
@@ -206,21 +207,27 @@ export class PauseMenu {
 
   renderLabels() {
     if (!this.controlsEl) return;
+    const kcSpace = `<img class="ui-keycap-space-inline" src="${assetUrl('anim/sf_ui_keycap_space.webp')}" alt="" aria-hidden="true" />`;
+    const kcE = `<img class="ui-keycap-inline" src="${assetUrl('anim/sf_ui_keycap_e.webp')}" alt="" aria-hidden="true" />`;
     const rows = [
-      ['WASD / ↑↓←→', t('移动角色', 'Move')],
-      ['J / Space', t('挥剑攻击', 'Sword Attack')],
-      ['L / C', t('举盾格挡 / 弹幕盾反', 'Shield Guard & Parry')],
-      ['U/Z · I/X', t('羽毛跳跃 · 星辰弓', 'Feather Jump · Astral Bow')],
-      ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)')],
-      ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)')],
-      ['E / F', t('交互对话 / 举桶投掷', 'Interact / Lift & Throw')],
-      ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review')],
-      ['N / Tab', t('小地图 / 世界地图', 'Minimap / World Map')],
-      ['M / Esc', t('静音 / 暂停菜单', 'Mute & Pause Menu')],
+      ['WASD / ↑↓←→', t('移动角色', 'Move'), ''],
+      ['J / Space', t('挥剑 / 蓄力旋风斩', 'Sword / Spin Slash'), kcSpace],
+      ['L / C', t('举盾格挡 / 弹幕盾反', 'Shield Guard & Parry'), ''],
+      ['U/Z · I/X · O/V', t('跳跃 · 星辰弓 · 疾风回旋镖', 'Jump · Bow · Boomerang'), ''],
+      ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)'), ''],
+      ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)'), ''],
+      ['E / F', t('交互对话 / 举桶投掷', 'Interact / Lift & Throw'), kcE],
+      ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review'), ''],
+      ['N / Tab', t('小地图 / 世界地图', 'Minimap / World Map'), ''],
+      ['M / Esc', t('静音 / 暂停菜单', 'Mute & Pause Menu'), ''],
     ];
-    this.controlsEl.innerHTML = rows.map(([k, desc]) => (
-      `<div class="ctrl-row"><kbd>${k}</kbd><span>${desc}</span></div>`
-    )).join('');
+    const gpBadge = `<div class="pause-gamepad-row">`
+      + `<img class="pause-gamepad-icon" src="${assetUrl('anim/sf_ui_gamepad_abxy.webp')}" alt="" aria-hidden="true" />`
+      + `<span>${t('手柄即插即玩：A 交互 · X 挥剑 · B 冲刺 · Y 战技', 'Gamepad Ready: A Interact · X Attack · B Dash · Y Skill')}</span>`
+      + `</div>`;
+    this.controlsEl.innerHTML = rows.map(([k, desc, iconHtml]) => (
+      `<div class="ctrl-row"><span class="ctrl-key-wrap">${iconHtml}<kbd>${k}</kbd></span><span>${desc}</span></div>`
+    )).join('') + gpBadge;
     if (this.rushBtn) {
       this.rushBtn.textContent = this.scene?.isBossRush
         ? t('退出车轮战', 'Exit Boss Rush')

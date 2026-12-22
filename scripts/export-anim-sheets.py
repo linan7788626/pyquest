@@ -1966,6 +1966,58 @@ def export_m48_v12_gadgets_boss_and_hero(assets_by_id: dict, sheets_by_id: dict)
     return saved
 
 
+def export_m52_v13_living_world_and_ui(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M52-M54 soft-fantasy-arpg-assets v1.3.0 Living World & Painted UI assets:
+    - 4 living environment animSheets (wind-swaying tree, meadow flowers, hearth flame/chimney smoke, 3f chest open)
+    - 3 expressive dialogue portraits (Hero Determined, Hero Surprised, Elder Happy)
+    - 7 painted keycap, gamepad, dungeon map, compass, boss key & save-slot UI sprites."""
+    saved: list[Path] = []
+
+    # 1. 4 Living Environment AnimSheets (uniform_scale locks roots/bases across frames)
+    tree_frames = load_catalog_sheet_frames(
+        sheets_by_id, "nature_tree_wind_sway", 256, 228, 128, 236, uniform_scale=0.54,
+    )
+    saved.append(save_sheet(tree_frames, "sf_tree_wind_sway_3f.png", quantize_colors=0))
+
+    flower_frames = load_catalog_sheet_frames(
+        sheets_by_id, "nature_flowers_sway", 128, 108, 64, 115, uniform_scale=0.34,
+    )
+    saved.append(save_sheet(flower_frames, "sf_flowers_sway_3f.png", quantize_colors=0))
+
+    hearth_frames = load_catalog_sheet_frames(
+        sheets_by_id, "prop_hearth_flame_smoke", 160, 140, 80, 146, uniform_scale=0.40,
+    )
+    saved.append(save_sheet(hearth_frames, "sf_hearth_flame_smoke_4f.png", quantize_colors=0))
+
+    chest_frames = load_catalog_sheet_frames(
+        sheets_by_id, "prop_chest_open_seq", 160, 138, 80, 144, uniform_scale=0.38,
+    )
+    saved.append(save_sheet(chest_frames, "sf_chest_open_seq_3f.png", quantize_colors=0))
+
+    # 2. 3 Expressive Dialogue Portraits (160px square_pad matching existing sf_portrait_*.webp)
+    portrait_specs = [
+        ("ui_portrait_hero_determined", "sf_portrait_hero_determined.png"),
+        ("ui_portrait_hero_surprised", "sf_portrait_hero_surprised.png"),
+        ("ui_portrait_elder_happy", "sf_portrait_elder_happy.png"),
+    ]
+    for aid, dst_name in portrait_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, 160, square_pad=True, quantize_colors=0))
+
+    # 3. 7 Painted Keycap / Gamepad / Dungeon Relic / Save-Slot UI sprites (lossless WebP)
+    ui_specs = [
+        ("ui_keycap_e", "sf_ui_keycap_e.png", 96),
+        ("ui_keycap_space", "sf_ui_keycap_space.png", 120),
+        ("ui_gamepad_abxy", "sf_ui_gamepad_abxy.png", 128),
+        ("ui_icon_dungeon_map", "sf_ui_icon_dungeon_map.png", 96),
+        ("ui_icon_compass", "sf_ui_icon_compass.png", 96),
+        ("ui_icon_boss_key", "sf_ui_icon_boss_key.png", 112),
+        ("ui_panel_save_slot", "sf_ui_panel_save_slot.png", 320),
+    ]
+    for aid, dst_name, max_dim in ui_specs:
+        saved.append(export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0))
+    return saved
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -2052,6 +2104,7 @@ def main() -> None:
     outputs += export_m40_title_bossrush_and_elixirs(assets_by_id)
     outputs += export_m44_v11_wang_and_elevation(assets_by_id)
     outputs += export_m48_v12_gadgets_boss_and_hero(assets_by_id, sheets_by_id)
+    outputs += export_m52_v13_living_world_and_ui(assets_by_id, sheets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))

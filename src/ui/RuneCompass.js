@@ -5,6 +5,14 @@
 // ============================================================
 import { cp } from '../core/state.js';
 import { t } from '../core/i18n.js';
+import { assetUrl } from '../assets/urls.js';
+
+/** Pure icon selector for the screen-edge RuneCompass (Pass 34 / M54) */
+export function compassIconForTarget(kind) {
+  return (kind === 'bossRune' || kind === 'gate')
+    ? 'sf_ui_icon_boss_key.webp'
+    : 'sf_ui_icon_compass.webp';
+}
 
 /**
  * Pick the highest-priority objective target in the current scene.
@@ -115,8 +123,10 @@ export class RuneCompass {
   constructor(scene) {
     this.scene = scene;
     this.el = typeof document !== 'undefined' ? document.getElementById('rune-compass') : null;
+    this.iconEl = typeof document !== 'undefined' ? document.getElementById('rune-compass-icon') : null;
     this.arrowEl = typeof document !== 'undefined' ? document.getElementById('rune-compass-arrow') : null;
     this.labelEl = typeof document !== 'undefined' ? document.getElementById('rune-compass-label') : null;
+    this._lastIcon = null;
   }
 
   update() {
@@ -146,6 +156,13 @@ export class RuneCompass {
     this.el.style.left = `${(ptr.nx * 960).toFixed(1)}px`;
     this.el.style.top = `${(ptr.ny * 640).toFixed(1)}px`;
     this.el.dataset.kind = target.kind;
+    if (this.iconEl) {
+      const iconName = compassIconForTarget(target.kind);
+      if (this._lastIcon !== iconName) {
+        this._lastIcon = iconName;
+        this.iconEl.setAttribute('src', assetUrl(`anim/${iconName}`));
+      }
+    }
     if (this.arrowEl) this.arrowEl.style.transform = `rotate(${ptr.angleDeg.toFixed(1)}deg)`;
     if (this.labelEl) this.labelEl.textContent = (LABELS[target.kind] || LABELS.rune)();
     this.el.classList.add('show');

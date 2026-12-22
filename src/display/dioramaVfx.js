@@ -144,13 +144,17 @@ export class WorldPromptBubble {
     this._bobTween = null;
 
     this.bg = scene.add.graphics().setDepth(fixedFxDepth(scene, 1980));
+    this.icon = scene.textures?.exists('sf_ui_keycap_e')
+      ? scene.add.image(0, -1, 'sf_ui_keycap_e').setOrigin(0.5, 0.5).setVisible(false).setDepth(fixedFxDepth(scene, 1981))
+      : null;
     this.text = scene.add.text(0, 0, 'E', {
       fontFamily: '"JetBrains Mono","ZCOOL KuaiLe",monospace',
       fontSize: '42px',
       fontStyle: 'bold',
       color: '#4c2f10',
-    }).setOrigin(0.5).setDepth(fixedFxDepth(scene, 1981));
-    this.container = scene.add.container(0, 0, [this.bg, this.text])
+    }).setOrigin(0.5).setDepth(fixedFxDepth(scene, 1982));
+    const children = this.icon ? [this.bg, this.icon, this.text] : [this.bg, this.text];
+    this.container = scene.add.container(0, 0, children)
       .setDepth(fixedFxDepth(scene, 1980))
       .setVisible(false);
 
@@ -158,11 +162,45 @@ export class WorldPromptBubble {
   }
 
   _redraw(label) {
-    this.text.setText(label);
+    this.bg.clear();
+    const useKeycapE = label === 'E' && this.icon && this.scene.textures?.exists('sf_ui_keycap_e');
+    const useGamepadA = label === 'A' && this.icon && this.scene.textures?.exists('sf_ui_gamepad_abxy');
+    if (useKeycapE) {
+      this.icon.setTexture('sf_ui_keycap_e').setPosition(0, -2).setDisplaySize(58, 54).setVisible(true);
+      this.text.setVisible(false);
+      // Soft drop shadow + gold downward caret below painted keycap
+      this.bg.fillStyle(0x2b1908, 0.34);
+      this.bg.fillEllipse(0, 26, 52, 16);
+      this.bg.fillStyle(0xffd257, 0.96);
+      this.bg.fillTriangle(-10, 24, 10, 24, 0, 36);
+      this.bg.lineStyle(3, 0x6f4915, 1);
+      this.bg.lineBetween(-10, 24, 0, 36);
+      this.bg.lineBetween(10, 24, 0, 36);
+      return;
+    }
+    if (useGamepadA) {
+      this.icon.setTexture('sf_ui_gamepad_abxy').setPosition(-20, 0).setDisplaySize(44, 44).setVisible(true);
+      this.text.setText('A').setPosition(22, 0).setVisible(true);
+      const w = 104;
+      const h = 64;
+      this.bg.fillStyle(0x2b1908, 0.32);
+      this.bg.fillRoundedRect(-w / 2, -h / 2 + 6, w, h, 20);
+      this.bg.fillStyle(0xfff8e6, 0.96);
+      this.bg.fillRoundedRect(-w / 2, -h / 2, w, h, 20);
+      this.bg.lineStyle(5, 0xc78f34, 1);
+      this.bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
+      this.bg.fillStyle(0xfff8e6, 0.96);
+      this.bg.fillTriangle(-12, h / 2 - 2, 12, h / 2 - 2, 0, h / 2 + 12);
+      this.bg.lineStyle(4, 0xc78f34, 1);
+      this.bg.lineBetween(-11, h / 2, 0, h / 2 + 12);
+      this.bg.lineBetween(11, h / 2, 0, h / 2 + 12);
+      return;
+    }
+    if (this.icon) this.icon.setVisible(false);
+    this.text.setPosition(0, 0).setVisible(true).setText(label);
     const padX = 24;
     const w = Math.max(72, this.text.width + padX * 2);
     const h = 64;
-    this.bg.clear();
     // Soft drop shadow
     this.bg.fillStyle(0x2b1908, 0.32);
     this.bg.fillRoundedRect(-w / 2, -h / 2 + 6, w, h, 20);
