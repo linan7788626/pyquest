@@ -26,6 +26,7 @@ import {
 import { listBounties } from '../core/bounties.js';
 import { filterCheatSheets } from '../core/astronomyCodex.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
+import { computeIslandCompletion } from '../core/islandCompletion.js';
 import { getBossChallenge } from '../data/bossCodingChallenges.js';
 import { assetUrl } from '../assets/urls.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
@@ -391,6 +392,15 @@ export class Spellbook {
       }).join('');
       const prof = loadStudentProfile();
       const rushBest = loadBossRushBest();
+      const comp = computeIslandCompletion(G, rushBest);
+      const compClue = comp.nextDiscoveryHint(getLang());
+      const compPill = (iconFile, label, cur, tot) => {
+        const doneCls = cur >= tot ? ' done' : '';
+        return `<div class="sb-isl-pill${doneCls}"><img src="${assetUrl(`anim/${iconFile}`)}" alt="" aria-hidden="true" /><span>${label}</span><b>${cur}/${tot}</b></div>`;
+      };
+      const rushBadge = comp.bossRushCleared
+        ? `<span class="sb-isl-rush ok">🏆 ${t('车轮战已通关', 'Boss Rush Cleared')}</span>`
+        : `<span class="sb-isl-rush">⚔️ ${t('车轮战待挑战', 'Boss Rush Open')}</span>`;
       const rushNormal = rushBest?.bestMs != null
         ? { bestMs: rushBest.bestMs, rank: rushBest.bestRank || 'B' }
         : null;
@@ -417,6 +427,21 @@ export class Spellbook {
           <div class="sb-kpi"><b>${rep.accuracyPct}%</b><span>${t('首次答对率', 'First-Try Accuracy')}</span></div>
         </div>
         <div class="sb-rep-bar"><div class="sb-rep-fill" style="width:${pct}%"></div></div>
+        <div class="sb-cert-box sb-island-box" id="sb-island-completion">
+          <div class="sb-isl-head">
+            <span>🌟 ${t('星海孤岛全收集进度', 'Koholint Island 100% Explorer')} · <b>${comp.completionPct}%</b> (${comp.earned}/${comp.total})</span>
+            ${rushBadge}
+          </div>
+          <div class="sb-rep-bar sb-isl-bar"><div class="sb-rep-fill" style="width:${comp.completionPct}%"></div></div>
+          <div class="sb-isl-grid">
+            ${compPill('sf_item_gold_token.webp', t('章节', 'Chapters'), comp.chaptersCleared, comp.chaptersTotal)}
+            ${compPill('sf_chest_closed.webp', t('秘宝', 'Chests'), comp.chestsFound, comp.chestsTotal)}
+            ${compPill('sf_item_heart_piece.webp', t('心片', 'Hearts'), comp.heartPiecesFound, comp.heartPiecesTotal)}
+            ${compPill('sf_item_amulet_sun.webp', t('遗物', 'Relics'), comp.relicsFound, comp.relicsTotal)}
+            ${compPill('sf_item_gold_token.webp', t('悬赏', 'Bounties'), comp.bountiesUnlocked, comp.bountiesTotal)}
+          </div>
+          <div class="sb-isl-clue">🧭 ${esc(compClue)}</div>
+        </div>
         <div class="sb-cert-box">
           <div class="sb-cert-head">🎓 ${t('P4A@UCAS 结业证书与核验码（免后端）', 'P4A@UCAS Completion Certificate (Verifiable)')}</div>
           <div class="sb-cert-row">

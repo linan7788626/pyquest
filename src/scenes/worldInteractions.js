@@ -530,7 +530,9 @@ export function updateWorldInteractHint(scene) {
 
 /** World Pickups (Hearts, Ruby Potions, Sapphire Clarity Potions, Star Coins) + Lunar Magnet */
 export function spawnWorldHeartDrop(scene, x, y) {
-  const key = scene.textures?.exists('sf_hud_heart_full') ? 'sf_hud_heart_full' : 'heart_full';
+  const key = scene.textures?.exists('sf_loot_heart')
+    ? 'sf_loot_heart'
+    : (scene.textures?.exists('sf_hud_heart_full') ? 'sf_hud_heart_full' : 'heart_full');
   const h = scene.add.image(x, y, key).setDisplaySize(15, 13);
   scene.physics.add.existing(h, true);
   h.setDisplaySize(94, 94).setDepth(fixedFxDepth(scene, 1500));

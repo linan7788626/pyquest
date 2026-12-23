@@ -14,6 +14,7 @@ import { HERO_CLOAKS, equipCloak } from '../core/treasures.js';
 import { getHeartPieceStatus } from '../core/heartPieces.js';
 import { loadDioramaFxEnabled, saveDioramaFxEnabled } from '../core/dungeonPuzzles.js';
 import { loadScreenShakeEnabled, saveScreenShakeEnabled } from '../core/gameFeel.js';
+import { TIME_OF_DAY_MODES, loadTimeOfDayPref, saveTimeOfDayPref } from '../display/phaser4Fx.js';
 import { assetUrl } from '../assets/urls.js';
 
 export class PauseMenu {
@@ -29,6 +30,7 @@ export class PauseMenu {
     this.muteBtn = document.getElementById('pause-mute');
     this.fxToggleBtn = document.getElementById('pause-fx-toggle');
     this.shakeToggleBtn = document.getElementById('pause-shake-toggle');
+    this.todToggleBtn = document.getElementById('pause-tod-toggle');
     this.masterSlider = document.getElementById('vol-master');
     this.bgmSlider = document.getElementById('vol-bgm');
     this.sfxSlider = document.getElementById('vol-sfx');
@@ -133,6 +135,15 @@ export class PauseMenu {
       sfx.talk();
       this.syncAudioUI();
     };
+    this._onTodToggle = () => {
+      const cur = loadTimeOfDayPref();
+      const idx = TIME_OF_DAY_MODES.indexOf(cur);
+      const next = TIME_OF_DAY_MODES[(idx + 1) % TIME_OF_DAY_MODES.length];
+      saveTimeOfDayPref(next);
+      this.scene?.applyTimeOfDayPref?.(next);
+      sfx.talk();
+      this.syncAudioUI();
+    };
     this._onMaster = (e) => { sfx.setVolume('master', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onBgm = (e) => { sfx.setVolume('bgm', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onSfx = (e) => { sfx.setVolume('sfx', Number(e.target.value) / 100); this.syncAudioUI(); };
@@ -195,6 +206,7 @@ export class PauseMenu {
     this.muteBtn?.addEventListener('click', this._onMute);
     this.fxToggleBtn?.addEventListener('click', this._onFxToggle);
     this.shakeToggleBtn?.addEventListener('click', this._onShakeToggle);
+    this.todToggleBtn?.addEventListener('click', this._onTodToggle);
     this.masterSlider?.addEventListener('input', this._onMaster);
     this.bgmSlider?.addEventListener('input', this._onBgm);
     this.sfxSlider?.addEventListener('input', this._onSfx);
@@ -287,8 +299,8 @@ export class PauseMenu {
     if (this.sfxSlider) this.sfxSlider.value = String(Math.round(p.sfx * 100));
     if (this.muteBtn) {
       this.muteBtn.textContent = p.muted
-        ? t('🔇 已静音（点击恢复）', '🔇 Muted (Click to Unmute)')
-        : t('🔊 声音已开启（点击静音）', '🔊 Sound On (Click to Mute)');
+        ? t('🔇 声音：关', '🔇 Sound: OFF')
+        : t('🔊 声音：开', '🔊 Sound: ON');
     }
     if (this.fxToggleBtn) {
       const fxOn = loadDioramaFxEnabled();
@@ -303,6 +315,17 @@ export class PauseMenu {
       this.shakeToggleBtn.textContent = shakeOn
         ? t('📳 震屏：开', '📳 Shake: ON')
         : t('📳 震屏：关', '📳 Shake: OFF');
+    }
+    if (this.todToggleBtn) {
+      const tod = loadTimeOfDayPref();
+      this.todToggleBtn.dataset.tod = tod;
+      const labels = {
+        auto: t('🌅 光照：自动', '🌅 Light: Auto'),
+        day: t('☀️ 光照：晴日', '☀️ Light: Day'),
+        golden: t('🌇 光照：黄昏', '🌇 Light: Golden'),
+        twilight: t('🌙 光照：星暮', '🌙 Light: Twilight'),
+      };
+      this.todToggleBtn.textContent = labels[tod] || labels.auto;
     }
   }
 
@@ -354,6 +377,7 @@ export class PauseMenu {
     this.muteBtn?.removeEventListener('click', this._onMute);
     this.fxToggleBtn?.removeEventListener('click', this._onFxToggle);
     this.shakeToggleBtn?.removeEventListener('click', this._onShakeToggle);
+    this.todToggleBtn?.removeEventListener('click', this._onTodToggle);
     this.masterSlider?.removeEventListener('input', this._onMaster);
     this.bgmSlider?.removeEventListener('input', this._onBgm);
     this.sfxSlider?.removeEventListener('input', this._onSfx);

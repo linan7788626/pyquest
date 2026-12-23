@@ -358,6 +358,44 @@
     .sb-rush-box {
       background: linear-gradient(180deg, #fffaf0 0%, #f8edd4 100%);
     }
+    .sb-island-box {
+      background: linear-gradient(180deg, #fffcf2 0%, #f5e6c4 100%);
+      border-color: #c9a156;
+    }
+    .sb-isl-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      font-size: 13px; font-weight: 700; color: #5b3800; margin-bottom: 6px;
+    }
+    .sb-isl-rush {
+      font-size: 11.5px; padding: 2px 8px; border-radius: 999px;
+      background: #f2e4c7; border: 1px solid #d1b37c; color: #6c4c24; font-weight: 700;
+    }
+    .sb-isl-rush.ok {
+      background: #fff2c6; border-color: #d69c24; color: #5f3800;
+    }
+    .sb-isl-bar { margin-bottom: 7px; height: 8px; }
+    .sb-isl-grid {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px;
+    }
+    .sb-isl-pill {
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      padding: 4px 5px; border-radius: 8px;
+      background: #fffdf7; border: 1.5px solid #d9c090;
+      font-size: 11.5px; color: #573b1a; white-space: nowrap;
+    }
+    .sb-isl-pill.done {
+      background: linear-gradient(180deg, #fff8de 0%, #fce8a8 100%);
+      border-color: #d9a030; color: #5b3800;
+    }
+    .sb-isl-pill img { width: 17px; height: 17px; object-fit: contain; flex: none; }
+    .sb-isl-pill b { font-weight: 800; color: #462b0b; }
+    .sb-isl-clue {
+      font-size: 12px; color: #674720; line-height: 1.35;
+      background: rgba(255, 253, 245, 0.72); border-radius: 7px; padding: 4px 8px;
+    }
+    @media (max-width: 640px) {
+      .sb-isl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .sb-rush-row {
       display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between;
     }
@@ -1486,7 +1524,7 @@
     }
     .portrait #title #title-crest-img { width: 58px; height: 58px; }
     #hud-coins.gain { animation: gainPop .34s ease-out; }
-    #hud-eq-sword-slot.spin-ready {
+    #hud-eq-sword-slot.spin-ready, .hud-eq-slot.gear-active {
       box-shadow: 0 0 12px 3px rgba(255, 224, 102, .88);
       transform: scale(1.08);
       transition: transform .12s ease-out, box-shadow .12s ease-out;
@@ -2524,10 +2562,11 @@
               <div class="vol-row"><label for="vol-master" data-i18n="vol-master-lbl">总音量</label><input id="vol-master" type="range" min="0" max="100" value="55" /></div>
               <div class="vol-row"><label for="vol-bgm" data-i18n="vol-bgm-lbl">背景音乐</label><input id="vol-bgm" type="range" min="0" max="100" value="35" /></div>
               <div class="vol-row"><label for="vol-sfx" data-i18n="vol-sfx-lbl">战斗音效</label><input id="vol-sfx" type="range" min="0" max="100" value="70" /></div>
-              <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:4px">
-                <button class="btn" id="pause-mute" type="button" style="padding:4px 10px;font-size:12.5px">🔊 声音已开启（点击静音）</button>
-                <button class="btn" id="pause-fx-toggle" type="button" style="padding:4px 10px;font-size:12.5px" aria-pressed="true">✨ 微缩景深：开</button>
-                <button class="btn" id="pause-shake-toggle" type="button" style="padding:4px 10px;font-size:12.5px" aria-pressed="true">📳 震屏：开</button>
+              <div style="display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:4px">
+                <button class="btn" id="pause-mute" type="button" style="padding:3px 7px;font-size:11.8px">🔊 声音：开</button>
+                <button class="btn" id="pause-fx-toggle" type="button" style="padding:3px 7px;font-size:11.8px" aria-pressed="true">✨ 微缩景深：开</button>
+                <button class="btn" id="pause-shake-toggle" type="button" style="padding:3px 7px;font-size:11.8px" aria-pressed="true">📳 震屏：开</button>
+                <button class="btn" id="pause-tod-toggle" type="button" style="padding:3px 7px;font-size:11.8px" data-tod="auto">🌅 光照：自动</button>
               </div>
             </div>
             <div class="pause-section">

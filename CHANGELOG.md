@@ -1,5 +1,20 @@
 # 项目变更记录
 
+## 四轮无缝石板广场、飞马冲刺与飞羽跳劈、动态户外昼夜光照及 100% 星海孤岛探索追踪（Milestone 73–76，2026-12-23）
+
+- **Pass 53 · 路径感知无缝石板广场与 5 项精选官方盒景精灵（Milestone 73）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/softTerrain.js`、`src/scenes/worldInteractions.js`、`src/scenes/worldProps.js`、`src/scenes/worldHazards.js`、`src/data/maps.js`、`tests/pass53-56-plaza-pegasus-tod-completion.test.mjs`）：
+  - 导出 5 项高频官方精选精灵并继续将 `public/anim/` 严控在 **`11.37 MB < 12.00 MB`**（`276` 项，`0` 孤立 PNG/JPG）：立体红心掉落（`sf_loot_heart`）、王立白金塔楼（`sf_castle_tower`，替换第 11 章重复石柱）、田野野花簇（`sf_plants_field`）、爆燃火花爆发（`sf_vfx_fire_burst`，用于火桶与地牢火盆点燃）与金光半月斩弧（`sf_vfx_gold_sweep`）。
+  - 新增 `drawPathAwareCobbleWangLayer` 并将石板广场绘制次序调整至 `sf_wang_grass_dirt` 之后，按路径与苔藓角点遮罩透明化非石板草地区域，彻底消除诺瓦村古井与集市广场紧邻泥土大道处的 90° 直角裁切；同步将 `shouldPlaceCobblePlaza` 扩展至诺瓦村可进入小屋门廊与 `castle_tower` 塔基（零改动 `buildVillage`）。
+- **Pass 54 · 经典《织梦岛》飞马疾行靴冲撞与洛克之羽空中跳劈（Milestone 74）**（`src/core/zeldaActions.js`、`src/entities/Player.js`、`index.html`）：
+  - 新增纯逻辑 `computePegasusChargeState` 与 `evaluateAerialJumpSlash`：长按 `Shift` / `K`（`320ms` 蓄力）发动 **`520ms` 飞马疾行冲刺**（`2.05×` 高速冲锋，撞碎沿途草丛/陶罐/木桶，对小怪造成 `2` 点冲撞伤害并触发顿帧与星花，撞击墙壁或首领时弹回火花，同时保留短按 `Shift`/`K` 瞬闪无敌帧手感）。
+  - 在洛克鸟之羽（`U`/`Z`）腾空期间按 `J`/`空格` 触发 **飞羽空中跳劈**（`+1` 伤害、`≥ 1.24×` 挥剑覆盖、`sf_vfx_gold_sweep` 金光斩弧 + 落地冲击波环），顶部装备栏对应槽位实时点亮 `.gear-active` 金辉。
+- **Pass 55 · 户外昼夜光影气氛切换与装甲巨蟒预警光环 / 尾核动态点光（Milestone 75）**（`src/display/phaser4Fx.js`、`src/scenes/WorldScene.js`、`src/ui/PauseMenu.js`、`src/entities/BossSnake.js`、`index.html`）：
+  - 在 `phaser4Fx.js` 新增 `TIME_OF_DAY_MODES` / `TIME_OF_DAY_PRESETS` / `resolveOutdoorTimeOfDay`（自动按章节呈现晴日 / 黄昏 / 星暮三态，或手动切换），并在 `attachCameraPostFx` 暴露实时 `setTimeOfDay`、在 `createDioramaPointLightRig` 扩展 `setLightPosition` 与 `setIntensityMultiplier`；暂停菜单单行内联新增 **`🌅 光照`（`#pause-tod-toggle`）** 开关（`pyquest:tod` 独立持久化，严格保持 `pauseScrollOverflow === 0` 且四按钮同排不换行）。
+  - 为第 2 章与车轮战 `BossSnake` 增设蓄力突咬期脉冲 **金琥珀预警光环**（`0xf3a83b` / `0xffdd78`）及逐帧追踪末端发光尾核的 **红金动态 `PointLight`**（`boss:serpent_tail`，断尾或击败时干净销毁）。
+- **Pass 56 · 星海孤岛 100% 探索完成度追踪器与全门禁上线（Milestone 76）**（`src/core/islandCompletion.js`、`src/ui/Spellbook.js`、`src/ui/WorldMap.js`、`index.html`、`README.md`）：
+  - 新增零依赖纯模块 `computeIslandCompletion`，汇总 5 大孤岛探索支柱（`11` 章节通关 + `5` 隐藏秘宝 + `4` 心之碎片 + `2` 星辰遗物 + `10` 探索悬赏 = **`32` 项里程碑**）及 6 连车轮战状态，并动态生成指向下一未收集宝箱/心之碎片/遗物的中英双语探索线索。
+  - 在魔典 `📊 学习报告` 嵌入带手绘徽记与进度条的 **🌟 星海孤岛全收集进度卡（`#sb-island-completion`）**，并在星海孤岛大地图顶栏 `#map-sub` 实时追加 `🌟 XX%` 完成度。
+
 ## 四轮 `soft-fantasy-arpg-assets v1.5.0` 装甲巨蟒与蛇尾核心暴击、4 帧墙炬、火山玄武岩/城镇石板广场与 4 枚心之碎片收集（Milestone 69–72，2026-12-22）
 
 - **Pass 49 · 全部 11 项 `v1.5.0` 官方资产导出与 `public/anim/` WebP 体积瘦身（Milestone 69）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`tests/pass49-52-v15-serpent-torches-plaza-basalt-heartpieces.test.mjs`）：

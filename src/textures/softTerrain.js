@@ -260,12 +260,13 @@ const COBBLE_PLAZA_PROPS = new Set([
   'scholar_lectern',
   'sanctum_statue',
   'ruins_arch',
+  'castle_tower',
 ]);
 
 /**
- * Pure sunlit Town & Shrine Cobblestone Plaza predicate (Pass 51 / M71).
+ * Pure sunlit Town & Shrine Cobblestone Plaza predicate (Pass 51 / M71 + Pass 53 / M73).
  * Lays sculpted Grass<->CobblePlaza courtyards beneath village wells, market stalls,
- * cottage/sanctum forecourts, and field shrines while keeping packed-earth roads,
+ * enterable cottage doorsteps, and field shrines while keeping packed-earth roads,
  * water embankments, and Alpine slate outcrops clean and uncluttered.
  */
 export function shouldPlaceCobblePlaza(def, tx, ty) {
@@ -280,12 +281,16 @@ export function shouldPlaceCobblePlaza(def, tx, ty) {
   }
   if (shouldPlaceAlpineSlate(def, tx, ty)) return false;
   for (const pr of (def.props || [])) {
-    const isPlazaLandmark = COBBLE_PLAZA_PROPS.has(pr.type)
-      || (def.key === 'Village' && pr.type === 'cottage_door');
-    if (!isPlazaLandmark) continue;
-    const px = Math.floor(pr.x / TILE);
-    const py = Math.floor(pr.y / TILE);
-    if (Math.abs(tx - px) <= 1 && Math.abs(ty - py) <= 1) return true;
+    if (COBBLE_PLAZA_PROPS.has(pr.type)) {
+      const px = Math.floor(pr.x / TILE);
+      const py = Math.floor(pr.y / TILE);
+      if (Math.abs(tx - px) <= 1 && Math.abs(ty - py) <= 1) return true;
+    } else if (def.key === 'Village' && pr.type === 'cottage' && pr.enterTo) {
+      const doorOff = pr.doorOffsetX ?? (pr.variant === 'blue' ? -88 : pr.variant === 'orange' ? 74 : pr.variant === 'inn' ? -56 : 0);
+      const doorTx = Math.floor((pr.x + doorOff) / TILE);
+      const doorTy = Math.floor((pr.y + 84) / TILE);
+      if (Math.abs(tx - doorTx) <= 1 && ty === doorTy) return true;
+    }
   }
   return false;
 }
@@ -371,6 +376,30 @@ function drawPathAwareWaterWangLayer(ctx, w, h, waterSheet, grid, { useCoastalSa
       const cell = pathMask === 0
         ? cells[waterMask]
         : getPathAwareWaterCell(waterSheet, cells, waterMask, pathMask);
+      ctx.drawImage(cell, gx * TILE + half, dy);
+    }
+  }
+  return true;
+}
+
+/**
+ * Draw v1.5.0 Grass<->CobblePlaza Wang layer AFTER packed-earth roads while masking out
+ * the green-grass half over adjacent T.PATH or woodland moss corners (zero 90° rectangular cutoffs!).
+ */
+export function drawPathAwareCobbleWangLayer(ctx, w, h, cobbleSheet, grid, isCobble, isMoss = () => false) {
+  const cells = sliceWangSheetCells(cobbleSheet, TILE);
+  if (!cells) return false;
+  const half = TILE >> 1;
+  const isPreserve = (x, y) => grid[y]?.[x] === T.PATH || isMoss(x, y);
+  for (let gy = -1; gy < h; gy++) {
+    const dy = gy * TILE + half;
+    for (let gx = -1; gx < w; gx++) {
+      const cobbleMask = computeDualWangMask(w, h, gx, gy, isCobble);
+      if (cobbleMask === 0) continue;
+      const preserveMask = cobbleMask === 15 ? 0 : computeDualWangMask(w, h, gx, gy, isPreserve);
+      const cell = preserveMask === 0
+        ? cells[cobbleMask]
+        : getPathAwareWaterCell(cobbleSheet, cells, cobbleMask, preserveMask);
       ctx.drawImage(cell, gx * TILE + half, dy);
     }
   }
@@ -660,7 +689,7 @@ export function gatherSoftTerrainAssets(scene) {
     frostSnow: get('sf_tile_frost_snow'),
     beachSand: get('sf_tile_beach_sand'),
     cobblePlaza: get('sf_tile_cobble_plaza'),
-    flowers: [get('sf_flower_yellow'), get('sf_flower_pink'), get('sf_flower_white')].filter(Boolean),
+    flowers: [get('sf_flower_yellow'), get('sf_flower_pink'), get('sf_flower_white'), get('sf_plants_field')].filter(Boolean),
     rockMoss: get('sf_rock_moss'),
     rockSmall: get('sf_rock_small'),
     wangGrassDirt: get('sf_wang_grass_dirt'),
@@ -709,11 +738,6 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassMoss, isMoss, { skipZero: false });
     } else {
       drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, () => false, { skipZero: false });
-    }
-
-    // 1a-plaza. Official v1.5.0 Grass <-> CobblePlaza sunlit town & shrine courtyards (cell-0 MAE=0.0 with grass_moss!)
-    if (soft.wangGrassCobble) {
-      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassCobble, (tx, ty) => shouldPlaceCobblePlaza(def, tx, ty), { skipZero: true });
     }
 
     // 1a-alpine. Official v1.1.0 Grass <-> MountainSlate Wang outcrops (MAE=0.0 with grass_moss cell-0!)
@@ -797,6 +821,19 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         ctx.drawImage(vergeLayer, 0, 0);
         ctx.restore();
       }
+    }
+
+    // 1c-plaza. Official v1.5.0 Path- & Moss-Aware Sculpted Cobblestone Plazas (Pass 53 / M73: zero 90° road cutoffs!)
+    if (soft.wangGrassCobble) {
+      drawPathAwareCobbleWangLayer(
+        ctx,
+        def.w,
+        def.h,
+        soft.wangGrassCobble,
+        def.grid,
+        (tx, ty) => shouldPlaceCobblePlaza(def, tx, ty),
+        isMoss,
+      );
     }
 
     // 1d. P2.6 Grass <-> Water / Beach Sand <-> Water Organic Embankments & Seafoam Basins (path-safe!)

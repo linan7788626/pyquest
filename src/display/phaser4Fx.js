@@ -202,10 +202,44 @@ export function attachAstronomyBackdrop(scene, def) {
   };
 }
 
+/** Pass 55 (M75): Time-of-Day diorama atmosphere presets for outdoor chapters */
+export const TIME_OF_DAY_MODES = Object.freeze(['auto', 'day', 'golden', 'twilight']);
+export const TIME_OF_DAY_PRESETS = Object.freeze({
+  day: Object.freeze({ warmth: 1.0, coolShadow: 0.85, bloomDelta: 0, lightScale: 1.0 }),
+  golden: Object.freeze({ warmth: 1.16, coolShadow: 0.80, bloomDelta: 0.03, lightScale: 1.22 }),
+  twilight: Object.freeze({ warmth: 0.90, coolShadow: 1.22, bloomDelta: 0.04, lightScale: 1.42 }),
+});
+const TOD_STORAGE_KEY = 'pyquest:tod';
+const GOLDEN_OUTDOOR_KEYS = new Set(['C4F', 'C5F', 'C6F']);
+const TWILIGHT_OUTDOOR_KEYS = new Set(['C7F', 'C8F', 'C9F', 'C10F']);
+
+export function loadTimeOfDayPref() {
+  try {
+    const raw = globalThis.localStorage?.getItem(TOD_STORAGE_KEY);
+    if (raw && TIME_OF_DAY_MODES.includes(raw)) return raw;
+  } catch { /* ignore */ }
+  return 'auto';
+}
+
+export function saveTimeOfDayPref(mode) {
+  const safe = TIME_OF_DAY_MODES.includes(mode) ? mode : 'auto';
+  try { globalThis.localStorage?.setItem(TOD_STORAGE_KEY, safe); } catch { /* ignore */ }
+  return safe;
+}
+
+/** Pure resolver mapping an outdoor scene key + user mode ('auto'|'day'|'golden'|'twilight') to active Time-of-Day */
+export function resolveOutdoorTimeOfDay(defKey = '', mode = 'auto') {
+  if (mode === 'day' || mode === 'golden' || mode === 'twilight') return mode;
+  const k = String(defKey || '');
+  if (GOLDEN_OUTDOOR_KEYS.has(k)) return 'golden';
+  if (TWILIGHT_OUTDOOR_KEYS.has(k)) return 'twilight';
+  return 'day';
+}
+
 /** Restrained Link's Awakening diorama camera post-processing presets per scene/biome */
-export function cameraPostFxPreset(def) {
+export function cameraPostFxPreset(def, { todMode = null } = {}) {
   if (!def?.ambient) {
-    return {
+    const base = {
       bloomThreshold: 0.80,
       bloomRadius: 2.2,
       bloomAmount: 0.20,
@@ -216,6 +250,16 @@ export function cameraPostFxPreset(def) {
       tiltShift: 0.72,
       warmth: 1.0,
       coolShadow: 0.85,
+    };
+    if (todMode == null) return base;
+    const tod = resolveOutdoorTimeOfDay(def?.key, todMode);
+    const tp = TIME_OF_DAY_PRESETS[tod] || TIME_OF_DAY_PRESETS.day;
+    return {
+      ...base,
+      bloomAmount: Number((base.bloomAmount + tp.bloomDelta).toFixed(4)),
+      warmth: tp.warmth,
+      coolShadow: tp.coolShadow,
+      tod,
     };
   }
   if (def?.interiorStyle === 'cottage') {
@@ -414,10 +458,25 @@ export function attachCameraPostFx(scene, def, PhaserNs = null) {
     vignette: grade,
     modalBlur,
     baseBloomAmount: p.bloomAmount,
+    _defaultBloomAmount: p.bloomAmount,
     baseZoom: cam.zoom || 0.7,
+    currentTod: !def?.ambient ? 'day' : null,
     _enabled: true,
     _impactTween: null,
     _bloomTween: null,
+    setTimeOfDay(todKey) {
+      if (def?.ambient) return null;
+      const tod = resolveOutdoorTimeOfDay(def?.key, todKey);
+      const tp = TIME_OF_DAY_PRESETS[tod] || TIME_OF_DAY_PRESETS.day;
+      this.currentTod = tod;
+      this.baseBloomAmount = Number((this._defaultBloomAmount + tp.bloomDelta).toFixed(4));
+      if (grade) {
+        grade.warmth = tp.warmth;
+        grade.coolShadow = tp.coolShadow;
+        grade.bloomAmount = this.baseBloomAmount;
+      }
+      return tod;
+    },
     setEnabled(flag) {
       this._enabled = !!flag;
       if (grade) {
@@ -921,6 +980,8 @@ export function createDioramaPointLightRig(scene, { depth = 9000, intensityScale
       lights: [],
       addLight: () => null,
       setLightColor: () => false,
+      setLightPosition: () => false,
+      setIntensityMultiplier: () => 1.0,
       removeLight: () => false,
       update: () => {},
       getCount: () => 0,
@@ -932,7 +993,7 @@ export function createDioramaPointLightRig(scene, { depth = 9000, intensityScale
   let layer = typeof scene.add.layer === 'function' ? scene.add.layer() : null;
   layer?.setDepth?.(depth);
   const entries = [];
-  const scale = Math.max(0.05, Number(intensityScale) || 1.0);
+  let scale = Math.max(0.05, Number(intensityScale) || 1.0);
 
   return {
     enabled: true,
@@ -943,7 +1004,8 @@ export function createDioramaPointLightRig(scene, { depth = 9000, intensityScale
       const p = LIGHT_PRESETS[preset] || LIGHT_PRESETS.torch;
       const resolvedColor = color ?? p.color;
       const baseRadius = radius ?? p.radius;
-      const baseIntensity = (intensity ?? p.intensity) * scale;
+      const rawIntensity = intensity ?? p.intensity;
+      const baseIntensity = rawIntensity * scale;
       const att = attenuation ?? p.attenuation;
       // Phaser 4 PointLightFactory signature: (x, y, color, radius, intensity, attenuation) — NEVER call setOrigin!
       const light = scene.add.pointlight(x, y, resolvedColor, baseRadius, baseIntensity, att);
@@ -957,10 +1019,34 @@ export function createDioramaPointLightRig(scene, { depth = 9000, intensityScale
         preset: p,
         baseColor: resolvedColor,
         baseRadius,
+        rawIntensity,
         baseIntensity,
         phase: (x * 0.037 + y * 0.053 + entries.length * 1.7) % (Math.PI * 2),
       });
       return light;
+    },
+
+    setLightPosition(id, x, y) {
+      if (id == null) return false;
+      let changed = false;
+      for (const e of entries) {
+        if (e.id !== id || !e.light) continue;
+        e.x = x;
+        e.y = y;
+        if (typeof e.light.setPosition === 'function') e.light.setPosition(x, y);
+        else { e.light.x = x; e.light.y = y; }
+        changed = true;
+      }
+      return changed;
+    },
+
+    setIntensityMultiplier(mult) {
+      scale = Math.max(0.05, Number(mult) || 1.0);
+      for (const e of entries) {
+        e.baseIntensity = e.rawIntensity * scale;
+        if (e.light && e.light.active !== false) e.light.intensity = e.baseIntensity;
+      }
+      return scale;
     },
 
     setLightColor(id, hexColor) {

@@ -23,6 +23,7 @@ import { assetUrl } from '../assets/urls.js';
 import { SECRET_CHESTS, chestForChapter } from '../core/treasures.js';
 import { VALID_RELIC_IDS, hasRelic } from '../core/relics.js';
 import { heartPieceForChapter, getHeartPieceStatus } from '../core/heartPieces.js';
+import { computeIslandCompletion } from '../core/islandCompletion.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -543,9 +544,10 @@ export class WorldMap {
   _subText() {
     const doneCount = CHAPTERS.filter((c) => phaseOf(c.id) === PHASE.DONE).length;
     const exp = buildWorldMapExplorerStats(G);
+    const comp = computeIslandCompletion(G, loadBossRushBest());
     return t(
-      `P4A 两部旅程<span class="dot-sep"></span>已通关 <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>秘宝 <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 💗心片 <b>${exp.heartPiecesFound} / ${exp.heartPiecesTotal}</b> · 遗物 <b>${exp.relicsFound} / ${exp.relicsTotal}</b><span class="dot-sep"></span><kbd>Tab</kbd> 关闭`,
-      `P4A Two-Part Journey<span class="dot-sep"></span>Cleared <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>Chests <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 💗Hearts <b>${exp.heartPiecesFound} / ${exp.heartPiecesTotal}</b> · Relics <b>${exp.relicsFound} / ${exp.relicsTotal}</b><span class="dot-sep"></span><kbd>Tab</kbd> to close`
+      `P4A 两部旅程<span class="dot-sep"></span>已通关 <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>秘宝 <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 💗心片 <b>${exp.heartPiecesFound} / ${exp.heartPiecesTotal}</b> · 遗物 <b>${exp.relicsFound} / ${exp.relicsTotal}</b> · 🌟 <b>${comp.completionPct}%</b><span class="dot-sep"></span><kbd>Tab</kbd> 关闭`,
+      `P4A Two-Part Journey<span class="dot-sep"></span>Cleared <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>Chests <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 💗Hearts <b>${exp.heartPiecesFound} / ${exp.heartPiecesTotal}</b> · Relics <b>${exp.relicsFound} / ${exp.relicsTotal}</b> · 🌟 <b>${comp.completionPct}%</b><span class="dot-sep"></span><kbd>Tab</kbd> to close`
     );
   }
 

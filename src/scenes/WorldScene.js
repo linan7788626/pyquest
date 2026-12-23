@@ -109,6 +109,7 @@ import {
   initAdventureCamera, updateAdventureCamera, focusCameraMoment, addCameraTrauma,
   attachWaterCausticsShader, attachAstronomyBackdrop, syncVisibleRuneGlows,
   retireObjectGpuFx, createDioramaPointLightRig, attachChamberDarknessMask,
+  loadTimeOfDayPref, resolveOutdoorTimeOfDay, TIME_OF_DAY_PRESETS,
 } from '../display/phaser4Fx.js';
 import { attachBiomeWeather } from '../display/dioramaWeather.js';
 import {
@@ -315,6 +316,7 @@ export class WorldScene extends Phaser.Scene {
     };
     this._syncLens();
     this.applyDioramaFxPref(loadDioramaFxEnabled());
+    this.applyTimeOfDayPref(loadTimeOfDayPref());
     document.addEventListener('pyquest:hud', this._syncLens);
     this.events.on('pause', () => {
       this.actionBuffer?.clear();
@@ -582,6 +584,16 @@ export class WorldScene extends Phaser.Scene {
     this.biomeWeather?.setEnabled?.(on);
     this.darknessMask?.setEnabled?.(on);
     if (this._lensEl) this._lensEl.style.display = on ? '' : 'none';
+  }
+
+  /** Apply Time-of-Day atmosphere (day / golden / twilight) on outdoor dioramas live (Pass 55 / M75) */
+  applyTimeOfDayPref(mode = loadTimeOfDayPref()) {
+    if (this.def?.ambient) return null;
+    const tod = resolveOutdoorTimeOfDay(this.def?.key, mode);
+    this.phaser4CameraFx?.setTimeOfDay?.(tod);
+    const tp = TIME_OF_DAY_PRESETS[tod] || TIME_OF_DAY_PRESETS.day;
+    this.pointLightRig?.setIntensityMultiplier?.(tp.lightScale);
+    return tod;
   }
 
   /** Plant an Arcane Bomb (sf_item_bomb) on a dungeon cracked wall -> 4f explosion & hidden niche */

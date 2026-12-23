@@ -163,3 +163,47 @@ export function computeBoomerangPose({
     angleDeg: ((Number(elapsedMs) || 0) * 1.15) % 360,
   };
 }
+
+// Pass 54 (M74): Classic Link's Awakening Pegasus Boots Sprint-Charge & Roc's Feather Aerial Jump-Slash
+export const PEGASUS_CHARGE_HOLD_MS = 320;
+export const PEGASUS_SPRINT_MS = 520;
+export const PEGASUS_SPRINT_SPEED_MULT = 2.05;
+export const PEGASUS_IMPACT_DMG = 2;
+
+/** Pure Pegasus Boots hold-to-charge state evaluator (zero Phaser/DOM dependency) */
+export function computePegasusChargeState({
+  holdingDash = false,
+  chargeStartAt = 0,
+  nowMs = 0,
+  blocked = false,
+} = {}) {
+  if (!holdingDash || blocked || !chargeStartAt || nowMs < chargeStartAt) {
+    return { charging: false, progress: 0, ready: false };
+  }
+  const elapsed = nowMs - chargeStartAt;
+  const progress = Math.max(0, Math.min(1, elapsed / PEGASUS_CHARGE_HOLD_MS));
+  return {
+    charging: true,
+    progress,
+    ready: progress >= 1,
+  };
+}
+
+/** Pure Roc's Feather Aerial Jump-Slash bonus evaluator */
+export function evaluateAerialJumpSlash({
+  isAirborne = false,
+  baseDmg = 1,
+  baseReachMult = 1,
+} = {}) {
+  const safeDmg = Math.max(1, Math.floor(Number(baseDmg) || 1));
+  const safeReach = Math.max(0.5, Number(baseReachMult) || 1);
+  if (!isAirborne) {
+    return { isAerial: false, dmgBonus: 0, totalDmg: safeDmg, reachMult: safeReach };
+  }
+  return {
+    isAerial: true,
+    dmgBonus: 1,
+    totalDmg: safeDmg + 1,
+    reachMult: Math.max(1.24, Number((safeReach * 1.18).toFixed(3))),
+  };
+}

@@ -122,9 +122,27 @@ export class BossSnake extends Slime {
     this.teleUntil = 0;
     this.dartUntil = 0;
     this._teleLine = null;
+    this._teleRing = null;
+    this._tailLightId = 'boss:serpent_tail';
+    const wp0 = this.getTailWeakpoint();
+    if (wp0 && scene.pointLightRig?.addLight) {
+      scene.pointLightRig.addLight({
+        id: this._tailLightId,
+        x: wp0.x,
+        y: wp0.y,
+        preset: 'crystal_warm',
+        color: 0xff6e48,
+        radius: 195,
+        intensity: 0.24,
+        attenuation: 0.052,
+      });
+    }
     scene.events?.once('shutdown', () => {
       if (this._teleLine?.active) this._teleLine.destroy();
       this._teleLine = null;
+      if (this._teleRing?.active) this._teleRing.destroy();
+      this._teleRing = null;
+      scene.pointLightRig?.removeLight?.(this._tailLightId);
     });
   }
 
@@ -229,7 +247,7 @@ export class BossSnake extends Slime {
         this.setVelocity(Math.cos(a) * 55, Math.sin(a) * 55);
       }
     } else if (now < this.teleUntil) {
-      // 蓄力：短暂定身 + 抖动
+      // 蓄力：短暂定身 + 抖动 + 金色琥珀预警环（Pass 55 / M75）
       this.setVelocity(0, 0);
       if (!this._recoiling) {
         const sh = Math.sin(now / 24) * 0.06;
@@ -237,7 +255,22 @@ export class BossSnake extends Slime {
         this.setScale(bs * (1 + sh), bs * (1 - sh));
       }
       if (this.useSerpent) this.setTint(0xff9c8c);
+      if (this.scene.add?.graphics) {
+        if (!this._teleRing?.active) {
+          this._teleRing = this.scene.add.graphics().setDepth(this.y - 0.55);
+          this._teleRing.setBlendMode?.(Phaser.BlendModes?.ADD ?? 1);
+        }
+        const rem = Math.max(0, Math.min(1, (this.teleUntil - now) / 420));
+        const r = 82 + (1 - rem) * 58 + Math.sin(now / 28) * 6;
+        this._teleRing.clear();
+        this._teleRing.setDepth(this.y - 0.55);
+        this._teleRing.lineStyle(12, 0xf3a83b, 0.34 + (1 - rem) * 0.26);
+        this._teleRing.strokeCircle(this.x, this.y - 24, r);
+        this._teleRing.lineStyle(4, 0xffdd78, 0.68);
+        this._teleRing.strokeCircle(this.x, this.y - 24, Math.max(46, r - 12));
+      }
     } else if (now < this.dartUntil) {
+      if (this._teleRing?.active) { this._teleRing.destroy(); this._teleRing = null; }
       // 冲刺：保持触发时设置的速度
       if (this.useSerpent && !this._recoiling) {
         const bs = this.baseScale || HEAD_SCALE;
@@ -290,6 +323,11 @@ export class BossSnake extends Slime {
       this.setVelocity(Math.cos(a) * this.wanderSpeed, Math.sin(a) * this.wanderSpeed);
     }
 
+    if ((shielded || now >= this.teleUntil) && this._teleRing?.active) {
+      this._teleRing.destroy();
+      this._teleRing = null;
+    }
+
     const moving = Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 10;
     this.setFlipX(this.body.velocity.x < 0);
     if (this.useSerpent) {
@@ -324,6 +362,9 @@ export class BossSnake extends Slime {
         p.takeDamage(1, s.x, s.y);
       }
     });
+    const wp = this.getTailWeakpoint();
+    if (wp) this.scene.pointLightRig?.setLightPosition?.(this._tailLightId, wp.x, wp.y);
+    else this.scene.pointLightRig?.removeLight?.(this._tailLightId);
   }
 
   hurt(dmg, fromX, fromY, opts) {
@@ -371,6 +412,7 @@ export class BossSnake extends Slime {
       });
     }
     s.destroy();
+    if (!this.segs.length) this.scene.pointLightRig?.removeLight?.(this._tailLightId);
     this.syncSegmentAnims();
     this.refreshShieldVisual();
     const bname = L(this.scene.ch)?.bossName || this.scene.ch?.bossName || 'BOSS';
@@ -407,6 +449,8 @@ export class BossSnake extends Slime {
     });
     this.segShadows = [];
     if (this._teleLine?.active) { this._teleLine.destroy(); this._teleLine = null; }
+    if (this._teleRing?.active) { this._teleRing.destroy(); this._teleRing = null; }
+    scene.pointLightRig?.removeLight?.(this._tailLightId);
     if (this.shadow) this.shadow.destroy();
     this.destroy();
     emitBossHp();

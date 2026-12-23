@@ -313,6 +313,12 @@ export const ANIM_IMAGES = Object.freeze({
   sf_item_heart_piece: anim('sf_item_heart_piece.webp'),
   sf_item_pegasus_boots: anim('sf_item_pegasus_boots.webp'),
   sf_item_rocs_feather: anim('sf_item_rocs_feather.webp'),
+  // M73 Passes 53-56 Curated World Heart Drop, Royal Citadel Tower, Meadow Flora & Combat VFX
+  sf_loot_heart: anim('sf_loot_heart.webp'),
+  sf_castle_tower: anim('sf_castle_tower.webp'),
+  sf_plants_field: anim('sf_plants_field.webp'),
+  sf_vfx_fire_burst: anim('sf_vfx_fire_burst.webp'),
+  sf_vfx_gold_sweep: anim('sf_vfx_gold_sweep.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([

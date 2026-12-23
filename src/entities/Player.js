@@ -21,10 +21,16 @@ import {
   SWIM_SPEED_MULT,
   SPIN_SLASH_RADIUS,
   BOOMERANG_COOLDOWN_MS,
+  PEGASUS_SPRINT_MS,
+  PEGASUS_SPRINT_SPEED_MULT,
+  PEGASUS_IMPACT_DMG,
   computeJumpState,
   computeSpinChargeState,
+  computePegasusChargeState,
+  evaluateAerialJumpSlash,
   isShallowSwimTile,
 } from '../core/zeldaActions.js';
+import { eachGroupMember } from '../core/groupIter.js';
 import { applyWorldSpinAttack } from '../scenes/worldInteractions.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
@@ -191,6 +197,81 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
+    // Pass 54 (M74): Pegasus Boots Sprint-Charge active dash (smashes bushes/pots/barrels & impacts minor foes!)
+    if (now < (this.pegasusUntil || 0)) {
+      const dirVec = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[this.facing] || [1, 0];
+      const oppDown =
+        (this.facing === 'left' && (keys?.right?.isDown || keys?.d?.isDown)) ||
+        (this.facing === 'right' && (keys?.left?.isDown || keys?.a?.isDown)) ||
+        (this.facing === 'up' && (keys?.down?.isDown || keys?.s?.isDown)) ||
+        (this.facing === 'down' && (keys?.up?.isDown || keys?.w?.isDown));
+      const hitWall = Boolean(
+        (this.facing === 'left' && this.body?.blocked?.left) ||
+        (this.facing === 'right' && this.body?.blocked?.right) ||
+        (this.facing === 'up' && this.body?.blocked?.up) ||
+        (this.facing === 'down' && this.body?.blocked?.down)
+      );
+      if (hitWall) {
+        this.pegasusUntil = 0;
+        this.setVelocity(-dirVec[0] * 320, -dirVec[1] * 320);
+        this.knockUntil = now + 140;
+        sfx.shieldBlock?.();
+        spawnHitSparks(this.scene, this.x + dirVec[0] * 48, this.y + dirVec[1] * 48 - 28, { tint: 0xffe066, size: 190, duration: 280 });
+        this.scene.shakeCamera?.('medium', 120, 0.0035);
+        if (typeof document !== 'undefined') document.getElementById('hud-eq-boots-slot')?.classList.remove('gear-active');
+        return;
+      }
+      if (oppDown) {
+        this.pegasusUntil = 0;
+        if (typeof document !== 'undefined') document.getElementById('hud-eq-boots-slot')?.classList.remove('gear-active');
+      } else {
+        const pSpd = this.speed * PEGASUS_SPRINT_SPEED_MULT;
+        this.setVelocity(dirVec[0] * pSpd, dirVec[1] * pSpd);
+        this.setDepth(this.y);
+        this.shadow.setPosition(this.x, this.y + 4).setDepth(this.y - 0.5);
+        this.sunShadow?.setPosition(this.x + 18, this.y + 10).setDepth(this.y - 0.8);
+        if (this.use4Dir) this.anims.play(`sf_hero_walk_${this._dirSuffix()}`, true);
+        if (now > this.nextGhost) {
+          this.nextGhost = now + 46;
+          this._spawnDashGhost();
+          spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 148);
+        }
+        for (const b of (this.scene.breakables || [])) {
+          if (b.broken || !b.sprite?.active) continue;
+          if (Math.hypot(this.x - b.x, this.y - b.y) < 92) this.scene._shatterBreakable?.(b);
+        }
+        let bonkedBoss = false;
+        eachGroupMember(this.scene.slimeGroup, (s) => {
+          if (bonkedBoss || !s || !s.active || s.dead) return;
+          if (Math.hypot(this.x - s.x, this.y - s.y) > 108) return;
+          if (s.isBoss) {
+            bonkedBoss = true;
+            this.pegasusUntil = 0;
+            this.setVelocity(-dirVec[0] * 340, -dirVec[1] * 340);
+            this.knockUntil = now + 150;
+            sfx.shieldBlock?.();
+            spawnHitSparks(this.scene, s.x, s.y - 36, { tint: 0xffe066, size: 195, duration: 280 });
+            return;
+          }
+          if (!this._pegasusHitSet) this._pegasusHitSet = new Set();
+          if (this._pegasusHitSet.has(s)) return;
+          this._pegasusHitSet.add(s);
+          s.hurt(PEGASUS_IMPACT_DMG, this.x, this.y, { knockMult: 1.45 });
+          spawnHitSparks(this.scene, s.x, s.y - 36, { tint: 0xffe066, size: 210, duration: 300 });
+          this.scene.floatText?.(s.x, s.y - 115, t('⚡ 飞马冲撞！', '⚡ Pegasus Impact!'), '#ffe066');
+          this.scene.hitstop?.(38);
+          this.scene.shakeCamera?.('small', 80, 0.0026);
+        });
+        if (bonkedBoss && typeof document !== 'undefined') {
+          document.getElementById('hud-eq-boots-slot')?.classList.remove('gear-active');
+        }
+        return;
+      }
+    } else if (this._pegasusActiveUi) {
+      this._pegasusActiveUi = false;
+      if (typeof document !== 'undefined') document.getElementById('hud-eq-boots-slot')?.classList.remove('gear-active');
+    }
+
     const empowered = now < (this.empowerUntil || 0);
     const gp = this.gamepadInput;
     const jp = computeJumpState(now, this.jumpStartAt, JUMP_DURATION_MS);
@@ -206,6 +287,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 136);
       sfx.step?.(!!this.scene.def?.ambient);
       this._playToyScalePulse(1.09, 0.90, 60);
+      if (this._aerialLandingImpact) {
+        this._aerialLandingImpact = false;
+        spawnGroundImpact(this.scene, this.x, this.y + 8, { tint: 0xffe066, size: 240 });
+        addCameraTrauma(this.scene, 'small');
+        if (typeof document !== 'undefined') {
+          document.getElementById('hud-eq-feather-slot')?.classList.remove('gear-active');
+        }
+      }
     }
 
     const footTx = Math.floor(this.x / 128);
@@ -255,6 +344,31 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         document.getElementById('hud-eq-sword-slot')?.classList.remove('spin-ready');
       }
       if (shouldUnleash) this.unleashSpinAttack();
+    }
+
+    // Pass 54 (M74): Hold Shift / K (320ms) to wind up & launch Pegasus Boots Sprint-Charge
+    const holdingDash = !!(keys?.shift?.isDown || keys?.k?.isDown);
+    const pegasusBlocked = this.dying || this.carryingProp || this.isSwimming || jp.airborne || this.shielding || now < this.knockUntil || now < this.dashUntil || now < (this.pegasusCdUntil || 0);
+    if (holdingDash && !pegasusBlocked) {
+      if (!this.pegasusChargeStartAt) this.pegasusChargeStartAt = now;
+      const pc = computePegasusChargeState({ holdingDash: true, chargeStartAt: this.pegasusChargeStartAt, nowMs: now });
+      if (pc.charging && now >= (this._nextPegasusDustAt || 0)) {
+        this._nextPegasusDustAt = now + 110;
+        spawnRunDust(this.scene, this.x, this.y + 10, this.y - 0.4, 124);
+      }
+      if (pc.ready) {
+        this.pegasusChargeStartAt = 0;
+        this.pegasusUntil = now + PEGASUS_SPRINT_MS;
+        this.pegasusCdUntil = now + PEGASUS_SPRINT_MS + 420;
+        this.invulUntil = Math.max(this.invulUntil, now + 220);
+        this._pegasusHitSet = new Set();
+        this._pegasusActiveUi = true;
+        sfx.dash();
+        spawnHitSparks(this.scene, this.x, this.y - 24, { tint: 0xffe066, size: 175, duration: 260 });
+        if (typeof document !== 'undefined') document.getElementById('hud-eq-boots-slot')?.classList.add('gear-active');
+      }
+    } else if (this.pegasusChargeStartAt) {
+      this.pegasusChargeStartAt = 0;
     }
 
     const rimMode = this.shielding ? 'shield' : (this._spinReadyChimed ? 'spin' : (empowered ? 'empower' : 'none'));
@@ -578,9 +692,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const offsets = { down: [0, 104], up: [0, -112], left: [-116, 0], right: [116, 0] };
     const [ox, oy] = offsets[this.facing] || offsets.right;
     const cloak = getActiveCloak(G);
-    const slashTint = step === 3 ? (cloak?.tint || 0xffe985) : (cloak?.tint || null);
+    const baseDmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus;
+    const aerial = evaluateAerialJumpSlash({ isAirborne: this.isJumping(now), baseDmg, baseReachMult: spec.reachMult });
+    const slashTint = (step === 3 || aerial.isAerial) ? (cloak?.tint || 0xffe985) : (cloak?.tint || null);
 
-    if (scene.textures?.exists('vfx_gold_sweep')) {
+    if (aerial.isAerial && scene.textures?.exists('sf_vfx_gold_sweep')) {
+      const rot = { right: 0, down: 90, left: 180, up: -90 }[this.facing] || 0;
+      const sweep = scene.add.image(this.x + ox, this.y + oy - 44, 'sf_vfx_gold_sweep')
+        .setDisplaySize(230, 190).setAngle(rot).setAlpha(0.95).setDepth(this.depth + 12);
+      scene.tweens?.add({
+        targets: sweep, scaleX: sweep.scaleX * 1.24, scaleY: sweep.scaleY * 1.24, alpha: 0,
+        duration: 240, ease: 'Cubic.easeOut', onComplete: () => sweep.destroy(),
+      });
+      this._aerialLandingImpact = true;
+      if (typeof document !== 'undefined') {
+        document.getElementById('hud-eq-feather-slot')?.classList.add('gear-active');
+      }
+    } else if (scene.textures?.exists('vfx_gold_sweep')) {
       spawnSwordSlash(scene, this.x + ox, this.y + oy - 36, this.facing, this.depth, { step, tint: slashTint });
     } else {
       const slash = scene.add.sprite(this.x + ox, this.y + oy - 40, 'slash_0')
@@ -592,18 +720,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       slash.play('slash');
       slash.once('animationcomplete', () => slash.destroy());
     }
-    if (step === 3) {
+    if (step === 3 || aerial.isAerial) {
       spawnHitSparks(scene, this.x + ox, this.y + oy - 36, { tint: 0xffe985, size: 230, duration: 360 });
     }
-    spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, step === 3 ? 156 : 118);
+    spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, (step === 3 || aerial.isAerial) ? 156 : 118);
 
     // 攻击判定：矩形相交检测（确定性，避免物理刚体同步问题）
     const wide = this.facing === 'left' || this.facing === 'right';
-    const w = Math.round((wide ? 250 : 170) * spec.reachMult);
-    const h = Math.round((wide ? 170 : 250) * spec.reachMult);
+    const w = Math.round((wide ? 250 : 170) * aerial.reachMult);
+    const h = Math.round((wide ? 170 : 250) * aerial.reachMult);
     const rect = new Phaser.Geom.Rectangle(this.x + ox - w / 2, this.y + oy - h / 2, w, h);
-    const dmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus;
-    this.scene.applyAttack(rect, dmg, null, { knockMult: spec.knockMult, comboStep: step });
+    this.scene.applyAttack(rect, aerial.totalDmg, null, { knockMult: spec.knockMult, comboStep: step, isAerial: aerial.isAerial });
+    if (aerial.isAerial) {
+      scene.floatText?.(this.x, this.y - 170, t('🪶 飞羽跳劈！', '🪶 Aerial Slash!'), '#ffe066');
+    }
     return true;
   }
 

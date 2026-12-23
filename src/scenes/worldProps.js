@@ -1612,6 +1612,20 @@ export function spawnWorldProp(scene, p) {
       });
       break;
     }
+    case 'castle_tower': {
+      if (!scene.textures?.exists('sf_castle_tower')) break;
+      const w = 256, h = 292;
+      const tw = scene.add.image(p.x, p.y + 30, 'sf_castle_tower')
+        .setOrigin(0.5, 0.92)
+        .setDisplaySize(w, h)
+        .setDepth(p.y + 16);
+      scene.solids.add(tw);
+      tw.body.setSize(184, 108).setOffset((w - 184) / 2, h - 122);
+      attachDioramaShadow(scene, p.x, p.y + 24, 248, 86, { depth: p.y - 1.5, indoor: false });
+      attachPlantedGrounding(scene, p.x, p.y + 24, 114, { depth: p.y + 16.5, def: scene.def, size: 46 });
+      scene.nliOccluders?.push({ image: tw, footY: p.y + 16, faded: false });
+      break;
+    }
     default: break;
   }
 }

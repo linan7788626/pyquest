@@ -226,6 +226,14 @@ export function detonateWorldBarrel(scene, tb, gx, gy) {
   spawnSmokePoof(scene, gx, gy - 10, 195);
   spawnGroundImpact(scene, gx, gy, { tint: 0xe6a95c, size: 270 });
   spawnHitSparks(scene, gx, gy - 20, { tint: 0xffe066, size: 230, duration: 420 });
+  if (scene.textures?.exists('sf_vfx_fire_burst')) {
+    const fb = scene.add.image(gx, gy - 24, 'sf_vfx_fire_burst')
+      .setDisplaySize(165, 165).setAlpha(0.92).setDepth(fixedFxDepth(scene, 1915));
+    scene.tweens?.add({
+      targets: fb, scaleX: fb.scaleX * 1.45, scaleY: fb.scaleY * 1.45, alpha: 0,
+      duration: 320, ease: 'Cubic.easeOut', onComplete: () => fb.destroy(),
+    });
+  }
   spawnPaintedLeafBurst(scene, gx, gy - 12, { count: 6, key: 'sf_petal_mote', tint: 0xc88a4b, spread: 145 });
 
   let hitEnemy = false;
@@ -457,6 +465,14 @@ export function igniteWorldBrazier(scene, br) {
   sfx.brazierIgnite?.();
   spawnGroundImpact(scene, br.x, br.y + 10, { tint: 0xffb84d, size: 240 });
   spawnHitSparks(scene, br.x, br.y - 36, { tint: 0xffe066, size: 210, duration: 420 });
+  if (scene.textures?.exists('sf_vfx_fire_burst')) {
+    const fb = scene.add.image(br.x, br.y - 38, 'sf_vfx_fire_burst')
+      .setDisplaySize(148, 148).setAlpha(0.90).setDepth(fixedFxDepth(scene, 1910));
+    scene.tweens?.add({
+      targets: fb, scaleX: fb.scaleX * 1.38, scaleY: fb.scaleY * 1.38, alpha: 0,
+      duration: 300, ease: 'Cubic.easeOut', onComplete: () => fb.destroy(),
+    });
+  }
 
   if (res.allLit) {
     const relicMods = getRelicModifiers(G);

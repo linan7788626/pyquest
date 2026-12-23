@@ -2181,6 +2181,25 @@ def export_m69_v15_serpent_torches_plaza_basalt_and_relics(assets_by_id: dict, s
     return saved
 
 
+def export_m73_curated_heart_tower_flora_and_vfx(assets_by_id: dict) -> list[Path]:
+    """Export M73 curated diorama sprites from soft-fantasy-arpg-assets as compact lossless WebP:
+    - 3D glossy world Recovery Heart pickup (sf_loot_heart)
+    - Royal twin-turret gatehouse landmark for Part II vistas (sf_castle_tower)
+    - Hand-painted daisy & coral bud meadow flora clump (sf_plants_field)
+    - Fiery eruption burst & golden crescent sweep VFX (sf_vfx_fire_burst, sf_vfx_gold_sweep)."""
+    specs = [
+        ("loot_heart", "sf_loot_heart.png", 80),
+        ("building_castle_tower", "sf_castle_tower.png", 264),
+        ("nature_plants_field", "sf_plants_field.png", 96),
+        ("vfx_fire_burst_01", "sf_vfx_fire_burst.png", 168),
+        ("vfx_gold_sweep", "sf_vfx_gold_sweep.png", 176),
+    ]
+    return [
+        export_catalog_prop(assets_by_id[aid], dst_name, max_dim, quantize_colors=0)
+        for aid, dst_name, max_dim in specs
+    ]
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -2296,6 +2315,7 @@ def main() -> None:
     outputs += export_m60_v14_archmage_biomes_and_emotions(assets_by_id, sheets_by_id)
     outputs += export_m56_armory_treasure_parchment_and_skill_vfx(assets_by_id)
     outputs += export_m69_v15_serpent_torches_plaza_basalt_and_relics(assets_by_id, sheets_by_id)
+    outputs += export_m73_curated_heart_tower_flora_and_vfx(assets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))

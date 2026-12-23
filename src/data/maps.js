@@ -781,7 +781,7 @@ export function buildField(ch) {
         : ch.id === 9
           ? ['beach_driftwood', 'stone_pillars', 'well']
           : ch.id === 11
-            ? ['astral_tower', 'beach_driftwood', 'stone_pillars']
+            ? ['castle_tower', 'beach_driftwood', 'astral_tower']
             : layout === 'observatory'
               ? ['astral_tower', 'stone_pillars', 'well']
               : layout === 'sanctum'
