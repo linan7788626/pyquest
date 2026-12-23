@@ -8,9 +8,27 @@
 // - Detects offline / CDN-blocked environments cleanly so UI falls back.
 // ============================================================
 
-const DEFAULT_PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+export const PYODIDE_CDN_URLS = Object.freeze([
+  'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js',
+  'https://fastly.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js',
+]);
+const DEFAULT_PYODIDE_URL = PYODIDE_CDN_URLS[0];
 const PASS_SENTINEL = '__PYQUEST_PASS__';
 const CASE_PREFIX = '__PYQUEST_CASE__:';
+
+/** Build deduplicated ordered list of Pyodide CDN mirrors for resilient loading. */
+export function resolvePyodideMirrors(cdnUrl = DEFAULT_PYODIDE_URL, cdnUrls = PYODIDE_CDN_URLS) {
+  const ordered = [];
+  if (typeof cdnUrl === 'string' && cdnUrl.trim()) ordered.push(cdnUrl.trim());
+  if (Array.isArray(cdnUrls)) {
+    for (const u of cdnUrls) {
+      if (typeof u === 'string' && u.trim() && !ordered.includes(u.trim())) {
+        ordered.push(u.trim());
+      }
+    }
+  }
+  return ordered.length ? ordered : [...PYODIDE_CDN_URLS];
+}
 
 /** Combine student code and deterministic hidden assertions into one script. */
 export function buildVerificationScript(userCode, testCode) {
@@ -68,15 +86,26 @@ export function parseStructuredOutput(stdout) {
   return { cases, cleanStdout: userLines.join('\n').trim() };
 }
 
-function makeWorkerSource(cdnUrl) {
+function makeWorkerSource(cdnUrls) {
+  const mirrors = Array.isArray(cdnUrls) && cdnUrls.length ? cdnUrls : [...PYODIDE_CDN_URLS];
   return `
     let pyodideReady = null;
     const loadedPackages = new Set();
+    const PYODIDE_MIRRORS = ${JSON.stringify(mirrors)};
     async function ensurePyodide(packages) {
       if (!pyodideReady) {
         pyodideReady = (async () => {
-          importScripts(${JSON.stringify(cdnUrl)});
-          return await loadPyodide();
+          let lastErr = null;
+          for (const url of PYODIDE_MIRRORS) {
+            try {
+              importScripts(url);
+              const indexURL = url.replace(/pyodide\\.js(?:\\?.*)?$/, '');
+              return await loadPyodide({ indexURL });
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+          throw lastErr || new Error('Failed to load Pyodide from all CDN mirrors');
         })();
       }
       const py = await pyodideReady;
@@ -98,7 +127,7 @@ function makeWorkerSource(cdnUrl) {
         self.postMessage({ id, ok: true, stdout });
       } catch (err) {
         const msg = String(err && err.message ? err.message : err);
-        const offline = /importScripts|NetworkError|Failed to fetch|loadPyodide|loadPackage/i.test(msg);
+        const offline = /importScripts|NetworkError|Failed to fetch|loadPyodide|loadPackage|CDN mirrors/i.test(msg);
         self.postMessage({ id, ok: false, stdout, error: msg, offline });
       }
     };
@@ -119,9 +148,9 @@ function resetWorker() {
   cachedPackages.clear();
 }
 
-function getWorker(cdnUrl) {
+function getWorker(cdnUrls) {
   if (worker) return worker;
-  const blob = new Blob([makeWorkerSource(cdnUrl)], { type: 'application/javascript' });
+  const blob = new Blob([makeWorkerSource(cdnUrls)], { type: 'application/javascript' });
   const url = URL.createObjectURL(blob);
   worker = new Worker(url);
   URL.revokeObjectURL(url);
@@ -138,6 +167,7 @@ export function runPythonInWorker(userCode, testCode, {
   timeoutMs = 5000,
   bootTimeoutMs = 25000,
   cdnUrl = DEFAULT_PYODIDE_URL,
+  cdnUrls = PYODIDE_CDN_URLS,
 } = {}) {
   if (typeof Worker === 'undefined' || typeof Blob === 'undefined') {
     return Promise.resolve({
@@ -153,7 +183,8 @@ export function runPythonInWorker(userCode, testCode, {
     ? buildStructuredVerificationScript(userCode, testCases)
     : buildVerificationScript(userCode, testCode);
   const id = ++reqSeq;
-  const w = getWorker(cdnUrl);
+  const mirrors = resolvePyodideMirrors(cdnUrl, cdnUrls);
+  const w = getWorker(mirrors);
   const needsDownload = !workerReady || packages.some((p) => !cachedPackages.has(p));
   const limit = needsDownload ? bootTimeoutMs : timeoutMs;
 

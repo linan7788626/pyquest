@@ -16,6 +16,10 @@ import { loadDioramaFxEnabled, saveDioramaFxEnabled } from '../core/dungeonPuzzl
 import { loadScreenShakeEnabled, saveScreenShakeEnabled } from '../core/gameFeel.js';
 import { TIME_OF_DAY_MODES, loadTimeOfDayPref, saveTimeOfDayPref } from '../display/phaser4Fx.js';
 import { assetUrl } from '../assets/urls.js';
+import { computeIslandCompletion } from '../core/islandCompletion.js';
+import { buildDiagnosticReport, buildGithubIssueUrl, PYQUEST_VERSION } from '../core/betaDiagnostics.js';
+import { isTouchControlsActive } from './TouchControls.js';
+import { getLang } from '../core/i18n.js';
 
 export class PauseMenu {
   constructor(scene) {
@@ -37,6 +41,7 @@ export class PauseMenu {
     this.controlsEl = document.getElementById('pause-controls-list');
     this.exportBtn = document.getElementById('pause-export-save');
     this.importBtn = document.getElementById('pause-import-save');
+    this.feedbackBtn = document.getElementById('pause-feedback-btn');
     this.importInput = document.getElementById('pause-import-file');
     this.saveStatusEl = document.getElementById('pause-save-status');
     this.cloakSection = document.getElementById('pause-cloak-section');
@@ -168,6 +173,43 @@ export class PauseMenu {
       }
     };
     this._onImportClick = () => { this.importInput?.click(); };
+    this._onFeedback = async () => {
+      const s = this.scene;
+      const curProg = G.progress?.[G.current];
+      const completion = computeIslandCompletion(G);
+      const rendererType = s?.sys?.game?.renderer?.type === 2 ? 'WebGL' : (s?.sys?.game?.renderer?.type === 1 ? 'Canvas' : 'WebGL');
+      const report = buildDiagnosticReport({
+        version: PYQUEST_VERSION,
+        lang: getLang(),
+        sceneKey: s?.scene?.key || 'World',
+        chapterId: G.current || 1,
+        hearts: G.hearts,
+        maxHearts: G.maxHearts,
+        shards: curProg ? `${curProg.shards}/${curProg.shardsNeeded}` : '0/0',
+        completionPct: completion.percent,
+        rendererType,
+        fxEnabled: loadDioramaFxEnabled(),
+        todMode: loadTimeOfDayPref(),
+        viewport: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : '0x0',
+        dpr: typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1,
+        touchActive: isTouchControlsActive(),
+        recentErrors: typeof window !== 'undefined' ? (window.__PYQUEST_DIAG_ERRORS__ || []) : [],
+      });
+      const issueUrl = buildGithubIssueUrl(report);
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(report.markdown);
+        copied = true;
+      } catch { /* clipboard may be blocked in non-HTTPS contexts */ }
+      if (this.saveStatusEl) {
+        this.saveStatusEl.className = 'ok';
+        const msg = copied
+          ? t('✓ 诊断快照已复制！', '✓ Diagnostics copied!')
+          : t('✓ 诊断快照已就绪：', '✓ Diagnostics ready:');
+        this.saveStatusEl.innerHTML = `${msg} <a id="pause-feedback-issue-link" href="${issueUrl}" target="_blank" rel="noopener noreferrer">${t('提交 GitHub Issue ↗', 'Open GitHub Issue ↗')}</a>`;
+      }
+      sfx.talk();
+    };
     this._onImportFile = async (e) => {
       const file = e.target?.files?.[0];
       if (!file) return;
@@ -212,6 +254,7 @@ export class PauseMenu {
     this.sfxSlider?.addEventListener('input', this._onSfx);
     this.exportBtn?.addEventListener('click', this._onExportSave);
     this.importBtn?.addEventListener('click', this._onImportClick);
+    this.feedbackBtn?.addEventListener('click', this._onFeedback);
     this.importInput?.addEventListener('change', this._onImportFile);
     this.backdrop?.addEventListener('click', this._onBackdrop);
 
@@ -383,6 +426,7 @@ export class PauseMenu {
     this.sfxSlider?.removeEventListener('input', this._onSfx);
     this.exportBtn?.removeEventListener('click', this._onExportSave);
     this.importBtn?.removeEventListener('click', this._onImportClick);
+    this.feedbackBtn?.removeEventListener('click', this._onFeedback);
     this.importInput?.removeEventListener('change', this._onImportFile);
     this.backdrop?.removeEventListener('click', this._onBackdrop);
     if (this.backdrop) this.backdrop.classList.remove('show');

@@ -2,17 +2,37 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PyQuest · Python 冒险记</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PyQuest · Python 冒险记 (v0.9.0-beta)</title>
+  <meta name="description" content="用织梦岛式动作冒险学习天文 Python（P4A@UCAS 11 章 · 276 题 · 实操沙盒 · 7 连 BOSS 车轮战）。Learn Python for Astronomy in a bilingual 2D action-RPG." />
+  <meta name="theme-color" content="#2c2438" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PyQuest" />
+  <meta property="og:title" content="PyQuest · Python 冒险记 (v0.9.0-beta)" />
+  <meta property="og:description" content="用织梦岛式动作冒险学习 Python 天文应用 · 11 章课程、276 题双语题库、实时 Python 沙盒与 7 连 BOSS 车轮战。" />
+  <meta property="og:url" content="https://linan7788626.github.io/pyquest/" />
+  <meta property="og:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v0.9.0-beta)" />
+  <meta name="twitter:description" content="Learn Python for Astronomy in a bilingual Link's Awakening-inspired 2D action-RPG." />
+  <meta name="twitter:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./nli-preview/ui_shard.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <!-- 教学正文用霞鹜文楷（简体原版，经 jsDelivr npm 分包引入，unicode-range 切片按需下载；
-       快乐体 ZCOOL KuaiLe 退位为展示字体：logo / 章节名地名 / 胜利大标题 -->
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" />
+  <!-- 非阻塞异步字体加载（中国大陆/校园网屏蔽 Google Fonts 时 0ms 阻塞首屏渲染） -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" />
+  </noscript>
   <style>
     :root {
       --panel: #fff8ea;
@@ -684,7 +704,7 @@
     .quiz-chapter.boss { background: #d591ff; color: #4a2a66; }
     #quiz-prompt { font-family: var(--font-kai); font-size: var(--fs-body-lg); line-height: 1.5; margin-bottom: 10px; }
     .code-block {
-      font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Courier New", monospace;
       font-variant-ligatures: none;
       font-feature-settings: "liga" 0, "calt" 0;
       letter-spacing: 0.025em;
@@ -796,7 +816,11 @@
       letter-spacing: 2px; margin-right: 8px;
     }
     #quiz-feedback.ok .fb-hint-label { color: #2e7d32; }
-    #quiz-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+    #quiz-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 12px; }
+    #quiz-flag-btn {
+      margin-right: auto; padding: 5px 11px; font-size: 12.5px;
+      border-color: #c9a774; background: #fff9ec; color: #6d4c23;
+    }
     .btn {
       font-family: inherit; font-size: var(--fs-body); cursor: pointer;
       border: 2px solid var(--panel-border); border-radius: 10px;
@@ -1972,13 +1996,16 @@
     .vc-item.pass { background: #e8f8e4; border-color: #6ab56a; color: #1f5c23; }
     .vc-item.fail { background: #fdecec; border-color: #e07676; color: #9c1f1f; }
     .pause-save-row {
-      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
-      padding: 6px 10px; border-radius: 10px;
+      display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; align-items: center;
+      padding: 5px 10px; border-radius: 10px;
       background: url("./anim/sf_ui_panel_save_slot.webp") center / 100% 100% no-repeat;
     }
+    .pause-save-row .btn { padding: 4px 11px; font-size: 12.8px; white-space: nowrap; }
     #pause-save-status {
-      margin-top: 4px; text-align: center; font-family: var(--font-kai); font-size: 12.5px;
+      margin-top: 4px; text-align: center; font-family: var(--font-kai); font-size: 12px;
     }
+    #pause-save-status:empty { display: none; margin-top: 0; }
+    #pause-save-status a { color: #2b5fa8; font-weight: 700; text-decoration: underline; }
     #pause-gear-strip {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
       margin-top: 0;
@@ -2349,6 +2376,110 @@
     #ta-feedback { font-family: var(--font-kai); font-size: 12.5px; font-weight: 700; color: #5b4328; }
     #ta-feedback.ok { color: #246627; }
     #ta-feedback.warn { color: #a34700; }
+
+    /* ---- Pass 61–63: Public Beta Notes, WebGL Recovery, Low-FPS Comfort & Touch Virtual Gamepad ---- */
+    #btn-beta-notes {
+      font-family: var(--font-kai); font-size: 12.5px; font-weight: 700;
+      padding: 4px 12px; border-radius: 999px;
+      border: 1.5px solid rgba(255, 214, 112, .56);
+      background: rgba(56, 36, 68, .62); color: #ffe7a6; cursor: pointer;
+      transition: background .14s ease, border-color .14s ease, transform .14s ease;
+    }
+    #btn-beta-notes:hover { background: rgba(78, 48, 96, .82); border-color: #ffd257; transform: translateY(-1px); }
+    #webgl-lost-banner {
+      position: absolute; inset: 0; z-index: 60;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(18, 12, 28, .82); pointer-events: auto;
+    }
+    #webgl-lost-banner.show { display: flex; }
+    .webgl-lost-card {
+      width: min(440px, 90%); text-align: center;
+      background: var(--panel); border: 3px solid var(--panel-border);
+      border-radius: var(--r-lg); padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+    }
+    .webgl-lost-card p {
+      font-family: var(--font-kai); font-size: 15px; line-height: 1.6;
+      color: var(--ink); margin: 8px 0 14px;
+    }
+    #fps-comfort-toast {
+      position: fixed; left: 12px; bottom: 12px; z-index: 30;
+      display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+      max-width: min(420px, calc(100vw - 24px));
+      padding: 8px 12px; border-radius: 12px;
+      background: rgba(34, 24, 48, .92); border: 2px solid rgba(255, 210, 87, .72);
+      color: #fff6de; font-family: var(--font-kai); font-size: 13px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .42);
+    }
+    #fps-comfort-toast.show { display: flex; }
+    #fps-comfort-disable { padding: 4px 10px; font-size: 12px; }
+    #fps-comfort-dismiss {
+      border: none; background: transparent; color: #e2d5f5; font-size: 16px;
+      cursor: pointer; padding: 0 4px; line-height: 1;
+    }
+    #touch-controls {
+      position: fixed; inset: 0; z-index: 18;
+      display: none; pointer-events: none;
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    #touch-controls.show { display: block; }
+    #tc-stick-zone {
+      position: absolute;
+      left: max(18px, env(safe-area-inset-left));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: 144px; height: 144px;
+      pointer-events: auto; touch-action: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #tc-stick-base {
+      width: 118px; height: 118px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 248, 224, .18) 0%, rgba(28, 18, 42, .42) 100%);
+      border: 2.5px solid rgba(255, 216, 128, .55);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .32), inset 0 0 12px rgba(255, 232, 168, .16);
+      display: flex; align-items: center; justify-content: center;
+    }
+    #tc-stick-zone.active #tc-stick-base {
+      border-color: rgba(255, 218, 102, .9);
+      background: radial-gradient(circle, rgba(255, 248, 224, .26) 0%, rgba(28, 18, 42, .52) 100%);
+    }
+    #tc-stick-knob {
+      width: 50px; height: 50px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 245, 210, .9), rgba(212, 160, 74, .78));
+      border: 2px solid rgba(255, 246, 214, .88);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .4);
+      will-change: transform;
+    }
+    #tc-actions {
+      position: absolute;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: 196px; height: 178px;
+      pointer-events: none; touch-action: none;
+    }
+    .tc-btn {
+      position: absolute; pointer-events: auto; touch-action: none;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(255, 220, 132, .66);
+      background: rgba(34, 22, 52, .56);
+      color: #fff6dc; font-family: inherit; font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .36);
+      transition: transform .06s ease, background .1s ease, border-color .1s ease;
+    }
+    .tc-btn.pressed {
+      transform: scale(.92);
+      background: rgba(216, 152, 54, .72);
+      border-color: #fff3bf;
+    }
+    #tc-btn-attack { right: 6px; bottom: 8px; width: 66px; height: 66px; font-size: 26px; border-color: rgba(255, 210, 87, .88); background: rgba(154, 46, 52, .68); }
+    #tc-btn-interact { right: 82px; bottom: 62px; width: 52px; height: 52px; font-size: 18px; border-color: rgba(112, 232, 178, .75); background: rgba(28, 92, 74, .66); }
+    #tc-btn-interact.contextual { border-color: #ffe066; box-shadow: 0 0 14px rgba(255, 224, 102, .8); background: rgba(54, 148, 96, .85); }
+    #tc-btn-jump { right: 12px; bottom: 84px; width: 48px; height: 48px; font-size: 20px; }
+    #tc-btn-dash { right: 80px; bottom: 6px; width: 48px; height: 48px; font-size: 20px; }
+    #tc-btn-shield { right: 138px; bottom: 18px; width: 46px; height: 46px; font-size: 19px; }
+    #tc-btn-bow { right: 66px; bottom: 126px; width: 38px; height: 38px; font-size: 16px; }
+    #tc-btn-boomerang { right: 112px; bottom: 122px; width: 38px; height: 38px; font-size: 16px; }
+    #tc-btn-skill { right: 152px; bottom: 76px; width: 40px; height: 40px; font-size: 17px; border-color: rgba(132, 210, 255, .82); background: rgba(42, 72, 134, .68); }
   </style>
 </head>
 <body>
@@ -2475,6 +2606,7 @@
             </div>
             <div id="quiz-feedback"></div>
             <div id="quiz-actions">
+              <button class="btn" id="quiz-flag-btn" type="button">🐞 题目反馈</button>
               <button class="btn" id="quiz-cancel" data-i18n="quiz-cancel">先不回答</button>
               <button class="btn primary" id="quiz-confirm" disabled>确认</button>
             </div>
@@ -2529,6 +2661,7 @@
             <div class="title-classroom-bar">
               <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
               <button type="button" id="btn-ta-open">📋 助教核验台 (TA Grader)</button>
+              <button type="button" id="btn-beta-notes">✦ v0.9.0-beta 测试说明</button>
             </div>
             <div id="classroom-drawer" role="group" aria-label="Classroom Week Jump"></div>
           </div>
@@ -2582,6 +2715,7 @@
               <div class="pause-save-row">
                 <button class="btn" id="pause-export-save" type="button" data-i18n="pause-export-save">💾 导出存档</button>
                 <button class="btn" id="pause-import-save" type="button" data-i18n="pause-import-save">📂 导入存档</button>
+                <button class="btn" id="pause-feedback-btn" type="button" data-i18n="pause-feedback-btn">🐞 问题反馈</button>
                 <input id="pause-import-file" type="file" accept=".json,application/json" style="display:none" />
               </div>
               <div id="pause-save-status" aria-live="polite"></div>
@@ -2673,12 +2807,40 @@
           </div>
         </div>
 
+        <div id="webgl-lost-banner" role="alertdialog" aria-modal="true" aria-labelledby="webgl-lost-title">
+          <div class="webgl-lost-card">
+            <div class="modal-title" id="webgl-lost-title">✨ 画面上下文恢复</div>
+            <p id="webgl-lost-msg">显卡渲染上下文暂时中断，冒险进度已自动保存。</p>
+            <button class="btn primary" id="webgl-lost-reload" type="button">🔄 重新载入画面</button>
+          </div>
+        </div>
+
         <div id="boot-loader" aria-hidden="true">
           <div class="boot-title">PyQuest</div>
           <div class="boot-track"><div id="boot-bar-fill"></div></div>
           <div class="boot-sub">正在点亮星辰世界… / Loading Astral World…</div>
         </div>
         </div>
+      </div>
+    </div>
+    <div id="fps-comfort-toast" role="status" aria-live="polite">
+      <span id="fps-comfort-text"></span>
+      <button class="btn primary" id="fps-comfort-disable" type="button">✨ 关闭景深提速</button>
+      <button id="fps-comfort-dismiss" type="button" aria-label="Dismiss">×</button>
+    </div>
+    <div id="touch-controls" aria-hidden="true">
+      <div id="tc-stick-zone" role="application" aria-label="Virtual Thumbstick">
+        <div id="tc-stick-base"><div id="tc-stick-knob"></div></div>
+      </div>
+      <div id="tc-actions" role="group" aria-label="Touch Action Buttons">
+        <button class="tc-btn" id="tc-btn-attack" data-tc-action="attack" type="button" aria-label="Attack">⚔️</button>
+        <button class="tc-btn" id="tc-btn-interact" data-tc-action="interact" type="button" aria-label="Interact">E</button>
+        <button class="tc-btn" id="tc-btn-jump" data-tc-action="jump" type="button" aria-label="Jump">🪶</button>
+        <button class="tc-btn" id="tc-btn-dash" data-tc-action="dash" type="button" aria-label="Dash">👢</button>
+        <button class="tc-btn" id="tc-btn-shield" data-tc-action="shield" type="button" aria-label="Shield">🛡️</button>
+        <button class="tc-btn" id="tc-btn-bow" data-tc-action="bow" type="button" aria-label="Bow">🏹</button>
+        <button class="tc-btn" id="tc-btn-boomerang" data-tc-action="boomerang" type="button" aria-label="Boomerang">🪃</button>
+        <button class="tc-btn" id="tc-btn-skill" data-tc-action="skill" type="button" aria-label="Python Skill" style="display:none">⚡</button>
       </div>
     </div>
   </div>

@@ -15,6 +15,7 @@ import { showConfirm, isConfirmOpen } from './confirmModal.js';
 import { openTaConsole, isTaConsoleOpen } from './TaConsole.js';
 import { assetUrl } from '../assets/urls.js';
 import { sfx } from '../audio/sfx.js';
+import { PYQUEST_VERSION } from '../core/betaDiagnostics.js';
 
 /** Pure Title Save-Slot summary formatter (Pass 34 / M54; Node-safe) */
 export function summarizeSavedSlot(rawJson, lang = 'zh') {
@@ -63,6 +64,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   const btnHardcore = document.getElementById('btn-hardcore-toggle');
   const btnClassToggle = document.getElementById('btn-classroom-toggle');
   const btnTaOpen = document.getElementById('btn-ta-open');
+  const btnBetaNotes = document.getElementById('btn-beta-notes');
   const classDrawer = document.getElementById('classroom-drawer');
   const saveSlotEl = document.getElementById('title-save-slot');
   const crestImg = document.getElementById('title-crest-img');
@@ -81,6 +83,9 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
     }
     if (btnTaOpen) {
       btnTaOpen.textContent = t('📋 助教核验台 (TA Grader)', '📋 TA Grader (?ta=1)');
+    }
+    if (btnBetaNotes) {
+      btnBetaNotes.textContent = t(`✦ ${PYQUEST_VERSION} 测试说明`, `✦ ${PYQUEST_VERSION} Beta Notes`);
     }
     if (btnHardcore) {
       btnHardcore.classList.toggle('active', hardcoreSelected);
@@ -125,6 +130,20 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
 
   if (btnTaOpen) {
     btnTaOpen.addEventListener('click', () => openTaConsole());
+  }
+
+  if (btnBetaNotes) {
+    btnBetaNotes.addEventListener('click', () => {
+      showConfirm({
+        title: t(`PyQuest ${PYQUEST_VERSION} · 公开测试版`, `PyQuest ${PYQUEST_VERSION} · Public Beta`),
+        message: t(
+          '11 章天文 Python 冒险（276 题 + 实操沙盒 + 7 连 BOSS 车轮战），支持键鼠 / 手柄 / 触屏自动适配。全部存档仅保存在浏览器本地（零追踪、免后端），游玩中可随时按 Esc →「🐞 问题反馈」或答题界面「🐞 题目反馈」一键复制诊断信息。',
+          '11-chapter Python for Astronomy ARPG (276 quizzes + live Python sandbox + 7-Stage Boss Rush) with keyboard, gamepad, and auto-detecting touch controls. All progress is stored locally in your browser (zero tracking). Use Esc → "🐞 Feedback" or "🐞 Flag Question" anytime to copy diagnostics.',
+        ),
+        confirmLabel: t('知道了', 'Got it'),
+        cancelLabel: t('关闭', 'Close'),
+      });
+    });
   }
 
   if (btnHardcore) {

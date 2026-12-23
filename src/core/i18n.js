@@ -46,6 +46,7 @@ const STATIC_EN = {
   'pause-save-heading': 'Portable Save Backup (Switch Computers)',
   'pause-export-save': '💾 Export Save',
   'pause-import-save': '📂 Import Save',
+  'pause-feedback-btn': '🐞 Feedback',
   'vol-master-lbl': 'Master',
   'vol-bgm-lbl': 'Music',
   'vol-sfx-lbl': 'SFX',

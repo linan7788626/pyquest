@@ -311,7 +311,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.shielding = false;
     }
 
-    const holdingAttack = !!(keys?.j?.isDown || keys?.space?.isDown);
+    const holdingAttack = !!(keys?.j?.isDown || keys?.space?.isDown || gp?.attack);
     const spinBlocked = this.dying || this.carryingProp || this.isSwimming || jp.airborne || this.shielding || now < this.knockUntil || now < this.dashUntil;
     let spinCharging = false;
     if (holdingAttack && !spinBlocked && now >= this.attackAnimUntil) {
@@ -348,7 +348,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Pass 54 (M74): Hold Shift / K (320ms) to wind up & launch Pegasus Boots Sprint-Charge
-    const holdingDash = !!(keys?.shift?.isDown || keys?.k?.isDown);
+    const holdingDash = !!(keys?.shift?.isDown || keys?.k?.isDown || gp?.dash);
     const pegasusBlocked = this.dying || this.carryingProp || this.isSwimming || jp.airborne || this.shielding || now < this.knockUntil || now < this.dashUntil || now < (this.pegasusCdUntil || 0);
     if (holdingDash && !pegasusBlocked) {
       if (!this.pegasusChargeStartAt) this.pegasusChargeStartAt = now;

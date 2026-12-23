@@ -63,6 +63,7 @@ import {
 import { Player } from '../entities/Player.js';
 import { Slime } from '../entities/Slime.js';
 import { BossSlime } from '../entities/BossSlime.js';
+import { pollTouchControls } from '../ui/TouchControls.js';
 import { BossSnake } from '../entities/BossSnake.js';
 import { BossCaster } from '../entities/BossCaster.js';
 import { BossTitan } from '../entities/BossTitan.js';
@@ -1116,22 +1117,32 @@ export class WorldScene extends Phaser.Scene {
   update(_time, delta) {
     const modalOpen = !!(this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen);
     const nowPerf = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    // Optional HTML5 Gamepad polling (no-op when no controller is connected)
+    // Optional HTML5 Gamepad + auto-detecting Touch Virtual Gamepad polling
     const gp = pollStandardGamepad(typeof navigator !== 'undefined' ? navigator : null, this._gpMask || 0);
     this._gpMask = gp.mask;
     if (gp.connected && (Math.hypot(gp.moveX, gp.moveY) > 0.25 || gp.mask !== 0)) {
       this.inputMode?.recordGamepad(true);
     }
+    const tc = pollTouchControls({ hasActiveWorld: true, modalOpen: !!(modalOpen || this.settling || transitionRunning()) });
     if (this.player) {
-      this.player.gamepadInput = { moveX: gp.moveX, moveY: gp.moveY, shield: gp.held.shield };
+      this.player.gamepadInput = {
+        moveX: tc.moveX || gp.moveX,
+        moveY: tc.moveY || gp.moveY,
+        shield: !!(gp.held.shield || tc.held.shield),
+        attack: !!tc.held.attack,
+        dash: !!tc.held.dash,
+      };
     }
-    if (gp.connected && !modalOpen && !this.settling && !transitionRunning()) {
-      if (gp.justPressed.pause) this.pauseMenu?.toggle();
+    if ((gp.connected || tc.active) && !modalOpen && !this.settling && !transitionRunning()) {
+      if (gp.justPressed.pause || tc.justPressed.pause) this.pauseMenu?.toggle();
       else {
-        if (gp.justPressed.interact) this.tryInteract();
-        if (gp.justPressed.dash) this.actionBuffer?.press('dash', nowPerf);
-        if (gp.justPressed.attack) this.actionBuffer?.press('attack', nowPerf);
-        if (gp.justPressed.skill) this.actionBuffer?.press('skill', nowPerf);
+        if (gp.justPressed.interact || tc.justPressed.interact) this.tryInteract();
+        if (gp.justPressed.dash || tc.justPressed.dash) this.actionBuffer?.press('dash', nowPerf);
+        if (tc.justPressed.jump) this.actionBuffer?.press('jump', nowPerf);
+        if (gp.justPressed.attack || tc.justPressed.attack) this.actionBuffer?.press('attack', nowPerf);
+        if (tc.justPressed.bow) this.actionBuffer?.press('bow', nowPerf);
+        if (tc.justPressed.boomerang) this.actionBuffer?.press('boomerang', nowPerf);
+        if (gp.justPressed.skill || tc.justPressed.skill) this.actionBuffer?.press('skill', nowPerf);
         if (gp.justPressed.lift) this.actionBuffer?.press('lift', nowPerf);
       }
     }

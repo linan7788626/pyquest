@@ -9,7 +9,11 @@ import { makeFieldScene, makeLairScene } from './scenes/ChapterScene.js';
 import { makeCottageScene } from './scenes/CottageScene.js';
 import { CHAPTERS } from './data/chapters.js';
 import { VILLAGE_COTTAGES } from './data/cottageInteriors.js';
-import { initAutosave } from './core/save.js';
+import { initAutosave, saveGame } from './core/save.js';
+import { initTouchControls } from './ui/TouchControls.js';
+import { captureRuntimeError, createFpsComfortMonitor } from './core/betaDiagnostics.js';
+import { loadDioramaFxEnabled, saveDioramaFxEnabled } from './core/dungeonPuzzles.js';
+import { t } from './core/i18n.js';
 
 const GAME_W = 1920;
 const GAME_H = 1280;
@@ -118,3 +122,84 @@ document.addEventListener('pyquest:save-error', () => {
   if (!notice) { notice = document.createElement('div'); notice.id = 'save-error'; notice.setAttribute('role', 'status'); notice.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:9999;background:#fff0cf;color:#653711;padding:8px;border-radius:6px'; document.body.append(notice); }
   notice.textContent = '当前进度未能保存，请检查浏览器存储空间或隐私设置。';
 });
+
+// ---------- Pass 61–62: 运行时诊断环缓、WebGL 恢复、低帧率提示与触控手柄 ----------
+const diagErrors = [];
+window.__PYQUEST_DIAG_ERRORS__ = diagErrors;
+window.addEventListener('error', (ev) => {
+  captureRuntimeError(diagErrors, { kind: 'error', message: ev?.message || 'Runtime error' });
+});
+window.addEventListener('unhandledrejection', (ev) => {
+  captureRuntimeError(diagErrors, { kind: 'rejection', reason: ev?.reason });
+});
+
+initTouchControls();
+
+function bindWebglContextRecovery(canvas) {
+  if (!canvas || canvas.__pyquestWebglBound) return;
+  canvas.__pyquestWebglBound = true;
+  const banner = document.getElementById('webgl-lost-banner');
+  const msgEl = document.getElementById('webgl-lost-msg');
+  const reloadBtn = document.getElementById('webgl-lost-reload');
+  if (reloadBtn && !reloadBtn.__bound) {
+    reloadBtn.__bound = true;
+    reloadBtn.addEventListener('click', () => location.reload());
+  }
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    try { saveGame(); } catch { /* ignore */ }
+    captureRuntimeError(diagErrors, { kind: 'webgl', message: 'webglcontextlost' });
+    if (msgEl) {
+      msgEl.textContent = t(
+        '显卡渲染上下文暂时中断，冒险进度已自动保存。点击下方即可安全恢复画面。',
+        'Graphics context was interrupted. Your progress is auto-saved — reload below to continue safely.',
+      );
+    }
+    if (reloadBtn) reloadBtn.textContent = t('🔄 重新载入画面', '🔄 Reload Graphics');
+    banner?.classList.add('show');
+  }, false);
+  canvas.addEventListener('webglcontextrestored', () => {
+    banner?.classList.remove('show');
+  }, false);
+}
+
+if (game.canvas) bindWebglContextRecovery(game.canvas);
+game.events?.once?.('ready', () => bindWebglContextRecovery(game.canvas));
+
+const fpsMonitor = createFpsComfortMonitor({ thresholdFps: 28, windowSamples: 6, minSampleSpanMs: 4500 });
+const fpsToastEl = document.getElementById('fps-comfort-toast');
+const fpsTextEl = document.getElementById('fps-comfort-text');
+const fpsDisableBtn = document.getElementById('fps-comfort-disable');
+const fpsDismissBtn = document.getElementById('fps-comfort-dismiss');
+if (fpsDisableBtn) {
+  fpsDisableBtn.addEventListener('click', () => {
+    saveDioramaFxEnabled(false);
+    window.__PYQUEST__?.active?.()?.applyDioramaFxPref?.(false);
+    fpsMonitor.dismiss();
+    fpsToastEl?.classList.remove('show');
+  });
+}
+if (fpsDismissBtn) {
+  fpsDismissBtn.addEventListener('click', () => {
+    fpsMonitor.dismiss();
+    fpsToastEl?.classList.remove('show');
+  });
+}
+setInterval(() => {
+  if (document.hidden || fpsMonitor.isPrompted()) return;
+  const activeScene = window.__PYQUEST__?.active?.();
+  if (!activeScene?.scene?.isActive?.() || activeScene.scene.isPaused() || activeScene.settling) return;
+  const fxOn = loadDioramaFxEnabled();
+  const fps = game.loop?.actualFps || 0;
+  const res = fpsMonitor.pushSample(fps, performance.now(), fxOn);
+  if (res.shouldPrompt && fpsToastEl) {
+    if (fpsTextEl) {
+      fpsTextEl.textContent = t(
+        `检测到当前帧率偏低（约 ${res.avgFps} FPS），可关闭微缩景深特效提升流畅度。`,
+        `Low FPS detected (~${res.avgFps} FPS). Disable Diorama FX for smoother play?`,
+      );
+    }
+    if (fpsDisableBtn) fpsDisableBtn.textContent = t('✨ 关闭景深提速', '✨ Turn Off FX');
+    fpsToastEl.classList.add('show');
+  }
+}, 1000);

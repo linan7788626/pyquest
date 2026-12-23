@@ -1,0 +1,22 @@
+{
+  "name": "PyQuest · Python 冒险记",
+  "short_name": "PyQuest",
+  "description": "Learn Python for Astronomy in a bilingual Link's Awakening-inspired 2D action-RPG.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2c2438",
+  "theme_color": "#2c2438",
+  "icons": [
+    {
+      "src": "./nli-preview/ui_shard.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "./og-banner.png",
+      "sizes": "1200x630",
+      "type": "image/png"
+    }
+  ]
+}

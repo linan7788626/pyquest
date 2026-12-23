@@ -1,5 +1,21 @@
 # 项目变更记录
 
+## `v0.9.0-beta` 公开测试版就绪四轮发布：中国大陆/校园网零阻塞加载、触屏虚拟手柄、零后端诊断反馈与作弊接缝分级管控（Milestone 81–84，2026-12-23）
+
+- **Pass 61 · 中国大陆/校园网零阻塞启动、Pyodide 多镜像容错、WebGL 恢复与低帧率护航（Milestone 81）**（`index.html`、`src/core/pyodideRunner.js`、`src/core/betaDiagnostics.js`、`src/main.js`）：
+  - 将 4 项外链字体样式表全面改为非渲染阻塞异步加载（`media="print" onload="this.media='all'"` + `<noscript>` 回退）并完善等宽字体回退栈，实测在 `fonts.googleapis.com` 与 `cdn.jsdelivr.net` 完全阻断/超时环境下首屏仍可 **`< 2s`** 极速进入标题页。
+  - 在 `pyodideRunner.js` 导出有序镜像表 `PYODIDE_CDN_URLS`（`cdn.jsdelivr.net` → `fastly.jsdelivr.net`）及 `resolvePyodideMirrors`，在 Web Worker 内部自动故障转移，提升高校网络下 NumPy / 实操沙盒成功率。
+  - 新增纯模块 `src/core/betaDiagnostics.js` 与 `src/main.js` 运行时护航：监听 `webglcontextlost` 自动保存进度并弹出无损恢复横幅（`#webgl-lost-banner`）；1Hz 滚动帧率守护（`createFpsComfortMonitor`）在持续 `< 28 FPS` 且开启景深特效时每会话最多轻提示一次，支持一键关闭微缩景深提速。
+- **Pass 62 · 手机 / iPad 自动感应半透明触屏虚拟手柄（Milestone 82）**（`src/core/touchControls.js`、`src/ui/TouchControls.js`、`src/entities/Player.js`、`src/scenes/WorldScene.js`、`index.html`）：
+  - 新增纯逻辑径向死区摇杆与多指并发状态机 `src/core/touchControls.js` 与半透明鎏金玻璃浮层 `#touch-controls`（左下虚拟摇杆 + 右下塞尔达环形按键群：挥剑/长按旋风斩、上下文高亮 `E` 交互、跳跃、冲刺/长按飞马冲撞、举盾、星辰弓、疾风回旋镖、Python 战技）。
+  - 桌面端默认严格隐藏（`display: none`），仅在真实 `touchstart` 事件（或 `?touch=1`）时激活；按下实体键盘游戏键自动收起；通过 `#ui-scale` `MutationObserver` 在暂停、答题、对话、魔典、大地图等任意弹窗开启的瞬间自动隐藏并清空按键防卡键。
+- **Pass 63 · `v0.9.0-beta` 版本身份、零后端一键诊断反馈与题号纠错（Milestone 83）**（`package.json`、`src/ui/modal.js`、`src/ui/PauseMenu.js`、`src/ui/QuizOverlay.js`、`src/core/i18n.js`、`index.html`）：
+  - 升级版本号至 **`0.9.0-beta`**，在标题页课堂栏新增双语 **`✦ v0.9.0-beta 测试说明`** 入口（保持 `#btn-start` 与既有按钮契约不变）。
+  - 在暂停菜单存档行单排内联新增 **`🐞 问题反馈 / Feedback`**（严格保持单行不换行、`pauseScrollOverflow === 0`）与答题面板左下 **`🐞 题目反馈 / Flag Question`**，零追踪零 PII 一键复制带版本/章节/渲染器/题号 `qid` 的 Markdown 诊断快照并提供预填 `GitHub Issue ↗` 链接。
+- **Pass 64 · 方案一作弊接缝分级管控（`?test=1`）、社交分享封面与 PWA 清单上线（Milestone 84）**（`src/core/seam.js`、`public/og-banner.png`、`public/manifest.json`、`tests/pass61-64-public-beta-touch-diagnostics-seam.test.mjs`、`README.md`）：
+  - 在 `seam.js` 导出 `isTestSeamAllowed`：公网域名（如 `linan7788626.github.io`）默认锁定 `window.__PYQUEST__` 全部 8 项写操作作弊指令（返回 `{ blocked: true }`），仅在 `localhost`/`127.0.0.1`/`[::1]` 或显式附带 `?test=1` 时解锁，同时保留 `phaserVersion`/`testMode`/`state()` 只读诊断入口。
+  - 新增 `1200×630` 官方盒景社交预览封面 `public/og-banner.png`（置于 `public/` 根目录，保持 `public/anim/` 严控于 `11.56 MB < 12.00 MB`）、OpenGraph / Twitter Card 分享元标签与 `public/manifest.json`（支持桌面/iPad 主屏安装）。
+
 ## 四轮 `soft-fantasy-arpg-assets v1.6.0` 全量接入：皇家史莱姆王、星穹引力幻龙、7 连首领车轮战、石板星泉喷泉/野营篝火与 32 曲 Opus 音效全集（Milestone 77–80，2026-12-23）
 
 - **Pass 57 · 全部 5 项 `v1.6.0` 盒景精灵与完整 32 曲 Opus `.ogg` 音效全集（Milestone 77）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`public/audio/`、`src/audio/foley.js`、`src/audio/sfx.js`、`src/entities/Player.js`、`src/entities/Slime.js`、`src/ui/modal.js`、`tests/pass57-60-v16-pantheon-fountains-32audio.test.mjs`）：

@@ -11,7 +11,11 @@ import { runPythonInWorker } from '../core/pyodideRunner.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
 import { SVG_SHARD } from './HUD.js';
-import { localizeQuestion, hintEn, isEn, t } from '../core/i18n.js';
+import { localizeQuestion, hintEn, isEn, getLang, t } from '../core/i18n.js';
+import { buildDiagnosticReport, PYQUEST_VERSION } from '../core/betaDiagnostics.js';
+import { loadDioramaFxEnabled } from '../core/dungeonPuzzles.js';
+import { loadTimeOfDayPref } from '../display/phaser4Fx.js';
+import { isTouchControlsActive } from './TouchControls.js';
 
 // 「碎片入袋」兑付时刻时间轴（ms；t=0 = 点击「领取奖励」）。
 // 逻辑（关面板 / 恢复场景 / 发放奖励）在 t=0 原样执行，仅视觉延后兑付，
@@ -69,11 +73,43 @@ export class QuizOverlay {
     this.codeHintEl = document.getElementById('quiz-code-hint');
     this.codeOutEl = document.getElementById('quiz-code-output');
     this.feedbackEl = document.getElementById('quiz-feedback');
+    this.flagBtn = document.getElementById('quiz-flag-btn');
     this.confirmBtn = document.getElementById('quiz-confirm');
     this.cancelBtn = document.getElementById('quiz-cancel');
+    this._flagResetTimer = 0;
 
     this._confirmHandler = () => this.confirm();
     this._cancelHandler = () => this.close(true);
+    this._flagHandler = async () => {
+      const qid = this.qRaw?.id || this.q?.id || 'unknown';
+      const curProg = G.progress?.[this.chapterId || G.current];
+      const report = buildDiagnosticReport({
+        version: PYQUEST_VERSION,
+        lang: getLang(),
+        sceneKey: this.scene?.scene?.key || 'World',
+        chapterId: this.chapterId || G.current || 1,
+        hearts: G.hearts,
+        maxHearts: G.maxHearts,
+        shards: curProg ? `${curProg.shards}/${curProg.shardsNeeded}` : '0/0',
+        activeQuizId: qid,
+        quizMode: this.mode,
+        fxEnabled: loadDioramaFxEnabled(),
+        todMode: loadTimeOfDayPref(),
+        viewport: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : '0x0',
+        dpr: typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1,
+        touchActive: isTouchControlsActive(),
+        recentErrors: typeof window !== 'undefined' ? (window.__PYQUEST_DIAG_ERRORS__ || []) : [],
+      });
+      try { await navigator.clipboard.writeText(report.markdown); } catch { /* noop */ }
+      if (this.flagBtn) {
+        this.flagBtn.textContent = t(`✓ 已复制 #${qid} 诊断`, `✓ Copied #${qid} Report`);
+        clearTimeout(this._flagResetTimer);
+        this._flagResetTimer = setTimeout(() => {
+          if (this.flagBtn) this.flagBtn.textContent = t('🐞 题目反馈', '🐞 Flag Question');
+        }, 2200);
+      }
+      sfx.talk();
+    };
     this._modeQuizHandler = () => this._setMode('quiz');
     this._modeCodeHandler = () => this._setMode('code');
     this._runCodeHandler = () => this._runCodeChallenge();
@@ -105,6 +141,7 @@ export class QuizOverlay {
     };
     this.confirmBtn.addEventListener('click', this._confirmHandler);
     this.cancelBtn.addEventListener('click', this._cancelHandler);
+    this.flagBtn?.addEventListener('click', this._flagHandler);
     this.modeQuizBtn?.addEventListener('click', this._modeQuizHandler);
     this.modeCodeBtn?.addEventListener('click', this._modeCodeHandler);
     this.codeRunBtn?.addEventListener('click', this._runCodeHandler);
@@ -213,6 +250,8 @@ export class QuizOverlay {
     this.confirmBtn.disabled = true;
     this.confirmBtn.textContent = t('确认咒语', 'Confirm Spell');
     this.cancelBtn.style.display = 'inline-block';
+    clearTimeout(this._flagResetTimer);
+    if (this.flagBtn) this.flagBtn.textContent = t('🐞 题目反馈', '🐞 Flag Question');
 
     this._renderOptions();
     this._setMode(this.liveCodePractice && this.bossChallenge ? 'code' : 'quiz');
@@ -374,6 +413,7 @@ export class QuizOverlay {
       ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
       : this.q.chapter;
     this._setMode(this.mode);
+    if (this.flagBtn) this.flagBtn.textContent = t('🐞 题目反馈', '🐞 Flag Question');
     this._renderOptions();
     if (this.phase === 'answering') {
       if (this.selected >= 0) this.optionsEl.children[this.selected]?.classList.add('selected');
@@ -623,6 +663,8 @@ export class QuizOverlay {
     document.removeEventListener('pyquest:lang', this._onLang);
     this.confirmBtn.removeEventListener('click', this._confirmHandler);
     this.cancelBtn.removeEventListener('click', this._cancelHandler);
+    this.flagBtn?.removeEventListener('click', this._flagHandler);
+    clearTimeout(this._flagResetTimer);
     this.modeQuizBtn?.removeEventListener('click', this._modeQuizHandler);
     this.modeCodeBtn?.removeEventListener('click', this._modeCodeHandler);
     this.codeRunBtn?.removeEventListener('click', this._runCodeHandler);
