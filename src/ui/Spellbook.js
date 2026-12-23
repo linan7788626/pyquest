@@ -419,7 +419,7 @@ export class Spellbook {
       };
       const rushLaunchBtn = this.scene?.isBossRush
         ? ''
-        : `<button class="btn primary" id="sb-rush-launch" type="button">⚔️ ${t('挑战 6 连车轮战', 'Launch Boss Rush')}</button>`;
+        : `<button class="btn primary" id="sb-rush-launch" type="button">⚔️ ${t('挑战 7 连车轮战', 'Launch 7-Stage Rush')}</button>`;
       this.bodyEl.innerHTML = `
         <div class="sb-rep-kpis">
           <div class="sb-kpi"><b>${rep.doneCount} / ${rep.totalChapters}</b><span>${t('通关章节', 'Chapters Cleared')}</span></div>
@@ -453,7 +453,7 @@ export class Spellbook {
           </div>
         </div>
         <div class="sb-cert-box sb-rush-box" id="sb-bossrush-box">
-          <div class="sb-cert-head">🏆 ${t('6 连首领车轮战 · 殿堂最佳纪录', '6-Stage Pantheon Boss Rush · Personal Best')}</div>
+          <div class="sb-cert-head">🏆 ${t('7 连首领车轮战 · 殿堂最佳纪录', '7-Stage Pantheon Boss Rush · Personal Best')}</div>
           <div class="sb-rush-row">
             <div class="sb-rush-pills">${renderRushPill(rushNormal, false)}${renderRushPill(rushHard, true)}</div>
             ${rushLaunchBtn}

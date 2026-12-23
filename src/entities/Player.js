@@ -331,6 +331,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
       if (sc.ready && !this._spinReadyChimed) {
         this._spinReadyChimed = true;
+        sfx.chargeReady?.();
         sfx.spinReady?.();
         if (typeof document !== 'undefined') {
           document.getElementById('hud-eq-sword-slot')?.classList.add('spin-ready');
@@ -363,6 +364,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.invulUntil = Math.max(this.invulUntil, now + 220);
         this._pegasusHitSet = new Set();
         this._pegasusActiveUi = true;
+        sfx.chargeReady?.();
         sfx.dash();
         spawnHitSparks(this.scene, this.x, this.y - 24, { tint: 0xffe066, size: 175, duration: 260 });
         if (typeof document !== 'undefined') document.getElementById('hud-eq-boots-slot')?.classList.add('gear-active');

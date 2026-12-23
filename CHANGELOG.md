@@ -1,5 +1,18 @@
 # 项目变更记录
 
+## 四轮 `soft-fantasy-arpg-assets v1.6.0` 全量接入：皇家史莱姆王、星穹引力幻龙、7 连首领车轮战、石板星泉喷泉/野营篝火与 32 曲 Opus 音效全集（Milestone 77–80，2026-12-23）
+
+- **Pass 57 · 全部 5 项 `v1.6.0` 盒景精灵与完整 32 曲 Opus `.ogg` 音效全集（Milestone 77）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`public/audio/`、`src/audio/foley.js`、`src/audio/sfx.js`、`src/entities/Player.js`、`src/entities/Slime.js`、`src/ui/modal.js`、`tests/pass57-60-v16-pantheon-fountains-32audio.test.mjs`）：
+  - 导出全部 5 项 `v1.6.0` 官方精灵（8 帧皇冠史莱姆王 `boss_slime_king.webp`、8 帧星穹引力幻龙 `boss_astral_dragon.webp`、3 帧石板星泉喷泉 `sf_plaza_fountain_3f.webp`、4 帧野营篝火 `sf_campfire_lit_4f.webp` 与雕像级织梦岛星枭石像 `sf_owl_statue.webp`），`public/anim/` 共 `281` 项仅 **`11.56 MB < 12.00 MB`**（`0` 孤立 PNG/JPG）。
+  - 完整扩充 `public/audio/` 至 **`32` 曲 Opus `.ogg` 全集**（`20` 项立体声拟音 + `6` 首塞尔达乐句 + `6` 套无缝生态环境循环，`180.5 KB`）：新增高山雪峰朔风（`C4F`/`C7F` `ambient_alpine_wind.ogg`）与火山熔炉轰鸣（`C5F`/`C5L` `ambient_volcanic_forge.ogg`），接入 `dash.ogg`、`jump.ogg`、蓄力就绪清鸣 `charge_ready.ogg`（旋风斩/飞马靴蓄满）、首领狂暴怒吼 `boss_roar.ogg`（二阶段立体声触发）及通关凯旋/战败乐句 `sting_victory_clear.ogg`、`sting_game_over.ogg`。
+- **Pass 58 · 第 1 章皇冠「数据史莱姆王」、第 8 章「星穹引力幻龙」与 7 连首领殿堂车轮战（Milestone 78）**（`src/entities/BossSlime.js`、`src/entities/BossTitan.js`、`src/core/bossRush.js`、`src/scenes/BossRushScene.js`、`src/scenes/WorldScene.js`）：
+  - 第 1 章「数据史莱姆王」独立换装 8 帧皇家皇冠史莱姆王（跃起砸地翠青震波，第 3 章混沌曲线魔君保留 10 帧深红骑士，彻底消除前后章首领撞脸）；第 8 章「NFW 幻龙」升级为 8 帧真彩「星穹引力幻龙」，在暗物质引力井震波爆发时同步喷吐可剑反/盾反的三向星焰弹幕扇。
+  - 将首领车轮战升级为 **7 连星辰殿堂车轮战**（`slime` 皇冠史莱姆王 → `snake` 装甲巨蟒 → `crimson_knight` 深红骑士 → `moss_guardian` 古苔瀑灵 → `caster` 星辰大法师 → `mirror` 幻言镜像魔像 → `dragon` 星穹引力幻龙），全部 7 套手绘首领精灵零重复连战。
+- **Pass 59 · 3 帧石板星泉喷泉、4 帧野营篝火与精雕星枭石像（Milestone 79）**（`src/textures/softTerrain.js`、`src/scenes/worldProps.js`、`src/scenes/worldInteractions.js`、`src/data/maps.js`）：
+  - 在第 3/6/9/11 章布置 3 帧流水 **石板星泉喷泉（`plaza_fountain`）**（自动铺设无缝石板广场并挂载蓝晶水光点光，按 `[E]` 掬饮星泉回复 `+2 ❤` / 极限模式 `10s` 赋能），在第 2/4/7 章野外林地与雪岭步道旁布置 4 帧跳动 **观星野营篝火（`campfire`）**（按 `[E]` 暖火小憩并获天文编程锦囊），并将第 4、6–11 章迷宫可推星枭石像全面换装精雕 `sf_owl_statue`（零改动冻结 `buildVillage` 与既有随机种子）。
+- **Pass 60 · 7 连殿堂 UI 与海图情报同步及全门禁上线（Milestone 80）**（`src/ui/AreaBanner.js`、`src/ui/Spellbook.js`、`src/ui/WorldMap.js`、`src/ui/modal.js`、`src/core/dialogueChoices.js`、`src/data/cottageInteriors.js`、`README.md`）：
+  - 全面同步标题页、区域横幅、魔典学习报告、星海孤岛大地图情报栏与 NPC 对话中的 7 连殿堂车轮战及星泉/幻龙地标介绍，全量通过 `240/240` 单元测试、E2E 与 4 视口实机视觉验收并发布上线。
+
 ## 四轮无缝石板广场、飞马冲刺与飞羽跳劈、动态户外昼夜光照及 100% 星海孤岛探索追踪（Milestone 73–76，2026-12-23）
 
 - **Pass 53 · 路径感知无缝石板广场与 5 项精选官方盒景精灵（Milestone 73）**（`scripts/export-anim-sheets.py`、`src/assets/animSheets.js`、`src/textures/softTerrain.js`、`src/scenes/worldInteractions.js`、`src/scenes/worldProps.js`、`src/scenes/worldHazards.js`、`src/data/maps.js`、`tests/pass53-56-plaza-pegasus-tod-completion.test.mjs`）：

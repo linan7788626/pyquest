@@ -205,6 +205,67 @@ export function tryWorldInteract(scene) {
       });
       return;
     }
+    if (it.kind === 'plaza_fountain' && it.alive && dist(it.x, it.y) < 210) {
+      const hcSealed = hardcoreModifiers(G.hardcore).healRunesSealed;
+      spawnPickupFlipbook(scene, it.x, it.y - 54, { tint: 0x7ef2ff, size: 210 });
+      if (!it.blessed) {
+        it.blessed = true;
+        sfx.innRest?.();
+        if (hcSealed && scene.player) {
+          scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 10000);
+          scene.floatText(it.x, it.y - 160, t('⛲ 星泉涌动 · 10秒星光赋能！', '⛲ Starlight Fountain · 10s Empower!'), '#7ef2ff');
+        } else {
+          if (G.hearts < G.maxHearts) healHearts(2);
+          scene.floatText(it.x, it.y - 160, t('⛲ 掬饮星泉 · 恢复 2 颗红心！', '⛲ Starlight Fountain · +2 ❤ Restored!'), '#7ef2ff');
+        }
+      } else {
+        sfx.heal?.();
+      }
+      scene.dialogue.say({
+        name: t('⛲ 星泉石广场喷泉', '⛲ Starlight Plaza Fountain'),
+        lines: [t(
+          '清冽的星泉在石板广场中央轻声流淌，映照着天穹星图的倒影。整装待发后再向迷宫进军吧！',
+          'Cool starlit water ripples across the cobblestone plaza, mirroring the constellations overhead. Take a breath before entering the lair!',
+        )],
+      });
+      return;
+    }
+    if (it.kind === 'campfire' && it.alive && dist(it.x, it.y) < 185) {
+      const hcSealed = hardcoreModifiers(G.hardcore).healRunesSealed;
+      if (scene.textures?.exists('sf_vfx_fire_burst')) {
+        const fb = scene.add.image(it.x, it.y - 26, 'sf_vfx_fire_burst')
+          .setDisplaySize(136, 136).setAlpha(0.88).setBlendMode(1).setDepth(it.y + 8);
+        scene.tweens?.add({ targets: fb, alpha: 0, scaleX: fb.scaleX * 1.25, scaleY: fb.scaleY * 1.25, duration: 320, onComplete: () => fb.destroy() });
+      }
+      if (!it.rested) {
+        it.rested = true;
+        sfx.innRest?.();
+        if (hcSealed && scene.player) {
+          scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + 8000);
+          scene.floatText(it.x, it.y - 140, t('🔥 篝火暖意 · 8秒星光赋能！', '🔥 Campfire Warmth · 8s Empower!'), '#ffba66');
+        } else {
+          if (G.hearts < G.maxHearts) healHearts(1);
+          scene.floatText(it.x, it.y - 140, t('🔥 篝火小憩 · 恢复 1 颗红心！', '🔥 Campfire Rest · +1 ❤ Restored!'), '#ffba66');
+        }
+      } else {
+        sfx.talk?.('elder');
+      }
+      scene.dialogue.say({
+        name: t('🔥 观星野营篝火', '🔥 Stargazer Trail Campfire'),
+        lines: [t(
+          '松木噼啪作响，暖光驱散了山林寒气。观测前先检查代码边界条件与单位，能少走一半弯路！',
+          'Pine logs crackle warmly against the mountain chill. Checking array shapes and physical units before running saves half the night!',
+        )],
+      });
+      return;
+    }
+    if (it.kind === 'owl_statue' && it.alive && dist(it.x, it.y) < 190) {
+      scene.dialogue.say({
+        name: t('🦉 星枭石像铭文', '🦉 Koholint Owl Statue Inscription'),
+        lines: getOwlStatueLines(scene.ch?.id, getLang()),
+      });
+      return;
+    }
     if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {
       if (!it.alive) { scene.floatText(it.x, it.y - 300, t('咒语已领悟 ✓', 'Spell learned ✓'), '#3ddad7'); return; }
       scene.openRuneQuiz(it);
@@ -473,8 +534,23 @@ export function updateWorldInteractHint(scene) {
         break;
       }
       if (it.kind === 'arena_portal' && it.alive && dist(it.x, it.y) < 220) {
-        hint = t('按 <kbd>E</kbd> 踏入星辰斗技场（BOSS 车轮战）', 'Press <kbd>E</kbd> to enter Astral Boss Rush Arena');
+        hint = t('按 <kbd>E</kbd> 踏入星辰斗技场（7 连 BOSS 车轮战）', 'Press <kbd>E</kbd> to enter Astral Boss Rush Arena (7-Stage)');
         promptTarget = { x: it.x, y: it.y - 175, label: 'E', key: 'arena_portal' };
+        break;
+      }
+      if (it.kind === 'plaza_fountain' && it.alive && dist(it.x, it.y) < 210) {
+        hint = t('按 <kbd>E</kbd> 掬饮星泉', 'Press <kbd>E</kbd> at Starlight Fountain');
+        promptTarget = { x: it.x, y: it.y - 165, label: 'E', key: `fountain:${Math.round(it.x)}` };
+        break;
+      }
+      if (it.kind === 'campfire' && it.alive && dist(it.x, it.y) < 185) {
+        hint = t('按 <kbd>E</kbd> 篝火小憩', 'Press <kbd>E</kbd> to Warm by Campfire');
+        promptTarget = { x: it.x, y: it.y - 120, label: 'E', key: `campfire:${Math.round(it.x)}` };
+        break;
+      }
+      if (it.kind === 'owl_statue' && it.alive && dist(it.x, it.y) < 190) {
+        hint = t('按 <kbd>E</kbd> 解读星枭石像铭文', 'Press <kbd>E</kbd> to read Koholint Owl Statue');
+        promptTarget = { x: it.x, y: it.y - 148, label: 'E', key: `owl:${Math.round(it.x)}` };
         break;
       }
       if (it.kind === 'rune' && dist(it.x, it.y) < INTERACT_RUNE_RADIUS) {

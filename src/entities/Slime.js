@@ -175,21 +175,24 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     const ratio = hardcoreModifiers(G.hardcore).bossEnrageRatio;
     if (this.hp > 0 && this.hp <= Math.ceil(this.maxHp * ratio)) {
       this.enraged = true;
-      sfx.openGate();
+      sfx.bossRoar?.(computeWorldStereoPan(this.x, this.scene?.player?.x));
       bgm.setIntensity?.('enraged');
       if (this.scene.shakeCamera) this.scene.shakeCamera('large', 240, 0.006);
       else this.scene.cameras?.main?.shake(240, 0.006);
       setActorRimGlow(this.scene, this, { active: true, color: 0xff7b54, outerStrength: 2.5, innerStrength: 0.45 });
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff6b6b, size: 420 });
       this.scene.floatText?.(this.x, this.y - 190, t('🔥 狂暴阶段！攻击加速！', '🔥 Phase 2 Enrage!'), '#ff8c6b');
-      // Continuous crackling Phase-2 aura sparks across all 5 Boss classes
+      // Continuous crackling Phase-2 aura sparks across all Boss classes
       this._stopEnrageAura();
       this._enrageTimer = this.scene.time?.addEvent?.({
         delay: 260,
         loop: true,
         callback: () => {
-          const tex = this.scene?.textures?.exists('vfx_fire_burst') ? 'vfx_fire_burst'
-            : (this.scene?.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle');
+          const tex = this.scene?.textures?.exists('sf_vfx_fire_burst')
+            ? 'sf_vfx_fire_burst'
+            : (this.scene?.textures?.exists('vfx_fire_burst')
+              ? 'vfx_fire_burst'
+              : (this.scene?.textures?.exists('vfx_star_sparks') ? 'vfx_star_sparks' : 'particle'));
           if (this.dead || !this.active || !this.scene?.textures?.exists(tex)) {
             this._stopEnrageAura();
             return;

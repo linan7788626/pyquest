@@ -253,12 +253,14 @@ export class WorldScene extends Phaser.Scene {
         snake: BossSnake,
         caster: BossCaster,
         titan: BossTitan,
+        dragon: BossTitan,
         mirror: BossMirror,
         moss_guardian: BossMossGuardian,
+        crimson_knight: BossSlime,
         slime: BossSlime,
       };
       const BossCtor = BossMap[def.boss.type] || BossSlime;
-      this.boss = new BossCtor(this, def.boss.x, def.boss.y);
+      this.boss = new BossCtor(this, def.boss.x, def.boss.y, { variant: def.boss.type });
       this.slimeGroup.add(this.boss);
       this.physics.add.collider(this.player, this.boss);
     }

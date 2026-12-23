@@ -1213,12 +1213,14 @@ export function spawnWorldProp(scene, p) {
     }
     case 'movable_statue':
     case 'push_crate': {
-      const isStatue = (p.type === 'movable_statue' || p.variant === 'statue') && scene.textures?.exists('sf_movable_statue');
-      const tex = isStatue ? 'sf_movable_statue' : 'sf_crate_push';
+      const wantStatue = p.type === 'movable_statue' || p.variant === 'statue';
+      const hasOwl = wantStatue && scene.textures?.exists('sf_owl_statue');
+      const isStatue = wantStatue && (hasOwl || scene.textures?.exists('sf_movable_statue'));
+      const tex = hasOwl ? 'sf_owl_statue' : (isStatue ? 'sf_movable_statue' : 'sf_crate_push');
       if (!scene.textures?.exists(tex)) break;
       const sprite = scene.add.image(p.x, p.y + 22, tex)
         .setOrigin(0.5, isStatue ? 0.90 : 0.88)
-        .setDisplaySize(isStatue ? 112 : 116, isStatue ? 168 : 122)
+        .setDisplaySize(isStatue ? 116 : 116, isStatue ? 172 : 122)
         .setDepth(p.y);
       const shadow = scene.textures?.exists('ts_shadow')
         ? scene.add.image(p.x, p.y + 24, 'ts_shadow')
@@ -1624,6 +1626,53 @@ export function spawnWorldProp(scene, p) {
       attachDioramaShadow(scene, p.x, p.y + 24, 248, 86, { depth: p.y - 1.5, indoor: false });
       attachPlantedGrounding(scene, p.x, p.y + 24, 114, { depth: p.y + 16.5, def: scene.def, size: 46 });
       scene.nliOccluders?.push({ image: tw, footY: p.y + 16, faded: false });
+      break;
+    }
+    case 'plaza_fountain': {
+      const hasSheet = scene.textures?.exists('sf_plaza_fountain_3f') && scene.anims?.exists('sf_plaza_fountain_flow');
+      if (!hasSheet) break;
+      const fn = scene.add.sprite(p.x, p.y + 20, 'sf_plaza_fountain_3f', 0)
+        .setOrigin(0.5, 0.88)
+        .setDisplaySize(212, 212)
+        .setDepth(p.y + 4);
+      fn.play('sf_plaza_fountain_flow');
+      staggerSpriteAnim(fn, p.x, p.y);
+      scene.solids.add(fn);
+      fn.body.setSize(148, 70).setOffset(32, 128);
+      attachDioramaShadow(scene, p.x, p.y + 16, 200, 74, { depth: p.y - 1.2, indoor: false });
+      attachPlantedGrounding(scene, p.x, p.y + 16, 94, { depth: p.y + 4.5, def: scene.def, size: 40 });
+      scene.pointLightRig?.addLight({ x: p.x, y: p.y - 18, preset: 'crystal_blue', radius: 210, intensity: 0.20 });
+      scene.interactables.push({ kind: 'plaza_fountain', x: p.x, y: p.y, sprite: fn, alive: true, blessed: false });
+      break;
+    }
+    case 'campfire': {
+      const hasSheet = scene.textures?.exists('sf_campfire_lit_4f') && scene.anims?.exists('sf_campfire_flicker');
+      if (!hasSheet) break;
+      const cf = scene.add.sprite(p.x, p.y + 16, 'sf_campfire_lit_4f', 0)
+        .setOrigin(0.5, 0.86)
+        .setDisplaySize(132, 132)
+        .setDepth(p.y + 2);
+      cf.play('sf_campfire_flicker');
+      staggerSpriteAnim(cf, p.x, p.y);
+      scene.solids.add(cf);
+      cf.body.setSize(76, 40).setOffset(28, 82);
+      attachDioramaShadow(scene, p.x, p.y + 12, 118, 46, { depth: p.y - 1.1, indoor: false });
+      attachFloorLightPool(scene, p.x, p.y + 8, { tint: 0xffb85c, size: 250, alpha: 0.26 });
+      scene.pointLightRig?.addLight({ x: p.x, y: p.y - 16, preset: 'torch', radius: 230, intensity: 0.24 });
+      scene.interactables.push({ kind: 'campfire', x: p.x, y: p.y, sprite: cf, alive: true, rested: false });
+      break;
+    }
+    case 'owl_statue': {
+      const tex = scene.textures?.exists('sf_owl_statue') ? 'sf_owl_statue' : 'sf_movable_statue';
+      if (!scene.textures?.exists(tex)) break;
+      const ow = scene.add.image(p.x, p.y + 18, tex)
+        .setOrigin(0.5, 0.90)
+        .setDisplaySize(116, 172)
+        .setDepth(p.y + 2);
+      scene.solids.add(ow);
+      ow.body.setSize(76, 48).setOffset(20, 114);
+      attachDioramaShadow(scene, p.x, p.y + 18, 112, 46, { depth: p.y - 1.1, indoor: !!scene.def?.ambient });
+      scene.interactables.push({ kind: 'owl_statue', x: p.x, y: p.y, sprite: ow, alive: true });
       break;
     }
     default: break;

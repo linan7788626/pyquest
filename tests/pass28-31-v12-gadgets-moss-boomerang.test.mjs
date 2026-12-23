@@ -173,9 +173,9 @@ test('Pass 30–31 (M50–M51): Ch. 6 C6L hosts BossMossGuardian + Mimic + gadge
   const c4f = ch4.buildField(ch4);
   assert.ok(c4f.props.some((p) => p.type === 'mountain_minecart'), 'C4F Alpine Highlands should include a mountain_minecart with tracks');
 
-  assert.equal(BOSS_RUSH_STAGES.length, 6);
-  assert.equal(BOSS_RUSH_STAGE_THEMES.length, 6);
-  assert.equal(new Set(BOSS_RUSH_STAGES.map((s) => s.type)).size, 6);
+  assert.equal(BOSS_RUSH_STAGES.length, 7);
+  assert.equal(BOSS_RUSH_STAGE_THEMES.length, 7);
+  assert.equal(new Set(BOSS_RUSH_STAGES.map((s) => s.type)).size, 7);
 
   const ribbon = evaluateContextualRibbon({
     playerX: 400,

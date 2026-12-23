@@ -414,6 +414,7 @@ export function buildForest(ch) {
       { type: 'door', x: px(8.5), y: px(26.9) },
       { type: 'chest', id: 'chest_ch2', x: pc(34), y: pc(23) },
       { type: 'stump', x: pc(15), y: pc(21.5) },
+      { type: 'campfire', x: pc(13.2), y: pc(21.6) },
       { type: 'forest_hollow_log', x: pc(24), y: pc(12) },
       { type: 'stone_pillars', x: pc(18.5), y: pc(10.5) },
       { type: 'forest_shrine', x: pc(9), y: pc(10.5) },
@@ -775,18 +776,20 @@ export function buildField(ch) {
     for (const s of slimeSpots) decorForbidden.add(`${s.tx},${s.ty}`);
     const decorSpots = scatterSlots(decorRand, w, h, 3, 4, decorForbidden);
     const landmarkCycle = ch.id === 3
-      ? ['forest_shrine', 'stone_pillars', 'forest_hollow_log']
+      ? ['forest_shrine', 'plaza_fountain', 'forest_hollow_log']
       : (ch.id === 4 || ch.id === 7)
         ? ['astral_tower', 'mountain_cave_arch', 'mountain_minecart']
-        : ch.id === 9
-          ? ['beach_driftwood', 'stone_pillars', 'well']
-          : ch.id === 11
-            ? ['castle_tower', 'beach_driftwood', 'astral_tower']
-            : layout === 'observatory'
-              ? ['astral_tower', 'stone_pillars', 'well']
-              : layout === 'sanctum'
-                ? ['stone_pillars', 'bench', 'rock_cluster']
-                : ['rock_cluster', 'stump', 'ruins'];
+        : ch.id === 6
+          ? ['plaza_fountain', 'stone_pillars', 'bench']
+          : ch.id === 9
+            ? ['beach_driftwood', 'plaza_fountain', 'stone_pillars']
+            : ch.id === 11
+              ? ['castle_tower', 'plaza_fountain', 'astral_tower']
+              : layout === 'observatory'
+                ? ['astral_tower', 'stone_pillars', 'well']
+                : layout === 'sanctum'
+                  ? ['stone_pillars', 'bench', 'rock_cluster']
+                  : ['rock_cluster', 'stump', 'ruins'];
     decorSpots.forEach((s, idx) => {
       props.push({ type: landmarkCycle[idx % landmarkCycle.length], x: pc(s.tx), y: pc(s.ty) });
     });
@@ -811,13 +814,36 @@ export function buildField(ch) {
         }
         if (clear && entityTiles.every(([ex, ey]) => Math.hypot(ex - (tx + 0.5), ey - (ty + 0.5)) >= 3.0)) {
           props.push({ type: 'cliff_ledge_south', x: pc(tx), y: pc(ty) });
+          entityTiles.push([tx + 0.5, ty + 0.5]);
           placedLedge = true;
+        }
+      }
+    }
+    // Pass 59 (M79): Crackling Trailhead Campfire on Alpine chapters (Ch. 4 & 7 — strictly post-rand())
+    if (ch.id === 4 || ch.id === 7) {
+      let placedCampfire = false;
+      for (let ty = 6; ty <= h - 7 && !placedCampfire; ty++) {
+        for (let tx = 6; tx <= w - 7 && !placedCampfire; tx++) {
+          const c = grid[ty]?.[tx];
+          if (c === undefined || c === T.PATH || isWaterCell(c) || decorForbidden.has(`${tx},${ty}`)) continue;
+          if (entityTiles.every(([ex, ey]) => Math.hypot(ex - (tx + 0.5), ey - (ty + 0.5)) >= 2.6)) {
+            props.push({ type: 'campfire', x: pc(tx), y: pc(ty) });
+            entityTiles.push([tx + 0.5, ty + 0.5]);
+            placedCampfire = true;
+          }
         }
       }
     }
     if (ch.id === 11) {
       props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(5) });
     }
+  } else if (ch.id === 6) {
+    // Pass 59 (M79): Starlight Plaza Fountain centerpiece in Ch. 6 Optimization Temple Courtyard (post-rand())
+    const fnRand = lcg((th.seed || 1000 + ch.id * 77) + 5113);
+    const fnForbidden = new Set(forbidden);
+    for (const s of slimeSpots) fnForbidden.add(`${s.tx},${s.ty}`);
+    const fnSpot = scatterSlots(fnRand, w, h, 1, 4, fnForbidden)[0];
+    if (fnSpot) props.push({ type: 'plaza_fountain', x: pc(fnSpot.tx), y: pc(fnSpot.ty) });
   }
 
   // Pass 52 (M72): 4 collectible Link's Awakening Pieces of Heart (Ch. 3, 5, 7, 9 — strictly post-rand())

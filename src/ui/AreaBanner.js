@@ -32,7 +32,7 @@ export class AreaBanner {
     const sub = custom
       ? t(custom.subZh, custom.subEn)
       : this.scene.isBossRush
-        ? t('连续挑战 6 位星辰首领 · 速通计时', '6-Stage Boss Gauntlet · Speedrun Timer')
+        ? t('连续挑战 7 位星辰首领 · 速通计时', '7-Stage Boss Gauntlet · Speedrun Timer')
         : isLair
           ? `${ch.title} · ${t('BOSS 巢穴', 'Boss Lair')}`
           : `${ch.title} · ${ch.subtitle || ''}`;

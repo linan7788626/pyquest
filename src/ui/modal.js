@@ -14,6 +14,7 @@ import { ICON } from './icons.js';
 import { showConfirm, isConfirmOpen } from './confirmModal.js';
 import { openTaConsole, isTaConsoleOpen } from './TaConsole.js';
 import { assetUrl } from '../assets/urls.js';
+import { sfx } from '../audio/sfx.js';
 
 /** Pure Title Save-Slot summary formatter (Pass 34 / M54; Node-safe) */
 export function summarizeSavedSlot(rawJson, lang = 'zh') {
@@ -97,7 +98,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
       } else {
         btnBossRush.textContent = best?.bestMs != null
           ? t(`⚔️ BOSS 车轮战 · 最佳 ${formatRushTime(best.bestMs)} (${best.bestRank})`, `⚔️ Boss Rush · Best ${formatRushTime(best.bestMs)} (${best.bestRank})`)
-          : t('⚔️ 6 连 BOSS 车轮战 (速通模式)', '⚔️ 6-Stage Boss Rush (Speedrun)');
+          : t('⚔️ 7 连 BOSS 车轮战 (速通模式)', '⚔️ 7-Stage Boss Rush (Speedrun)');
       }
     }
     if (saveSlotEl) {
@@ -207,6 +208,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
 }
 
 export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart } = {}) {
+  sfx.victoryClear?.();
   const el = document.getElementById('victory');
   const cfg = (L(ch) && L(ch).victory) || {
     title: t('冒险成功！', 'Adventure Complete!'), text: t('你完成了试炼！', 'You have completed the trial!'), next: t('继续冒险', 'Continue Adventure'),

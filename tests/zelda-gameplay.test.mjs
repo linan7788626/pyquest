@@ -93,8 +93,8 @@ test('boss rush covers all 5 archetypes, computes ranks, persists best times ind
     removeItem: (k) => store.delete(k),
   };
 
-  assert.equal(BOSS_RUSH_STAGES.length, 6);
-  assert.deepEqual(BOSS_RUSH_STAGES.map((s) => s.type), ['slime', 'snake', 'moss_guardian', 'caster', 'titan', 'mirror']);
+  assert.equal(BOSS_RUSH_STAGES.length, 7);
+  assert.deepEqual(BOSS_RUSH_STAGES.map((s) => s.type), ['slime', 'snake', 'crimson_knight', 'moss_guardian', 'caster', 'mirror', 'dragon']);
   assert.equal(formatRushTime(0), '00:00.0');
   assert.equal(formatRushTime(74350), '01:14.3');
 

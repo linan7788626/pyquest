@@ -17,6 +17,7 @@ import { L, t } from '../core/i18n.js';
 import { emitBossHp } from '../ui/BossBar.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnBossExplosion, spawnGroundImpact, spawnDarkMatterBurst } from '../display/softVfx.js';
+import { spawnWorldProjectile } from '../scenes/worldHazards.js';
 
 const TITAN_TINTS = {
   5: 0xffb38a,  // Molten Forge glow
@@ -25,10 +26,21 @@ const TITAN_TINTS = {
 };
 
 export class BossTitan extends Slime {
-  constructor(scene, x, y) {
+  constructor(scene, x, y, opts = {}) {
     super(scene, x, y);
-    const hasGolem = !!scene.textures?.exists('sf_boss_golem');
-    if (hasGolem) {
+    const wantDragon = opts?.variant === 'dragon'
+      || scene.def?.boss?.type === 'dragon'
+      || (!scene.isBossRush && scene.ch?.id === 8);
+    const hasDragon = wantDragon && !!scene.textures?.exists('sf_boss_astral_dragon');
+    const hasGolem = !hasDragon && !!scene.textures?.exists('sf_boss_golem');
+    this.useAstralDragon = hasDragon;
+    if (hasDragon) {
+      this.setTexture('sf_boss_astral_dragon', 0);
+      this.baseScale = 1.94;
+      this.setScale(this.baseScale);
+      this.setOrigin(0.5, 220 / 256);
+      this.body.setSize(108, 50).setOffset(74, 172);
+    } else if (hasGolem) {
       this.setTexture('sf_boss_golem');
       this.baseScale = 1.88;
       this.setScale(this.baseScale);
@@ -41,18 +53,20 @@ export class BossTitan extends Slime {
       this.setOrigin(0.5, 136 / 192);
       this.body.setSize(150, 65).setOffset(165, 330);
     }
+    this.hasDragonAnim = hasDragon && !!scene.anims?.exists('sf_boss_dragon_idle');
     this.hasGolemAnim = hasGolem && !!scene.anims?.exists('sf_boss_golem_idle');
     this.slamAnimUntil = 0;
     this.hurtAnimUntil = 0;
-    if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
+    if (this.hasDragonAnim) this.play('sf_boss_dragon_idle', true);
+    else if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
     else this.anims.stop();
 
     this.hp = 10;
     this.maxHp = 10;
     this.isBoss = true;
     this.chaseSpeed = Math.round(260 * hardcoreModifiers(G.hardcore).enemySpeedMult);
-    this.hasGravity = scene.ch?.id === 8;
-    this.accentTint = TITAN_TINTS[scene.ch?.id] || 0xffd257;
+    this.hasGravity = hasDragon || scene.ch?.id === 8;
+    this.accentTint = hasDragon ? 0xb59eff : (TITAN_TINTS[scene.ch?.id] || 0xffd257);
     this.nextSlamAt = scene.time.now + 2800;
     this.teleUntil = 0;
     this.gravityUntil = 0;
@@ -60,13 +74,20 @@ export class BossTitan extends Slime {
     this.shockwave = null;
     this.shockwaveGfx = null;
 
-    if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
+    const shielded0 = !!G.progress[scene.ch.id]?.bossShielded;
+    this._lastShielded = shielded0;
+    if (shielded0) this.setTint(0x9fb8ff);
+    else if (hasDragon) this.clearTint();
     else this.setTint(this.accentTint);
     this.shadow.setDisplaySize(260, 128);
 
-    const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
-    this.crest = scene.add.image(x, y - 270, shardKey)
-      .setDisplaySize(78, 78).setTint(this.accentTint).setDepth(this.y + 1);
+    if (hasDragon) {
+      this.crest = null; // Celestial Astral Dragon features its own painted celestial horns
+    } else {
+      const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
+      this.crest = scene.add.image(x, y - 270, shardKey)
+        .setDisplaySize(78, 78).setTint(this.accentTint).setDepth(this.y + 1);
+    }
     scene.events?.once('shutdown', () => {
       if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
       if (this.shockwaveGfx) { this.shockwaveGfx.destroy(); this.shockwaveGfx = null; }
@@ -120,7 +141,9 @@ export class BossTitan extends Slime {
     const now = scene.time.now;
     this.teleUntil = now + 700;
     this.nextSlamAt = now + (this.enraged ? 3200 : 4200);
-    if (this.hasGolemAnim && scene.anims?.exists('sf_boss_golem_windup')) {
+    if (this.hasDragonAnim && scene.anims?.exists('sf_boss_dragon_windup')) {
+      this.play('sf_boss_dragon_windup', true);
+    } else if (this.hasGolemAnim && scene.anims?.exists('sf_boss_golem_windup')) {
       this.play('sf_boss_golem_windup', true);
     }
     if (this.hasGravity) {
@@ -156,7 +179,10 @@ export class BossTitan extends Slime {
       if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
       if (this.dead || scene.time.now < this.knockUntil) return;
       sfx.openGate();
-      if (this.hasGolemAnim && scene.anims?.exists('sf_boss_golem_slam')) {
+      if (this.hasDragonAnim && scene.anims?.exists('sf_boss_dragon_sweep')) {
+        this.slamAnimUntil = scene.time.now + 420;
+        this.play('sf_boss_dragon_sweep', true);
+      } else if (this.hasGolemAnim && scene.anims?.exists('sf_boss_golem_slam')) {
         this.slamAnimUntil = scene.time.now + 360;
         this.play('sf_boss_golem_slam', true);
       }
@@ -164,6 +190,14 @@ export class BossTitan extends Slime {
       else scene.cameras.main.shake(220, 0.006);
       spawnGroundImpact(scene, this.x, this.y, { tint: this.accentTint, size: 460 });
       if (this.hasGravity) spawnDarkMatterBurst(scene, this.x, this.y - 20, 14);
+      // Pass 58 (M78): Celestial Astral Dragon unleashes a parriable 3-orb Starfire Breath fan
+      if (this.useAstralDragon && scene.player && !scene.player.dying) {
+        const aim = Phaser.Math.Angle.Between(this.x, this.y - 36, scene.player.x, scene.player.y - 24);
+        const spd = Math.round(440 * hardcoreModifiers(G.hardcore).enemySpeedMult);
+        for (const off of [-0.32, 0, 0.32]) {
+          spawnWorldProjectile(scene, this.x, this.y - 36, Math.cos(aim + off) * spd, Math.sin(aim + off) * spd, { tint: 0xb99eff });
+        }
+      }
       // Launch expanding hollow shockwave ring (vaultable with Roc's Feather Jump U/Z!)
       if (this.shockwaveGfx) { this.shockwaveGfx.destroy(); this.shockwaveGfx = null; }
       this.shockwaveGfx = scene.add.graphics().setDepth(this.y - 0.6);
@@ -191,7 +225,13 @@ export class BossTitan extends Slime {
 
     const p = this.scene.player;
     this._stepShockwave(now, p);
-    const shielded = G.progress[this.scene.ch.id].bossShielded;
+    const shielded = !!G.progress[this.scene.ch.id]?.bossShielded;
+    if (this._lastShielded !== shielded) {
+      this._lastShielded = shielded;
+      if (shielded) this.setTint(0x9fb8ff);
+      else if (this.useAstralDragon) this.clearTint();
+      else this.setTint(this.accentTint);
+    }
 
     // Gentle NFW gravity pull toward boss during telegraph
     if (!shielded && this.hasGravity && now < this.gravityUntil && p && !p.dying && now >= p.dashUntil) {
@@ -202,7 +242,8 @@ export class BossTitan extends Slime {
 
     if (shielded) {
       this.setVelocity(0, 0);
-      if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
+      if (this.hasDragonAnim) this.play('sf_boss_dragon_idle', true);
+      else if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
     } else if (now < this.teleUntil) {
       this.setVelocity(0, 0);
       const sh = 1 + Math.sin(now / 28) * 0.05;
@@ -211,8 +252,9 @@ export class BossTitan extends Slime {
       if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
       const speed = this.enraged ? this.chaseSpeed * 1.35 : this.chaseSpeed;
       this.scene.physics.moveTo(this, p.x, p.y, speed);
-      if (this.hasGolemAnim && now >= this.slamAnimUntil && now >= this.hurtAnimUntil) {
-        this.play('sf_boss_golem_walk', true);
+      if (now >= this.slamAnimUntil && now >= this.hurtAnimUntil) {
+        if (this.hasDragonAnim) this.play('sf_boss_dragon_hover', true);
+        else if (this.hasGolemAnim) this.play('sf_boss_golem_walk', true);
       }
       const dist = Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y);
       if (dist < 540 && now > this.nextSlamAt) this._startSlam();
@@ -236,14 +278,18 @@ export class BossTitan extends Slime {
     }
     super.hurt(dmg, fromX, fromY, opts);
     if (!this.dead) {
-      if (this.hasGolemAnim && this.scene.anims?.exists('sf_boss_golem_hurt')) {
+      if (this.hasDragonAnim && this.scene.anims?.exists('sf_boss_dragon_hurt')) {
+        this.hurtAnimUntil = this.scene.time.now + 280;
+        this.play('sf_boss_dragon_hurt', true);
+      } else if (this.hasGolemAnim && this.scene.anims?.exists('sf_boss_golem_hurt')) {
         this.hurtAnimUntil = this.scene.time.now + 280;
         this.play('sf_boss_golem_hurt', true);
       }
       this.scene.time.delayedCall(80, () => {
         if (!this.dead && this.active) {
           this.setTintMode?.(Phaser.TintModes?.MULTIPLY ?? 0);
-          this.setTint(this.accentTint);
+          if (this.useAstralDragon && !G.progress[this.scene.ch.id]?.bossShielded) this.clearTint();
+          else this.setTint(this.accentTint);
         }
       });
     }

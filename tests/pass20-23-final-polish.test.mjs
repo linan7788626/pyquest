@@ -81,20 +81,21 @@ test('computeLanternConeGeometry aligns tip vector accurately across all 4 facin
   assert.ok(Math.abs(d.tipX - 500) < 1e-6 && d.tipY > 690);
 });
 
-// 4. M42 / M51 6-Biome Boss Rush Arena Themes
-test('getBossRushStageTheme covers stages 1..6 with progressive braziers and intermission caches', () => {
-  assert.equal(BOSS_RUSH_STAGE_THEMES.length, 6);
+// 4. M42 / M51 / M78 7-Biome Pantheon Boss Rush Arena Themes
+test('getBossRushStageTheme covers stages 1..7 with progressive braziers and intermission caches', () => {
+  assert.equal(BOSS_RUSH_STAGE_THEMES.length, 7);
   assert.equal(getBossRushStageTheme(1).brazierLitCount, 1);
   assert.equal(getBossRushStageTheme(2).brazierLitCount, 2);
   assert.equal(getBossRushStageTheme(3).brazierLitCount, 2);
   assert.equal(getBossRushStageTheme(3).spawnsSupplyCache, true);
   assert.equal(getBossRushStageTheme(4).brazierLitCount, 3);
-  assert.equal(getBossRushStageTheme(5).brazierLitCount, 4);
+  assert.equal(getBossRushStageTheme(5).brazierLitCount, 3);
   assert.equal(getBossRushStageTheme(5).spawnsSupplyCache, true);
   assert.equal(getBossRushStageTheme(6).brazierLitCount, 4);
+  assert.equal(getBossRushStageTheme(7).brazierLitCount, 4);
   // Clamping safety
   assert.equal(getBossRushStageTheme(0).stage, 1);
-  assert.equal(getBossRushStageTheme(99).stage, 6);
+  assert.equal(getBossRushStageTheme(99).stage, 7);
 });
 
 // 5. M43 Contextual First-Encounter Action Ribbons & Save v2 Isolation

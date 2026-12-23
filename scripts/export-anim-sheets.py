@@ -2200,6 +2200,79 @@ def export_m73_curated_heart_tower_flora_and_vfx(assets_by_id: dict) -> list[Pat
     ]
 
 
+def export_m77_v16_bosses_fountain_campfire_and_owl(assets_by_id: dict, sheets_by_id: dict) -> list[Path]:
+    """Export M77 Passes 57-60 soft-fantasy-arpg-assets v1.6.0 assets cleanly under 12.00 MB:
+    - 8-frame Royal Crowned Slime King Boss (4f idle/wobble + 4f windup/leap/slam/hurt)
+    - 8-frame Celestial Astral Dragon Boss (4f idle/hover + 4f windup/breath/sweep/hurt)
+    - 3-frame Animated Village Plaza Fountain (sf_plaza_fountain_3f.webp)
+    - 4-frame Animated Adventure Campfire (sf_campfire_lit_4f.webp)
+    - Sculpted Koholint Owl Hint Statue (sf_owl_statue.webp)."""
+    saved: list[Path] = []
+
+    # 1. 8-frame Royal Crowned Slime King Boss (2048x256 Q92 RGBA WebP)
+    sk_ps = float(sheets_by_id["boss_slime_king_idle"]["pixelScale"]) * 1.56
+    sk_idle = load_catalog_sheet_frames(
+        sheets_by_id, "boss_slime_king_idle", BOSS_CELL, 200, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=sk_ps,
+    )
+    sk_jump = load_catalog_sheet_frames(
+        sheets_by_id, "boss_slime_king_jump", BOSS_CELL, 200, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=sk_ps,
+    )
+    sk_frames = sk_idle + sk_jump
+    sk_strip = Image.new("RGBA", (BOSS_CELL * len(sk_frames), BOSS_CELL), (0, 0, 0, 0))
+    for i, fr in enumerate(sk_frames):
+        sk_strip.paste(fr, (i * BOSS_CELL, 0))
+    out_slime_king = OUT_DIR / "boss_slime_king.webp"
+    sk_strip.save(out_slime_king, "WEBP", quality=92, method=6)
+    saved.append(out_slime_king)
+
+    # 2. 8-frame Celestial Astral Dragon Boss (2048x256 Q92 RGBA WebP)
+    dr_ps = float(sheets_by_id["boss_astral_dragon_idle"]["pixelScale"]) * 1.50
+    dr_idle = load_catalog_sheet_frames(
+        sheets_by_id, "boss_astral_dragon_idle", BOSS_CELL, 208, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=dr_ps,
+    )
+    dr_atk = load_catalog_sheet_frames(
+        sheets_by_id, "boss_astral_dragon_attack", BOSS_CELL, 208, BOSS_FOOT_X, BOSS_FOOT_Y, uniform_scale=dr_ps,
+    )
+    dr_frames = dr_idle + dr_atk
+    dr_strip = Image.new("RGBA", (BOSS_CELL * len(dr_frames), BOSS_CELL), (0, 0, 0, 0))
+    for i, fr in enumerate(dr_frames):
+        dr_strip.paste(fr, (i * BOSS_CELL, 0))
+    out_dragon = OUT_DIR / "boss_astral_dragon.webp"
+    dr_strip.save(out_dragon, "WEBP", quality=92, method=6)
+    saved.append(out_dragon)
+
+    # 3. 3-frame Animated Village Plaza Fountain (576x192 Q92 RGBA WebP)
+    fn_cell = 192
+    fn_ps = float(sheets_by_id["prop_plaza_fountain"]["pixelScale"]) * 1.95
+    fn_frames = load_catalog_sheet_frames(
+        sheets_by_id, "prop_plaza_fountain", fn_cell, 170, fn_cell // 2, 176, uniform_scale=fn_ps,
+    )
+    fn_strip = Image.new("RGBA", (fn_cell * len(fn_frames), fn_cell), (0, 0, 0, 0))
+    for i, fr in enumerate(fn_frames):
+        fn_strip.paste(fr, (i * fn_cell, 0))
+    out_fountain = OUT_DIR / "sf_plaza_fountain_3f.webp"
+    fn_strip.save(out_fountain, "WEBP", quality=92, method=6)
+    saved.append(out_fountain)
+
+    # 4. 4-frame Animated Adventure Campfire (640x160 Q92 RGBA WebP)
+    cf_cell = 160
+    cf_ps = float(sheets_by_id["prop_campfire_lit"]["pixelScale"]) * 1.85
+    cf_frames = load_catalog_sheet_frames(
+        sheets_by_id, "prop_campfire_lit", cf_cell, 142, cf_cell // 2, 148, uniform_scale=cf_ps,
+    )
+    cf_strip = Image.new("RGBA", (cf_cell * len(cf_frames), cf_cell), (0, 0, 0, 0))
+    for i, fr in enumerate(cf_frames):
+        cf_strip.paste(fr, (i * cf_cell, 0))
+    out_campfire = OUT_DIR / "sf_campfire_lit_4f.webp"
+    cf_strip.save(out_campfire, "WEBP", quality=92, method=6)
+    saved.append(out_campfire)
+
+    # 5. Sculpted Koholint Owl Hint Statue (lossless RGBA WebP via convert_anim_dir_to_webp)
+    saved.append(export_catalog_prop(assets_by_id["prop_owl_statue"], "sf_owl_statue.png", 168, quantize_colors=0))
+
+    return saved
+
+
 KEEP_PNG_NAMES = frozenset({
     # CSS url("./anim/sf_ui_*.png") in index.html
     "sf_ui_panel_stone.png",
@@ -2316,6 +2389,7 @@ def main() -> None:
     outputs += export_m56_armory_treasure_parchment_and_skill_vfx(assets_by_id)
     outputs += export_m69_v15_serpent_torches_plaza_basalt_and_relics(assets_by_id, sheets_by_id)
     outputs += export_m73_curated_heart_tower_flora_and_vfx(assets_by_id)
+    outputs += export_m77_v16_bosses_fountain_campfire_and_owl(assets_by_id, sheets_by_id)
 
     converted, saved_bytes = convert_anim_dir_to_webp(OUT_DIR)
     all_files = sorted(p for p in OUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".webp", ".png", ".jpg"))

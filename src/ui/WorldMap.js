@@ -80,8 +80,8 @@ export const KOHOLINT_CHAPTER_META = Object.freeze({
     biomeZh: '风蚀阶梯台地 · 科学计算高原',
     biomeEn: 'Windworn Terraced Plateau · SciPy Highlands',
     artSrc: 'nli-preview/map_highland.png',
-    facilitiesZh: '📐 向量化高原试炼 · 石阶高台 · NumPy 实操破盾',
-    facilitiesEn: '📐 Vectorized Highland Trial · Stone Terraces · Live NumPy Boss Lab',
+    facilitiesZh: '📐 向量化高原试炼 · ⛲ 石板星泉喷泉 · NumPy 实操破盾',
+    facilitiesEn: '📐 Vectorized Highland Trial · ⛲ Plaza Fountain · Live NumPy Boss Lab',
   }),
   4: Object.freeze({
     gridCoord: 'E3',
@@ -120,8 +120,8 @@ export const KOHOLINT_CHAPTER_META = Object.freeze({
     biomeZh: '暗物质紫渊海角 · 深空晕环',
     biomeEn: 'Dark-Halo Twilight Cape · Abyssal Rim',
     artSrc: 'nli-preview/map_halo.png',
-    facilitiesZh: '🌌 星曜黑曜仪式祭坛 · 引力暗物质井 · 星枭石像 · 暗物质紫披风',
-    facilitiesEn: '🌌 Astral Obsidian Altar · Dark-Matter Gravity · Owl Statue · Violet Cloak',
+    facilitiesZh: '🌌 星曜黑曜祭坛 · 🐉 星穹引力幻龙 · 🦉 星枭石像 · 暗物质紫披风',
+    facilitiesEn: '🌌 Astral Obsidian Altar · 🐉 Celestial Astral Dragon · 🦉 Owl Statue · Violet Cloak',
   }),
   9: Object.freeze({
     gridCoord: 'H2',
@@ -144,8 +144,8 @@ export const KOHOLINT_CHAPTER_META = Object.freeze({
     biomeZh: '王立白金圣城 · 毕业星辰殿',
     biomeEn: 'Royal Capstone Citadel · Astral Sanctum',
     artSrc: 'anim/sf_castle_large.webp',
-    facilitiesZh: '⚔️ 星辰斗技场传送阵（6 连 BOSS 车轮战）· 王立大理石毕业圣殿',
-    facilitiesEn: '⚔️ Astral Arena Portal (6-Stage Boss Rush) · Royal Marble Capstone Sanctum',
+    facilitiesZh: '⚔️ 星辰斗技场传送阵（7 连 BOSS 车轮战）· ⛲ 星泉广场 · 王立大理石毕业圣殿',
+    facilitiesEn: '⚔️ Astral Arena Portal (7-Stage Boss Rush) · ⛲ Plaza Fountain · Royal Capstone Sanctum',
   }),
 });
 
@@ -586,7 +586,7 @@ export class WorldMap {
       const rb = loadBossRushBest();
       const rushTxt = rb?.bestMs != null
         ? t(`最佳 ${rb.bestRank || 'B'} · ${formatRushTime(rb.bestMs)}`, `Best ${rb.bestRank || 'B'} · ${formatRushTime(rb.bestMs)}`)
-        : t('尚未挑战 6 连车轮战', 'No Boss Rush clear yet');
+        : t('尚未挑战 7 连车轮战', 'No 7-Stage Boss Rush clear yet');
       specialHtml = `<div class="mi-poi-box"><div>${esc(d.facilities)}</div><div class="mi-sub-tags"><span>🏆 ${rushTxt}</span></div></div>`;
     } else if (d.chest.hasChest) {
       const chestTxt = d.chest.opened

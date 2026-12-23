@@ -41,10 +41,12 @@ import { staggerSpriteAnim } from './worldProps.js';
 
 const BOSS_CTOR = {
   slime: BossSlime,
+  crimson_knight: BossSlime,
   snake: BossSnake,
   moss_guardian: BossMossGuardian,
   caster: BossCaster,
   titan: BossTitan,
+  dragon: BossTitan,
   mirror: BossMirror,
 };
 
@@ -196,7 +198,7 @@ export default class BossRushScene extends WorldScene {
       subZh: this.rushHardcore ? `★ 极限 · ${s0.epithetZh}` : s0.epithetZh,
       subEn: this.rushHardcore ? `★ HARDCORE · ${s0.epithetEn}` : s0.epithetEn,
     });
-    showHeroCallout('determined', '6 连试炼开始，全力迎战！', '6-Stage Gauntlet — strike true!');
+    showHeroCallout('determined', '7 连试炼开始，全力迎战！', '7-Stage Gauntlet — strike true!');
 
     this.events.once('shutdown', () => {
       this._unbindRushResultKeys?.();
@@ -433,9 +435,10 @@ export default class BossRushScene extends WorldScene {
     this._syncArenaStageProps(stage.stage);
     bgm.setIntensity('normal');
     const BossCtor = BOSS_CTOR[stage.type] || BossSlime;
+    if (this.def?.boss) this.def.boss.type = stage.type;
     const bx = pc(12);
     const by = pc(5.2);
-    this.boss = new BossCtor(this, bx, by);
+    this.boss = new BossCtor(this, bx, by, { variant: stage.type });
     this.slimeGroup.add(this.boss);
     this.physics.add.collider(this.player, this.boss);
     spawnHitSparks(this, bx, by - 40, { tint: stage.particleTint, size: 320, duration: 500 });
@@ -452,6 +455,7 @@ export default class BossRushScene extends WorldScene {
   _showRushResult({ cleared, rank = null, record = null, isNewBest = false }) {
     const backdrop = this.rushModalEl;
     if (!backdrop) return;
+    if (cleared) sfx.victoryClear?.();
     const titleEl = document.getElementById('br-title');
     const subEl = document.getElementById('br-sub');
     const statsEl = document.getElementById('br-stats');

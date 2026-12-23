@@ -132,8 +132,22 @@ export const sfx = {
     });
   },
   dash: () => {
-    softNoise(0.15, { vol: 0.15, freq: Math.round(jitter(950, 0.05)), q: 0.9 });
+    if (!foley.play('dash', { vol: 0.48, rateJitter: 0.05 })) {
+      softNoise(0.15, { vol: 0.15, freq: Math.round(jitter(950, 0.05)), q: 0.9 });
+    }
     softTone(Math.round(jitter(310, 0.04)), 0.11, { type: 'triangle', vol: 0.08, slide: 180, cutoff: 1500 });
+  },
+  chargeReady: () => {
+    if (!foley.play('charge_ready', { vol: 0.50, rateJitter: 0.03 })) {
+      softTone(1174.66, 0.12, { type: 'sine', vol: 0.09, cutoff: 3600 });
+      softTone(1567.98, 0.15, { type: 'triangle', vol: 0.08, delay: 0.05, cutoff: 4000 });
+    }
+  },
+  bossRoar: (pan = 0) => {
+    if (!foley.play('boss_roar', { vol: 0.56, rateJitter: 0.04, pan })) {
+      softNoise(0.30, { vol: 0.13, freq: 180, filterType: 'lowpass' });
+      softTone(135, 0.34, { type: 'sawtooth', vol: 0.11, slide: -65, cutoff: 640 });
+    }
   },
   skillCast: () => {
     softNoise(0.16, { vol: 0.14, freq: 1800, q: 1.5 });
@@ -156,9 +170,24 @@ export const sfx = {
     softTone(124, 0.2, { type: 'sawtooth', vol: 0.07, slide: -45, cutoff: 520 });
   },
   die: () => {
-    softTone(349.2, 0.22, { type: 'triangle', vol: 0.14, cutoff: 1400 });
-    softTone(293.7, 0.26, { type: 'triangle', vol: 0.13, delay: 0.18, cutoff: 1100 });
-    softTone(220.0, 0.48, { type: 'sine', vol: 0.14, delay: 0.38, cutoff: 900 });
+    foley.notifySting(1500);
+    if (!foley.playSting('sting_game_over', { vol: 0.50, duckMs: 1500 })) {
+      softTone(349.2, 0.22, { type: 'triangle', vol: 0.14, cutoff: 1400 });
+      softTone(293.7, 0.26, { type: 'triangle', vol: 0.13, delay: 0.18, cutoff: 1100 });
+      softTone(220.0, 0.48, { type: 'sine', vol: 0.14, delay: 0.38, cutoff: 900 });
+    }
+  },
+  gameOver: () => {
+    foley.notifySting(1500);
+    foley.playSting('sting_game_over', { vol: 0.54, duckMs: 1500 });
+  },
+  victoryClear: () => {
+    foley.notifySting(1650);
+    if (!foley.playSting('sting_victory_clear', { vol: 0.58, duckMs: 1650 })) {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        softTone(f, i === 4 ? 0.45 : 0.13, { type: 'triangle', vol: 0.12, delay: i * 0.09, cutoff: 3800 });
+      });
+    }
   },
   pickup: () => {
     foley.play('gem', { vol: 0.44, rateJitter: 0.04 });
@@ -317,7 +346,9 @@ export const sfx = {
     }
   },
   jumpFeather: () => {
-    softTone(360, 0.11, { type: 'triangle', vol: 0.10, slide: 760, cutoff: 3200 });
+    if (!foley.play('jump', { vol: 0.48, rateJitter: 0.05 })) {
+      softTone(360, 0.11, { type: 'triangle', vol: 0.10, slide: 760, cutoff: 3200 });
+    }
     softTone(720, 0.08, { type: 'sine', vol: 0.06, slide: 1080, delay: 0.03, cutoff: 3600 });
   },
   swimStroke: () => {

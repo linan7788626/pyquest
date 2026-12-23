@@ -1,7 +1,8 @@
 // ============================================================
-// BossSlime (Summoner Knight — Ch. 1 & Ch. 3)
-// Uses 4-pose animated Crimson Knight sheet (guard / idle / slash / stagger).
-// Invulnerable while shielded; summons minions at 6 and 3 HP.
+// BossSlime (Ch. 1 Royal Crowned Slime King / Ch. 3 Crimson Knight)
+// - Ch. 1 Dungeon & Boss Rush Stage 1: 8-frame Royal Crowned Slime King
+// - Ch. 3 SciLair & Boss Rush Stage 3: 10-frame Crimson Knight
+// - Invulnerable while shielded; summons minions at 6 and 3 HP.
 // ============================================================
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
@@ -16,11 +17,28 @@ import { emitBossHp } from '../ui/BossBar.js';
 import { spawnBossExplosion, spawnGroundImpact } from '../display/softVfx.js';
 
 export class BossSlime extends Slime {
-  constructor(scene, x, y) {
+  constructor(scene, x, y, opts = {}) {
     super(scene, x, y);
-    const hasKnight = !!scene.textures?.exists('sf_boss_knight');
+    const wantKnight = opts?.variant === 'crimson_knight'
+      || scene.def?.boss?.type === 'crimson_knight'
+      || (!scene.isBossRush && (scene.ch?.id || 1) >= 3);
+    const hasSlimeKing = !wantKnight && !!scene.textures?.exists('sf_boss_slime_king');
+    const hasKnight = !hasSlimeKing && !!scene.textures?.exists('sf_boss_knight');
+    this.useSlimeKing = hasSlimeKing;
     this.hasKnight = hasKnight;
-    if (hasKnight) {
+    if (hasSlimeKing) {
+      this.setTexture('sf_boss_slime_king', 0);
+      this.baseScale = 1.92;
+      this.setScale(this.baseScale);
+      this.setOrigin(0.5, 220 / 256);
+      this.body.setSize(104, 52).setOffset(76, 172);
+      this.animIdle = 'sf_boss_slime_king_idle';
+      this.animRun = scene.anims?.exists('sf_boss_slime_king_wobble') ? 'sf_boss_slime_king_wobble' : 'sf_boss_slime_king_idle';
+      this.animGuard = 'sf_boss_slime_king_idle';
+      this.animSlash = 'sf_boss_slime_king_slam';
+      this.animStagger = scene.anims?.exists('sf_boss_slime_king_hurt') ? 'sf_boss_slime_king_hurt' : null;
+      this.hasKnightNs = false;
+    } else if (hasKnight) {
       this.setTexture('sf_boss_knight', 0);
       this.baseScale = 2.15;
       this.setScale(this.baseScale);
@@ -43,7 +61,7 @@ export class BossSlime extends Slime {
       this.animRun = 'ts_warrior_purple_run';
     }
     this.anims.stop();
-    this.play(this.animIdle);
+    if (scene.anims?.exists(this.animIdle)) this.play(this.animIdle);
 
     const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
     this.hp = 10;
@@ -53,9 +71,10 @@ export class BossSlime extends Slime {
     this.chaseSpeed = Math.round(330 * spdMult);
     this.wanderSpeed = Math.round(160 * spdMult);
     this.slashUntil = 0;
+    this.leapUntil = 0;
     this.staggerUntil = 0;
     this.nextMeleeAt = scene.time.now + 1800;
-    this.nextHopAt = scene.time.now + 4400;
+    this.nextHopAt = scene.time.now + (hasSlimeKing ? 3800 : 4400);
     this.hopShockwave = null;
     this.hopShockwaveGfx = null;
     scene.events?.once('shutdown', () => {
@@ -63,13 +82,20 @@ export class BossSlime extends Slime {
       this.hopShockwave = null;
     });
 
-    if (G.progress[scene.ch.id].bossShielded) this.setTint(0x9fb8ff);
+    const shielded0 = !!G.progress[scene.ch.id]?.bossShielded;
+    this._lastShielded = shielded0;
+    if (shielded0) this.setTint(0x9fb8ff);
+    else this.clearTint();
     this.shadow.setDisplaySize(230, 115);
     this.sunShadow?.setDisplaySize(268, 104);
 
-    const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
-    this.crown = scene.add.image(x, y - 310, shardKey)
-      .setDisplaySize(88, 88).setDepth(this.y + 1);
+    if (hasSlimeKing) {
+      this.crown = null; // Royal Slime King wears its own hand-painted golden crown
+    } else {
+      const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
+      this.crown = scene.add.image(x, y - 310, shardKey)
+        .setDisplaySize(88, 88).setDepth(this.y + 1);
+    }
   }
 
   update() {
@@ -129,14 +155,20 @@ export class BossSlime extends Slime {
       }
     }
     const dist = p ? Phaser.Math.Distance.Between(this.x, this.y, p.x, p.y) : 9999;
-    const shielded = G.progress[this.scene.ch.id].bossShielded;
+    const shielded = !!G.progress[this.scene.ch.id]?.bossShielded;
+    if (this._lastShielded !== shielded) {
+      this._lastShielded = shielded;
+      if (shielded) this.setTint(0x9fb8ff);
+      else this.clearTint();
+    }
 
     if (p && !p.dying && dist < this.chaseRange) {
       const speed = shielded ? 140 : (this.enraged ? this.chaseSpeed * 1.3 : this.chaseSpeed);
       this.scene.physics.moveTo(this, p.x, p.y, speed);
-      if (!shielded && this.enraged && dist < 440 && now > this.nextHopAt) {
-        this.nextHopAt = now + 4200;
-        const baseOy = this.hasKnight ? 216 / 256 : 136 / 192;
+      if (!shielded && (this.enraged || this.useSlimeKing) && dist < 440 && now > this.nextHopAt) {
+        this.nextHopAt = now + (this.enraged ? 3800 : 5000);
+        const baseOy = this.useSlimeKing ? 220 / 256 : (this.hasKnight ? 216 / 256 : 136 / 192);
+        if (this.useSlimeKing) this.leapUntil = now + 360;
         this.scene.tweens?.add({
           targets: this,
           originY: baseOy + 0.16,
@@ -146,7 +178,8 @@ export class BossSlime extends Slime {
           onComplete: () => {
             if (this.active) this.setOrigin(0.5, baseOy);
             if (this.dead || !this.active || this.scene.time.now < this.knockUntil) return;
-            spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xffd257, size: 320 });
+            if (this.useSlimeKing) this.slashUntil = this.scene.time.now + 380;
+            spawnGroundImpact(this.scene, this.x, this.y, { tint: this.useSlimeKing ? 0x62f2e0 : 0xffd257, size: 320 });
             if (this.hopShockwaveGfx) { this.hopShockwaveGfx.destroy(); this.hopShockwaveGfx = null; }
             this.hopShockwaveGfx = this.scene.add.graphics().setDepth(this.y - 0.6);
             this.hopShockwave = { x: this.x, y: this.y, startAt: this.scene.time.now, durationMs: 360, maxRadius: 300, resolved: false };
@@ -156,7 +189,7 @@ export class BossSlime extends Slime {
       if (!shielded && dist < 245 && now > this.nextMeleeAt) {
         this.nextMeleeAt = now + (this.enraged ? 1800 : 2400);
         this.slashUntil = now + 420;
-        spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff887a, size: 220 });
+        spawnGroundImpact(this.scene, this.x, this.y, { tint: this.useSlimeKing ? 0x62f2e0 : 0xff887a, size: 220 });
       }
     } else if (now > this.wanderUntil) {
       this.wanderUntil = now + Phaser.Math.Between(800, 1600);
@@ -173,7 +206,12 @@ export class BossSlime extends Slime {
       this.anims.play(now < this.slashUntil ? `sf_boss_knight_slash_${vDir}` : `sf_boss_knight_walk_${vDir}`, true);
     } else {
       this.setFlipX(vx < 0);
-      if (this.hasKnight) {
+      if (this.useSlimeKing) {
+        if (this.animStagger && now < this.staggerUntil) this.anims.play(this.animStagger, true);
+        else if (now < this.leapUntil && this.scene.anims?.exists('sf_boss_slime_king_leap')) this.anims.play('sf_boss_slime_king_leap', true);
+        else if (now < this.slashUntil && this.scene.anims?.exists(this.animSlash)) this.anims.play(this.animSlash, true);
+        else this.anims.play(moving ? this.animRun : this.animIdle, true);
+      } else if (this.hasKnight) {
         if (this.animStagger && now < this.staggerUntil) this.anims.play(this.animStagger, true);
         else if (now < this.slashUntil) this.anims.play(this.animSlash, true);
         else if (shielded) this.anims.play(this.animGuard, true);
@@ -186,7 +224,7 @@ export class BossSlime extends Slime {
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
     this.sunShadow?.setPosition(this.x + 28, this.y + 10).setDepth(this.y - 0.8);
-    this.crown.setPosition(this.x, this.y - 302 + Math.sin(now / 400) * 14).setDepth(this.y + 1);
+    if (this.crown) this.crown.setPosition(this.x, this.y - 302 + Math.sin(now / 400) * 14).setDepth(this.y + 1);
   }
 
   hurt(dmg, fromX, fromY, opts) {

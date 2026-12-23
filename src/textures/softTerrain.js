@@ -261,6 +261,8 @@ const COBBLE_PLAZA_PROPS = new Set([
   'sanctum_statue',
   'ruins_arch',
   'castle_tower',
+  'plaza_fountain',
+  'owl_statue',
 ]);
 
 /**

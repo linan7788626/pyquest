@@ -24,6 +24,10 @@ export const FOLEY_SFX_KEYS = Object.freeze([
   'swim',
   'floor_crumble',
   'mimic_chomp',
+  'dash',
+  'jump',
+  'charge_ready',
+  'boss_roar',
 ]);
 
 export const FOLEY_STING_KEYS = Object.freeze([
@@ -31,6 +35,8 @@ export const FOLEY_STING_KEYS = Object.freeze([
   'sting_item_fanfare',
   'sting_boss_intro',
   'sting_inn_rest',
+  'sting_victory_clear',
+  'sting_game_over',
 ]);
 
 export const AMBIENT_LOOP_PRESETS = Object.freeze({
@@ -38,9 +44,13 @@ export const AMBIENT_LOOP_PRESETS = Object.freeze({
   interior: 'ambient_inn_hearth',
   dungeon: 'ambient_dungeon_echo',
   coast: 'ambient_ocean_surf',
+  alpine: 'ambient_alpine_wind',
+  volcanic: 'ambient_volcanic_forge',
 });
 
 const INTERIOR_KEYS = new Set(['VillageShop', 'VillageSmithy', 'VillageInn']);
+const ALPINE_KEYS = new Set(['C4F', 'C7F']);
+const VOLCANIC_KEYS = new Set(['C5F', 'C5L']);
 const COAST_KEYS = new Set(['C9F', 'C11F']);
 const DUNGEON_KEYS = new Set(['VillageSanctum', 'BossRush', 'Cave', 'C8F']);
 const SILENT_KEYS = new Set(['Title', 'Boot', 'Victory']);
@@ -70,6 +80,8 @@ export function resolveSceneAmbience({
   const k = String(key || '').trim();
   if (SILENT_KEYS.has(k)) return null;
   if (INTERIOR_KEYS.has(k)) return 'interior';
+  if (VOLCANIC_KEYS.has(k)) return 'volcanic';
+  if (ALPINE_KEYS.has(k)) return 'alpine';
   if (isBossRush || isLair || DUNGEON_KEYS.has(k)) return 'dungeon';
   if (isCottageInterior) return 'interior';
   if (COAST_KEYS.has(k) || (!isLair && (chId === 9 || chId === 11) && k !== 'Village')) return 'coast';

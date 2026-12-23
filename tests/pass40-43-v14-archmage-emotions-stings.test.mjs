@@ -178,15 +178,17 @@ test('Pass 42 (M60): Alpine Frost Snow strictly nests inside 3x3 Mountain Slate 
   assert.equal(isAstralObsidianSuperCell('VillageSanctum', 7, 6, 3, 2), false);
 });
 
-test('Pass 43 (M60): 4 Zelda-style .ogg musical stings exist on disk, appear in audio-manifest.json & fail-safe in Node', () => {
+test('Pass 43 (M60): all 6 Zelda-style .ogg musical stings exist on disk, appear in audio-manifest.json & fail-safe in Node', () => {
   assert.deepEqual([...FOLEY_STING_KEYS], [
     'sting_puzzle_secret',
     'sting_item_fanfare',
     'sting_boss_intro',
     'sting_inn_rest',
+    'sting_victory_clear',
+    'sting_game_over',
   ]);
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/audio/audio-manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '1.4.0-curated-diorama-pack');
+  assert.equal(manifest.version, '1.6.0-curated-diorama-pack');
   for (const key of FOLEY_STING_KEYS) {
     assert.ok(manifest.stings?.[key], `audio-manifest.json missing sting entry: ${key}`);
     const fp = path.join(ROOT, 'public/audio', `${key}.ogg`);

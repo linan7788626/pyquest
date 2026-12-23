@@ -113,9 +113,9 @@ test('Pass 34 (M54): compassIconForTarget switches to Boss Key on bossRune/gate 
   assert.equal(summarizeSavedSlot(null, 'en'), null);
 });
 
-test('Pass 35 (M55): all 20 Opus OGG audio files exist in public/audio and hybrid foley/ambience engine is Node-safe', () => {
-  assert.equal(FOLEY_SFX_KEYS.length, 16);
-  assert.equal(Object.keys(AMBIENT_LOOP_PRESETS).length, 4);
+test('Pass 35 (M55): all 32 Opus OGG audio files exist in public/audio and hybrid foley/ambience engine is Node-safe', () => {
+  assert.equal(FOLEY_SFX_KEYS.length, 20);
+  assert.equal(Object.keys(AMBIENT_LOOP_PRESETS).length, 6);
 
   for (const key of FOLEY_SFX_KEYS) {
     const p = join(ROOT, 'public', 'audio', `${key}.ogg`);

@@ -96,6 +96,11 @@ export const ANIM_SHEETS = Object.freeze({
   sf_boss_serpent_head: [anim('boss_serpent_head_4f.webp'), 256, 256],
   sf_boss_serpent_seg: [anim('boss_serpent_seg_4f.webp'), 192, 192],
   sf_wall_torch_lit_4f: [anim('sf_wall_torch_lit_4f.webp'), 160, 160],
+  // M77 Passes 57-60 soft-fantasy-arpg-assets v1.6.0 Slime King & Astral Dragon Bosses + Plaza Fountain & Campfire
+  sf_boss_slime_king: [anim('boss_slime_king.webp'), 256, 256],
+  sf_boss_astral_dragon: [anim('boss_astral_dragon.webp'), 256, 256],
+  sf_plaza_fountain_3f: [anim('sf_plaza_fountain_3f.webp'), 192, 192],
+  sf_campfire_lit_4f: [anim('sf_campfire_lit_4f.webp'), 160, 160],
 });
 
 export const ANIM_IMAGES = Object.freeze({
@@ -319,6 +324,8 @@ export const ANIM_IMAGES = Object.freeze({
   sf_plants_field: anim('sf_plants_field.webp'),
   sf_vfx_fire_burst: anim('sf_vfx_fire_burst.webp'),
   sf_vfx_gold_sweep: anim('sf_vfx_gold_sweep.webp'),
+  // M77 Passes 57-60 soft-fantasy-arpg-assets v1.6.0 Sculpted Koholint Owl Hint Statue
+  sf_owl_statue: anim('sf_owl_statue.webp'),
 });
 
 export const PORTRAIT_KEYS = Object.freeze([
@@ -570,4 +577,19 @@ export function createAnimSheetAnims(scene) {
   reg('sf_boss_serpent_body', 'sf_boss_serpent_seg', [0, 1], 5, -1);
   reg('sf_boss_serpent_tail', 'sf_boss_serpent_seg', [2, 3], 8, -1);
   reg('sf_wall_torch_flicker', 'sf_wall_torch_lit_4f', [0, 1, 2, 3], 8, -1);
+  // M77 v1.6.0 Royal Slime King (8f), Celestial Astral Dragon (8f), Plaza Fountain (3f) & Campfire (4f)
+  reg('sf_boss_slime_king_idle', 'sf_boss_slime_king', [0, 1, 2, 1], 5, -1);
+  reg('sf_boss_slime_king_wobble', 'sf_boss_slime_king', [1, 2, 3, 2], 8, -1);
+  reg('sf_boss_slime_king_windup', 'sf_boss_slime_king', [4], 6, 0);
+  reg('sf_boss_slime_king_leap', 'sf_boss_slime_king', [5], 8, 0);
+  reg('sf_boss_slime_king_slam', 'sf_boss_slime_king', [6, 5], 9, 0);
+  reg('sf_boss_slime_king_hurt', 'sf_boss_slime_king', [7], 6, 0);
+  reg('sf_boss_dragon_idle', 'sf_boss_astral_dragon', [0, 1, 2, 1], 6, -1);
+  reg('sf_boss_dragon_hover', 'sf_boss_astral_dragon', [1, 2, 3, 2], 8, -1);
+  reg('sf_boss_dragon_windup', 'sf_boss_astral_dragon', [4], 6, 0);
+  reg('sf_boss_dragon_breath', 'sf_boss_astral_dragon', [4, 5], 9, -1);
+  reg('sf_boss_dragon_sweep', 'sf_boss_astral_dragon', [6], 8, 0);
+  reg('sf_boss_dragon_hurt', 'sf_boss_astral_dragon', [7], 6, 0);
+  reg('sf_plaza_fountain_flow', 'sf_plaza_fountain_3f', [0, 1, 2, 1], 6, -1);
+  reg('sf_campfire_flicker', 'sf_campfire_lit_4f', [0, 1, 2, 3], 8, -1);
 }

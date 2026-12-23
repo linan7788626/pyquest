@@ -1,11 +1,11 @@
 {
-  "version": "1.4.0-curated-diorama-pack",
+  "version": "1.6.0-curated-diorama-pack",
   "codec": "opus-ogg",
   "sampleRate": 48000,
-  "sfxCount": 16,
-  "stingCount": 4,
-  "ambienceCount": 4,
-  "totalBytes": 130627,
+  "sfxCount": 20,
+  "stingCount": 6,
+  "ambienceCount": 6,
+  "totalBytes": 184807,
   "sfx": {
     "slash": {
       "file": "audio/slash.ogg",
@@ -86,6 +86,26 @@
       "file": "audio/mimic_chomp.ogg",
       "bytes": 1762,
       "durationSec": 0.28
+    },
+    "dash": {
+      "file": "audio/dash.ogg",
+      "bytes": 1537,
+      "durationSec": 0.22
+    },
+    "jump": {
+      "file": "audio/jump.ogg",
+      "bytes": 2053,
+      "durationSec": 0.24
+    },
+    "charge_ready": {
+      "file": "audio/charge_ready.ogg",
+      "bytes": 2146,
+      "durationSec": 0.28
+    },
+    "boss_roar": {
+      "file": "audio/boss_roar.ogg",
+      "bytes": 3196,
+      "durationSec": 0.52
     }
   },
   "stings": {
@@ -103,7 +123,7 @@
     },
     "sting_boss_intro": {
       "file": "audio/sting_boss_intro.ogg",
-      "bytes": 6383,
+      "bytes": 6388,
       "durationSec": 1.42,
       "sting": true
     },
@@ -112,30 +132,54 @@
       "bytes": 6893,
       "durationSec": 1.56,
       "sting": true
+    },
+    "sting_victory_clear": {
+      "file": "audio/sting_victory_clear.ogg",
+      "bytes": 7670,
+      "durationSec": 1.46,
+      "sting": true
+    },
+    "sting_game_over": {
+      "file": "audio/sting_game_over.ogg",
+      "bytes": 5583,
+      "durationSec": 1.38,
+      "sting": true
     }
   },
   "ambience": {
     "ambient_village_breeze": {
       "file": "audio/ambient_village_breeze.ogg",
-      "bytes": 14337,
+      "bytes": 13708,
       "durationSec": 3.0,
       "loop": true
     },
     "ambient_inn_hearth": {
       "file": "audio/ambient_inn_hearth.ogg",
-      "bytes": 17599,
+      "bytes": 17414,
       "durationSec": 3.0,
       "loop": true
     },
     "ambient_dungeon_echo": {
       "file": "audio/ambient_dungeon_echo.ogg",
-      "bytes": 14291,
+      "bytes": 14203,
       "durationSec": 3.0,
       "loop": true
     },
     "ambient_ocean_surf": {
       "file": "audio/ambient_ocean_surf.ogg",
-      "bytes": 13707,
+      "bytes": 15550,
+      "durationSec": 3.0,
+      "loop": true
+    },
+    "ambient_alpine_wind": {
+      "file": "audio/ambient_alpine_wind.ogg",
+      "bytes": 13914,
+      "durationSec": 3.0,
+      "loop": true
+    },
+    "ambient_volcanic_forge": {
+      "file": "audio/ambient_volcanic_forge.ogg",
+      "bytes": 15993,
       "durationSec": 3.0,
       "loop": true
     }
@@ -146,12 +190,16 @@
     "wilds": "village",
     "forest": "village",
     "highlands": "village",
-    "crag": "village",
+    "town_plaza": "village",
+    "crag": "alpine",
+    "alpine": "alpine",
     "interior": "interior",
     "inn": "interior",
     "forge": "interior",
     "beach": "coast",
     "coast": "coast",
+    "volcanic_sanctum": "volcanic",
+    "volcanic": "volcanic",
     "hall": "dungeon",
     "elbow": "dungeon",
     "puzzle": "dungeon",
