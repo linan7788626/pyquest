@@ -3,8 +3,10 @@
 // Hidden on desktop until a real touchstart event fires (or ?touch=1).
 // Auto-hides and resets all held inputs whenever any UI modal is open.
 // ============================================================
-import { createTouchInputController, shouldShowTouchControls } from '../core/touchControls.js';
-import { activeSkill } from '../core/skills.js';
+import { createTouchInputController, shouldShowTouchControls, resolveTouchButtonIcons } from '../core/touchControls.js';
+import { activeSkill, skillStaffIcon } from '../core/skills.js';
+import { resolveHeroGearTier } from '../core/relics.js';
+import { assetUrl } from '../assets/urls.js';
 import { G } from '../core/state.js';
 
 const BLOCKING_SELECTORS = [
@@ -36,6 +38,8 @@ let stickKnobEl = null;
 let interactBtnEl = null;
 let skillBtnEl = null;
 let buttonEls = [];
+let buttonIconMap = new Map();
+let lastGearSig = '';
 
 function isAnyOverlayBlocking() {
   if (typeof document === 'undefined') return true;
@@ -56,6 +60,25 @@ function clearButtonVisuals() {
   for (const btn of buttonEls) btn.classList.remove('pressed');
 }
 
+function syncButtonIcons() {
+  if (!buttonIconMap.size) return;
+  const tier = resolveHeroGearTier(G);
+  const sk = activeSkill(G);
+  const staffFile = skillStaffIcon(sk);
+  const sig = `${tier.swordTier}:${tier.shieldTier}:${staffFile}`;
+  if (sig === lastGearSig) return;
+  lastGearSig = sig;
+  const icons = resolveTouchButtonIcons({
+    swordTier: tier.swordTier,
+    shieldTier: tier.shieldTier,
+    staffIcon: staffFile,
+  });
+  for (const [act, img] of buttonIconMap.entries()) {
+    const rel = icons[act];
+    if (rel && img) img.src = assetUrl(rel);
+  }
+}
+
 function syncDomVisibility({ hasActiveWorld = false, modalOpen = false } = {}) {
   if (!rootEl || !controller) return false;
   const blocked = modalOpen || isAnyOverlayBlocking();
@@ -64,6 +87,7 @@ function syncDomVisibility({ hasActiveWorld = false, modalOpen = false } = {}) {
     hasActiveWorld,
     modalOpen: blocked,
   });
+  document.body?.classList?.toggle('touch-active', visible);
   if (!visible) {
     if (rootEl.classList.contains('show')) {
       rootEl.classList.remove('show');
@@ -78,6 +102,7 @@ function syncDomVisibility({ hasActiveWorld = false, modalOpen = false } = {}) {
     rootEl.classList.add('show');
     rootEl.setAttribute('aria-hidden', 'false');
   }
+  syncButtonIcons();
   if (interactBtnEl) {
     const hintVisible = !!document.querySelector('#hint:not(.hidden)');
     interactBtnEl.classList.toggle('contextual', hintVisible);
@@ -99,6 +124,14 @@ export function initTouchControls() {
   interactBtnEl = document.getElementById('tc-btn-interact');
   skillBtnEl = document.getElementById('tc-btn-skill');
   buttonEls = rootEl ? [...rootEl.querySelectorAll('[data-tc-action]')] : [];
+  buttonIconMap = new Map();
+  for (const btn of buttonEls) {
+    const act = btn.dataset.tcAction;
+    const img = btn.querySelector('img.tc-icon');
+    if (act && img) buttonIconMap.set(act, img);
+  }
+  lastGearSig = '';
+  syncButtonIcons();
 
   try {
     if (new URLSearchParams(window.location?.search || '').get('touch') === '1') {

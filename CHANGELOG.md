@@ -1,5 +1,19 @@
 # 项目变更记录
 
+## `v1.0.0` 正式版发布：手绘触屏手柄与零遮挡小地图、第 11 章毕业盛典与一键领证、期末智能备考规划与城镇凯旋礼赞（Milestone 85–88，2026-12-24）
+
+- **Pass 65 · 手绘《织梦岛》触屏虚拟手柄图标与移动端零遮挡小地图停靠（Milestone 85）**（`src/core/touchControls.js`、`src/ui/TouchControls.js`、`index.html`）：
+  - 新增纯逻辑 `resolveTouchButtonIcons`，将 8 枚触屏虚拟手柄按键全面换装 `public/anim/` 既有手绘精灵（零增重 `public/anim/` 仍严控于 `11.56 MB < 12.00 MB`），其中剑、盾与 Python 法杖图标随装备进阶与解锁章节实时同步进化。
+  - 在触屏激活时自动为 `<body>` 挂载 `.touch-active`，将小地图优雅停靠至左上装备栏下方（横竖屏自动适配），彻底消除横屏手机上 `#tc-actions` 与 `#minimap-wrap` 的重叠。
+- **Pass 66 · 第 11 章星海毕业盛典、一键下载结业证书 PNG 与 7 连殿堂直达（Milestone 86）**（`src/core/graduationFinale.js`、`src/core/certificate.js`、`src/scenes/ChapterScene.js`、`src/ui/modal.js`、`index.html`）：
+  - 新增纯模块 `src/core/graduationFinale.js`（`isCampaignGraduated` / `buildGraduationFinaleSummary`），在通关第 11 章毕业圣殿（`!hasNext`）时激活 **`#victory.graduation-finale` 毕业盛典样式**：追加第 5 枚鎏金「🌟 孤岛收集 %」统计印与毕业横幅，支持在通关界面 **一键下载 1200×800 结业证书 PNG（`#btn-victory-cert`）** 或 **直接挑战 7 连首领殿堂车轮战（`#btn-victory-rush`）**（第 1–10 章保持原样零破坏）。
+  - 在 `renderCertificatePng` 底部安全区增绘星海孤岛探索完成度与 7 连车轮战纪录饰纹，严格保持 `computeCheckCode` 与既有 `P4A-XXXX-XXXX` 核验码 100% 比特兼容。
+- **Pass 67 · 魔典期末智能备考规划（`🎯 薄弱章节特训`）与全章凯旋归乡礼赞（Milestone 87）**（`src/core/graduationFinale.js`、`src/ui/Spellbook.js`、`src/ui/modal.js`、`src/scenes/worldInteractions.js`、`index.html`）：
+  - 新增 `buildExamReadinessPlan` 智能备考算法并在魔典 `📊 学习报告` 嵌入 **`#sb-exam-planner` 期末备考智能规划卡**：综合 11 周通关度、题库覆盖率、错题分布与评级计算备考就绪度，自动标出最需巩固的前 3 周并提供一键 **`🎯 特训薄弱题`** 与 **`💻 本周实操演练`** 零扣血直达。
+  - 全 11 章通关后，标题页存档卷轴自动晋升 **`👑 毕业存档 / 👑 Graduate`** 徽记；归返诺瓦村与小葵、卫兵罗万、波利、铁匠、莱拉及星辰司祭艾琳对话触发专属双语凯旋礼赞（严格保留第 1 章长老 `monk_idle` 原有基线）。
+- **Pass 68 · `v1.0.0` 正式版定版、诊断进度修复与全门禁上线（Milestone 88）**（`package.json`、`src/core/betaDiagnostics.js`、`src/ui/PauseMenu.js`、`public/og-banner.png`、`tests/pass65-68-v100-gold-touch-graduation-planner.test.mjs`、`README.md`）：
+  - 正式升级版本号至 **`1.0.0`**，修复 `PauseMenu` 诊断快照中 `completion.completionPct` 字段读取，刷新鎏金 **`v1.0.0 · OFFICIAL RELEASE`** `1200×630` 社交分享封面，全量通过单元测试、E2E、手机触屏/毕业盛典/备考规划实机验收并部署上线。
+
 ## `v0.9.0-beta` 公开测试版就绪四轮发布：中国大陆/校园网零阻塞加载、触屏虚拟手柄、零后端诊断反馈与作弊接缝分级管控（Milestone 81–84，2026-12-23）
 
 - **Pass 61 · 中国大陆/校园网零阻塞启动、Pyodide 多镜像容错、WebGL 恢复与低帧率护航（Milestone 81）**（`index.html`、`src/core/pyodideRunner.js`、`src/core/betaDiagnostics.js`、`src/main.js`）：

@@ -11,6 +11,7 @@ import { purchaseRelic, getRelicModifiers, resolveCoinDropTier } from '../core/r
 import { unlockBounty } from '../core/bounties.js';
 import { findNearestLiftableBarrel } from '../core/dungeonPuzzles.js';
 import { createDojoState, buildDojoSignLines } from '../core/trainingDojo.js';
+import { resolveTownNpcDialogueLines } from '../core/graduationFinale.js';
 import { isConfirmOpen } from '../ui/confirmModal.js';
 import { isTaConsoleOpen } from '../ui/TaConsole.js';
 import { saveGame } from '../core/save.js';
@@ -102,7 +103,7 @@ export function tryWorldInteract(scene) {
       }) : null;
       scene.dialogue.say({
         name: isEn ? dlg.nameEn : dlg.nameZh,
-        lines: isEn ? dlg.linesEn : dlg.linesZh,
+        lines: resolveTownNpcDialogueLines(dlg, it.dialogId, G, getLang()),
         choices,
       });
       if (dlg.healsOneHeart && G.hearts < G.maxHearts && !hardcoreModifiers(G.hardcore).healRunesSealed) {

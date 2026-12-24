@@ -27,6 +27,7 @@ import { listBounties } from '../core/bounties.js';
 import { filterCheatSheets } from '../core/astronomyCodex.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { computeIslandCompletion } from '../core/islandCompletion.js';
+import { buildExamReadinessPlan } from '../core/graduationFinale.js';
 import { getBossChallenge } from '../data/bossCodingChallenges.js';
 import { assetUrl } from '../assets/urls.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
@@ -394,6 +395,21 @@ export class Spellbook {
       const rushBest = loadBossRushBest();
       const comp = computeIslandCompletion(G, rushBest);
       const compClue = comp.nextDiscoveryHint(getLang());
+      const plan = buildExamReadinessPlan(G, CHAPTERS, QUESTIONS, getLang());
+      const focusHtml = plan.allMastered
+        ? `<div class="sb-plan-done">✨ ${t('十一周题库与评级全部圆满！可随时随机刷题保持手感。', 'All 11 weeks mastered at S rank! Run Quick Drills anytime to stay sharp.')}</div>`
+        : `<div class="sb-plan-chips">${plan.focusChapters.map((fc) => {
+          const fch = L(CHAPTERS.find((c) => c.id === fc.id));
+          return `<span class="sb-plan-chip"><b>W${fc.week}</b> ${esc(fch?.title || '')} · <em>${esc(fc.reason)}</em></span>`;
+        }).join('')}</div>`;
+      const planActionsHtml = plan.recommendedQid
+        ? `<div class="sb-plan-actions">`
+          + `<button class="btn primary" id="sb-focus-drill" type="button">🎯 ${t(`特训第 ${plan.primaryChapterId} 周薄弱题`, `Focus Drill (W${plan.primaryChapterId})`)}</button>`
+          + (getBossChallenge(plan.primaryChapterId)
+            ? `<button class="btn" id="sb-focus-livecode" type="button">💻 ${t(`第 ${plan.primaryChapterId} 周实操演练`, `W${plan.primaryChapterId} Live Code`)}</button>`
+            : '')
+          + `</div>`
+        : '';
       const compPill = (iconFile, label, cur, tot) => {
         const doneCls = cur >= tot ? ' done' : '';
         return `<div class="sb-isl-pill${doneCls}"><img src="${assetUrl(`anim/${iconFile}`)}" alt="" aria-hidden="true" /><span>${label}</span><b>${cur}/${tot}</b></div>`;
@@ -441,6 +457,13 @@ export class Spellbook {
             ${compPill('sf_item_gold_token.webp', t('悬赏', 'Bounties'), comp.bountiesUnlocked, comp.bountiesTotal)}
           </div>
           <div class="sb-isl-clue">🧭 ${esc(compClue)}</div>
+        </div>
+        <div class="sb-cert-box sb-plan-box" id="sb-exam-planner">
+          <div class="sb-isl-head">
+            <span>🎯 ${t('期末备考智能规划 · 综合就绪度', 'Smart Final-Exam Study Plan · Readiness')} <b>${plan.readinessPct}%</b></span>
+          </div>
+          ${focusHtml}
+          ${planActionsHtml}
         </div>
         <div class="sb-cert-box">
           <div class="sb-cert-head">🎓 ${t('P4A@UCAS 结业证书与核验码（免后端）', 'P4A@UCAS Completion Certificate (Verifiable)')}</div>
@@ -517,6 +540,25 @@ export class Spellbook {
           lang: getLang(),
         });
         openTaConsole({ prefillText: cert.checkInLine });
+      });
+      this.bodyEl.querySelector('#sb-focus-drill')?.addEventListener('click', () => {
+        const qObj = plan.recommendedQid ? QUESTIONS[plan.recommendedQid] : null;
+        if (!qObj) return;
+        this.close();
+        this.scene?.quiz?.open({ ...qObj, id: plan.recommendedQid }, {
+          practice: true,
+          chapterId: plan.primaryChapterId,
+        });
+      });
+      this.bodyEl.querySelector('#sb-focus-livecode')?.addEventListener('click', () => {
+        const qObj = plan.recommendedQid ? QUESTIONS[plan.recommendedQid] : null;
+        if (!qObj) return;
+        this.close();
+        this.scene?.quiz?.open({ ...qObj, id: plan.recommendedQid }, {
+          practice: true,
+          liveCodePractice: true,
+          chapterId: plan.primaryChapterId,
+        });
       });
       this.bodyEl.querySelector('#sb-rush-launch')?.addEventListener('click', () => {
         if (this.scene?.isBossRush) return;

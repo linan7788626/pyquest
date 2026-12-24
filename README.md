@@ -5,7 +5,7 @@
 
 基于 **Phaser `4.3.0`（MIT License）WebGL + `soft-fantasy-arpg-assets v1.6.0` 全彩微缩盒景美术 + 32 曲 Opus-in-OGG 立体声拟音、6 首塞尔达风乐句与六生态音景**打造，包含四向多帧角色与城镇巡逻 NPC、8 类生态小怪（含远程奥术法师与伪装宝箱怪）、**7 大独立手绘 BOSS 原型**（皇冠史莱姆王、装甲断尾巨蟒、深红语法骑士、古苔瀑灵神卫、8 帧星辰大法师、幻言镜像魔像与 8 帧星穹引力幻龙）、4 座可进入诺瓦村室内建筑、4 枚隐藏心之碎片进阶系统、石板星泉喷泉与野营篝火、4 阶课程解锁 Python 战技、实时小地图与离屏罗盘、4 页签 Python 魔典（含全 11 周零扣血 Pyodide 实操代码演练与 100% 探索追踪卡）以及 **7 连 BOSS 殿堂车轮战**。
 
-![版本](https://img.shields.io/badge/Release-v0.9.0--beta-orange) ![技术栈](https://img.shields.io/badge/Phaser%204-4.3.0-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![课程](https://img.shields.io/badge/P4A@UCAS-11%20Chapters%20%C2%B7%20276%20Questions-gold) ![双语](https://img.shields.io/badge/i18n-ZH%20%2F%20EN-teal) ![许可证](https://img.shields.io/badge/License-MIT-blue)
+![版本](https://img.shields.io/badge/Release-v1.0.0-gold) ![技术栈](https://img.shields.io/badge/Phaser%204-4.3.0-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![课程](https://img.shields.io/badge/P4A@UCAS-11%20Chapters%20%C2%B7%20276%20Questions-gold) ![双语](https://img.shields.io/badge/i18n-ZH%20%2F%20EN-teal) ![许可证](https://img.shields.io/badge/License-MIT-blue)
 
 🌐 **在线畅玩**：[https://linan7788626.github.io/pyquest/](https://linan7788626.github.io/pyquest/)
 
@@ -22,7 +22,7 @@ npm run preview    # 本地预览生产构建
 
 ## 🕹️ 操作说明（笔记本键盘、手柄即插即玩 & 触屏自动适配）
 
-> **📱 iPad / 手机触屏自动适配**：桌面端零干扰隐藏；在触屏设备轻触屏幕（或 URL 附带 `?touch=1`）即自动浮现半透明虚拟摇杆与塞尔达动作键群（完整支持长按旋风斩、长按飞马冲刺与空中跳劈），打开任意弹窗时自动隐藏防误触。
+> **📱 iPad / 手机绘风触屏自动适配**：桌面端零干扰隐藏；在触屏设备轻触屏幕（或 URL 附带 `?touch=1`）即自动浮现手绘装备图标虚拟摇杆与塞尔达动作键群（图标随剑/盾/法杖实时进化，小地图自动避让停靠零遮挡，完整支持长按旋风斩、长按飞马冲刺与空中跳劈），打开任意弹窗时自动隐藏防误触。
 
 | 按键 | 手柄 | 功能 |
 | --- | --- | --- |
@@ -61,8 +61,9 @@ npm run preview    # 本地预览生产构建
 - **276 道双语题库 · 139 题实跑校验 · 全 11 章浏览器内 Python 实操（Pyodide + NumPy）**：
   - 34 个同难度题池、106 个符文槽；`scripts/verify-quiz.mjs` 用真实 `python3` 校验 139 道输出题与全部 11 道 BOSS 实操编程题，禁用等宽连字防止 `===`/`!=`/`<=` 歧义。
   - BOSS 破盾符文支持随时切换 **「📝 选择题」** 与 **「⚡ 实操代码」**（Ch. 3/7/8/9 按需懒加载真实 **NumPy**，Ch. 10 独创 **Vibe Coding 幻觉抓虫工作台**）；魔典 **🔭 天文锦囊** 额外开放全 11 周 **💻 零扣血实操演练**。
-- **公开测试版工程稳健性（`v0.9.0-beta`）**：
+- **`v1.0.0` 正式版工程稳健性与毕业闭环**：
   - **校园网 / 弱网零阻塞加载**：外链字体异步非阻塞载入 + Pyodide 双镜像容错（`cdn.jsdelivr.net` → `fastly.jsdelivr.net`）+ `webglcontextlost` 自动存档恢复横幅 + 低帧率一键关闭微缩景深轻提示。
+  - **毕业盛典与期末智能备考**：第 11 章通关触发毕业盛典封印页（5 枚统计印、一键下载含孤岛探索徽记的 1200×800 结业证书 PNG、直达 7 连殿堂车轮战）与诺瓦村全员凯旋礼赞；魔典学习报告内置 **🎯 期末备考智能规划**，按错题与掌握度自动推荐薄弱周次一键零扣血特训。
   - **零后端反馈与公网防作弊分级**：暂停菜单 **`🐞 问题反馈`** 与答题框 **`🐞 题目反馈`** 可一键复制零隐私诊断快照（含题号 `qid`）并直达 GitHub Issue；公网部署默认锁定 `window.__PYQUEST__` 作弊写指令，仅在 `localhost` 或 `?test=1` 下解锁供自动化测试使用。
 - **学习闭环与零后端助教工具**：
   - 首次连击回复红心（`🔥 ×3`）、`S`/`A`/`B` 章节评级（`S` 级授予手绘金徽）、**10 项大师探索悬赏**、6 枚学术成就勋章、11 章海图 `秘宝/遗物` 探索追踪、错题本按章筛选、学习报告 **6 连车轮战殿堂纪录卡**与防篡改 `P4A-XXXX-XXXX` 结业证书 PNG。

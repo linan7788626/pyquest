@@ -186,7 +186,7 @@ export class PauseMenu {
         hearts: G.hearts,
         maxHearts: G.maxHearts,
         shards: curProg ? `${curProg.shards}/${curProg.shardsNeeded}` : '0/0',
-        completionPct: completion.percent,
+        completionPct: completion.completionPct,
         rendererType,
         fxEnabled: loadDioramaFxEnabled(),
         todMode: loadTimeOfDayPref(),

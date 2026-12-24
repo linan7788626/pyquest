@@ -195,6 +195,11 @@ export class LairScene extends WorldScene {
         hasNext ? next.fieldKey : CHAPTERS[0].fieldKey,
         { spawn: hasNext ? 'fromPrev' : 'start' },
       ),
+      onBossRush: () => this.scene.start('BossRush', {
+        returnScene: CHAPTERS[0].fieldKey,
+        returnSpawn: 'start',
+        hardcore: !!G.hardcore,
+      }),
     }), 1100);
     this.events.once('shutdown', () => { clearTimeout(victoryTimer); hideVictory(); });
   }

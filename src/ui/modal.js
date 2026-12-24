@@ -5,10 +5,13 @@
 // ============================================================
 import { G } from '../core/state.js';
 import { CHAPTERS } from '../data/chapters.js';
+import { QUESTIONS } from '../data/quizBank.js';
 import { hasSave, clearSave, saveChapter } from '../core/save.js';
 import { formatProgressSummary } from '../core/mastery.js';
 import { parseClassroomWeek } from '../core/classroom.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
+import { buildCertificateData, loadStudentProfile, renderCertificatePng } from '../core/certificate.js';
+import { buildGraduationFinaleSummary } from '../core/graduationFinale.js';
 import { getLang, L, t } from '../core/i18n.js';
 import { ICON } from './icons.js';
 import { showConfirm, isConfirmOpen } from './confirmModal.js';
@@ -34,11 +37,15 @@ export function summarizeSavedSlot(rawJson, lang = 'zh') {
     const solved = Array.isArray(d.answered) ? d.answered.length : 0;
     const coins = Math.max(0, Number(d.coins) || 0);
     const hardcore = !!d.hardcore;
+    const graduated = Boolean(d.progress && CHAPTERS.every((ch) => Boolean(d.progress[ch.id]?.done)));
     const hcTag = hardcore ? (lang === 'en' ? ' · ★ HC' : ' · ★ 极限') : '';
+    const prefix = graduated
+      ? (lang === 'en' ? '👑 Graduate' : '👑 毕业存档')
+      : (lang === 'en' ? 'Save Slot' : '冒险存档');
     const text = lang === 'en'
-      ? `Save Slot · Ch. ${chapter} · 🧩 ${solved} · 🪙 ${coins}${hcTag}`
-      : `冒险存档 · 第 ${chapter} 章 · 🧩 ${solved} 题 · 🪙 ${coins}${hcTag}`;
-    return { chapter, solved, coins, hardcore, text };
+      ? `${prefix} · Ch. ${chapter} · 🧩 ${solved} · 🪙 ${coins}${hcTag}`
+      : `${prefix} · 第 ${chapter} 章 · 🧩 ${solved} 题 · 🪙 ${coins}${hcTag}`;
+    return { chapter, solved, coins, hardcore, graduated, text };
   } catch {
     return null;
   }
@@ -85,7 +92,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
       btnTaOpen.textContent = t('📋 助教核验台 (TA Grader)', '📋 TA Grader (?ta=1)');
     }
     if (btnBetaNotes) {
-      btnBetaNotes.textContent = t(`✦ ${PYQUEST_VERSION} 测试说明`, `✦ ${PYQUEST_VERSION} Beta Notes`);
+      btnBetaNotes.textContent = t(`✦ v${PYQUEST_VERSION} 版本说明`, `✦ v${PYQUEST_VERSION} Release Notes`);
     }
     if (btnHardcore) {
       btnHardcore.classList.toggle('active', hardcoreSelected);
@@ -135,10 +142,10 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   if (btnBetaNotes) {
     btnBetaNotes.addEventListener('click', () => {
       showConfirm({
-        title: t(`PyQuest ${PYQUEST_VERSION} · 公开测试版`, `PyQuest ${PYQUEST_VERSION} · Public Beta`),
+        title: t(`PyQuest v${PYQUEST_VERSION} · 正式版`, `PyQuest v${PYQUEST_VERSION} · Official Release`),
         message: t(
-          '11 章天文 Python 冒险（276 题 + 实操沙盒 + 7 连 BOSS 车轮战），支持键鼠 / 手柄 / 触屏自动适配。全部存档仅保存在浏览器本地（零追踪、免后端），游玩中可随时按 Esc →「🐞 问题反馈」或答题界面「🐞 题目反馈」一键复制诊断信息。',
-          '11-chapter Python for Astronomy ARPG (276 quizzes + live Python sandbox + 7-Stage Boss Rush) with keyboard, gamepad, and auto-detecting touch controls. All progress is stored locally in your browser (zero tracking). Use Esc → "🐞 Feedback" or "🐞 Flag Question" anytime to copy diagnostics.',
+          '11 章天文 Python 冒险（276 题 + 实操沙盒 + 7 连 BOSS 车轮战 + 期末智能备考规划），支持键鼠 / 手柄 / 绘风触屏手柄自动适配。全部存档仅保存在浏览器本地（零追踪、免后端），游玩中可随时按 Esc →「🐞 问题反馈」或答题界面「🐞 题目反馈」一键复制诊断信息。',
+          '11-chapter Python for Astronomy ARPG (276 quizzes + live Python sandbox + 7-Stage Boss Rush + Smart Exam Study Planner) with keyboard, gamepad, and painted auto-detecting touch controls. All progress is stored locally in your browser (zero tracking). Use Esc → "🐞 Feedback" or "🐞 Flag Question" anytime to copy diagnostics.',
         ),
         confirmLabel: t('知道了', 'Got it'),
         cancelLabel: t('关闭', 'Close'),
@@ -226,9 +233,11 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   }
 }
 
-export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart } = {}) {
+export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart, onBossRush } = {}) {
   sfx.victoryClear?.();
   const el = document.getElementById('victory');
+  const isFinale = hasNext === false || Boolean(ch?.final);
+  el.classList.toggle('graduation-finale', isFinale);
   const cfg = (L(ch) && L(ch).victory) || {
     title: t('冒险成功！', 'Adventure Complete!'), text: t('你完成了试炼！', 'You have completed the trial!'), next: t('继续冒险', 'Continue Adventure'),
   };
@@ -238,7 +247,7 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart } = {}) {
   // 章节金印：封印页的盖章仪式主体（index.html 留空壳，统一由 ICON.stamp 注入）
   document.querySelector('#victory .victory-stamp').innerHTML = ICON.stamp;
 
-  // 统计印（#13 + M4 评级）：用时 / 解开谜题 / 章节进度 / 本章评级
+  // 统计印（#13 + M4 评级）：用时 / 解开谜题 / 章节进度 / 本章评级（终章追加孤岛全收集印）
   // textContent 拼接后仍含「N / 11」，e2e 的章节进度断言不受影响
   const elapsed = Math.max(0, Math.round((Date.now() - G.startTime) / 1000));
   const mm = Math.floor(elapsed / 60);
@@ -252,11 +261,61 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart } = {}) {
   const rankSeal = rank
     ? `<div class="stat-seal stat-seal--rank-${rank}">${rankIcon}<b class="stat-num">${rank}</b><span class="stat-lbl">${t('本章评级', 'Chapter Rank')}</span></div>`
     : '';
+  const grad = isFinale ? buildGraduationFinaleSummary(G, loadBossRushBest(), getLang(), CHAPTERS) : null;
+  const gradSeal = grad
+    ? `<div class="stat-seal stat-seal--grad"><img class="rank-gold-token" src="${assetUrl('anim/sf_item_gold_token.webp')}" alt="" aria-hidden="true" /><b class="stat-num">${grad.completionPct}%</b><span class="stat-lbl">${t('孤岛收集', 'Explorer')}</span></div>`
+    : '';
   document.getElementById('victory-stats').innerHTML =
     `<div class="stat-seal">${ICON.hourglass}<b class="stat-num">${mm}:${ss}</b><span class="stat-lbl">${t('冒险用时', 'Time Spent')}</span></div>` +
     `<div class="stat-seal">${ICON.key}<b class="stat-num">${solved}</b><span class="stat-lbl">${t('解开谜题', 'Puzzles Solved')}</span></div>` +
     `<div class="stat-seal">${ICON.flag}<b class="stat-num">${doneCount} / ${CHAPTERS.length}</b><span class="stat-lbl">${t('章节进度', 'Chapter Progress')}</span></div>` +
-    rankSeal;
+    rankSeal +
+    gradSeal;
+
+  const gradBar = document.getElementById('victory-graduation-bar');
+  if (gradBar) {
+    if (grad) {
+      gradBar.classList.remove('hidden');
+      gradBar.innerHTML =
+        `<div id="victory-grad-summary">${grad.bannerText}</div>` +
+        `<div class="victory-grad-actions">` +
+          `<button class="btn primary" id="btn-victory-cert" type="button">📜 ${t('下载结业证书 PNG', 'Download Certificate PNG')}</button>` +
+          (onBossRush ? `<button class="btn" id="btn-victory-rush" type="button">⚔️ ${t('挑战 7 连首领殿堂', '7-Stage Boss Rush')}</button>` : '') +
+        `</div>`;
+      const certBtn = gradBar.querySelector('#btn-victory-cert');
+      if (certBtn) {
+        certBtn.onclick = () => {
+          const prof = loadStudentProfile();
+          const cert = buildCertificateData(G, {
+            studentName: prof.name,
+            studentId: prof.id,
+            chapters: CHAPTERS,
+            questions: QUESTIONS,
+            lang: getLang(),
+          });
+          const dataUrl = renderCertificatePng(cert, getLang());
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = `pyquest-certificate-${cert.checkCode}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          certBtn.textContent = t(`✓ 证书已下载 (${cert.checkCode})`, `✓ Saved (${cert.checkCode})`);
+        };
+      }
+      const rushBtn = gradBar.querySelector('#btn-victory-rush');
+      if (rushBtn && onBossRush) {
+        rushBtn.onclick = () => {
+          unbindVictoryKeys();
+          el.classList.add('hidden');
+          onBossRush();
+        };
+      }
+    } else {
+      gradBar.classList.add('hidden');
+      gradBar.innerHTML = '';
+    }
+  }
 
   const btnNext = document.getElementById('btn-next');
   const btnCopy = document.getElementById('btn-copy-summary');

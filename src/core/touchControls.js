@@ -16,6 +16,32 @@ export const TOUCH_ACTIONS = Object.freeze([
 ]);
 
 /**
+ * Resolve painted Koholint gear icon paths for all 8 touch virtual gamepad buttons,
+ * evolving dynamically with the hero's sword, shield, and Python skill staff tiers.
+ */
+export function resolveTouchButtonIcons({
+  swordTier = 1,
+  shieldTier = 1,
+  staffIcon = 'sf_item_staff_blue.webp',
+} = {}) {
+  const sw = Math.max(1, Math.min(3, Number(swordTier) || 1));
+  const sh = Math.max(1, Math.min(3, Number(shieldTier) || 1));
+  const swordFile = sw >= 3 ? 'sf_ui_icon_sword_3.png' : (sw === 2 ? 'sf_ui_icon_sword_2.png' : 'sf_ui_icon_sword.png');
+  const shieldFile = sh >= 3 ? 'sf_ui_icon_shield_3.png' : (sh === 2 ? 'sf_ui_icon_shield_2.png' : 'sf_ui_icon_shield.png');
+  const staffFile = (typeof staffIcon === 'string' && staffIcon.trim()) ? staffIcon.trim() : 'sf_item_staff_blue.webp';
+  return {
+    attack: `anim/${swordFile}`,
+    shield: `anim/${shieldFile}`,
+    interact: 'anim/sf_ui_keycap_e.webp',
+    jump: 'anim/sf_item_rocs_feather.webp',
+    dash: 'anim/sf_item_pegasus_boots.webp',
+    bow: 'anim/sf_ui_icon_bow.png',
+    boomerang: 'anim/sf_ui_icon_boomerang.png',
+    skill: `anim/${staffFile}`,
+  };
+}
+
+/**
  * Compute radial-deadzone analog stick output and clamped visual knob offset.
  */
 export function computeVirtualStickVector(

@@ -135,10 +135,10 @@ test('Pass 62: shouldShowTouchControls strictly hides on desktop and whenever an
 });
 
 // ---------- Pass 63 (M83): v0.9.0-beta Identity & Zero-Backend Diagnostics ----------
-test('Pass 63: package.json version matches PYQUEST_VERSION (0.9.0-beta) and UI feedback selectors exist', () => {
+test('Pass 63: package.json version matches PYQUEST_VERSION and UI feedback selectors exist', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '0.9.0-beta');
-  assert.equal(PYQUEST_VERSION, '0.9.0-beta');
+  assert.equal(pkg.version, PYQUEST_VERSION);
+  assert.match(PYQUEST_VERSION, /^\d+\.\d+\.\d+/);
 
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   for (const id of ['btn-beta-notes', 'pause-feedback-btn', 'quiz-flag-btn', 'webgl-lost-banner', 'fps-comfort-toast', 'touch-controls']) {
@@ -158,7 +158,7 @@ test('Pass 63: buildDiagnosticReport includes qid with zero PII and buildGithubI
     completionPct: 47,
     recentErrors: [{ kind: 'error', message: 'Test warning' }],
   });
-  assert.equal(rep.payload.version, '0.9.0-beta');
+  assert.equal(rep.payload.version, PYQUEST_VERSION);
   assert.equal(rep.payload.activeQuizId, 'c4_fits_header');
   assert.ok(rep.markdown.includes('c4_fits_header'));
   assert.ok(rep.summaryLine.includes('Q#c4_fits_header'));

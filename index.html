@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PyQuest · Python 冒险记 (v0.9.0-beta)</title>
+  <title>PyQuest · Python 冒险记 (v1.0.0)</title>
   <meta name="description" content="用织梦岛式动作冒险学习天文 Python（P4A@UCAS 11 章 · 276 题 · 实操沙盒 · 7 连 BOSS 车轮战）。Learn Python for Astronomy in a bilingual 2D action-RPG." />
   <meta name="theme-color" content="#2c2438" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PyQuest" />
-  <meta property="og:title" content="PyQuest · Python 冒险记 (v0.9.0-beta)" />
+  <meta property="og:title" content="PyQuest · Python 冒险记 (v1.0.0)" />
   <meta property="og:description" content="用织梦岛式动作冒险学习 Python 天文应用 · 11 章课程、276 题双语题库、实时 Python 沙盒与 7 连 BOSS 车轮战。" />
   <meta property="og:url" content="https://linan7788626.github.io/pyquest/" />
   <meta property="og:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v0.9.0-beta)" />
+  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v1.0.0)" />
   <meta name="twitter:description" content="Learn Python for Astronomy in a bilingual Link's Awakening-inspired 2D action-RPG." />
   <meta name="twitter:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -344,6 +344,17 @@
       z-index: 0; pointer-events: none;
     }
     #minimap-wrap.show { display: flex; }
+    body.touch-active #minimap-wrap {
+      top: calc(76px + var(--cam-pad));
+      left: 12px;
+      right: auto;
+      bottom: auto;
+      transform: scale(0.82);
+      transform-origin: top left;
+    }
+    body.portrait.touch-active #minimap-wrap {
+      top: calc(106px + var(--cam-pad));
+    }
     #minimap {
       position: relative; z-index: 1;
       width: 144px; height: 104px; display: block;
@@ -413,6 +424,27 @@
       font-size: 12px; color: #674720; line-height: 1.35;
       background: rgba(255, 253, 245, 0.72); border-radius: 7px; padding: 4px 8px;
     }
+    .sb-plan-box {
+      background: linear-gradient(180deg, #fffdf5 0%, #f3e8d0 100%);
+      border-color: #c89d52;
+    }
+    .sb-plan-chips {
+      display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px;
+    }
+    .sb-plan-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 8px;
+      background: #fffdf7; border: 1.5px solid #d5ba86;
+      font-family: var(--font-kai); font-size: 12px; color: #543718;
+    }
+    .sb-plan-chip b { font-family: "JetBrains Mono", Consolas, monospace; color: #7a4d12; }
+    .sb-plan-chip em { font-style: normal; color: #9a5412; font-weight: 700; }
+    .sb-plan-done {
+      font-family: var(--font-kai); font-size: 12.5px; font-weight: 700;
+      color: #246627; margin-bottom: 6px;
+    }
+    .sb-plan-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .sb-plan-actions .btn { padding: 4px 11px; font-size: 12.5px; }
     @media (max-width: 640px) {
       .sb-isl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -1572,7 +1604,7 @@
        → 0.58s 纸面顿挫 + 0.6s 墨圈晕开 → 统计印 0.85/1.0/1.15s 依次盖下
        → 1.32s 按钮区收尾浮现（prefers-reduced-motion 时全部静态呈现） */
     #victory {
-      position: absolute; inset: 0;
+      position: absolute; inset: 0; z-index: 30;
       display: flex; align-items: center; justify-content: center;
       background: radial-gradient(120% 90% at 50% 38%, rgba(66, 46, 30, .58), rgba(22, 14, 9, .85));
       overflow: hidden;
@@ -1673,6 +1705,35 @@
       font-family: var(--font-kai); font-size: var(--fs-caption);
       color: #9a7f5a; letter-spacing: 2.5px; padding-left: 2.5px;
     }
+    #victory.graduation-finale .seal-paper {
+      width: 720px; padding: 0 30px 20px;
+      border-color: #d49e2a;
+      box-shadow: 0 9px 0 rgba(0, 0, 0, .28), 0 0 38px rgba(255, 210, 87, .38), inset 0 1px 0 #fffdf6;
+    }
+    #victory.graduation-finale .seal-band {
+      margin: 0 -30px 14px; padding: 15px 96px 13px;
+      background: linear-gradient(90deg, #4b3270 0%, #6b4594 50%, #4b3270 100%);
+      border-bottom-color: #e6b23e;
+    }
+    #victory.graduation-finale .seal-sub { margin: 0 16px 14px; line-height: 1.58; }
+    #victory.graduation-finale .seal-stats { gap: 10px; margin: 2px 0 14px; }
+    #victory.graduation-finale .stat-seal { width: 112px; padding: 9px 5px 8px; }
+    #victory.graduation-finale .stat-num { font-size: 21px; white-space: nowrap; }
+    .victory-grad-bar {
+      margin: 0 auto 14px; padding: 9px 14px; border-radius: 12px;
+      background: linear-gradient(180deg, #fffdf4 0%, #faebbf 100%);
+      border: 2px solid #d49e2a;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
+    }
+    .victory-grad-bar.hidden { display: none; }
+    #victory-grad-summary {
+      font-family: var(--font-kai); font-size: 13.5px; font-weight: 700;
+      color: #5b3808; margin-bottom: 8px;
+    }
+    .victory-grad-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .victory-grad-actions .btn { padding: 5px 14px; font-size: 13.5px; }
+    .stat-seal--grad { border-color: #d49e2a; background: linear-gradient(180deg, #fffdf4 0%, #fceeb8 100%); }
+    .stat-seal--grad .stat-num { color: #b57708; }
     .seal-actions {
       display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
       animation: sealUp .3s ease-out 1.32s both;
@@ -2471,6 +2532,11 @@
       background: rgba(216, 152, 54, .72);
       border-color: #fff3bf;
     }
+    .tc-icon {
+      width: 62%; height: 62%; object-fit: contain; pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55));
+    }
+    #tc-btn-interact .tc-icon { width: 58%; height: 58%; }
     #tc-btn-attack { right: 6px; bottom: 8px; width: 66px; height: 66px; font-size: 26px; border-color: rgba(255, 210, 87, .88); background: rgba(154, 46, 52, .68); }
     #tc-btn-interact { right: 82px; bottom: 62px; width: 52px; height: 52px; font-size: 18px; border-color: rgba(112, 232, 178, .75); background: rgba(28, 92, 74, .66); }
     #tc-btn-interact.contextual { border-color: #ffe066; box-shadow: 0 0 14px rgba(255, 224, 102, .8); background: rgba(54, 148, 96, .85); }
@@ -2661,7 +2727,7 @@
             <div class="title-classroom-bar">
               <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
               <button type="button" id="btn-ta-open">📋 助教核验台 (TA Grader)</button>
-              <button type="button" id="btn-beta-notes">✦ v0.9.0-beta 测试说明</button>
+              <button type="button" id="btn-beta-notes">✦ v1.0.0 版本说明</button>
             </div>
             <div id="classroom-drawer" role="group" aria-label="Classroom Week Jump"></div>
           </div>
@@ -2676,6 +2742,7 @@
             <div class="victory-stamp" aria-hidden="true"></div>
             <p class="seal-sub" id="victory-text">…</p>
             <div class="seal-stats" id="victory-stats"></div>
+            <div id="victory-graduation-bar" class="victory-grad-bar hidden"></div>
             <div class="seal-actions">
               <button class="btn primary" id="btn-next">▶ 进入第二章</button>
               <button class="btn" id="btn-copy-summary" type="button" data-i18n="btn-copy-summary">📋 复制进度摘要</button>
@@ -2833,14 +2900,14 @@
         <div id="tc-stick-base"><div id="tc-stick-knob"></div></div>
       </div>
       <div id="tc-actions" role="group" aria-label="Touch Action Buttons">
-        <button class="tc-btn" id="tc-btn-attack" data-tc-action="attack" type="button" aria-label="Attack">⚔️</button>
-        <button class="tc-btn" id="tc-btn-interact" data-tc-action="interact" type="button" aria-label="Interact">E</button>
-        <button class="tc-btn" id="tc-btn-jump" data-tc-action="jump" type="button" aria-label="Jump">🪶</button>
-        <button class="tc-btn" id="tc-btn-dash" data-tc-action="dash" type="button" aria-label="Dash">👢</button>
-        <button class="tc-btn" id="tc-btn-shield" data-tc-action="shield" type="button" aria-label="Shield">🛡️</button>
-        <button class="tc-btn" id="tc-btn-bow" data-tc-action="bow" type="button" aria-label="Bow">🏹</button>
-        <button class="tc-btn" id="tc-btn-boomerang" data-tc-action="boomerang" type="button" aria-label="Boomerang">🪃</button>
-        <button class="tc-btn" id="tc-btn-skill" data-tc-action="skill" type="button" aria-label="Python Skill" style="display:none">⚡</button>
+        <button class="tc-btn" id="tc-btn-attack" data-tc-action="attack" type="button" aria-label="Attack"><img class="tc-icon" src="./anim/sf_ui_icon_sword.png" alt="" aria-hidden="true" /></button>
+        <button class="tc-btn" id="tc-btn-interact" data-tc-action="interact" type="button" aria-label="Interact"><img class="tc-icon" src="./anim/sf_ui_keycap_e.webp" alt="" aria-hidden="true" /></button>
+        <button class="tc-btn" id="tc-btn-jump" data-tc-action="jump" type="button" aria-label="Jump"><img class="tc-icon" src="./anim/sf_item_rocs_feather.webp" alt="" aria-hidden="true" /></button>
+        <button class="tc-btn" id="tc-btn-dash" data-tc-action="dash" type="button" aria-label="Dash"><img class="tc-icon" src="./anim/sf_item_pegasus_boots.webp" alt="" aria-hidden="true" /></button>
+        <button class="tc-btn" id="tc-btn-shield" data-tc-action="shield" type="button" aria-label="Shield"><img class="tc-icon" src="./anim/sf_ui_icon_shield.png" alt="" aria-hidden="true" /></button>
+        <button class="tc-btn" id="tc-btn-bow" data-tc-action="bow" type="button" aria-label="Bow"><img class="tc-icon" src="./anim/sf_ui_icon_bow.png" alt="" aria-hidden="true" /></button>
+        <button class="tc-btn" id="tc-btn-boomerang" data-tc-action="boomerang" type="button" aria-label="Boomerang"><img class="tc-icon" src="./anim/sf_ui_icon_boomerang.png" alt="" aria-hidden="true" /></button>
+        <button class="tc-btn" id="tc-btn-skill" data-tc-action="skill" type="button" aria-label="Python Skill" style="display:none"><img class="tc-icon" src="./anim/sf_item_staff_blue.webp" alt="" aria-hidden="true" /></button>
       </div>
     </div>
   </div>

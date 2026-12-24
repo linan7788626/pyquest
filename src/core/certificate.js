@@ -6,6 +6,8 @@
 // ============================================================
 import { CHAPTERS } from '../data/chapters.js';
 import { buildChapterReport } from './mastery.js';
+import { computeIslandCompletion } from './islandCompletion.js';
+import { loadBossRushBest, formatRushTime } from './bossRush.js';
 
 const STUDENT_KEY = 'pyquest:student';
 
@@ -68,8 +70,21 @@ export function buildCertificateData(G, {
   questions = {},
   issuedDate = new Date().toISOString().slice(0, 10),
   lang = 'zh',
+  islandPct = null,
+  bossRushLabel = null,
 } = {}) {
   const rep = buildChapterReport(G, chapters, questions);
+  const rushBest = loadBossRushBest();
+  const comp = computeIslandCompletion(G, rushBest);
+  const resolvedIslandPct = islandPct != null ? Number(islandPct) : comp.completionPct;
+  let resolvedRushLabel = bossRushLabel != null ? String(bossRushLabel) : '';
+  if (bossRushLabel == null && rushBest) {
+    if (rushBest.hardcoreBestMs != null) {
+      resolvedRushLabel = `★${rushBest.hardcoreBestRank || 'A'} (${formatRushTime(rushBest.hardcoreBestMs)})`;
+    } else if (rushBest.bestMs != null) {
+      resolvedRushLabel = `${rushBest.bestRank || 'A'} (${formatRushTime(rushBest.bestMs)})`;
+    }
+  }
   const ranks = rep.rows.map((r) => r.bestRank || null);
   const elapsedSec = Math.max(0, Math.round((Date.now() - (G.startTime || Date.now())) / 1000));
   const mm = Math.floor(elapsedSec / 60);
@@ -86,6 +101,8 @@ export function buildCertificateData(G, {
     hardcore: !!G?.hardcore,
     timeLabel: `${mm}:${ss}`,
     issuedDate,
+    islandPct: resolvedIslandPct,
+    bossRushLabel: resolvedRushLabel,
   };
   cert.checkCode = computeCheckCode(cert);
   const rankCompact = ranks.map((r, i) => `W${i + 1}:${r || '-'}`).join(' ');
@@ -230,6 +247,18 @@ export function renderCertificatePng(cert, lang = 'zh') {
   ctx.fillStyle = '#8b6f4a';
   ctx.font = '15px "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText('https://linan7788626.github.io/pyquest/  ·  Generated locally in browser', 78, 694);
+  if (Number.isFinite(cert.islandPct)) {
+    const rushExtra = cert.bossRushLabel
+      ? (isEn ? `  ·  🏆 7-Stage Pantheon: ${cert.bossRushLabel}` : `  ·  🏆 7 连殿堂车轮战：${cert.bossRushLabel}`)
+      : '';
+    ctx.fillStyle = '#7a5218';
+    ctx.font = 'bold 15px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(
+      `${isEn ? `🌟 Koholint Island Explorer: ${cert.islandPct}%` : `🌟 星海孤岛探索完成度：${cert.islandPct}%`}${rushExtra}`,
+      78,
+      724,
+    );
+  }
 
   return c.toDataURL('image/png');
 }
