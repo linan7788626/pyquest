@@ -184,7 +184,7 @@ const INDOOR_BIOME_TINT = Object.freeze({
   Dungeon: { floor: '#ead6b4', floorAlpha: 0.16, wall: '#6e6884', wallAlpha: 0.20, faceAlpha: 0.10 },
   Cave:    { floor: '#8cc0a4', floorAlpha: 0.26, wall: '#4a7264', wallAlpha: 0.28, faceAlpha: 0.18 },
   SciLair: { floor: '#a892cc', floorAlpha: 0.24, wall: '#634f88', wallAlpha: 0.26, faceAlpha: 0.16 },
-  C4L:     { floor: '#84b4d8', floorAlpha: 0.26, wall: '#466c92', wallAlpha: 0.28, faceAlpha: 0.18 },
+  C4L:     { floor: '#c87e5a', floorAlpha: 0.30, wall: '#783c2c', wallAlpha: 0.32, faceAlpha: 0.22 },
   C5F:     { floor: '#d48d66', floorAlpha: 0.28, wall: '#864836', wallAlpha: 0.30, faceAlpha: 0.20 },
   C5L:     { floor: '#c87e5a', floorAlpha: 0.30, wall: '#783c2c', wallAlpha: 0.32, faceAlpha: 0.22 },
   C6F:     { floor: '#8abf9e', floorAlpha: 0.24, wall: '#486e58', wallAlpha: 0.26, faceAlpha: 0.16 },
@@ -445,7 +445,7 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
     const isWoodStoneCottage = (def.key === 'VillageShop' || def.key === 'VillageInn' || def.key === 'VillageSmithy') && Boolean(diorama.wangWoodStone);
     const isMarbleSanctum = (def.key === 'VillageSanctum' || def.key === 'C11L' || def.key === 'BossRush') && Boolean(diorama.wangFloorMarble);
     const isAstralObsidianLair = (def.key === 'C8L' || def.key === 'C9L' || def.key === 'C10L') && Boolean(diorama.wangFloorObsidian);
-    const isVolcanicForgeLair = def.key === 'C5L' && Boolean(diorama.wangFloorBasalt);
+    const isVolcanicForgeLair = (def.key === 'C4L' || def.key === 'C5L') && Boolean(diorama.wangFloorBasalt);
     if (isWoodStoneCottage) {
       drawSuperDualWangLayer(ctx, def.w, def.h, diorama.wangWoodStone, (sx, sy) => isCottageStoneSuperCell(def.key, sx, sy));
     } else if (isMarbleSanctum) {

@@ -9,16 +9,17 @@ import { sfx } from '../audio/sfx.js';
 
 export const BOSS_EPITHETS = Object.freeze({
   1: { zh: '第一章 · 数据地牢守望者', en: 'Chapter 1 · Warden of the Data Dungeon' },
-  2: { zh: '第二章 · 递归洞窟古蟒', en: 'Chapter 2 · Serpent of Control Flow' },
-  3: { zh: '第三章 · 向量荒原魔君', en: 'Chapter 3 · Sovereign of Array Chaos' },
-  4: { zh: '第四章 · 星图神殿术士', en: 'Chapter 4 · Archmage of FITS & Units' },
-  5: { zh: '第五章 · 迟缓深渊巨像', en: 'Chapter 5 · Colossus of the Slow Abyss' },
-  6: { zh: '第六章 · 优化迷宫巨兽', en: 'Chapter 6 · Leviathan of Optimization' },
-  7: { zh: '第七章 · 频域回廊幻影', en: 'Chapter 7 · Phantom of the Frequency Hall' },
-  8: { zh: '第八章 · 暗物质核心引力龙', en: 'Chapter 8 · Gravity Halo Leviathan' },
-  9: { zh: '第九章 · 后验神殿大祭司', en: 'Chapter 9 · High Priest of Inference' },
-  10: { zh: '第十章 · 幻言迷宫验证魔像', en: 'Chapter 10 · Golem of Hallucinations' },
-  11: { zh: '终章 · 毕业圣殿三途守门人', en: 'Finale · Gatekeeper of the Three Paths' },
+  2: { zh: '第二章 · 控制流洞窟古蟒', en: 'Chapter 2 · Serpent of Control Flow' },
+  3: { zh: '第三章 · 向量尖塔骑士王', en: 'Chapter 3 · Sovereign of Array Chaos' },
+  4: { zh: '第四章 · 黑曜熔炉加速巨像', en: 'Chapter 4 · Colossus of the Obsidian Forge' },
+  5: { zh: '第五章 · 古苔频域瀑灵神卫', en: 'Chapter 5 · Ancient Mossfall Sentinel' },
+  6: { zh: '第六章 · 暗物质后验引力龙', en: 'Chapter 6 · Gravity Halo Leviathan' },
+  7: { zh: '终章 · 王立日食幻影镜主', en: 'Finale · Eclipse Arch-Mirror Sovereign' },
+  // Legacy 8-11 aliases retained for backwards compatibility with older callers/tests
+  8: { zh: '暗物质核心引力龙', en: 'Gravity Halo Leviathan' },
+  9: { zh: '后验神殿大祭司', en: 'High Priest of Inference' },
+  10: { zh: '幻言迷宫验证魔像', en: 'Golem of Hallucinations' },
+  11: { zh: '毕业圣殿日食镜主', en: 'Eclipse Arch-Mirror Sovereign' },
 });
 
 let hideTimer = 0;

@@ -11,8 +11,8 @@ import { sfx } from '../src/audio/sfx.js';
 import { CHAPTERS } from '../src/data/chapters.js';
 
 test('computeVoidChasmRects locates 2x2 T.VOID chasms in lairs and astronomyBackdropPreset classifies biomes', () => {
-  const ch8 = CHAPTERS.find((c) => c.id === 8);
-  const c8l = ch8.buildLair(ch8);
+  const chCosmic = CHAPTERS.find((c) => c.lairKey === 'C8L');
+  const c8l = chCosmic.buildLair(chCosmic);
   const rects = computeVoidChasmRects(c8l.grid, c8l.w, c8l.h);
   assert.ok(rects.length >= 1, 'C8L should contain at least one 2x2 T.VOID chasm rect');
   for (const r of rects) {
@@ -28,8 +28,8 @@ test('computeVoidChasmRects locates 2x2 T.VOID chasms in lairs and astronomyBack
 });
 
 test('attachAstronomyBackdrop guards Canvas/Node cleanly and mounts Sky + NoiseSimplex2D in WebGL', () => {
-  const ch8 = CHAPTERS.find((c) => c.id === 8);
-  const c8l = ch8.buildLair(ch8);
+  const chCosmic = CHAPTERS.find((c) => c.lairKey === 'C8L');
+  const c8l = chCosmic.buildLair(chCosmic);
 
   const canvasHandle = attachAstronomyBackdrop({ renderer: { type: 1 } }, c8l);
   assert.equal(canvasHandle.enabled, false);

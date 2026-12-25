@@ -107,7 +107,7 @@ function validateSaveData(d) {
   const fallbackMax = d.hardcore ? 4 : 6;
   if (d.hearts != null && d.hearts > (d.maxHearts ?? fallbackMax)) return false;
   if (d.current != null && !Number.isInteger(d.current)) return false;
-  if (d.current != null && (d.current < 1 || d.current > CHAPTERS.length)) return false;
+  if (d.current != null && (d.current < 1 || d.current > Math.max(CHAPTERS.length, 11))) return false;
   if (d.progress != null && (typeof d.progress !== 'object' || Array.isArray(d.progress))) return false;
   for (const saved of Object.values(d.progress || {})) {
     if (!saved || typeof saved !== 'object' || (saved.shards != null && (!Number.isInteger(saved.shards) || saved.shards < 0))) return false;
@@ -203,20 +203,30 @@ export function loadGame() {
       chapterStats: {},
       progress: {},
     };
-    // 逐章提取候选进度（缺省字段按初始值补齐）
+    // 逐章提取候选进度（兼容旧 11 章存档：4|5->4, 6|7->5, 8|9->6, 10|11->7）
+    const isLegacy11 = Boolean(
+      (d.current > CHAPTERS.length)
+      || (d.progress && (d.progress[8] || d.progress[9] || d.progress[10] || d.progress[11])),
+    );
+    if (isLegacy11) {
+      const mappedCh = CHAPTERS.find((c) => Array.isArray(c.weeks) && c.weeks.includes(candidate.current));
+      if (mappedCh) candidate.current = mappedCh.id;
+    }
     for (const ch of CHAPTERS) {
-      const saved = d.progress && d.progress[ch.id];
+      const legacyIds = isLegacy11 && Array.isArray(ch.weeks) ? ch.weeks : [ch.id];
+      const saved = d.progress && (d.progress[ch.id] || legacyIds.map((lid) => d.progress[lid]).find(Boolean));
       if (saved) {
+        const anyDone = legacyIds.some((lid) => d.progress?.[lid]?.done);
         candidate.progress[ch.id] = {
           shards: saved.shards ?? 0,
           shardsNeeded: ch.shardsNeeded,
-          gateOpen: !!saved.gateOpen,
-          bossShielded: saved.bossShielded !== false,
-          bossDefeated: !!saved.bossDefeated,
-          done: !!saved.done,
+          gateOpen: !!saved.gateOpen || anyDone,
+          bossShielded: anyDone ? false : saved.bossShielded !== false,
+          bossDefeated: !!saved.bossDefeated || anyDone,
+          done: !!saved.done || anyDone,
         };
       }
-      const savedStat = d.chapterStats && d.chapterStats[ch.id];
+      const savedStat = d.chapterStats && (d.chapterStats[ch.id] || legacyIds.map((lid) => d.chapterStats[lid]).find(Boolean));
       if (savedStat) {
         candidate.chapterStats[ch.id] = {
           attempts: savedStat.attempts ?? 0,

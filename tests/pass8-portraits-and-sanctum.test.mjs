@@ -56,9 +56,9 @@ test('VillageSanctum builds valid ivory-gold Royal Shrine Sanctum with Save Stat
   assert.equal(enChoices.length, 3);
 });
 
-test('Ch. 11 Capstone Sanctum (C11L) uses Royal Shrine Sanctum marble tiles, windows, and pillars', () => {
-  const ch11 = CHAPTERS.find((c) => c.id === 11);
-  const c11l = buildLair(ch11);
+test('Capstone Sanctum (C11L) uses Royal Shrine Sanctum marble tiles, windows, and pillars', () => {
+  const chFinal = CHAPTERS.find((c) => c.lairKey === 'C11L');
+  const c11l = buildLair(chFinal);
   assert.equal(c11l.key, 'C11L');
   assert.equal(c11l.floorTexture, 'sf_tile_sanctum_marble');
   assert.equal(c11l.wallFaceTexture, 'sf_tile_sanctum_wall_face');

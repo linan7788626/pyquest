@@ -16,21 +16,21 @@ export const HEART_PIECES = Object.freeze([
   }),
   Object.freeze({
     id: 'hp_c5',
-    chapterId: 5,
+    chapterId: 4,
     nameZh: '熔火玄武台 · 心之碎片',
     nameEn: 'Forge Basalt Terrace · Piece of Heart',
   }),
   Object.freeze({
     id: 'hp_c7',
-    chapterId: 7,
-    nameZh: '雪峰信号台 · 心之碎片',
-    nameEn: 'Alpine Signal Ridge · Piece of Heart',
+    chapterId: 5,
+    nameZh: '古苔信号台 · 心之碎片',
+    nameEn: 'Mossfall Signal Ridge · Piece of Heart',
   }),
   Object.freeze({
     id: 'hp_c9',
-    chapterId: 9,
-    nameZh: '星砂浅海湾 · 心之碎片',
-    nameEn: 'Starlight Lagoon · Piece of Heart',
+    chapterId: 6,
+    nameZh: '星穹深空湾 · 心之碎片',
+    nameEn: 'Starlight Halo Rim · Piece of Heart',
   }),
 ]);
 

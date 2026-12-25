@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { G, resetState } from '../src/core/state.js';
 import { CHAPTERS } from '../src/data/chapters.js';
+import { QUESTIONS } from '../src/data/quizBank.js';
+import { questionChapterId } from '../src/core/mastery.js';
+import { parseClassroomWeek, weekToChapterId } from '../src/core/classroom.js';
+import { getBossChallengeForChapter } from '../src/data/bossCodingChallenges.js';
 import { T, buildLair, buildCave } from '../src/data/maps.js';
 import {
   DUNGEON_ITEMS,
@@ -125,4 +129,36 @@ test('Step 10B Zelda Boss Grammar: 16-30 HP scale, Phase-2 Crystal Re-Shield, 15
   const dragInt = evaluateBossWeakpointHit({ bossType: 'dragon', isArrow: true, isTelegraphing: true });
   assert.equal(dragInt.weakHit, true);
   assert.equal(dragInt.bonusDmg, 2);
+});
+
+test('Step 10B-2 7-Chapter Consolidation: 7 unique bosses (zero reuse), all 276 questions mapped, ?week=1..11 intact', () => {
+  assert.equal(CHAPTERS.length, 7, 'Campaign consolidated to 7 hand-built chapters');
+  const bossTypes = CHAPTERS.map((c) => c.boss);
+  assert.equal(new Set(bossTypes).size, 7, 'Zero boss reuse across all 7 chapters');
+  assert.deepEqual(bossTypes, ['slime', 'snake', 'crimson_knight', 'titan', 'moss_guardian', 'dragon', 'mirror']);
+
+  // Every single one of the 276 P4A@UCAS questions maps cleanly into chapters 1..7
+  const qIds = Object.keys(QUESTIONS);
+  assert.equal(qIds.length, 276);
+  const perCh = new Map();
+  for (const id of qIds) {
+    const chId = questionChapterId(id);
+    assert.ok(chId >= 1 && chId <= 7, `Question ${id} mapped out of range: ${chId}`);
+    perCh.set(chId, (perCh.get(chId) || 0) + 1);
+  }
+  for (let chId = 1; chId <= 7; chId++) {
+    assert.ok((perCh.get(chId) || 0) >= 20, `Chapter ${chId} should own >= 20 course questions, got ${perCh.get(chId)}`);
+  }
+
+  // All 11 classroom weeks ?week=1..11 remain valid and map cleanly to Chapters 1..7
+  for (let w = 1; w <= 11; w++) {
+    assert.equal(parseClassroomWeek(`?week=${w}`), w);
+    const chId = weekToChapterId(w);
+    assert.ok(chId >= 1 && chId <= 7, `Week ${w} must map into Ch. 1..7`);
+  }
+  assert.equal(weekToChapterId(11), 7);
+
+  // Ch. 7 Finale Boss features the signature Vibe-Coding AI Bug-Hunt Live Code workbench
+  const finaleLab = getBossChallengeForChapter(7);
+  assert.equal(finaleLab?.mode, 'vibecoding');
 });

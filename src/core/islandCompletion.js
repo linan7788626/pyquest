@@ -9,12 +9,13 @@
 //   - 10 Combat & Exploration Bounties
 // Plus Pantheon Boss Rush status & next-discovery clue!
 // ============================================================
+import { CHAPTERS } from '../data/chapters.js';
 import { SECRET_CHESTS } from './treasures.js';
 import { HEART_PIECES, getHeartPieceStatus } from './heartPieces.js';
 import { ASTRAL_RELICS, VALID_RELIC_IDS } from './relics.js';
 import { BOUNTIES } from './bounties.js';
 
-export const TOTAL_CAMPAIGN_CHAPTERS = 11;
+export const TOTAL_CAMPAIGN_CHAPTERS = CHAPTERS.length;
 
 function hasInCollection(col, id) {
   if (!col) return false;

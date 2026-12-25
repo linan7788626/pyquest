@@ -24,22 +24,22 @@ test('Pass 44 (M64): resolveMinimapCellColor mirrors all 7 biome palettes cleanl
   assert.ok(c4Colors.has('#eaf4ff'), 'C4F minimap must render glacier-white Alpine Snowcaps');
   assert.ok(c4Colors.has('#78899c'), 'C4F minimap must render cool Mountain Slate outcrops');
 
-  // 2. Coastal golden sand cove on C9F
-  const c9f = buildField(getChapter(9));
-  const c9fColors = new Set();
-  for (let y = 0; y < c9f.h; y++) {
-    for (let x = 0; x < c9f.w; x++) c9fColors.add(resolveMinimapCellColor(c9f, x, y));
+  // 2. Coastal golden sand cove on C11F (Ch. 7 Finale)
+  const c11f = buildField(getChapter(7));
+  const c11fColors = new Set();
+  for (let y = 0; y < c11f.h; y++) {
+    for (let x = 0; x < c11f.w; x++) c11fColors.add(resolveMinimapCellColor(c11f, x, y));
   }
-  assert.ok(c9fColors.has('#dfc78e'), 'C9F minimap must render warm golden beach sand');
+  assert.ok(c11fColors.has('#dfc78e'), 'C11F minimap must render warm golden beach sand');
 
-  // 3. Astral Obsidian ritual nave on C9L
-  const c9l = buildLair(getChapter(9));
-  const c9lColors = new Set();
-  for (let y = 0; y < c9l.h; y++) {
-    for (let x = 0; x < c9l.w; x++) c9lColors.add(resolveMinimapCellColor(c9l, x, y));
+  // 3. Astral Obsidian ritual nave on C8L (Ch. 6)
+  const c8l = buildLair(getChapter(6));
+  const c8lColors = new Set();
+  for (let y = 0; y < c8l.h; y++) {
+    for (let x = 0; x < c8l.w; x++) c8lColors.add(resolveMinimapCellColor(c8l, x, y));
   }
-  assert.ok(c9lColors.has('#282546'), 'C9L minimap must render deep Astral Obsidian ritual floor');
-  assert.ok(c9lColors.has('#14101d'), 'C9L minimap must preserve dark VOID chasm color');
+  assert.ok(c8lColors.has('#282546'), 'C8L minimap must render deep Astral Obsidian ritual floor');
+  assert.ok(c8lColors.has('#14101d'), 'C8L minimap must preserve dark VOID chasm color');
 
   // 4. Royal Sanctum Marble on VillageSanctum & BossRush
   const sanctum = VILLAGE_COTTAGES.VillageSanctum.buildMap({ x: 100, y: 100 });
@@ -58,10 +58,10 @@ test('Pass 44 (M64): resolveMinimapCellColor mirrors all 7 biome palettes cleanl
   assert.ok(innColors.has('#9c7147'), 'VillageInn minimap must render honey-oak wood floor');
   assert.ok(innColors.has('#9e7e67'), 'VillageInn minimap must render hearthstone transition bay');
 
-  // 6. Forge basalt on C5L
-  const c5l = buildLair(getChapter(5));
-  assert.equal(resolveMinimapCellColor(c5l, 0, 0), '#3a2124');
-  assert.equal(resolveMinimapCellColor(c5l, 2, 2), '#6e4e47');
+  // 6. Forge basalt on C4L (Ch. 4 Obsidian Forge)
+  const c4l = buildLair(getChapter(4));
+  assert.equal(resolveMinimapCellColor(c4l, 0, 0), '#3a2124');
+  assert.equal(resolveMinimapCellColor(c4l, 2, 2), '#6e4e47');
 });
 
 test('Pass 44 (M64): computeMinimapMarkers emits crackedWall & arenaPortal additively', () => {
@@ -144,7 +144,7 @@ test('Pass 48 (M68): Koholint WorldMap keeps exact 7 map_* entries, >= 18 bounde
     assert.ok(x >= 18 && y >= 12 && x + w <= 982 && y + h <= 588, `Illustration ${key} out of 1000x600 safe bounds`);
   }
 
-  for (let id = 1; id <= 11; id++) {
+  for (let id = 1; id <= 7; id++) {
     assert.ok(KOHOLINT_CHAPTER_META[id], `Missing KOHOLINT_CHAPTER_META[${id}]`);
   }
 
@@ -179,8 +179,8 @@ test('Pass 48 (M68): Koholint WorldMap keeps exact 7 map_* entries, >= 18 bounde
   assert.ok(d4En.liveCodeTitle.length > 0);
   assert.ok(!/[\u4e00-\u9fff]/.test(`${d4En.title} ${d4En.biome} ${d4En.facilities} ${d4En.bossName}`));
 
-  const d11Locked = buildWorldMapChapterDossier(11, state, { lang: 'zh' });
-  assert.equal(d11Locked.gridCoord, 'B1');
-  assert.equal(d11Locked.unlocked, false);
-  assert.ok(d11Locked.facilities.includes('车轮战'));
+  const d7Locked = buildWorldMapChapterDossier(7, state, { lang: 'zh' });
+  assert.equal(d7Locked.gridCoord, 'B2');
+  assert.equal(d7Locked.unlocked, false);
+  assert.ok(d7Locked.facilities.includes('车轮战'));
 });

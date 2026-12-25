@@ -140,14 +140,14 @@ test('Pass 59 (M79): Plaza Fountains (Ch.3/6/9/11) get cobblestone plazas and Tr
   assert.equal(shouldPlaceCobblePlaza(fDef, 5, 5), true);
   assert.equal(shouldPlaceCobblePlaza(fDef, 9, 5), true);
 
-  for (const chId of [3, 6, 9, 11]) {
-    const ch = CHAPTERS.find((c) => c.id === chId);
+  for (const fieldKey of ['SciField', 'C6F', 'C11F']) {
+    const ch = CHAPTERS.find((c) => c.fieldKey === fieldKey);
     const field = ch.buildField(ch);
-    assert.ok(field.props.some((p) => p.type === 'plaza_fountain'), `Ch.${chId} field must include plaza_fountain`);
+    assert.ok(field.props.some((p) => p.type === 'plaza_fountain'), `${fieldKey} field must include plaza_fountain`);
   }
-  for (const chId of [2, 4, 7]) {
-    const ch = CHAPTERS.find((c) => c.id === chId);
+  for (const fieldKey of ['Forest', 'C4F']) {
+    const ch = CHAPTERS.find((c) => c.fieldKey === fieldKey);
     const field = ch.buildField(ch);
-    assert.ok(field.props.some((p) => p.type === 'campfire'), `Ch.${chId} field must include campfire`);
+    assert.ok(field.props.some((p) => p.type === 'campfire'), `${fieldKey} field must include campfire`);
   }
 });

@@ -7,7 +7,7 @@ import { recordQuizMiss, recordQuizSolve } from '../core/mastery.js';
 import { grantGrowthReward, computeGrowthModifiers } from '../core/growth.js';
 import { unlockBounty } from '../core/bounties.js';
 import { saveGame } from '../core/save.js';
-import { getBossChallenge } from '../data/bossCodingChallenges.js';
+import { getBossChallenge, getBossChallengeForChapter } from '../data/bossCodingChallenges.js';
 import { runPythonInWorker } from '../core/pyodideRunner.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
@@ -214,7 +214,11 @@ export class QuizOverlay {
     this.hadMiss = false;
     this.lastStreakBonus = 0;
     this.chapterId = chapterId || G.current;
-    this.bossChallenge = (bossRune && !this.practice) || this.liveCodePractice ? getBossChallenge(this.chapterId) : null;
+    this.bossChallenge = this.liveCodePractice
+      ? getBossChallenge(this.chapterId)
+      : (bossRune && !this.practice)
+        ? getBossChallengeForChapter(this.chapterId)
+        : null;
     clearTimeout(this.recastTimer);
     this.recastLocked = false;
     this.codeRunning = false;

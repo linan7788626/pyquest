@@ -115,8 +115,13 @@ test('parseClassroomWeek and applyClassroomWeekUnlock handle instructor ?week=N 
 
   resetState();
   applyClassroomWeekUnlock(G, 5);
-  assert.equal(G.current, 5);
-  assert.equal(G.progress[4].done, true);
-  assert.equal(G.progress[5].done, false);
+  // Week 5 maps into consolidated Chapter 4 (W4-W5 FITS Obsidian Forge)
+  assert.equal(G.current, 4);
+  assert.equal(G.progress[3].done, true);
+  assert.equal(G.progress[4].done, false);
+  applyClassroomWeekUnlock(G, 11);
+  assert.equal(G.current, 7);
+  assert.equal(G.progress[6].done, true);
+  assert.equal(G.progress[7].done, false);
   resetState();
 });

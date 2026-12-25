@@ -12,7 +12,7 @@ import { CHAPTERS } from '../data/chapters.js';
 import { CHAPTERS_EN } from '../data/chapters-en.js';
 import { QUESTIONS } from '../data/quizBank.js';
 import { buildChapterReport } from '../core/mastery.js';
-import { getBossChallenge } from '../data/bossCodingChallenges.js';
+import { getBossChallengeForChapter } from '../data/bossCodingChallenges.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { L, t, getLang } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
@@ -57,7 +57,7 @@ export function buildWorldMapExplorerStats(state) {
   };
 }
 
-/** Koholint geographic & POI metadata for all 11 P4A@UCAS chapters (Pass 48 / M68) */
+/** Koholint geographic & POI metadata for the 7 hand-built P4A@UCAS chapters (covering Weeks 1–11) */
 export const KOHOLINT_CHAPTER_META = Object.freeze({
   1: Object.freeze({
     gridCoord: 'B5',
@@ -69,83 +69,51 @@ export const KOHOLINT_CHAPTER_META = Object.freeze({
   }),
   2: Object.freeze({
     gridCoord: 'C4',
-    biomeZh: '迷雾函数古林 · 苔藓神龛',
-    biomeEn: 'Mysterious Function Woods · Moss Shrine',
+    biomeZh: '迷雾函数古林 · 控制流洞窟',
+    biomeEn: 'Mysterious Function Woods · Control-Flow Cave',
     artSrc: 'anim/sf_forest_shrine.webp',
-    facilitiesZh: '🌿 单向跳崖台阶 · 荧光菌林 · 隐藏心之容器宝箱',
-    facilitiesEn: '🌿 One-Way Cliff Ledges · Glow Shrooms · Hidden Heart Container',
+    facilitiesZh: '🏹 迷宫秘宝：星辰反曲弓 · 单向跳崖台阶 · 隐藏心之容器宝箱',
+    facilitiesEn: '🏹 Dungeon Gear: Astral Bow · One-Way Cliff Ledges · Hidden Heart Container',
   }),
   3: Object.freeze({
     gridCoord: 'D5',
-    biomeZh: '风蚀阶梯台地 · 科学计算高原',
-    biomeEn: 'Windworn Terraced Plateau · SciPy Highlands',
+    biomeZh: '科学计算高原 · 六室向量尖塔',
+    biomeEn: 'SciPy Highlands · 6-Room Vector Spire',
     artSrc: 'nli-preview/map_highland.png',
-    facilitiesZh: '📐 向量化高原试炼 · ⛲ 石板星泉喷泉 · NumPy 实操破盾',
-    facilitiesEn: '📐 Vectorized Highland Trial · ⛲ Plaza Fountain · Live NumPy Boss Lab',
+    facilitiesZh: '🪃 迷宫秘宝：疾风回旋镖 · 💗 心之碎片 · NumPy 实操破盾',
+    facilitiesEn: '🪃 Dungeon Gear: Gale Boomerang · 💗 Piece of Heart · Live NumPy Lab',
   }),
   4: Object.freeze({
     gridCoord: 'E3',
-    biomeZh: '塔尔塔尔雪岭 · 星图观星峰',
-    biomeEn: 'Tal-Tal Snowpeaks · Star-Chart Summit',
-    artSrc: 'nli-preview/map_tower.png',
-    facilitiesZh: '❄️ 高山霜雪王氏雪冠 · 矿车铁轨 · 星枭石像 · 星海青披风宝箱',
-    facilitiesEn: '❄️ Alpine Frost Snowcaps · Minecart Rails · Owl Statue · Azure Cloak Chest',
+    biomeZh: '塔尔塔尔雪岭 · FITS 黑曜熔炉神殿',
+    biomeEn: 'Tal-Tal Snowpeaks · FITS Obsidian Forge',
+    artSrc: 'nli-preview/map_forge.png',
+    facilitiesZh: '🪶 迷宫秘宝：洛克鸟之羽 · ❄️ 霜雪矿道 · 星海青披风宝箱 · 💗 心之碎片',
+    facilitiesEn: '🪶 Dungeon Gear: Roc Feather · ❄️ Alpine Rails · Azure Cloak Chest · 💗 Heart Piece',
   }),
   5: Object.freeze({
-    gridCoord: 'F5',
-    biomeZh: '赤岩熔炉盆地 · 迟缓火口',
-    biomeEn: 'Basalt Forge Caldera · Ember Basin',
-    artSrc: 'nli-preview/map_forge.png',
-    facilitiesZh: '🔥 熔岩星渊吊桥 · 高性能向量化加速试炼 · 震地巨像',
-    facilitiesEn: '🔥 Magma Abyss Rope Bridges · High-Perf Vectorization · Titan Shockwaves',
+    gridCoord: 'G4',
+    biomeZh: '翡翠双瀑庭院 · 古苔频域迷宫',
+    biomeEn: 'Mossfall Courtyard · Ancient FFT Sanctum',
+    artSrc: 'nli-preview/map_temple.png',
+    facilitiesZh: '👢 迷宫秘宝：飞马疾行靴 · ⛲ 石板星泉 · 隐藏心之容器 · 💗 心之碎片',
+    facilitiesEn: '👢 Dungeon Gear: Pegasus Boots · ⛲ Plaza Fountain · Heart Container · 💗 Heart Piece',
   }),
   6: Object.freeze({
-    gridCoord: 'G4',
-    biomeZh: '翡翠双瀑涧 · 数值优化古庭',
-    biomeEn: 'Mossfall Twin-Cascade · Optimization Temple',
-    artSrc: 'nli-preview/map_temple.png',
-    facilitiesZh: '🌊 崖瀑飞涧 · 古苔瀑灵神卫 · 星枭石像 · 隐藏心之容器宝箱',
-    facilitiesEn: '🌊 Cliff Waterfalls · Ancient Moss Guardian · Owl Statue · Heart Container',
+    gridCoord: 'I3',
+    biomeZh: '暗物质紫渊海角 · 深空后验核心',
+    biomeEn: 'Dark-Halo Twilight Cape · Abyssal Core',
+    artSrc: 'nli-preview/map_halo.png',
+    facilitiesZh: '🌌 观测星曜祭坛 · 🐉 星穹引力幻龙 · 暗物质紫披风 · 💗 心之碎片',
+    facilitiesEn: '🌌 Astral Obsidian Altar · 🐉 Celestial Dragon · Cosmic Violet Cloak · 💗 Heart Piece',
   }),
   7: Object.freeze({
-    gridCoord: 'I5',
-    biomeZh: '东海晶簇峭壁 · 频域回廊',
-    biomeEn: 'Eastern Crystal Headland · Signal Cliffs',
-    artSrc: 'nli-preview/map_signal.png',
-    facilitiesZh: '❄️ 东境雪冠高地 · 傅里叶星辰大法师 · 星枭石像 · 实时 FFT 实操',
-    facilitiesEn: '❄️ Eastern Frost Peaks · Fourier Archmage · Owl Statue · Live FFT Lab',
-  }),
-  8: Object.freeze({
-    gridCoord: 'J3',
-    biomeZh: '暗物质紫渊海角 · 深空晕环',
-    biomeEn: 'Dark-Halo Twilight Cape · Abyssal Rim',
-    artSrc: 'nli-preview/map_halo.png',
-    facilitiesZh: '🌌 星曜黑曜祭坛 · 🐉 星穹引力幻龙 · 🦉 星枭石像 · 暗物质紫披风',
-    facilitiesEn: '🌌 Astral Obsidian Altar · 🐉 Celestial Astral Dragon · 🦉 Owl Statue · Violet Cloak',
-  }),
-  9: Object.freeze({
-    gridCoord: 'H2',
-    biomeZh: '黄金统计海湾 · 后验古柱庭',
-    biomeEn: 'Bayesian Golden Lagoon · Ancient Pillars',
-    artSrc: 'anim/sf_stone_pillars.webp',
-    facilitiesZh: '🏖️ 浅海涉水椰滩 · 星曜黑曜祭坛 · 贝叶斯星辰大法师 · 星枭石像',
-    facilitiesEn: '🏖️ Shallow Lagoon Wade · Obsidian Altar · Bayesian Archmage · Owl Statue',
-  }),
-  10: Object.freeze({
-    gridCoord: 'E1',
-    biomeZh: '北境星象高塔 · 灵思验证回廊',
-    biomeEn: 'Northern Astral Spire · Verification Maze',
-    artSrc: 'anim/sf_astral_tower.webp',
-    facilitiesZh: '🧪 AI 幻觉抓虫工作台 · 镜像验证首领 · 星枭石像 · 星金勇者披风',
-    facilitiesEn: '🧪 AI Bug-Hunt Workbench · Mirage Sovereign · Owl Statue · Gilded Cloak',
-  }),
-  11: Object.freeze({
-    gridCoord: 'B1',
-    biomeZh: '王立白金圣城 · 毕业星辰殿',
-    biomeEn: 'Royal Capstone Citadel · Astral Sanctum',
+    gridCoord: 'B2',
+    biomeZh: '王立白金圣城 · 日食毕业圣殿',
+    biomeEn: 'Royal Capstone Citadel · Eclipse Sanctum',
     artSrc: 'anim/sf_castle_large.webp',
-    facilitiesZh: '⚔️ 星辰斗技场传送阵（7 连 BOSS 车轮战）· ⛲ 星泉广场 · 王立大理石毕业圣殿',
-    facilitiesEn: '⚔️ Astral Arena Portal (7-Stage Boss Rush) · ⛲ Plaza Fountain · Royal Capstone Sanctum',
+    facilitiesZh: '⚔️ 星辰斗技场（7 连首领车轮战）· 🧪 Vibe Coding 抓虫台 · 星金勇者披风',
+    facilitiesEn: '⚔️ Astral Arena (7-Stage Boss Rush) · 🧪 Vibe Coding Bug-Hunt · Gilded Cloak',
   }),
 });
 
@@ -174,12 +142,16 @@ export function buildWorldMapChapterDossier(chapterId, state, { lang = 'zh' } = 
   const exp = buildWorldMapExplorerStats(state);
   const chestInfo = exp.chestStatusForChapter(id);
   const hpInfo = exp.heartPieceStatusForChapter(id);
-  const bossCode = getBossChallenge(id);
+  const bossCode = getBossChallengeForChapter(id);
   const shortName = loc.title.replace(/^(第[一二三四五六七八九十]+章|Chapter\s*\d+)\s*·\s*/, '');
+  const weeksLabel = Array.isArray(raw.weeks) && raw.weeks.length > 1
+    ? `${raw.weeks[0]}–${raw.weeks[raw.weeks.length - 1]}`
+    : String(raw.week);
 
   return {
     id,
     week: raw.week,
+    weeksLabel,
     gridCoord: meta.gridCoord,
     title: loc.title,
     shortName,
@@ -218,9 +190,13 @@ export function buildWorldMapChapterDossier(chapterId, state, { lang = 'zh' } = 
 const MAP_W = 1000;
 const MAP_H = 600;
 const NODE_POS = {
-  1: [10, 82], 2: [20, 56], 3: [33, 82], 4: [44, 54],
-  5: [57, 82], 6: [69, 56], 7: [83, 80], 8: [90, 48],
-  9: [74, 22], 10: [48, 22], 11: [20, 22],
+  1: [11, 82],
+  2: [21, 56],
+  3: [35, 80],
+  4: [49, 54],
+  5: [72, 58],
+  6: [86, 36],
+  7: [22, 24],
 };
 
 // Preserves castle_medium + exact 7 /nli-preview/map_* baseline + 14 soft-fantasy Koholint diorama landmarks (22 total)
@@ -253,7 +229,9 @@ export const WORLD_MAP_ILLUSTRATIONS = [
 const ILLUSTRATIONS = WORLD_MAP_ILLUSTRATIONS;
 
 function resolveMapArtHref(src) {
-  return src.includes('/') ? assetUrl(src) : assetUrl(`nli-preview/${src}.png`);
+  if (src.includes('/')) return assetUrl(src);
+  if (src === 'castle_medium') return assetUrl('nli-preview/castle_medium.webp');
+  return assetUrl(`nli-preview/${src}.png`);
 }
 
 // Sculpted organic Koholint-style island coastline (coves, peninsulas, bays, northern mountain headlands)
@@ -527,7 +505,7 @@ export class WorldMap {
     if (this.activeFilter === 'all') return true;
     if (this.activeFilter === 'boss') return this.unlocked(chId) && phaseOf(chId) !== PHASE.DONE;
     if (this.activeFilter === 'chest') return Boolean(chestForChapter(chId));
-    if (this.activeFilter === 'hub') return chId === 1 || chId === 11;
+    if (this.activeFilter === 'hub') return chId === 1 || chId === CHAPTERS.length;
     return true;
   }
 
@@ -582,7 +560,7 @@ export class WorldMap {
       const sunTxt = d.hasSunRelic ? t('日冕护符 ✓', 'Solar Amulet ✓') : t('日冕护符 (铁匠)', 'Solar Amulet (Forge)');
       const moonTxt = d.hasMoonRelic ? t('月影星盘 ✓', 'Lunar Astrolabe ✓') : t('月影星盘 (杂货)', 'Lunar Astrolabe (Shop)');
       specialHtml = `<div class="mi-poi-box"><div>${esc(d.facilities)}</div><div class="mi-sub-tags"><span>☀️ ${sunTxt}</span><span>🌙 ${moonTxt}</span></div></div>`;
-    } else if (d.id === 11) {
+    } else if (d.id === CHAPTERS.length) {
       const rb = loadBossRushBest();
       const rushTxt = rb?.bestMs != null
         ? t(`最佳 ${rb.bestRank || 'B'} · ${formatRushTime(rb.bestMs)}`, `Best ${rb.bestRank || 'B'} · ${formatRushTime(rb.bestMs)}`)
@@ -608,7 +586,7 @@ export class WorldMap {
     this.inspectorEl.innerHTML = `
       <div class="mi-top">
         <span class="mi-coord">${esc(d.gridCoord)}</span>
-        <span class="mi-week">${t(`第 ${d.week} 周`, `Week ${d.week}`)}</span>
+        <span class="mi-week">${t(`第 ${d.weeksLabel || d.week} 周`, `Week ${d.weeksLabel || d.week}`)}</span>
         <span class="mi-rank-wrap">${rankSeal}</span>
       </div>
       <div class="mi-hero-row">
@@ -793,6 +771,9 @@ export class WorldMap {
       const heroBeacon = here
         ? `<img class="mn-hero-beacon" src="${assetUrl('anim/sf_portrait_hero.webp')}" alt="" aria-hidden="true" />`
         : '';
+      const weeksLabel = Array.isArray(chRaw.weeks) && chRaw.weeks.length > 1
+        ? `${chRaw.weeks[0]}–${chRaw.weeks[chRaw.weeks.length - 1]}`
+        : String(ch.week);
       btn.innerHTML = `
         <span class="mn-pin">
           ${heroBeacon}
@@ -800,7 +781,7 @@ export class WorldMap {
           <span class="mn-badge">${badge}</span>
         </span>
         <span class="mn-plate">
-          <span class="mn-week"><span>${t(`第 ${ch.week} 周`, `Week ${ch.week}`)}</span>${chestPip}${rankPill}${here ? `<span class="mn-here-tag">${t('当前', 'Here')}</span>` : ''}</span>
+          <span class="mn-week"><span>${t(`第 ${weeksLabel} 周`, `Week ${weeksLabel}`)}</span>${chestPip}${rankPill}${here ? `<span class="mn-here-tag">${t('当前', 'Here')}</span>` : ''}</span>
           <span class="mn-name">${shortName}</span>
           <span class="mn-status ${status.cls}">${status.text}</span>
         </span>`;

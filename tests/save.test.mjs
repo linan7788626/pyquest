@@ -28,10 +28,10 @@ test('out-of-range current chapter is treated as a corrupt save',()=>{
  clearSave();G.current=4;
  data.set(key,JSON.stringify({v:2,current:12}));assert.equal(loadGame(),false);assert.equal(G.current,4);
  data.set(key,JSON.stringify({v:2,current:0}));assert.equal(loadGame(),false);assert.equal(G.current,4);
- data.set(key,JSON.stringify({v:2,current:11}));assert.equal(loadGame(),true);assert.equal(G.current,11);
- // Legacy 8-chapter save v2 loads cleanly and initializes chapters 9-11
+ // Legacy 11-chapter save migrates cleanly into the 7-chapter campaign (current 11 -> 7, progress[8] -> progress[6])
+ data.set(key,JSON.stringify({v:2,current:11}));assert.equal(loadGame(),true);assert.equal(G.current,7);
  data.set(key,JSON.stringify({v:2,current:8,progress:{8:{shards:3,gateOpen:true,bossShielded:false,bossDefeated:true,done:true}}}));
- assert.equal(loadGame(),true);assert.equal(G.current,8);assert.equal(G.progress[8].done,true);assert.equal(G.progress[9].done,false);assert.equal(G.progress[11].shardsNeeded,3);resetState();
+ assert.equal(loadGame(),true);assert.equal(G.current,6);assert.equal(G.progress[6].done,true);assert.equal(G.progress[7].done,false);assert.equal(G.progress[7].shardsNeeded,4);resetState();
 });
 test('exportSaveJson and importSaveJson round-trip cleanly and reject corrupt backups',()=>{
  clearSave();beginNewGame();G.current=6;G.progress[5].done=true;G.chapterStats[5].bestRank='S';G.mistakes.v1=2;

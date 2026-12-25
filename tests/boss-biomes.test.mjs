@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHAPTERS } from '../src/data/chapters.js';
 
-test('chapters span all 5 distinct boss archetypes across the 11-chapter campaign', () => {
-  const types = new Set(CHAPTERS.map((c) => c.boss));
-  for (const expected of ['slime', 'snake', 'caster', 'titan', 'mirror']) {
-    assert.ok(types.has(expected), `missing boss archetype: ${expected}`);
+test('chapters span 7 completely unique boss archetypes with zero reuse across the 7-chapter campaign', () => {
+  const types = CHAPTERS.map((c) => c.boss);
+  assert.equal(CHAPTERS.length, 7);
+  assert.equal(new Set(types).size, 7, 'every campaign chapter must have its own unique boss (zero reuse)');
+  for (const expected of ['slime', 'snake', 'crimson_knight', 'titan', 'moss_guardian', 'dragon', 'mirror']) {
+    assert.ok(types.includes(expected), `missing boss archetype: ${expected}`);
   }
 });
 

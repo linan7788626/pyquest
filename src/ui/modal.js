@@ -8,7 +8,7 @@ import { CHAPTERS } from '../data/chapters.js';
 import { QUESTIONS } from '../data/quizBank.js';
 import { hasSave, clearSave, saveChapter } from '../core/save.js';
 import { formatProgressSummary } from '../core/mastery.js';
-import { parseClassroomWeek } from '../core/classroom.js';
+import { parseClassroomWeek, weekToChapterId } from '../core/classroom.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { buildCertificateData, loadStudentProfile, renderCertificatePng } from '../core/certificate.js';
 import { buildGraduationFinaleSummary } from '../core/graduationFinale.js';
@@ -161,9 +161,11 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
   }
 
   if (btnClassToggle && classDrawer && onJumpWeek) {
-    classDrawer.innerHTML = CHAPTERS.map((c) => (
-      `<button type="button" class="cw-pill${urlWeek === c.id ? ' highlight' : ''}" data-week="${c.id}" title="${L(c).title}">W${c.week}</button>`
-    )).join('');
+    const allWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    classDrawer.innerHTML = allWeeks.map((w) => {
+      const ch = CHAPTERS.find((c) => c.id === weekToChapterId(w)) || CHAPTERS[0];
+      return `<button type="button" class="cw-pill${urlWeek === w ? ' highlight' : ''}" data-week="${w}" title="Week ${w} · ${L(ch).title}">W${w}</button>`;
+    }).join('');
     if (urlWeek) classDrawer.classList.add('show');
     btnClassToggle.addEventListener('click', () => classDrawer.classList.toggle('show'));
     classDrawer.querySelectorAll('.cw-pill').forEach((pill) => {

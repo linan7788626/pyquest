@@ -36,15 +36,18 @@ test('computeChapterRank awards S, A, and B grades by accuracy and damage taken'
   assert.equal(computeChapterRank({ attempts: 6, firstTry: 6, damageTaken: 9 }), 'B'); // excessive damage -> B
 });
 
-test('questionChapterId maps questions from all 11 chapters accurately', () => {
+test('questionChapterId maps questions from all 11 course weeks into the 7 consolidated chapters accurately', () => {
   assert.equal(questionChapterId('v1'), 1);
   assert.equal(questionChapterId('f1'), 2);
   assert.equal(questionChapterId('np1'), 3);
   assert.equal(questionChapterId('ap1'), 4);
-  assert.equal(questionChapterId('dm6'), 8);
-  assert.equal(questionChapterId('st1'), 9);
-  assert.equal(questionChapterId('vc1'), 10);
-  assert.equal(questionChapterId('pj1'), 11);
+  assert.equal(questionChapterId('sp1'), 4);
+  assert.equal(questionChapterId('nm1'), 5);
+  assert.equal(questionChapterId('sg1'), 5);
+  assert.equal(questionChapterId('dm6'), 6);
+  assert.equal(questionChapterId('st1'), 6);
+  assert.equal(questionChapterId('vc1'), 7);
+  assert.equal(questionChapterId('pj1'), 7);
 });
 
 test('mastery tracking records mistakes, first-try solves, practice clears, and best rank', () => {
@@ -100,9 +103,9 @@ test('codex and mistake lists build cleanly and filter by chapter', () => {
   assert.equal(queryHit[0].id, 'np1');
   assert.equal(buildCodexEntries(G, QUESTIONS, { query: 'no_such_keyword_xyz' }).length, 0);
 
-  const drill = pickDrillQuestion(QUESTIONS, { chapterId: 8, rand: () => 0 });
-  assert.ok(drill && drill.chapterId === 8 && drill.question);
-  const drillNext = pickDrillQuestion(QUESTIONS, { chapterId: 8, excludeIds: [drill.id], rand: () => 0 });
+  const drill = pickDrillQuestion(QUESTIONS, { chapterId: 6, rand: () => 0 });
+  assert.ok(drill && drill.chapterId === 6 && drill.question);
+  const drillNext = pickDrillQuestion(QUESTIONS, { chapterId: 6, excludeIds: [drill.id], rand: () => 0 });
   assert.ok(drillNext && drillNext.id !== drill.id);
 
   const mistakes = buildMistakeEntries(G, QUESTIONS);
@@ -153,16 +156,16 @@ test('formatProgressSummary produces readable bilingual classroom report', () =>
   G.qAnswered.add('v1');
   const zh = formatProgressSummary(G, CHAPTERS, 'zh');
   const en = formatProgressSummary(G, CHAPTERS, 'en');
-  assert.match(zh, /1 \/ 11/);
+  assert.match(zh, /1 \/ 7/);
   assert.match(zh, /Ch\.1: S/);
-  assert.match(en, /1 \/ 11/);
+  assert.match(en, /1 \/ 7/);
   assert.match(en, /Ch\.1: S/);
 
   const rep = buildChapterReport(G, CHAPTERS, QUESTIONS);
   assert.equal(rep.doneCount, 1);
-  assert.equal(rep.totalChapters, 11);
+  assert.equal(rep.totalChapters, 7);
   assert.equal(rep.solvedUnique, 1);
-  assert.equal(rep.rows.length, 11);
+  assert.equal(rep.rows.length, 7);
   assert.equal(rep.rows[0].bestRank, 'S');
   assert.equal(rep.rows[0].solvedInChapter, 1);
 

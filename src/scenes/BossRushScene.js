@@ -19,6 +19,7 @@ import {
   saveBossRushRecord,
 } from '../core/bossRush.js';
 export { getBossRushStageTheme };
+import { CHAPTERS } from '../data/chapters.js';
 import { T } from '../data/maps.js';
 import { WorldScene } from './WorldScene.js';
 import { BossSlime } from '../entities/BossSlime.js';
@@ -138,11 +139,12 @@ export default class BossRushScene extends WorldScene {
     G.hardcore = this.rushHardcore;
     G.maxHearts = this.rushHardcore ? mods.maxHeartsBase : Math.max(G.maxHearts || 6, 6);
     G.hearts = G.maxHearts;
-    if (G.progress[5]) G.progress[5].done = true;
-    if (G.progress[11]) {
-      G.progress[11].bossShielded = false;
-      G.progress[11].bossDefeated = false;
-      G.progress[11].done = false;
+    const finalChId = CHAPTERS.length;
+    if (G.progress[4]) G.progress[4].done = true;
+    if (G.progress[finalChId]) {
+      G.progress[finalChId].bossShielded = false;
+      G.progress[finalChId].bossDefeated = false;
+      G.progress[finalChId].done = false;
     }
 
     this.stageIdx = 0;
@@ -153,7 +155,7 @@ export default class BossRushScene extends WorldScene {
 
     const s0 = BOSS_RUSH_STAGES[0];
     this.ch = {
-      id: 11,
+      id: finalChId,
       week: 11,
       isBossRush: true,
       fieldKey: 'BossRush',

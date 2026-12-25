@@ -32,8 +32,8 @@ test('Pass 12: VillageSanctum uses stone temple wall caps and C11L separates alt
   assert.equal(sanctum.wallFaceTexture, 'sf_tile_sanctum_wall_face');
   assert.equal(sanctum.wallCapTexture, 'diorama_wall_cap');
 
-  const ch11 = CHAPTERS.find((c) => c.id === 11);
-  const c11l = buildLair(ch11);
+  const chFinal = CHAPTERS.find((c) => c.lairKey === 'C11L');
+  const c11l = buildLair(chFinal);
   const altar = c11l.props.find((p) => p.type === 'sanctum_altar');
   const bossRune = c11l.props.find((p) => p.bossRune);
   assert.ok(altar, 'C11L should include sanctum_altar');
@@ -43,8 +43,8 @@ test('Pass 12: VillageSanctum uses stone temple wall caps and C11L separates alt
 });
 
 test('Pass 12: decorateDioramaDungeon skips sewer grates and cracked masonry on Royal Sanctum marble floors', () => {
-  const ch11 = CHAPTERS.find((c) => c.id === 11);
-  const c11l = buildLair(ch11);
+  const chFinal = CHAPTERS.find((c) => c.lairKey === 'C11L');
+  const c11l = buildLair(chFinal);
   const placedKeys = [];
   const fakeImg = () => ({
     setDisplaySize() { return this; },

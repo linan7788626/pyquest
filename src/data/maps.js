@@ -782,13 +782,13 @@ export function buildField(ch) {
     const decorSpots = scatterSlots(decorRand, w, h, 3, 4, decorForbidden);
     const landmarkCycle = ch.id === 3
       ? ['forest_shrine', 'plaza_fountain', 'forest_hollow_log']
-      : (ch.id === 4 || ch.id === 7)
+      : (ch.fieldKey === 'C4F' || ch.fieldKey === 'C7F')
         ? ['astral_tower', 'mountain_cave_arch', 'mountain_minecart']
-        : ch.id === 6
+        : ch.fieldKey === 'C6F'
           ? ['plaza_fountain', 'stone_pillars', 'bench']
-          : ch.id === 9
+          : ch.fieldKey === 'C9F'
             ? ['beach_driftwood', 'plaza_fountain', 'stone_pillars']
-            : ch.id === 11
+            : (ch.final || ch.fieldKey === 'C11F')
               ? ['castle_tower', 'plaza_fountain', 'astral_tower']
               : layout === 'observatory'
                 ? ['astral_tower', 'stone_pillars', 'well']
@@ -824,8 +824,8 @@ export function buildField(ch) {
         }
       }
     }
-    // Pass 59 (M79): Crackling Trailhead Campfire on Alpine chapters (Ch. 4 & 7 — strictly post-rand())
-    if (ch.id === 4 || ch.id === 7) {
+    // Pass 59 (M79): Crackling Trailhead Campfire on Alpine chapters (C4F — strictly post-rand())
+    if (ch.fieldKey === 'C4F' || ch.fieldKey === 'C7F') {
       let placedCampfire = false;
       for (let ty = 6; ty <= h - 7 && !placedCampfire; ty++) {
         for (let tx = 6; tx <= w - 7 && !placedCampfire; tx++) {
@@ -839,10 +839,10 @@ export function buildField(ch) {
         }
       }
     }
-    if (ch.id === 11) {
+    if (ch.final || ch.fieldKey === 'C11F') {
       props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(5) });
     }
-  } else if (ch.id === 6) {
+  } else if (ch.fieldKey === 'C6F') {
     // Pass 59 (M79): Starlight Plaza Fountain centerpiece in Ch. 6 Optimization Temple Courtyard (post-rand())
     const fnRand = lcg((th.seed || 1000 + ch.id * 77) + 5113);
     const fnForbidden = new Set(forbidden);

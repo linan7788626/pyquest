@@ -158,10 +158,10 @@ test('Pass 29 (M49): clay pots are liftable, cracked floor tiles collapse & refo
   assert.equal(swExpired.active, false);
 });
 
-test('Pass 30–31 (M50–M51): Ch. 6 C6L hosts BossMossGuardian + Mimic + gadgets, Alpine maps have minecarts, and Boss Rush has 6 unique stages', () => {
-  const ch6 = CHAPTERS.find((c) => c.id === 6);
-  assert.equal(ch6.boss, 'moss_guardian');
-  const c6l = ch6.buildLair(ch6);
+test('Pass 30–31 (M50–M51): Ch. 5 C6L hosts BossMossGuardian + Mimic + gadgets, Alpine maps have minecarts, and Boss Rush has 7 unique stages', () => {
+  const chMoss = CHAPTERS.find((c) => c.lairKey === 'C6L');
+  assert.equal(chMoss.boss, 'moss_guardian');
+  const c6l = chMoss.buildLair(chMoss);
   assert.equal(c6l.boss.type, 'moss_guardian');
   assert.ok(c6l.props.some((p) => p.type === 'clay_pot'), 'C6L should have clay_pot breakables');
   assert.ok(c6l.props.some((p) => p.type === 'cracked_floor'), 'C6L should have cracked_floor tiles');

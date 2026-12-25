@@ -54,7 +54,6 @@ export const CHAPTER_DUNGEON_GEAR = Object.freeze({
   3: 'boomerang',
   4: 'feather',
   5: 'boots',
-  6: 'boots', // legacy 11-ch C6L alias until 7-ch consolidation
 });
 
 /**
@@ -152,7 +151,7 @@ export function buildMultiRoomDungeon(ch, T) {
       );
     }
   }
-  if (isCapstoneSanctum || [4, 7, 9, 10, 11].includes(ch.id)) {
+  if (isCapstoneSanctum || ch.id >= 6) {
     props.push(
       { type: 'banner_blue', x: pc(midX - 5), y: px(1.45) },
       { type: 'banner_blue', x: pc(midX + 4), y: px(1.45) },

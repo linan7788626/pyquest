@@ -30,7 +30,7 @@ export const SKILLS = Object.freeze({
   },
   starfall_nova: {
     id: 'starfall_nova',
-    unlockChapter: 6,
+    unlockChapter: 5,
     nameZh: 'scipy 星陨冲击',
     nameEn: 'scipy Starfall Nova',
     staffIcon: 'sf_item_staff_red.webp',
@@ -41,7 +41,7 @@ export const SKILLS = Object.freeze({
   },
   bayes_insight: {
     id: 'bayes_insight',
-    unlockChapter: 9,
+    unlockChapter: 6,
     nameZh: 'Bayes 洞察圣光',
     nameEn: 'Bayes Insight',
     staffIcon: 'sf_item_staff_gold.webp',

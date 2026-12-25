@@ -121,7 +121,7 @@ describe('Pass 70 (M90) — 10-Question Graded Final Mock Exam', () => {
     assert.equal(uniqueIds.size, 10);
     assert.ok(uniqueIds.has(mistakeId), 'mistake question must be prioritized');
     const coveredChapters = new Set(deck.map((d) => d.chapterId));
-    assert.ok(coveredChapters.size >= 8, `expected broad chapter coverage, got ${coveredChapters.size}`);
+    assert.ok(coveredChapters.size >= 7, `expected full 7-chapter coverage, got ${coveredChapters.size}`);
 
     const ch3Deck = buildMockExamDeck(QUESTIONS, {}, { chapterId: 3, count: 10, rng: () => 0.5 });
     assert.ok(ch3Deck.length > 0 && ch3Deck.every((d) => d.chapterId === 3));

@@ -91,9 +91,9 @@ test('Pass 13: save v2 schema stays backward-compatible with legacy payloads and
   assert.equal(isValidSavePayload({ ...legacyV2, relics: ['unknown_relic'] }), false);
 });
 
-test('Pass 13: Ch. 11 Field (C11F) places an interactive arena_portal without touching buildVillage', () => {
-  const ch11 = CHAPTERS.find((c) => c.id === 11);
-  const c11f = buildField(ch11);
+test('Pass 13: Finale Field (C11F) places an interactive arena_portal without touching buildVillage', () => {
+  const chFinal = CHAPTERS.find((c) => c.fieldKey === 'C11F');
+  const c11f = buildField(chFinal);
   const portal = c11f.props.find((p) => p.type === 'arena_portal');
   assert.ok(portal, 'C11F should expose an interactive arena_portal prop');
 });

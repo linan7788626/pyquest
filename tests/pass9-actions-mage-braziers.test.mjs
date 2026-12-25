@@ -45,14 +45,13 @@ test('computeArrowSpec and doesTileBlockArrow allow chasm/water crossing and sto
   assert.equal(doesTileBlockArrow(lairDef, undefined), true);
 });
 
-test('isShallowSwimTile enables coastal wading strictly on C9F and C11F without altering Village', () => {
+test('isShallowSwimTile enables coastal wading strictly on C11F without altering Village', () => {
   const village = buildVillage(CHAPTERS[0]);
   assert.equal(village.allowShallowSwim, undefined);
   assert.equal(isShallowSwimTile(village, T.WATER2), false);
 
-  const c9f = buildField(CHAPTERS.find((c) => c.id === 9));
-  const c11f = buildField(CHAPTERS.find((c) => c.id === 11));
-  for (const def of [c9f, c11f]) {
+  const c11f = buildField(CHAPTERS.find((c) => c.fieldKey === 'C11F'));
+  for (const def of [c11f]) {
     assert.equal(def.allowShallowSwim, true);
     assert.deepEqual(def.colliding, [T.WATER]);
     assert.equal(isShallowSwimTile(def, T.WATER2), true);
@@ -78,18 +77,18 @@ test('igniteBrazierState tracks partial and full chamber ignition idempotently',
   assert.deepEqual(r2, { ignited: true, allLit: true, litCount: 2, totalCount: 2 });
 });
 
-test('Dungeon, Cave, and Ch.7-11 Lairs wire twin Braziers and 7th enemy family mage', () => {
+test('Dungeon, Cave, and Ch.5-7 Lairs wire twin Braziers and 7th enemy family mage', () => {
   const dungeon = buildDungeon(CHAPTERS[0]);
   const cave = buildCave(CHAPTERS[1]);
-  const c7l = buildLair(CHAPTERS.find((c) => c.id === 7));
-  const c11l = buildLair(CHAPTERS.find((c) => c.id === 11));
+  const c6l = buildLair(CHAPTERS.find((c) => c.lairKey === 'C6L'));
+  const c11l = buildLair(CHAPTERS.find((c) => c.lairKey === 'C11L'));
 
-  for (const def of [dungeon, cave, c7l, c11l]) {
+  for (const def of [dungeon, cave, c6l, c11l]) {
     const count = def.props.filter((p) => p.type === 'brazier').length;
     assert.equal(count, 2, `${def.key} should contain twin unlit dungeon braziers`);
   }
-  assert.ok(c7l.slimes.some((s) => s.variant === 'mage'));
+  assert.ok(c6l.slimes.some((s) => s.variant === 'mage'));
   assert.ok(c11l.slimes.some((s) => s.variant === 'mage'));
-  const c8f = buildField(CHAPTERS.find((c) => c.id === 8));
+  const c8f = buildField(CHAPTERS.find((c) => c.fieldKey === 'C8F'));
   assert.ok(c8f.slimes.some((s) => s.variant === 'mage'));
 });

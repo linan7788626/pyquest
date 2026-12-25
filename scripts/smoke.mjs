@@ -133,7 +133,7 @@ try {
   const g1 = makeGroundTexture(sceneStub, allFields[0]);
   const g2 = makeGroundTexture(sceneStub, allLairs[0]);
   const g3 = makeGroundTexture(sceneStub, allFields[2]);
-  const g4 = makeGroundTexture(sceneStub, allLairs[7]);
+  const g4 = makeGroundTexture(sceneStub, allLairs[allLairs.length - 1]);
   if (!textures[g1] || !textures[g2] || !textures[g3] || !textures[g4]) fail('地面画布生成失败');
   ok(`地面画布生成成功（村庄/地牢/高原/暗物质核心）`);
 } catch (e) { fail(`地面画布异常: ${e.message}`); }

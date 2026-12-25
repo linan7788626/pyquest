@@ -135,11 +135,10 @@ test('Pass 42 (M60): Alpine Frost Snow strictly nests inside 3x3 Mountain Slate 
     assert.ok(fs.existsSync(fp) && fs.statSync(fp).size > 5_000, `Missing v1.4 terrain WebP: ${fname}`);
   }
 
-  // Verify every snow cell on C4F & C7F sits inside a full 3x3 slate core (0px grass-snow seam invariant)
+  // Verify every snow cell on C4F sits inside a full 3x3 slate core (0px grass-snow seam invariant)
   const c4f = buildField(getChapter(4));
-  const c7f = buildField(getChapter(7));
   const village = buildVillage(getChapter(1));
-  for (const def of [c4f, c7f]) {
+  for (const def of [c4f]) {
     const mapKey = def.key;
     assert.ok(def, `Missing map ${mapKey}`);
     let snowCount = 0;

@@ -208,7 +208,7 @@ test('Pass 55 (M75): Time-of-Day presets, cameraPostFxPreset compatibility, and 
 test('Pass 56 (M76): computeIslandCompletion computes 0% -> partial -> 100% and bilingual nextDiscoveryHint', () => {
   const empty = computeIslandCompletion({});
   assert.equal(empty.chaptersCleared, 0);
-  assert.equal(empty.chaptersTotal, 11);
+  assert.equal(empty.chaptersTotal, 7);
   assert.equal(empty.chestsFound, 0);
   assert.equal(empty.chestsTotal, 5);
   assert.equal(empty.heartPiecesFound, 0);
@@ -218,7 +218,7 @@ test('Pass 56 (M76): computeIslandCompletion computes 0% -> partial -> 100% and 
   assert.equal(empty.bountiesUnlocked, 0);
   assert.equal(empty.bountiesTotal, 10);
   assert.equal(empty.earned, 0);
-  assert.equal(empty.total, 32);
+  assert.equal(empty.total, 28);
   assert.equal(empty.completionPct, 0);
   assert.equal(empty.bossRushCleared, false);
   assert.match(empty.nextDiscoveryHint('zh'), /第 2 章/);
@@ -233,14 +233,14 @@ test('Pass 56 (M76): computeIslandCompletion computes 0% -> partial -> 100% and 
     bounties: new Set(['bush_harvester', 'orb_parry']),
   }, { bestMs: 120000, bestRank: 'A' });
   assert.equal(partial.earned, 2 + 1 + 0 + 1 + 2);
-  assert.equal(partial.completionPct, Math.round((6 / 32) * 100));
+  assert.equal(partial.completionPct, Math.round((6 / 28) * 100));
   assert.equal(partial.bossRushCleared, true);
   assert.match(partial.nextDiscoveryHint('zh'), /第 3 章.*心之碎片/);
   assert.match(partial.nextDiscoveryHint('en'), /Ch\.3 Piece of Heart/);
 
-  // 100% state: all 32 milestones earned
+  // 100% state: all 28 milestones earned across 7 hand-built chapters
   const fullProgress = {};
-  for (let i = 1; i <= 11; i++) fullProgress[i] = { done: true };
+  for (let i = 1; i <= 7; i++) fullProgress[i] = { done: true };
   const full = computeIslandCompletion({
     progress: fullProgress,
     chestsOpened: new Set(Object.keys(SECRET_CHESTS)),
@@ -248,7 +248,7 @@ test('Pass 56 (M76): computeIslandCompletion computes 0% -> partial -> 100% and 
     relics: new Set(VALID_RELIC_IDS),
     bounties: new Set(BOUNTIES.map((b) => b.id)),
   }, { bestMs: 88000, bestRank: 'S' });
-  assert.equal(full.earned, 32);
+  assert.equal(full.earned, 28);
   assert.equal(full.completionPct, 100);
   assert.match(full.nextDiscoveryHint('zh'), /100%/);
   assert.match(full.nextDiscoveryHint('en'), /100%/);

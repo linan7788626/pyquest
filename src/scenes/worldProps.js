@@ -35,12 +35,13 @@ export function spawnWorldProp(scene, p) {
     case 'tree': {
       // Biome-matched high-res Soft-Fantasy diorama trees (fallback to frozen TS tree1..4)
       const chId = scene.ch?.id || 1;
+      const mapKey = scene.def?.key || '';
       const hasPalm = scene.textures?.exists('sf_palm_tree');
-      const sfTrees = ([9, 11].includes(chId) && hasPalm)
+      const sfTrees = ((mapKey === 'C9F' || mapKey === 'C11F' || [7, 9, 11].includes(chId)) && hasPalm)
         ? ['sf_palm_tree', 'sf_tree_canopy']
-        : [4, 7].includes(chId)
+        : (mapKey === 'C4F' || mapKey === 'C7F')
           ? ['sf_tree_snow', 'sf_tree_canopy']
-          : [3, 6].includes(chId)
+          : (chId === 3 || mapKey === 'C6F')
             ? ['sf_tree_autumn', 'sf_tree_large']
             : ['sf_tree_canopy', 'sf_tree_large'];
       const useSf = scene.textures?.exists(sfTrees[0]);
@@ -313,7 +314,7 @@ export function spawnWorldProp(scene, p) {
       const useSfCrystal = scene.textures?.exists('sf_crystal_cluster');
       if (useSfCrystal) {
         const k = scene.def?.key || '';
-        const crysTint = (k === 'C5F' || k === 'C5L') ? 0xffb48a
+        const crysTint = (k === 'C4L' || k === 'C5F' || k === 'C5L') ? 0xffb48a
           : (k === 'Cave' || k === 'C6F' || k === 'C6L') ? 0x92ffe6
             : (k === 'C8F' || k === 'C8L') ? 0xa6bcff
               : k === 'C11L' ? 0xffe7a0 : 0xffffff;
@@ -331,7 +332,7 @@ export function spawnWorldProp(scene, p) {
         scene.pointLightRig?.addLight({
           x: p.x,
           y: p.y - 30,
-          preset: (k === 'C5F' || k === 'C5L') ? 'crystal_warm' : 'crystal_blue',
+          preset: (k === 'C4L' || k === 'C5F' || k === 'C5L') ? 'crystal_warm' : 'crystal_blue',
           color: crysTint === 0xffffff ? undefined : crysTint,
         });
       } else {

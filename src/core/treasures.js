@@ -36,7 +36,7 @@ export const HERO_CLOAKS = {
 
 export const VALID_CLOAK_IDS = Object.keys(HERO_CLOAKS);
 
-/** 5 secret Zelda-style chests hidden across the 11-chapter campaign */
+/** 5 secret Zelda-style chests hidden across the 7-chapter campaign */
 export const SECRET_CHESTS = {
   chest_ch2: {
     id: 'chest_ch2',
@@ -55,14 +55,14 @@ export const SECRET_CHESTS = {
   },
   chest_ch6: {
     id: 'chest_ch6',
-    chapterId: 6,
+    chapterId: 5,
     reward: 'heart',
     nameZh: '心之容器',
     nameEn: 'Heart Container',
   },
   chest_ch8: {
     id: 'chest_ch8',
-    chapterId: 8,
+    chapterId: 6,
     reward: 'cloak',
     cloakId: 'cosmic',
     nameZh: '暗物质紫披风',
@@ -70,7 +70,7 @@ export const SECRET_CHESTS = {
   },
   chest_ch10: {
     id: 'chest_ch10',
-    chapterId: 10,
+    chapterId: 7,
     reward: 'cloak',
     cloakId: 'gilded',
     nameZh: '星金勇者披风',

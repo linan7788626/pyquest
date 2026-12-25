@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { unlockedSkills, activeSkill, SKILLS } from '../src/core/skills.js';
 
-test('skills unlock progressively across chapters 2, 3, 6, and 9', () => {
+test('skills unlock progressively across chapters 2, 3, 5, and 6', () => {
   const mk = (doneIds) => {
     const progress = {};
-    for (let i = 1; i <= 11; i++) progress[i] = { done: doneIds.includes(i) };
+    for (let i = 1; i <= 7; i++) progress[i] = { done: doneIds.includes(i) };
     return { progress };
   };
 
@@ -18,11 +18,11 @@ test('skills unlock progressively across chapters 2, 3, 6, and 9', () => {
   assert.deepEqual(unlockedSkills(mk([1, 2, 3])).map((s) => s.id), ['slice_wave', 'vector_spin']);
   assert.equal(activeSkill(mk([1, 2, 3])).id, 'vector_spin');
 
-  assert.deepEqual(unlockedSkills(mk([1, 2, 3, 6])).map((s) => s.id), ['slice_wave', 'vector_spin', 'starfall_nova']);
-  assert.equal(activeSkill(mk([1, 2, 3, 6])).id, 'starfall_nova');
+  assert.deepEqual(unlockedSkills(mk([1, 2, 3, 5])).map((s) => s.id), ['slice_wave', 'vector_spin', 'starfall_nova']);
+  assert.equal(activeSkill(mk([1, 2, 3, 5])).id, 'starfall_nova');
   assert.equal(SKILLS.starfall_nova.damage, 3);
 
-  assert.deepEqual(unlockedSkills(mk([1, 2, 3, 6, 9])).map((s) => s.id), ['slice_wave', 'vector_spin', 'starfall_nova', 'bayes_insight']);
-  assert.equal(activeSkill(mk([1, 2, 3, 6, 9])).id, 'bayes_insight');
+  assert.deepEqual(unlockedSkills(mk([1, 2, 3, 5, 6])).map((s) => s.id), ['slice_wave', 'vector_spin', 'starfall_nova', 'bayes_insight']);
+  assert.equal(activeSkill(mk([1, 2, 3, 5, 6])).id, 'bayes_insight');
   assert.ok(SKILLS.bayes_insight.heals === 1);
 });

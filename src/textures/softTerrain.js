@@ -244,9 +244,9 @@ export function isAstralObsidianSuperCell(defKey, superW, superH, sx, sy) {
   );
 }
 
-/** Pure Volcanic Basalt Forge Lair 2x2 super-cell predicate for C5L (Pass 51 / M71) */
+/** Pure Volcanic Basalt Forge Lair 2x2 super-cell predicate for C4L / C5L (Pass 51 / Step 10B) */
 export function isVolcanicBasaltSuperCell(defKey, superW, superH, sx, sy) {
-  if (defKey !== 'C5L') return false;
+  if (defKey !== 'C4L' && defKey !== 'C5L') return false;
   const mid = Math.floor(superW / 2);
   return (
     (sy >= 1 && sy <= Math.max(2, superH - 3) && sx >= 2 && sx <= superW - 3) ||

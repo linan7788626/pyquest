@@ -111,12 +111,12 @@ describe('taGrader: parseCheckInLine verification & tamper detection', () => {
       issuedDate: '2026-12-17',
       lang: 'en',
     });
-    // Tamper 3/11 -> 11/11
-    const editedChapters = cert.checkInLine.replace('3/11 Chapters', '11/11 Chapters');
+    // Tamper 3/N -> N/N
+    const editedChapters = cert.checkInLine.replace(`3/${CHAPTERS.length} Chapters`, `${CHAPTERS.length}/${CHAPTERS.length} Chapters`);
     const r1 = parseCheckInLine(editedChapters);
     assert.equal(r1.valid, false);
     assert.equal(r1.status, 'tampered');
-    assert.equal(r1.doneCount, 11);
+    assert.equal(r1.doneCount, CHAPTERS.length);
     assert.notEqual(r1.checkCode, r1.expectedCode);
 
     // Forge HARDCORE tag
@@ -224,7 +224,7 @@ describe('taGrader: gradeBatchInputs & exportGradebookCsv', () => {
       issuedDate: '2026-12-17',
       lang: 'en',
     });
-    const tampered = cert.checkInLine.replace('2/11 Chapters', '9/11 Chapters');
+    const tampered = cert.checkInLine.replace(`2/${CHAPTERS.length} Chapters`, `${CHAPTERS.length}/${CHAPTERS.length} Chapters`);
 
     const savePayload = JSON.stringify({
       v: 2,

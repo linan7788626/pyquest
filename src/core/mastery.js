@@ -25,13 +25,13 @@ export function ensureChapterStats(G, chId) {
   return G.chapterStats[chId];
 }
 
-// Lazily built map: questionId -> chapterId (1..11) from CHAPTERS + POOLS
+// Lazily built map: questionId -> chapterId (1..7) covering ALL 11 P4A@UCAS weekly pools
 let _qChapterMap = null;
 function buildQuestionChapterMap() {
   if (_qChapterMap) return _qChapterMap;
   const map = new Map();
   for (const ch of CHAPTERS) {
-    const poolNames = new Set(Object.values(ch.pools || {}));
+    const poolNames = new Set([...Object.values(ch.pools || {}), ...(ch.extraPools || [])]);
     for (const pName of poolNames) {
       for (const qid of (POOLS[pName] || [])) {
         if (!map.has(qid)) map.set(qid, ch.id);

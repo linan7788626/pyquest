@@ -71,20 +71,20 @@ function buildSampleCheckInText() {
   };
 
   const validStd = buildCertificateData(
-    mkG({ hardcore: false, cleared: 6, solved: 38, ranks: ['S', 'S', 'A', 'S', 'A', 'S'] }),
+    mkG({ hardcore: false, cleared: Math.min(5, CHAPTERS.length), solved: 38, ranks: ['S', 'S', 'A', 'S', 'A'] }),
     { studentName: lang === 'en' ? 'Lin Xing' : '林星河', studentId: '2026180001', chapters: CHAPTERS, questions: QUESTIONS, issuedDate: date, lang },
   );
   const validHc = buildCertificateData(
-    mkG({ hardcore: true, cleared: 11, solved: 96, ranks: ['S', 'S', 'S', 'S', 'S', 'A', 'S', 'S', 'S', 'S', 'S'] }),
+    mkG({ hardcore: true, cleared: CHAPTERS.length, solved: 96, ranks: CHAPTERS.map((_, i) => (i === 5 ? 'A' : 'S')) }),
     { studentName: lang === 'en' ? 'Su Nuo' : '苏诺瓦', studentId: '2026180002', chapters: CHAPTERS, questions: QUESTIONS, issuedDate: date, lang },
   );
   const forgedBase = buildCertificateData(
     mkG({ hardcore: false, cleared: 2, solved: 12, ranks: ['A', 'B'] }),
     { studentName: lang === 'en' ? 'Tampered Demo' : '篡改示例', studentId: '2026180099', chapters: CHAPTERS, questions: QUESTIONS, issuedDate: date, lang },
   );
-  // Hand-tamper 2/11 -> 11/11 so the TA Console immediately showcases crimson checksum rejection
+  // Hand-tamper 2/N -> N/N so the TA Console immediately showcases crimson checksum rejection
   const tamperedLine = forgedBase.checkInLine
-    .replace('2/11', '11/11')
+    .replace(`2/${CHAPTERS.length}`, `${CHAPTERS.length}/${CHAPTERS.length}`)
     .replace('W3:- W4:-', 'W3:S W4:S');
 
   return [validStd.checkInLine, validHc.checkInLine, tamperedLine].join('\n');

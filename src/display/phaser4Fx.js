@@ -72,7 +72,7 @@ export function computeVoidChasmRects(grid, w, h, { tileSize = 128, inset = 22 }
   return computeWaterRects(grid, w, h, isVoidTile, { tileSize, inset });
 }
 
-const COSMIC_BACKDROP_KEYS = new Set(['C4L', 'C7L', 'C8F', 'C8L', 'C9L', 'C10F', 'C10L', 'C11L', 'BossRush']);
+const COSMIC_BACKDROP_KEYS = new Set(['C7L', 'C8F', 'C8L', 'C9L', 'C10F', 'C10L', 'C11L', 'BossRush']);
 
 /** Calibrated Phaser 4.3 Sky/SkyStars + NoiseSimplex2D astronomy preset per indoor biome */
 export function astronomyBackdropPreset(def) {
@@ -90,7 +90,7 @@ export function astronomyBackdropPreset(def) {
       chasmAlpha: 0.56,
     };
   }
-  if (k === 'C5F' || k === 'C5L') {
+  if (k === 'C4L' || k === 'C5F' || k === 'C5L') {
     return {
       kind: 'forge',
       skyColors: [0x140603, 0x2c0e07],
@@ -278,7 +278,7 @@ export function cameraPostFxPreset(def, { todMode = null } = {}) {
     };
   }
   const k = def.key || '';
-  if (k === 'C5F' || k === 'C5L') {
+  if (k === 'C4L' || k === 'C5F' || k === 'C5L') {
     return {
       bloomThreshold: 0.72,
       bloomRadius: 2.5,

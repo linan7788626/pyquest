@@ -50,7 +50,7 @@ export function computeCheckCode(cert) {
     String(cert.studentName || '').trim(),
     String(cert.studentId || '').trim(),
     String(cert.doneCount || 0),
-    String(cert.totalChapters || 11),
+    String(cert.totalChapters || CHAPTERS.length),
     String(cert.solvedUnique || 0),
     String(cert.accuracyPct || 0),
     ranksStr,
@@ -188,16 +188,18 @@ export function renderCertificatePng(cert, lang = 'zh') {
     ctx.fillText(lbl, x + cardW / 2, y + 84);
   });
 
-  // 11-Week Rank Medallions
+  // Chapter Rank Medallions (centered dynamically for 7-ch or legacy 11-ch records)
+  const rankCount = Math.max(1, (cert.ranks || []).length);
   ctx.fillStyle = '#6e4e26';
   ctx.font = 'bold 20px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(isEn ? '11-Week Course Ranks' : '十一周章节评级总览', W / 2, 462);
+  ctx.fillText(isEn ? `${rankCount}-Chapter Course Ranks (W1–W11)` : `${rankCount} 章课程评级总览（覆盖 11 周）`, W / 2, 462);
 
-  const badgeW = 86, badgeGap = 12;
-  const rowStart = (W - (badgeW * 11 + badgeGap * 10)) / 2;
+  const badgeW = rankCount <= 7 ? 114 : 86;
+  const badgeGap = rankCount <= 7 ? 18 : 12;
+  const rowStart = (W - (badgeW * rankCount + badgeGap * (rankCount - 1))) / 2;
   const rankBg = { S: '#ffd257', A: '#dbe6f5', B: '#e8c49e' };
   const rankFg = { S: '#593300', A: '#273c57', B: '#593112' };
-  (cert.ranks || []).slice(0, 11).forEach((rk, i) => {
+  (cert.ranks || []).slice(0, rankCount).forEach((rk, i) => {
     const x = rowStart + i * (badgeW + badgeGap), y = 482;
     ctx.fillStyle = rk ? (rankBg[rk] || '#f0e2c6') : '#efe4ce';
     ctx.strokeStyle = rk ? '#b9822b' : '#ccb792';
@@ -205,7 +207,7 @@ export function renderCertificatePng(cert, lang = 'zh') {
     ctx.beginPath(); ctx.roundRect(x, y, badgeW, 88, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#6b4d2a';
     ctx.font = 'bold 15px "JetBrains Mono", Consolas, monospace';
-    ctx.fillText(`W${i + 1}`, x + badgeW / 2, y + 26);
+    ctx.fillText(rankCount <= 7 ? `Ch.${i + 1}` : `W${i + 1}`, x + badgeW / 2, y + 26);
     ctx.fillStyle = rk ? (rankFg[rk] || '#4a3323') : '#ab977a';
     ctx.font = 'bold 34px "JetBrains Mono", Consolas, monospace';
     ctx.fillText(rk || '—', x + badgeW / 2, y + 68);
@@ -237,7 +239,7 @@ export function renderCertificatePng(cert, lang = 'zh') {
   ctx.lineWidth = 2; ctx.strokeStyle = '#fff0b3'; ctx.stroke();
   ctx.fillStyle = '#fff9df';
   ctx.font = 'bold 24px "JetBrains Mono", Consolas, monospace';
-  ctx.fillText(cert.doneCount >= cert.totalChapters ? 'CLEAR' : `${cert.doneCount}/11`, sx, sy + 9);
+  ctx.fillText(cert.doneCount >= cert.totalChapters ? 'CLEAR' : `${cert.doneCount}/${cert.totalChapters}`, sx, sy + 9);
 
   // Verification footer
   ctx.textAlign = 'left';

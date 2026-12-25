@@ -84,18 +84,19 @@ test('Pass 50 (M70): evaluateSerpentTailHit awards +1 Moldorm Tail Core Crit on 
   assert.equal(hitArrow.critDmg, 2);
 });
 
-test('Pass 51 (M71): Volcanic Basalt C5L super-cells and Cobblestone Plaza predicates preserve invariants & minimap parity', () => {
-  const c5l = buildLair(getChapter(5));
-  const sw = Math.ceil(c5l.w / 2);
-  const sh = Math.ceil(c5l.h / 2);
+test('Pass 51 (M71): Volcanic Basalt C4L/C5L super-cells and Cobblestone Plaza predicates preserve invariants & minimap parity', () => {
+  const c4l = buildLair(getChapter(4));
+  const sw = Math.ceil(c4l.w / 2);
+  const sh = Math.ceil(c4l.h / 2);
   // Outer perimeter (2,2) -> sx=1 stays travertine (#6e4e47) while molten core is volcanic basalt (#4a241e)
-  assert.equal(isVolcanicBasaltSuperCell('C5L', sw, sh, 1, 1), false);
+  assert.equal(isVolcanicBasaltSuperCell('C4L', sw, sh, 1, 1), false);
+  assert.equal(isVolcanicBasaltSuperCell('C4L', sw, sh, Math.floor(sw / 2), Math.floor(sh / 2)), true);
   assert.equal(isVolcanicBasaltSuperCell('C5L', sw, sh, Math.floor(sw / 2), Math.floor(sh / 2)), true);
   assert.equal(isVolcanicBasaltSuperCell('Dungeon', sw, sh, 3, 3), false);
 
-  assert.equal(resolveMinimapCellColor(c5l, 0, 0), '#3a2124');
-  assert.equal(resolveMinimapCellColor(c5l, 2, 2), '#6e4e47');
-  assert.equal(resolveMinimapCellColor(c5l, Math.floor(c5l.w / 2), Math.floor(c5l.h / 2)), '#4a241e');
+  assert.equal(resolveMinimapCellColor(c4l, 0, 0), '#3a2124');
+  assert.equal(resolveMinimapCellColor(c4l, 2, 2), '#6e4e47');
+  assert.equal(resolveMinimapCellColor(c4l, Math.floor(c4l.w / 2), Math.floor(c4l.h / 2)), '#4a241e');
 
   // Outdoor cobblestone plazas appear around Village well/market and SciField shrine without touching paths/water
   const village = buildVillage(getChapter(1));
@@ -125,12 +126,12 @@ test('Pass 52 (M72): 4 Pieces of Heart progression, Save v2 additive validation,
   assert.equal(HEART_PIECES.length, 4);
   assert.deepEqual([...VALID_HEART_PIECE_IDS], ['hp_c3', 'hp_c5', 'hp_c7', 'hp_c9']);
 
-  for (const chId of [3, 5, 7, 9]) {
+  for (const chId of [3, 4, 5, 6]) {
     assert.ok(heartPieceForChapter(chId), `Chapter ${chId} must define a Piece of Heart`);
   }
   assert.equal(heartPieceForChapter(1), null, 'Village (Ch.1) must not have a Heart Piece');
   assert.equal(buildVillage(getChapter(1)).props.some((p) => p.type === 'heart_piece'), false, 'buildVillage must remain untouched');
-  for (const chId of [3, 5, 7, 9]) {
+  for (const chId of [3, 4, 5, 6]) {
     const field = buildField(getChapter(chId));
     assert.equal(
       field.props.filter((p) => p.type === 'heart_piece').length,

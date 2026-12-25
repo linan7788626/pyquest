@@ -47,7 +47,7 @@ export function resolveMinimapCellColor(def, x, y) {
     const isStone = def.floorTexture === 'sf_tile_interior_stone' || isCottageStoneSuperCell(key, sx, sy);
     return isStone ? '#9e7e67' : '#9c7147';
   }
-  if (key === 'C5L') {
+  if (key === 'C4L' || key === 'C5L') {
     if (cell === T.DWALL) return '#3a2124';
     return isVolcanicBasaltSuperCell(key, superW, superH, sx, sy) ? '#4a241e' : '#6e4e47';
   }

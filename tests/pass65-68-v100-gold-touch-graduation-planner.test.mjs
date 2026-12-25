@@ -62,14 +62,14 @@ test('Pass 65: resolveTouchButtonIcons maps all 8 touch actions to existing pain
 });
 
 // ---------- Pass 66 (M86): Ch. 11 Grand Graduation Finale & Checksum Invariance ----------
-test('Pass 66: isCampaignGraduated & buildGraduationFinaleSummary summarize 11-chapter graduation accurately', () => {
-  const mid = { progress: makeProgress(6), chapterStats: { 1: { bestRank: 'S' } } };
+test('Pass 66: isCampaignGraduated & buildGraduationFinaleSummary summarize 7-chapter graduation accurately', () => {
+  const mid = { progress: makeProgress(4), chapterStats: { 1: { bestRank: 'S' } } };
   assert.equal(isCampaignGraduated(mid), false);
 
   const chapterStats = {};
   for (const ch of CHAPTERS) chapterStats[ch.id] = { bestRank: 'S' };
   const gradState = {
-    progress: makeProgress(11),
+    progress: makeProgress(CHAPTERS.length),
     chapterStats,
     chestsOpened: new Set(['c2_chest', 'c4_chest', 'c6_chest', 'c8_chest', 'c10_chest']),
     heartPieces: new Set(['hp_c3', 'hp_c5', 'hp_c7', 'hp_c9']),
@@ -80,13 +80,13 @@ test('Pass 66: isCampaignGraduated & buildGraduationFinaleSummary summarize 11-c
   assert.equal(isCampaignGraduated(gradState), true);
   const sumZh = buildGraduationFinaleSummary(gradState, { bestMs: 165000, bestRank: 'S+' }, 'zh');
   assert.equal(sumZh.graduated, true);
-  assert.equal(sumZh.sRankCount, 11);
+  assert.equal(sumZh.sRankCount, CHAPTERS.length);
   assert.equal(sumZh.allSRank, true);
   assert.equal(sumZh.bossRushCleared, true);
-  assert.ok(sumZh.bannerText.includes('7 连殿堂已通关') && sumZh.bannerText.includes('11/11'));
+  assert.ok(sumZh.bannerText.includes('7 连殿堂已通关') && sumZh.bannerText.includes(`${CHAPTERS.length}/${CHAPTERS.length}`));
 
   const sumEn = buildGraduationFinaleSummary(gradState, null, 'en');
-  assert.ok(sumEn.bannerText.includes('Koholint Explorer') && sumEn.bannerText.includes('S-Rank 11/11'));
+  assert.ok(sumEn.bannerText.includes('Koholint Explorer') && sumEn.bannerText.includes(`S-Rank ${CHAPTERS.length}/${CHAPTERS.length}`));
 });
 
 test('Pass 66: buildCertificateData adds islandPct ornament without altering deterministic P4A checkCode', () => {
@@ -160,17 +160,17 @@ test('Pass 67: buildExamReadinessPlan prioritizes chapters with mistakes and rec
 
 test('Pass 67: summarizeSavedSlot displays Crown Graduate badge and Town NPCs salute post-graduation', () => {
   const gradRaw = JSON.stringify({
-    current: 11,
+    current: CHAPTERS.length,
     answered: ['v1', 'v2', 'v3'],
     coins: 99,
     hardcore: false,
-    progress: makeProgress(11),
+    progress: makeProgress(CHAPTERS.length),
   });
   const zh = summarizeSavedSlot(gradRaw, 'zh');
   const en = summarizeSavedSlot(gradRaw, 'en');
   assert.equal(zh.graduated, true);
-  assert.ok(zh.text.includes('👑 毕业存档') && zh.text.includes('第 11 章'));
-  assert.ok(en.text.includes('👑 Graduate') && en.text.includes('Ch. 11'));
+  assert.ok(zh.text.includes('👑 毕业存档') && zh.text.includes(`第 ${CHAPTERS.length} 章`));
+  assert.ok(en.text.includes('👑 Graduate') && en.text.includes(`Ch. ${CHAPTERS.length}`));
 
   const preLines = resolveTownNpcDialogueLines(TOWN_DIALOGUES.village_guard, 'village_guard', { progress: makeProgress(2) }, 'en');
   assert.deepEqual(preLines, TOWN_DIALOGUES.village_guard.linesEn);

@@ -222,3 +222,19 @@ export const BOSS_CODING_CHALLENGES = {
 export function getBossChallenge(chapterId) {
   return BOSS_CODING_CHALLENGES[chapterId] || null;
 }
+
+/** Map consolidated 7-chapter campaign IDs to their signature Live Code lab (all 11 remain accessible via getBossChallenge). */
+const CHAPTER_TO_BOSS_LAB = Object.freeze({
+  1: 1,
+  2: 2,
+  3: 3,
+  4: 4,
+  5: 7,
+  6: 8,
+  7: 10,
+});
+
+export function getBossChallengeForChapter(chapterId) {
+  const labId = CHAPTER_TO_BOSS_LAB[Number(chapterId)] || Number(chapterId);
+  return BOSS_CODING_CHALLENGES[labId] || null;
+}
