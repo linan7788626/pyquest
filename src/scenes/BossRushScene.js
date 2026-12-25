@@ -415,7 +415,7 @@ export default class BossRushScene extends WorldScene {
     this.settling = true;
     this.player.setVelocity(0, 0);
     spawnGroundImpact(this, this.player.x, this.player.y, { tint: 0xffd257, size: 540 });
-    bgm.playVictoryFanfare('title');
+    bgm.playVictoryFanfare('victory');
     this.scene.pause();
     const rank = computeBossRushRank(this.rushElapsedMs, this.rushDamage);
     const { record, isNewBest } = saveBossRushRecord({
@@ -433,6 +433,7 @@ export default class BossRushScene extends WorldScene {
     this.ch.bossNameEn = stage.nameEn;
     this._applyStageMood(stage);
     this._syncArenaStageProps(stage.stage);
+    bgm.setTrack(this.stageIdx === BOSS_RUSH_STAGES.length - 1 ? 'final_boss' : 'boss');
     bgm.setIntensity('normal');
     const BossCtor = BOSS_CTOR[stage.type] || BossSlime;
     if (this.def?.boss) this.def.boss.type = stage.type;

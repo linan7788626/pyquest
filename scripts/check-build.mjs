@@ -10,7 +10,7 @@ async function scan(dir){for(const e of await readdir(dir,{withFileTypes:true}))
 const MAX_DIST_BYTES = 64 * 1024 * 1024;
 assert(bytes < MAX_DIST_BYTES, `dist too large: ${bytes} bytes (>=64MB)`);
 assert(files.every(f=>!/\.zip$|\.unitypackage$/.test(f)), 'dist must exclude zip/unitypackage source archives');
-const mime={'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json','.css':'text/css'};const results=[];
+const mime={'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.ogg':'audio/ogg','.json':'application/json','.css':'text/css'};const results=[];
 for(const prefix of ['/','/pyquest/']){
  const server=createServer(async(req,res)=>{const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);if(!path.startsWith(prefix)){res.writeHead(404).end();return;}const p=resolve(root,path.slice(prefix.length)||'index.html');if(!p.startsWith(root+sep)&&p!==root){res.writeHead(403).end();return;}try{res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'}).end(await readFile(p));}catch{res.writeHead(404).end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;

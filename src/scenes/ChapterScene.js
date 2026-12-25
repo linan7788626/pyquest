@@ -35,7 +35,7 @@ export class FieldScene extends WorldScene {
   create() {
     this.mapDef = this.ch.buildField(this.ch);
     super.create();
-    bgm.setTrack('field');
+    bgm.setTrack(this.ch.id === 1 ? 'village' : 'field');
   }
 
   /** 引导 NPC（长老/石碑）：跨章问候优先，台词按章内阶段查表（core/phase.js）；第 2–11 章附可选 Python 天文锦囊 */
@@ -108,7 +108,9 @@ export class LairScene extends WorldScene {
     if (this.boss?.active && P.bossShielded) {
       setActorRimGlow(this, this.boss, { active: true, color: 0x7fb4ff, outerStrength: 2.0, innerStrength: 0.45 });
     }
-    bgm.setTrack(P.done ? 'field' : P.bossShielded ? 'lair' : 'boss');
+    const bossTrack = this.ch.final ? 'final_boss' : 'boss';
+    const calmTrack = this.ch.id === 1 ? 'village' : 'field';
+    bgm.setTrack(P.done ? calmTrack : P.bossShielded ? 'dungeon' : bossTrack);
     if (liveBoss) {
       if (this.boss?.active) {
         focusCameraMoment(this, this.boss.x, this.boss.y, { weight: 0.34, durationMs: 920, zoomBump: 0.018, bloomBump: 0.10 });
@@ -135,7 +137,7 @@ export class LairScene extends WorldScene {
     updateHud();
     if (!this.boss || !this.boss.active) return;
     sfx.shieldBreak();
-    bgm.setTrack('boss');
+    bgm.setTrack(this.ch.final ? 'final_boss' : 'boss');
     this.boss.clearTint();
     setActorRimGlow(this, this.boss, { active: false });
     emitBossHp();
@@ -184,7 +186,7 @@ export class LairScene extends WorldScene {
     }
     const rankInfo = finalizeChapterRank(G, this.ch.id);
     if ((G.chapterStats?.[this.ch.id]?.damageTaken || 0) === 0) unlockBounty(G, 'flawless_boss');
-    bgm.playVictoryFanfare('title');
+    bgm.playVictoryFanfare('victory');
     updateHud();
     const next = getChapter(this.ch.id + 1);
     const hasNext = !!next && next.id > this.ch.id;

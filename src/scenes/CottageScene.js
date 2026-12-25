@@ -47,7 +47,7 @@ export class CottageScene extends WorldScene {
       cam.setBounds(-padX, -padY, worldW + padX * 2, worldH + padY * 2);
       cam.centerOn(worldW / 2, worldH / 2);
     }
-    bgm.setTrack('field');
+    bgm.setTrack('village');
   }
 }
 

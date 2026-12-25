@@ -1,13 +1,46 @@
 // ============================================================
-// Procedural Soft-Fantasy WebAudio BGM Engine (0 KB asset footprint)
-// Link's Awakening–inspired warm pentatonic/modal themes with
-// harmonic chord pads, dynamic Boss Phase-2 tempo boost, and
-// a rising Boss Victory Fanfare arpeggio.
+// PyQuest Orchestral-Chiptune BGM Engine (Step 9)
+// - Lazy-streams 7 cohesive composed OGG/Opus looping themes
+//   (title, village, field, dungeon, boss, final_boss, victory)
+//   with smooth 450ms crossfades, modal/sting ducking, and
+//   Phase-2 enraged tempo lift — adding 0 bytes to Boot payload.
+// - Falls back silently to the built-in procedural WebAudio
+//   engine when offline, in headless Node, or on browsers
+//   without Ogg/Opus support.
 // ============================================================
 import { sfx } from './sfx.js';
 import { foley } from './foley.js';
+import { assetUrl } from '../assets/urls.js';
 
 const MIDI_HZ = (m) => 440 * (2 ** ((m - 69) / 12));
+
+/** Canonical public paths for all 7 composed OGG loops (+ legacy 'lair' alias). */
+export const BGM_TRACK_FILES = Object.freeze({
+  title: 'audio/music/title.ogg',
+  village: 'audio/music/village.ogg',
+  field: 'audio/music/field.ogg',
+  dungeon: 'audio/music/dungeon.ogg',
+  lair: 'audio/music/dungeon.ogg',
+  boss: 'audio/music/boss.ogg',
+  final_boss: 'audio/music/final_boss.ogg',
+  victory: 'audio/music/victory.ogg',
+});
+
+export const BGM_CANONICAL_TRACKS = Object.freeze([
+  'title',
+  'village',
+  'field',
+  'dungeon',
+  'boss',
+  'final_boss',
+  'victory',
+]);
+
+export function resolveBgmTrackUrl(name, base) {
+  const rel = BGM_TRACK_FILES[name];
+  if (!rel) return null;
+  return base === undefined ? assetUrl(rel) : assetUrl(rel, base);
+}
 
 const TRACKS = {
   title: {
@@ -20,6 +53,17 @@ const TRACKS = {
     melGain: 0.08,
     harmGain: 0.042,
     bassGain: 0.07,
+  },
+  village: {
+    stepMs: 285,
+    melody: [69, 73, 76, 74, 73, 71, 69, 0, 71, 74, 78, 76, 74, 73, 71, 0],
+    harmony: [61, 0, 64, 0, 62, 0, 64, 0, 62, 0, 66, 0, 64, 0, 61, 0],
+    bass: [45, 0, 52, 0, 50, 0, 52, 0, 47, 0, 54, 0, 52, 0, 49, 0],
+    melType: 'sine',
+    melCutoff: 2250,
+    melGain: 0.08,
+    harmGain: 0.044,
+    bassGain: 0.068,
   },
   field: {
     stepMs: 260,
@@ -55,17 +99,55 @@ const TRACKS = {
     harmGain: 0.048,
     bassGain: 0.095,
   },
+  final_boss: {
+    stepMs: 172,
+    enragedStepMs: 144,
+    melody: [74, 77, 81, 86, 84, 81, 79, 77, 74, 77, 81, 82, 81, 79, 76, 74],
+    harmony: [62, 0, 69, 0, 65, 0, 72, 0, 58, 0, 65, 0, 60, 0, 67, 0],
+    bass: [50, 50, 57, 50, 46, 46, 53, 46, 48, 48, 55, 48, 45, 45, 52, 45],
+    melType: 'triangle',
+    melCutoff: 2550,
+    melGain: 0.1,
+    harmGain: 0.052,
+    bassGain: 0.1,
+  },
+  victory: {
+    stepMs: 255,
+    melody: [72, 76, 79, 84, 83, 79, 76, 0, 74, 77, 81, 86, 84, 79, 76, 72],
+    harmony: [60, 0, 64, 0, 67, 0, 64, 0, 65, 0, 69, 0, 67, 0, 64, 0],
+    bass: [48, 0, 55, 0, 52, 0, 55, 0, 53, 0, 57, 0, 55, 0, 48, 0],
+    melType: 'triangle',
+    melCutoff: 2600,
+    melGain: 0.088,
+    harmGain: 0.048,
+    bassGain: 0.072,
+  },
 };
+TRACKS.dungeon = TRACKS.lair;
 
 let currentTrack = null;
 let intensity = 'normal';
 let stepIdx = 0;
 let timer = null;
 let fanfareDelayTimer = null;
+let stingRestoreTimer = null;
+let fadeTimer = null;
 let hidden = false;
 let unlocked = false;
 const duckSources = new Set();
 let stingDuckUntilMs = 0;
+
+// Lazy-pooled HTMLAudioElement stream engine (0 bytes at Boot, smooth crossfade)
+const STREAM_MIX_GAIN = 0.72;
+const FADE_DURATION_MS = 450;
+const FADE_STEP_MS = 30;
+const audioPool = new Map();
+const streamFailed = new Set();
+let activeAudio = null;
+let activeFileKey = null;
+let activeFadeGain = 1;
+let fadingOut = [];
+let oggSupportCache = null;
 
 export const BGM_DUCK_GAIN_MULT = 0.42;
 export const BGM_DUCK_CUTOFF_MULT = 0.72;
@@ -130,6 +212,191 @@ function effectiveBgmGain() {
   return p.master * p.bgm * (isBgmDucked() ? BGM_DUCK_GAIN_MULT : 1);
 }
 
+function supportsOggStream() {
+  if (oggSupportCache !== null) return oggSupportCache;
+  if (typeof Audio !== 'function' || typeof window === 'undefined') {
+    oggSupportCache = false;
+    return false;
+  }
+  try {
+    const probe = new Audio();
+    const canOpus = probe.canPlayType?.('audio/ogg; codecs="opus"') || '';
+    const canOgg = probe.canPlayType?.('audio/ogg') || '';
+    oggSupportCache = Boolean(canOpus || canOgg);
+  } catch {
+    oggSupportCache = false;
+  }
+  return oggSupportCache;
+}
+
+function targetStreamVolume() {
+  const g = effectiveBgmGain() * STREAM_MIX_GAIN;
+  return Math.max(0, Math.min(1, g));
+}
+
+function stopProceduralTimer() {
+  if (timer) { clearInterval(timer); timer = null; }
+}
+
+function stopFadeTimer() {
+  if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+}
+
+function clearFadingOut() {
+  for (const item of fadingOut) {
+    try {
+      item.el.volume = 0;
+      item.el.pause();
+    } catch { /* ignore */ }
+  }
+  fadingOut = [];
+}
+
+function stepFades() {
+  const stepFrac = FADE_STEP_MS / FADE_DURATION_MS;
+  const maxVol = targetStreamVolume();
+  let stillRunning = false;
+
+  if (activeAudio) {
+    if (activeFadeGain < 1) {
+      activeFadeGain = Math.min(1, activeFadeGain + stepFrac);
+      stillRunning = stillRunning || activeFadeGain < 1;
+    }
+    try {
+      activeAudio.volume = Math.max(0, Math.min(1, maxVol * activeFadeGain));
+    } catch { /* ignore */ }
+  }
+
+  const nextFading = [];
+  for (const item of fadingOut) {
+    item.gain = Math.max(0, item.gain - stepFrac);
+    try {
+      item.el.volume = Math.max(0, Math.min(1, item.baseVol * item.gain));
+    } catch { /* ignore */ }
+    if (item.gain <= 0.01) {
+      try { item.el.pause(); } catch { /* ignore */ }
+    } else {
+      stillRunning = true;
+      nextFading.push(item);
+    }
+  }
+  fadingOut = nextFading;
+  if (!stillRunning) stopFadeTimer();
+}
+
+function ensureFadeLoop() {
+  if (fadeTimer) return;
+  fadeTimer = setInterval(stepFades, FADE_STEP_MS);
+}
+
+function applyStreamPlaybackRate(el) {
+  if (!el) return;
+  const rate = (intensity === 'enraged' && (currentTrack === 'boss' || currentTrack === 'final_boss')) ? 1.07 : 1.0;
+  try {
+    if (Math.abs((el.playbackRate || 1) - rate) > 0.005) el.playbackRate = rate;
+  } catch { /* ignore */ }
+}
+
+function getOrCreateAudio(fileKey) {
+  let el = audioPool.get(fileKey);
+  if (el) return el;
+  el = new Audio(assetUrl(fileKey));
+  el.loop = true;
+  el.preload = 'auto';
+  el.volume = 0;
+  el.addEventListener('error', () => {
+    streamFailed.add(fileKey);
+    if (activeFileKey === fileKey) {
+      activeAudio = null;
+      activeFileKey = null;
+      restartProceduralTimer();
+    }
+  });
+  audioPool.set(fileKey, el);
+  return el;
+}
+
+function startStreamForTrack(name) {
+  const fileKey = BGM_TRACK_FILES[name];
+  if (!fileKey || !supportsOggStream() || streamFailed.has(fileKey)) return false;
+
+  const vol = targetStreamVolume();
+  if (hidden || !unlocked || vol <= 0.0005) {
+    if (activeAudio) {
+      try { activeAudio.pause(); } catch { /* ignore */ }
+    }
+    return true;
+  }
+
+  // Same canonical OGG loop already active (e.g. 'lair' <-> 'dungeon'): sync volume/rate smoothly
+  if (activeAudio && activeFileKey === fileKey) {
+    applyStreamPlaybackRate(activeAudio);
+    if (activeAudio.paused) {
+      const p = activeAudio.play?.();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          streamFailed.add(fileKey);
+          activeAudio = null;
+          activeFileKey = null;
+          restartProceduralTimer();
+        });
+      }
+    }
+    try { activeAudio.volume = vol * activeFadeGain; } catch { /* ignore */ }
+    stopProceduralTimer();
+    return true;
+  }
+
+  // Crossfade out the previous stream element
+  if (activeAudio) {
+    const prevEl = activeAudio;
+    const prevVol = Number.isFinite(prevEl.volume) ? prevEl.volume : vol;
+    fadingOut = fadingOut.filter((f) => f.el !== prevEl);
+    fadingOut.push({ el: prevEl, gain: 1, baseVol: Math.max(0.01, prevVol) });
+  }
+
+  const nextEl = getOrCreateAudio(fileKey);
+  fadingOut = fadingOut.filter((f) => f.el !== nextEl);
+  activeAudio = nextEl;
+  activeFileKey = fileKey;
+  activeFadeGain = 0.05;
+  applyStreamPlaybackRate(nextEl);
+  try {
+    nextEl.currentTime = 0;
+    nextEl.volume = vol * activeFadeGain;
+  } catch { /* ignore */ }
+
+  stopProceduralTimer();
+  const playPromise = nextEl.play?.();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
+      if (activeFileKey === fileKey) {
+        streamFailed.add(fileKey);
+        activeAudio = null;
+        activeFileKey = null;
+        restartProceduralTimer();
+      }
+    });
+  }
+  ensureFadeLoop();
+  return true;
+}
+
+function syncStreamState() {
+  if (!currentTrack || !TRACKS[currentTrack]) return;
+  if (!unlocked) return;
+  if (hidden || targetStreamVolume() <= 0.0005) {
+    stopProceduralTimer();
+    if (activeAudio) {
+      try { activeAudio.pause(); } catch { /* ignore */ }
+    }
+    return;
+  }
+  if (!startStreamForTrack(currentTrack)) {
+    restartProceduralTimer();
+  }
+}
+
 function playNote(ctx, freq, dur, type, vol, cutoff, delay = 0) {
   if (!ctx || freq <= 0 || vol <= 0.0005) return;
   const now = ctx.currentTime + delay;
@@ -162,7 +429,7 @@ function tick() {
   if (!ctx || ctx.state !== 'running') return;
 
   const idx = stepIdx % spec.melody.length;
-  const combatLive = (currentTrack === 'field' || currentTrack === 'lair')
+  const combatLive = (currentTrack === 'field' || currentTrack === 'lair' || currentTrack === 'dungeon')
     ? adaptiveCombat.onStep(idx, Date.now())
     : false;
   const m = spec.melody[idx];
@@ -188,19 +455,37 @@ function tick() {
   stepIdx = (stepIdx + 1) % spec.melody.length;
 }
 
-function restartTimer() {
-  if (timer) { clearInterval(timer); timer = null; }
+function restartProceduralTimer() {
+  stopProceduralTimer();
   const spec = TRACKS[currentTrack];
   if (!spec || hidden || !unlocked) return;
   if (effectiveBgmGain() <= 0.0005) return;
   timer = setInterval(tick, currentStepMs(spec));
 }
 
+function restartPlayback() {
+  if (!currentTrack || !TRACKS[currentTrack]) {
+    stopProceduralTimer();
+    return;
+  }
+  if (!unlocked) return;
+  if (hidden || effectiveBgmGain() <= 0.0005) {
+    stopProceduralTimer();
+    if (activeAudio) {
+      try { activeAudio.pause(); } catch { /* ignore */ }
+    }
+    return;
+  }
+  if (!startStreamForTrack(currentTrack)) {
+    restartProceduralTimer();
+  }
+}
+
 function unlockOnGesture() {
   if (unlocked) return;
   unlocked = true;
   sfx.getContext();
-  restartTimer();
+  restartPlayback();
 }
 
 if (typeof document !== 'undefined') {
@@ -209,10 +494,16 @@ if (typeof document !== 'undefined') {
   document.addEventListener('keydown', unlockOnGesture, once);
   document.addEventListener('visibilitychange', () => {
     hidden = document.visibilityState === 'hidden';
-    if (hidden && timer) { clearInterval(timer); timer = null; }
-    else if (!hidden) restartTimer();
+    if (hidden) {
+      stopProceduralTimer();
+      if (activeAudio) {
+        try { activeAudio.pause(); } catch { /* ignore */ }
+      }
+    } else {
+      restartPlayback();
+    }
   });
-  document.addEventListener('pyquest:audio', () => restartTimer());
+  document.addEventListener('pyquest:audio', () => restartPlayback());
 }
 
 export const bgm = {
@@ -221,22 +512,29 @@ export const bgm = {
     if (name === 'title') foley.stopAmbience();
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
     intensity = 'normal';
-    if (currentTrack === name) { restartTimer(); return; }
+    if (currentTrack === name) { restartPlayback(); return; }
     currentTrack = name;
     stepIdx = 0;
     adaptiveCombat.reset();
-    restartTimer();
+    restartPlayback();
   },
   setIntensity(level = 'normal') {
     const next = level === 'enraged' ? 'enraged' : 'normal';
     if (intensity === next) return;
     intensity = next;
-    restartTimer();
+    applyStreamPlaybackRate(activeAudio);
+    if (!activeAudio) restartProceduralTimer();
   },
   getIntensity() { return intensity; },
-  playVictoryFanfare(resumeTrack = 'title') {
+  playVictoryFanfare(resumeTrack = 'victory') {
     foley.stopAmbience();
-    if (timer) { clearInterval(timer); timer = null; }
+    stopProceduralTimer();
+    if (activeAudio) {
+      try { activeAudio.pause(); } catch { /* ignore */ }
+      activeAudio = null;
+      activeFileKey = null;
+    }
+    clearFadingOut();
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
     intensity = 'normal';
     const volScale = effectiveBgmGain();
@@ -255,8 +553,8 @@ export const bgm = {
       stepIdx = 0;
       fanfareDelayTimer = setTimeout(() => {
         fanfareDelayTimer = null;
-        restartTimer();
-      }, 1150);
+        restartPlayback();
+      }, 1050);
     }
   },
   setModalDucked(source = 'modal', active = false) {
@@ -264,6 +562,7 @@ export const bgm = {
     if (active) duckSources.add(key);
     else duckSources.delete(key);
     foley.setDucked(isModalDucked());
+    syncStreamState();
     return isModalDucked();
   },
   isDucked() {
@@ -273,6 +572,14 @@ export const bgm = {
     const dur = Math.max(0, Number(durationMs) || 0);
     if (dur <= 0) return false;
     stingDuckUntilMs = Math.max(stingDuckUntilMs, nowMs + dur);
+    syncStreamState();
+    if (stingRestoreTimer) clearTimeout(stingRestoreTimer);
+    if (typeof setTimeout === 'function' && activeAudio) {
+      stingRestoreTimer = setTimeout(() => {
+        stingRestoreTimer = null;
+        syncStreamState();
+      }, dur + 25);
+    }
     return true;
   },
   isStingDucked(nowMs = Date.now()) {
@@ -281,7 +588,9 @@ export const bgm = {
   clearModalDucking() {
     duckSources.clear();
     stingDuckUntilMs = 0;
+    if (stingRestoreTimer) { clearTimeout(stingRestoreTimer); stingRestoreTimer = null; }
     foley.setDucked(false);
+    syncStreamState();
   },
   setCombatActive(active, nowMs = Date.now()) {
     return adaptiveCombat.setActive(Boolean(active), nowMs);
@@ -293,6 +602,8 @@ export const bgm = {
     adaptiveCombat.reset();
   },
   current() { return currentTrack; },
+  currentTrackFile() { return currentTrack ? (BGM_TRACK_FILES[currentTrack] || null) : null; },
+  isStreamActive() { return Boolean(activeAudio && !activeAudio.paused); },
   stop() {
     currentTrack = null;
     intensity = 'normal';
@@ -301,8 +612,19 @@ export const bgm = {
     foley.setDucked(false);
     foley.stopAmbience();
     adaptiveCombat.reset();
-    if (timer) { clearInterval(timer); timer = null; }
+    stopProceduralTimer();
+    stopFadeTimer();
+    clearFadingOut();
+    if (activeAudio) {
+      try {
+        activeAudio.volume = 0;
+        activeAudio.pause();
+      } catch { /* ignore */ }
+      activeAudio = null;
+      activeFileKey = null;
+    }
     if (fanfareDelayTimer) { clearTimeout(fanfareDelayTimer); fanfareDelayTimer = null; }
+    if (stingRestoreTimer) { clearTimeout(stingRestoreTimer); stingRestoreTimer = null; }
   },
 };
 
