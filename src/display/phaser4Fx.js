@@ -1424,8 +1424,22 @@ export function attachChamberDarknessMask(scene, def) {
 
   const renderMask = () => {
     if (!enabled || !veil.active) return;
-    const view = scene.cameras?.main?.worldView;
-    if (!view || view.width <= 0 || view.height <= 0) return;
+    const cam = scene.cameras?.main;
+    const rawView = cam?.worldView;
+    if (!rawView || rawView.width <= 0 || rawView.height <= 0) return;
+
+    const zoom = Math.max(0.25, Number(cam?.zoom) || 1);
+    const pad = 480;
+    const baseW = Math.max(rawView.width, (cam?.width || rawView.width) / zoom);
+    const baseH = Math.max(rawView.height, (cam?.height || rawView.height) / zoom);
+    const cx = Number.isFinite(cam?.midPoint?.x) ? cam.midPoint.x : (rawView.x + rawView.width * 0.5);
+    const cy = Number.isFinite(cam?.midPoint?.y) ? cam.midPoint.y : (rawView.y + rawView.height * 0.5);
+    const view = {
+      x: cx - baseW * 0.5 - pad,
+      y: cy - baseH * 0.5 - pad,
+      width: baseW + pad * 2,
+      height: baseH + pad * 2,
+    };
 
     veil.setPosition(view.x, view.y).setDisplaySize(view.width, view.height);
 

@@ -8,6 +8,7 @@
 import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers, snakeTailDrops, evaluateSerpentTailHit } from '../core/combat.js';
+import { bossMaxHpFor } from '../core/bossGrammar.js';
 import { sfx } from '../audio/sfx.js';
 import {
   pointAlongTrail, recordTrail, buildInitialSnakeTrail,
@@ -63,8 +64,10 @@ export class BossSnake extends Slime {
     if (scene.anims?.exists(this.animIdle)) this.play(this.animIdle);
 
     const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
-    this.hp = 12;
-    this.maxHp = 12;
+    this.bossArchetype = 'snake';
+    const maxHp = bossMaxHpFor('snake', { isBossRush: !!scene.isBossRush });
+    this.hp = maxHp;
+    this.maxHp = maxHp;
     this.isBoss = true;
     this.chaseRange = 1280;
     this.chaseSpeed = Math.round(350 * spdMult);

@@ -12,6 +12,13 @@
 import Phaser from 'phaser';
 import { G, healHearts } from '../core/state.js';
 import { grantGrowthReward, addBoostPoints, computeGrowthModifiers, ensureGrowth } from '../core/growth.js';
+import { evaluateEnemyArchetypeHit } from '../core/enemyArchetypes.js';
+import {
+  BOSS_STAGGER_HITSTOP_MS,
+  shouldTriggerPhase2Reshield,
+  evaluateBossWeakpointHit,
+  flashSpriteWhite,
+} from '../core/bossGrammar.js';
 import { hardcoreModifiers, recoilTweenConfig } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import { computeWorldStereoPan } from '../audio/foley.js';
@@ -179,11 +186,26 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.enraged = true;
       sfx.bossRoar?.(computeWorldStereoPan(this.x, this.scene?.player?.x));
       bgm.setIntensity?.('enraged');
+      this.scene.hitstop?.(BOSS_STAGGER_HITSTOP_MS);
+      flashSpriteWhite(this.scene, this, Phaser, 110);
       if (this.scene.shakeCamera) this.scene.shakeCamera('large', 240, 0.006);
       else this.scene.cameras?.main?.shake(240, 0.006);
       setActorRimGlow(this.scene, this, { active: true, color: 0xff7b54, outerStrength: 2.5, innerStrength: 0.45 });
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff6b6b, size: 420 });
-      this.scene.floatText?.(this.x, this.y - 190, t('🔥 狂暴阶段！攻击加速！', '🔥 Phase 2 Enrage!'), '#ff8c6b');
+      const wantReshield = shouldTriggerPhase2Reshield({
+        hp: this.hp,
+        maxHp: this.maxHp,
+        alreadyTriggered: !!this._phase2Reshielded,
+        isBossRush: !!this.scene?.isBossRush,
+        pinned: this.knockUntil > 1e9,
+        enrageRatio: ratio,
+      });
+      if (wantReshield && typeof this.scene?.triggerBossPhase2Shield === 'function') {
+        this._phase2Reshielded = true;
+        this.scene.triggerBossPhase2Shield(this);
+      } else {
+        this.scene.floatText?.(this.x, this.y - 190, t('🔥 狂暴阶段！攻击加速！', '🔥 Phase 2 Enrage!'), '#ff8c6b');
+      }
       // Continuous crackling Phase-2 aura sparks across all Boss classes
       this._stopEnrageAura();
       this._enrageTimer = this.scene.time?.addEvent?.({
@@ -394,7 +416,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this._updateHpBar();
   }
 
-  hurt(dmg, fromX, fromY, { knockMult = 1 } = {}) {
+  hurt(dmg, fromX, fromY, opts = {}) {
+    const { knockMult = 1 } = opts || {};
     const now = this.scene.time.now;
     if (this.dead || now < this.hurtCdUntil) return;
     if (this.spec?.ambushMimic && !this.awakened) {
@@ -403,14 +426,75 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.scene.floatText?.(this.x, this.y - 120, t('⚠️ 宝箱怪！', '⚠️ Mimic!'), '#ffd257');
       showHeroCallout('surprised', '？！小心，是伪装的宝箱怪！', '?! Watch out — it’s a Mimic!');
     }
+
+    let finalDmg = dmg;
+    const growthMods = computeGrowthModifiers(G);
+
+    // Step 10B: Enemy Archetype Kit Counterplay (Armored Front, Air Crit, Aerial Counter, Reflected Bolt)
+    if (!this.isBoss && !this.isClone) {
+      const enemyFacing = this.nsFacing || (this.flipX ? 'left' : 'right');
+      const arch = evaluateEnemyArchetypeHit({
+        variant: this.variant,
+        dmg,
+        enemyX: this.x,
+        enemyY: this.y,
+        enemyFacing,
+        fromX: fromX ?? this.x,
+        fromY: fromY ?? this.y,
+        isStunned: now < (this.stunnedUntil || 0),
+        isArrow: !!opts?.isArrow,
+        isBoomerang: !!opts?.isBoomerang,
+        isAerial: !!opts?.isAerial,
+        isReflected: !!opts?.isReflected,
+        isSkill: !!opts?.isSkill,
+        comboStep: opts?.comboStep || 1,
+        boosted: !!opts?.boosted,
+      });
+      if (arch.blocked) {
+        this.hurtCdUntil = now + 260;
+        sfx.shieldBlock?.();
+        spawnHitSparks(this.scene, this.x, this.y - 36, { tint: 0x9beeff, size: 175, duration: 260 });
+        this.scene.floatText?.(this.x, this.y - 120, t(arch.tagZh, arch.tagEn), '#9beeff');
+        return;
+      }
+      finalDmg = arch.finalDmg;
+      if (arch.bonusStunMs > 0) {
+        this.stunnedUntil = Math.max(this.stunnedUntil || 0, now + Math.round(arch.bonusStunMs * growthMods.staggerMult));
+      }
+      if (arch.crit && arch.tagZh) {
+        this.scene.floatText?.(this.x, this.y - 125, t(arch.tagZh, arch.tagEn), '#ffe066');
+      }
+    } else if (this.isBoss) {
+      const bossType = this.bossArchetype || this.scene?.def?.boss?.type || 'slime';
+      const wp = evaluateBossWeakpointHit({
+        bossType,
+        isArrow: !!opts?.isArrow,
+        isBoomerang: !!opts?.isBoomerang,
+        isAerial: !!opts?.isAerial,
+        isTelegraphing: now < (this.teleUntil || 0),
+        isStaggered: now < (this.staggeredUntil || 0),
+        staggerMult: growthMods.staggerMult,
+      });
+      if (wp.weakHit) {
+        finalDmg += wp.bonusDmg;
+        if (wp.staggerMs > 0) {
+          this.staggeredUntil = Math.max(this.staggeredUntil || 0, now + wp.staggerMs);
+          this.stunnedUntil = Math.max(this.stunnedUntil || 0, now + wp.staggerMs);
+          this.scene.hitstop?.(BOSS_STAGGER_HITSTOP_MS);
+        }
+        if (wp.bonusBp > 0) addBoostPoints(G, wp.bonusBp);
+        if (wp.tagZh) this.scene.floatText?.(this.x, this.y - 170, t(wp.tagZh, wp.tagEn), '#ffe066');
+      }
+    }
+
     this.hurtCdUntil = now + 280;
     this.hurtAnimUntil = now + 220;
 
-    this.hp -= dmg;
+    this.hp -= finalDmg;
     sfx.hitEnemy(computeWorldStereoPan(this.x, this.scene.player?.x));
-    this.setTint(0xffffff);
-    this.setTintMode?.(Phaser.TintModes?.FILL ?? 1);
-    this.scene.time.delayedCall(70, () => this.dead || !this.active || this.clearTint());
+    flashSpriteWhite(this.scene, this, Phaser, 80, () => {
+      if (!this.dead && this.active) this.clearTint();
+    });
 
     // Toy-like scale-safe squash-and-stretch recoil (preserves resting scale synchronously at t=0)
     const bs = this.baseScale || SCALE;
@@ -428,7 +512,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       });
     }
 
-    if (this.scene.floatDamage) this.scene.floatDamage(this.x, this.y - 110, dmg);
+    if (this.scene.floatDamage) this.scene.floatDamage(this.x, this.y - 110, finalDmg);
     this.burst([0xffffff, 0xffd257], 6);
     spawnHitSparks(this.scene, this.x, this.y - 40, { tint: this.isBoss ? 0xffe488 : 0xffffff, size: this.isBoss ? 220 : 175 });
     spawnRunDust(this.scene, this.x, this.y + 6, this.y - 0.4, 130);

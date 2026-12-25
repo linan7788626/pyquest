@@ -8,6 +8,7 @@ import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
 import { computeShockwaveRingHit } from '../core/bossPatterns.js';
+import { bossMaxHpFor } from '../core/bossGrammar.js';
 import { unlockBounty } from '../core/bounties.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
@@ -64,8 +65,10 @@ export class BossSlime extends Slime {
     if (scene.anims?.exists(this.animIdle)) this.play(this.animIdle);
 
     const spdMult = hardcoreModifiers(G.hardcore).enemySpeedMult;
-    this.hp = 10;
-    this.maxHp = 10;
+    this.bossArchetype = wantKnight ? 'crimson_knight' : 'slime';
+    const maxHp = bossMaxHpFor(this.bossArchetype, { isBossRush: !!scene.isBossRush });
+    this.hp = maxHp;
+    this.maxHp = maxHp;
     this.isBoss = true;
     this.chaseRange = 1240;
     this.chaseSpeed = Math.round(330 * spdMult);
@@ -102,7 +105,11 @@ export class BossSlime extends Slime {
   update() {
     if (this.dead) return;
     const now = this.scene.time.now;
-    if (now < this.knockUntil) {
+    if (now < this.knockUntil || now < (this.staggeredUntil || 0)) {
+      if (now < (this.staggeredUntil || 0) && now >= this.knockUntil) {
+        this.setVelocity(0, 0);
+        if (this.animStagger && this.scene.anims?.exists(this.animStagger)) this.play(this.animStagger, true);
+      }
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
       this.sunShadow?.setPosition(this.x + 28, this.y + 10).setDepth(this.y - 0.8);

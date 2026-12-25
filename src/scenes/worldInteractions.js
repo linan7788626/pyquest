@@ -7,6 +7,7 @@ import Phaser from 'phaser';
 import { G, updateHud, healHearts, addCoins, cp } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
 import { collectHeartPiece } from '../core/heartPieces.js';
+import { DUNGEON_ITEMS, unlockDungeonItem, grantDungeonSmallKey, tryUnlockKeyDoor } from '../core/dungeonGear.js';
 import { purchaseRelic, getRelicModifiers, resolveCoinDropTier } from '../core/relics.js';
 import { purchaseFairyBottle, purchaseStarforgedTemper } from '../core/fairyBottle.js';
 import { unlockBounty } from '../core/bounties.js';
@@ -163,6 +164,91 @@ export function tryWorldInteract(scene) {
     }
   }
   for (const it of scene.interactables) {
+    if (it.kind === 'gear_chest' && it.alive && dist(it.x, it.y) < 240) {
+      const res = unlockDungeonItem(G, it.itemId);
+      if (res.ok && res.item) {
+        it.alive = false;
+        G.chestsOpened?.add?.(it.id);
+        if (it.swayTween) { it.swayTween.stop(); it.swayTween = null; }
+        if (it.gpuFx) { retireObjectGpuFx(it.gpuFx); it.gpuFx = null; }
+        if (it.glow?.active) it.glow.destroy();
+        if (it.sprite?.active) {
+          const openKey = scene.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
+          it.sprite.setTexture(openKey);
+          it.sprite.setAngle(0);
+          if (it.baseScaleX) it.sprite.setScale(it.baseScaleX, it.baseScaleY);
+        }
+        updateHud();
+        saveGame();
+        sfx.chestOpen?.();
+        spawnGroundImpact(scene, it.x, it.y + 12, { tint: 0xffe066, size: 340 });
+        spawnPickupFlipbook(scene, it.x, it.y - 46, { tint: 0xffe066, size: 240 });
+        scene.triggerHeroHoist?.(res.item.iconKey);
+        scene.dialogue.say({
+          name: t(`✨ 获得秘宝 · ${res.item.nameZh}！`, `✨ ITEM GET · ${res.item.nameEn}!`),
+          lines: [
+            t(res.item.descZh, res.item.descEn),
+            t(`快捷键：${res.item.keyHint}（现在即可在迷宫中使用！）`, `Key: ${res.item.keyHint} — ready to use right now!`),
+          ],
+          mood: 'happy',
+        });
+      }
+      return;
+    }
+    if (it.kind === 'small_key_chest' && it.alive && dist(it.x, it.y) < 240) {
+      const res = grantDungeonSmallKey(G, it.dungeonKey || scene.def?.key, it.id);
+      if (res.ok) {
+        it.alive = false;
+        if (it.swayTween) { it.swayTween.stop(); it.swayTween = null; }
+        if (it.glow?.active) it.glow.destroy();
+        if (it.sprite?.active) {
+          const openKey = scene.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
+          it.sprite.setTexture(openKey);
+          it.sprite.setAngle(0);
+          if (it.baseScaleX) it.sprite.setScale(it.baseScaleX, it.baseScaleY);
+        }
+        saveGame();
+        sfx.keyPickup?.();
+        sfx.chestOpen?.();
+        spawnPickupFlipbook(scene, it.x, it.y - 44, { tint: 0x7ef2ff, size: 220 });
+        scene.triggerHeroHoist?.(scene.textures?.exists('sf_quest_key') ? 'sf_quest_key' : 'sf_ui_icon_boss_key');
+        scene.floatText?.(it.x, it.y - 165, t(`🔑 获得地牢小钥匙！(当前 ${res.keys} 把)`, `🔑 Small Key Found! (${res.keys} held)`), '#ffe066');
+      }
+      return;
+    }
+    if (it.kind === 'key_door' && it.alive && dist(it.x, it.y + 40) < 230) {
+      const res = tryUnlockKeyDoor(G, it.dungeonKey || scene.def?.key, it.id);
+      if (res.ok) {
+        it.alive = false;
+        if (it.blocker?.body) it.blocker.body.enable = false;
+        if (it.blocker?.active) it.blocker.destroy();
+        if (it.keySeal?.active) it.keySeal.destroy();
+        if (it.sprite?.active) {
+          scene.tweens?.add({
+            targets: it.sprite,
+            alpha: 0,
+            y: it.sprite.y - 36,
+            duration: 360,
+            ease: 'Cubic.easeOut',
+            onComplete: () => it.sprite.destroy(),
+          });
+        }
+        sfx.openGate?.();
+        spawnGroundImpact(scene, it.x, it.y, { tint: 0xffe066, size: 320 });
+        scene.shakeCamera?.('medium', 160, 0.004);
+        scene.floatText?.(it.x, it.y - 120, t('🔓 小钥匙开启了首领前庭！', '🔓 Small Key unlocked the Boss Antechamber!'), '#ffe066');
+      } else {
+        sfx.shieldBlock?.();
+        scene.dialogue.say({
+          name: t('🔒 地牢锁门', '🔒 Locked Dungeon Door'),
+          lines: [t(
+            '这扇通往首领殿堂的石门被锁住了。先去东翼密室寻找「地牢小钥匙」宝箱吧！',
+            'This gate to the Boss Chamber is locked. Explore the East Wing vault to find a Small Key!',
+          )],
+        });
+      }
+      return;
+    }
     if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
       scene.openChest(it);
       return;
@@ -544,6 +630,26 @@ export function updateWorldInteractHint(scene) {
       }
     }
     if (!hint) for (const it of scene.interactables) {
+      if (it.kind === 'gear_chest' && it.alive && dist(it.x, it.y) < 240) {
+        const spec = DUNGEON_ITEMS[it.itemId];
+        const lbl = spec ? t(spec.nameZh, spec.nameEn) : t('迷宫秘宝', 'Dungeon Item');
+        hint = t(`按 <kbd>E</kbd> 开启宝箱 · 获得${lbl}`, `Press <kbd>E</kbd> to open ${lbl} Chest`);
+        promptTarget = { x: it.x, y: it.y - 145, label: 'E', key: `gear:${it.id}` };
+        break;
+      }
+      if (it.kind === 'small_key_chest' && it.alive && dist(it.x, it.y) < 240) {
+        hint = t('按 <kbd>E</kbd> 开启小钥匙宝箱', 'Press <kbd>E</kbd> to open Small Key Chest');
+        promptTarget = { x: it.x, y: it.y - 135, label: 'E', key: `keychest:${it.id}` };
+        break;
+      }
+      if (it.kind === 'key_door' && it.alive && dist(it.x, it.y + 40) < 230) {
+        const held = G.dungeonKeys?.[it.dungeonKey || scene.def?.key] || 0;
+        hint = held > 0
+          ? t('按 <kbd>E</kbd> 用小钥匙解锁石门', 'Press <kbd>E</kbd> to unlock with Small Key')
+          : t('🔒 需要地牢小钥匙（东翼密室）', '🔒 Needs Small Key (East Wing)');
+        promptTarget = { x: it.x, y: it.y - 125, label: 'E', key: `keydoor:${it.id}` };
+        break;
+      }
       if (it.kind === 'chest' && it.alive && dist(it.x, it.y) < 240) {
         hint = t('按 <kbd>E</kbd> 开启隐藏宝箱', 'Press <kbd>E</kbd> to open treasure chest');
         promptTarget = { x: it.x, y: it.y - 135, label: 'E', key: `chest:${it.id}` };

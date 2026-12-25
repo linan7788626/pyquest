@@ -10,6 +10,7 @@ import { VALID_CLOAK_IDS } from './treasures.js';
 import { VALID_RELIC_IDS } from './relics.js';
 import { VALID_HEART_PIECE_IDS } from './heartPieces.js';
 import { validateGrowthPayload, normalizeGrowth, serializeGrowth } from './growth.js';
+import { isValidUnlockedGear, syncDungeonGearFromProgress } from './dungeonGear.js';
 
 const KEY = 'pyquest:save:v2';
 const OLD_KEY = 'pyquest:save:v1';
@@ -51,6 +52,7 @@ function buildSavePayload() {
     relics: [...(G.relics || [])],
     heartPieces: [...(G.heartPieces || [])],
     fairyBottles: G.fairyBottles || 0,
+    unlockedGear: [...(G.unlockedGear || [])],
     growth: serializeGrowth(G.growth),
     progress: JSON.parse(JSON.stringify(G.progress)),
   };
@@ -89,6 +91,7 @@ function validateSaveData(d) {
   if (d.heartPieces != null && (!Array.isArray(d.heartPieces) || d.heartPieces.some(id => !VALID_HEART_PIECE_IDS.includes(id)))) return false;
   if (d.fairyBottles != null && (!Number.isInteger(d.fairyBottles) || d.fairyBottles < 0 || d.fairyBottles > 1)) return false;
   if (!validateGrowthPayload(d.growth)) return false;
+  if (!isValidUnlockedGear(d.unlockedGear)) return false;
   if (d.chapterStats != null && (typeof d.chapterStats !== 'object' || Array.isArray(d.chapterStats))) return false;
   for (const st of Object.values(d.chapterStats || {})) {
     if (!st || typeof st !== 'object' || Array.isArray(st)) return false;
@@ -195,6 +198,7 @@ export function loadGame() {
       relics: new Set((d.relics || []).filter((id) => VALID_RELIC_IDS.includes(id))),
       heartPieces: new Set((d.heartPieces || []).filter((id) => VALID_HEART_PIECE_IDS.includes(id))),
       fairyBottles: d.fairyBottles ?? 0,
+      unlockedGear: new Set(Array.isArray(d.unlockedGear) ? d.unlockedGear : []),
       growth: d.growth ?? null,
       chapterStats: {},
       progress: {},
@@ -248,6 +252,8 @@ export function loadGame() {
       Object.assign(G.chapterStats[id], st);
     }
     G.growth = normalizeGrowth(candidate.growth, G.progress, G.current);
+    G.unlockedGear = candidate.unlockedGear;
+    syncDungeonGearFromProgress(G);
     writable = true;
     return true;
   } catch {

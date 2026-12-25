@@ -6,6 +6,7 @@
 // ============================================================
 import { G, updateHud, cp, addCoins } from '../core/state.js';
 import { grantGrowthReward, syncUnlockedJobs, computeGrowthModifiers, addBoostPoints } from '../core/growth.js';
+import { BOSS_STAGGER_BASE_MS, BOSS_STAGGER_HITSTOP_MS } from '../core/bossGrammar.js';
 import { finalizeChapterRank } from '../core/mastery.js';
 import { unlockBounty } from '../core/bounties.js';
 import { npcLinesFor } from '../core/phase.js';
@@ -136,6 +137,27 @@ export class LairScene extends WorldScene {
     });
   }
 
+  triggerBossPhase2Shield(boss) {
+    const P = cp(this.ch.id);
+    P.bossShielded = true;
+    updateHud();
+    if (boss?.active) {
+      boss.setTint(0xffa04d);
+      setActorRimGlow(this, boss, { active: true, color: 0xffa04d, outerStrength: 2.6, innerStrength: 0.5 });
+    }
+    // Re-awaken the Boss Rune for the Phase-2 Python / Live Code break!
+    const bossRune = (this.interactables || []).find((it) => it.kind === 'rune' && it.bossRune);
+    if (bossRune) {
+      bossRune.alive = true;
+      if (bossRune.qid) G.answered.delete(bossRune.qid);
+      if (bossRune.sprite?.active) bossRune.sprite.clearTint();
+      if (bossRune.glow?.active) bossRune.glow.setVisible(true).setTint(0xffa04d);
+    }
+    emitBossHp();
+    this.floatText(boss?.x ?? this.player.x, (boss?.y ?? this.player.y) - 185, t('🔥 二阶段水晶重盾！解读符文或实操破防！', '🔥 Phase 2 Crystal Shield! Solve Rune or Live Code to stagger!'), '#ffa04d');
+    showHeroCallout('determined', '二阶段护盾升起！再解符文触发破防窗口！', 'Phase 2 shield up — break the rune for a stagger burst!');
+  }
+
   breakBossShield() {
     const P = cp(this.ch.id);
     P.bossShielded = false;
@@ -143,14 +165,27 @@ export class LairScene extends WorldScene {
     if (!this.boss || !this.boss.active) return;
     sfx.shieldBreak();
     bgm.setTrack(this.ch.final ? 'final_boss' : 'boss');
+    if (this.boss._phase2Reshielded) bgm.setIntensity('enraged');
     this.boss.clearTint();
     setActorRimGlow(this, this.boss, { active: false });
+    if (this.boss._phase2Reshielded) {
+      const sMult = computeGrowthModifiers(G).staggerMult || 1;
+      const stagMs = Math.round(BOSS_STAGGER_BASE_MS * sMult);
+      const now = this.time?.now || 0;
+      this.boss.staggeredUntil = Math.max(this.boss.staggeredUntil || 0, now + stagMs);
+      this.boss.stunnedUntil = Math.max(this.boss.stunnedUntil || 0, now + stagMs);
+      addBoostPoints(G, 2);
+      this.hitstop?.(BOSS_STAGGER_HITSTOP_MS);
+    }
     emitBossHp();
     spawnShieldShatter(this, this.boss.x, this.boss.y);
     this.cameras.main.flash(180, 150, 225, 255);
     this.cameras.main.shake(300, 0.006);
     pulseCameraImpact(this, { zoomBump: 0.018, bloomBump: 0.22, durationMs: 185 });
-    this.floatText(this.boss.x, this.boss.y - 32, t('护盾破碎了！', 'Shield shattered!'), '#ff9db3');
+    const breakMsg = this.boss._phase2Reshielded
+      ? t('⚡ 二阶段破防！Boss 硬直 +2 BP！', '⚡ Phase 2 Stagger Break! +2 BP!')
+      : t('护盾破碎了！', 'Shield shattered!');
+    this.floatText(this.boss.x, this.boss.y - 32, breakMsg, '#ff9db3');
     showHeroCallout('determined', '护盾已破，一鼓作气！', 'Shield shattered — strike now!');
     if (this.textures?.exists('sf_ui_icon_boss_key')) {
       const bk = this.add.image(this.boss.x, this.boss.y - 44, 'sf_ui_icon_boss_key')

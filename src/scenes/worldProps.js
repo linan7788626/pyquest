@@ -557,6 +557,74 @@ export function spawnWorldProp(scene, p) {
       scene.interactables.push({ kind: 'chest', id: p.id, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, gpuFx, baseScaleX, baseScaleY });
       break;
     }
+    case 'gear_chest': {
+      const opened = !!G.unlockedGear?.has?.(p.itemId) || !!G.chestsOpened?.has?.(p.id);
+      const closedKey = scene.textures?.exists('sf_chest_red') ? 'sf_chest_red'
+        : (scene.textures?.exists('sf_chest_closed') ? 'sf_chest_closed' : 'chest_closed');
+      const openKey = scene.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
+      const c = scene.add.image(p.x, p.y + 18, opened ? openKey : closedKey).setOrigin(0.5, 0.9).setDisplaySize(144, 128);
+      c.setDepth(p.y);
+      scene.solids.add(c);
+      c.body.setSize(102, 58).setOffset(20, 58);
+      attachDioramaShadow(scene, p.x, p.y + 22, 148, 66, { depth: p.y - 1, indoor: !!scene.def?.ambient });
+      let glow = null;
+      let swayTween = null;
+      let gpuFx = null;
+      const baseScaleX = c.scaleX;
+      const baseScaleY = c.scaleY;
+      if (!opened) {
+        const glowKey = scene.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        glow = scene.add.image(p.x, p.y - 38, glowKey)
+          .setDisplaySize(220, 220).setAlpha(0.36).setTint(0xffe066).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.4);
+        scene.tweens.add({ targets: glow, alpha: 0.56, scaleX: glow.scaleX * 1.2, scaleY: glow.scaleY * 1.2, duration: 860, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        swayTween = attachToySway(scene, c, { amp: 0.04, dur: 1600 });
+        gpuFx = attachChestGpuShine(scene, c);
+        scene.pointLightRig?.addLight({ id: `gear_chest:${p.id}`, x: p.x, y: p.y - 24, preset: 'shrine', radius: 210 });
+      }
+      scene.interactables.push({ kind: 'gear_chest', id: p.id, itemId: p.itemId, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, gpuFx, baseScaleX, baseScaleY });
+      break;
+    }
+    case 'small_key_chest': {
+      const opened = !!G.chestsOpened?.has?.(p.id);
+      const closedKey = scene.textures?.exists('sf_chest_closed') ? 'sf_chest_closed' : 'chest_closed';
+      const openKey = scene.textures?.exists('sf_chest_open') ? 'sf_chest_open' : 'chest_open';
+      const c = scene.add.image(p.x, p.y + 18, opened ? openKey : closedKey).setOrigin(0.5, 0.9).setDisplaySize(126, 112);
+      c.setDepth(p.y);
+      scene.solids.add(c);
+      c.body.setSize(92, 52).setOffset(18, 52);
+      attachDioramaShadow(scene, p.x, p.y + 22, 132, 58, { depth: p.y - 1, indoor: !!scene.def?.ambient });
+      let glow = null;
+      let swayTween = null;
+      if (!opened) {
+        const glowKey = scene.textures?.exists('fx_light_pool') ? 'fx_light_pool' : 'particle';
+        glow = scene.add.image(p.x, p.y - 32, glowKey)
+          .setDisplaySize(176, 176).setAlpha(0.30).setTint(0x7ef2ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(p.y - 0.4);
+        scene.tweens.add({ targets: glow, alpha: 0.48, duration: 920, yoyo: true, repeat: -1, ease: 'sine.inout' });
+        swayTween = attachToySway(scene, c, { amp: 0.03, dur: 1750 });
+        scene.pointLightRig?.addLight({ id: `key_chest:${p.id}`, x: p.x, y: p.y - 20, preset: 'shrine', radius: 165 });
+      }
+      scene.interactables.push({ kind: 'small_key_chest', id: p.id, dungeonKey: p.dungeonKey, x: p.x, y: p.y, alive: !opened, sprite: c, glow, swayTween, baseScaleX: c.scaleX, baseScaleY: c.scaleY });
+      break;
+    }
+    case 'key_door': {
+      const opened = !!G.openedKeyDoors?.has?.(p.id);
+      if (opened) break;
+      const tex = scene.textures?.exists('sf_door_locked') ? 'sf_door_locked'
+        : (scene.textures?.exists('sf_door_boss') ? 'sf_door_boss'
+          : (scene.textures?.exists('sf_door_closed') ? 'sf_door_closed' : 'sf_stone_gate'));
+      const d = scene.add.image(p.x, p.y + 20, tex).setOrigin(0.5, 0.85).setDisplaySize(232, 178).setDepth(p.y + 2);
+      const blocker = scene.add.rectangle(p.x, p.y - 4, 240, 96, 0x000000, 0);
+      scene.solids.add(blocker);
+      let keySeal = null;
+      const keyIcon = scene.textures?.exists('sf_quest_key') ? 'sf_quest_key'
+        : (scene.textures?.exists('sf_ui_icon_boss_key') ? 'sf_ui_icon_boss_key' : null);
+      if (keyIcon) {
+        keySeal = scene.add.image(p.x, p.y - 26, keyIcon).setDisplaySize(54, 54).setDepth(p.y + 6);
+        scene.tweens.add({ targets: keySeal, y: p.y - 34, duration: 860, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      }
+      scene.interactables.push({ kind: 'key_door', id: p.id, dungeonKey: p.dungeonKey, x: p.x, y: p.y, alive: true, sprite: d, blocker, keySeal });
+      break;
+    }
     case 'training_sign': {
       const key = scene.textures?.exists('sf_sign_wood') ? 'sf_sign_wood' : 'training_sign';
       const sign = scene.add.image(p.x, p.y + 18, key).setOrigin(0.5, 0.92).setDisplaySize(120, 136);

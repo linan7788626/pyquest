@@ -9,6 +9,7 @@ import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
 import { computeShockwaveRingHit } from '../core/bossPatterns.js';
+import { bossMaxHpFor, drawFilledGroundTelegraph } from '../core/bossGrammar.js';
 import { unlockBounty } from '../core/bounties.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
@@ -61,8 +62,10 @@ export class BossTitan extends Slime {
     else if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
     else this.anims.stop();
 
-    this.hp = 10;
-    this.maxHp = 10;
+    this.bossArchetype = hasDragon ? 'dragon' : 'titan';
+    const maxHp = bossMaxHpFor(this.bossArchetype, { isBossRush: !!scene.isBossRush });
+    this.hp = maxHp;
+    this.maxHp = maxHp;
     this.isBoss = true;
     this.chaseSpeed = Math.round(260 * hardcoreModifiers(G.hardcore).enemySpeedMult);
     this.hasGravity = hasDragon || scene.ch?.id === 8;
@@ -155,25 +158,13 @@ export class BossTitan extends Slime {
     }
 
     const radius = this.enraged ? 375 : 330;
+    this._teleStartAt = now;
+    this._teleDurationMs = 700;
+    this._teleRadius = radius;
+    this._teleColor = this.hasGravity ? 0xa38cff : 0xff6e52;
     if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
     const g = scene.add.graphics().setDepth(this.y - 1);
-    const outerColor = this.hasGravity ? 0xa38cff : 0xff6e52;
-    const innerColor = this.hasGravity ? 0x6f57ff : 0xff5a3c;
-    if (typeof g.fillRadialGradient === 'function') {
-      g.fillRadialGradient(this.x, this.y, radius * 0.12, radius, [
-        { color: innerColor, alpha: 0.04 },
-        { color: innerColor, alpha: 0.14 },
-        { color: outerColor, alpha: 0.30 },
-      ]);
-      g.fillCircle(this.x, this.y, radius);
-    } else {
-      g.fillStyle(innerColor, 0.14);
-      g.fillCircle(this.x, this.y, radius);
-    }
-    g.lineStyle(8, outerColor, 0.86);
-    g.strokeCircle(this.x, this.y, radius);
-    g.lineStyle(3, 0xffffff, 0.42);
-    g.strokeCircle(this.x, this.y, Math.max(8, radius - 10));
+    drawFilledGroundTelegraph(g, { x: this.x, y: this.y, maxRadius: radius, progress: 0.08, color: this._teleColor });
     this.ringGfx = g;
 
     scene.time.delayedCall(700, () => {
@@ -217,7 +208,8 @@ export class BossTitan extends Slime {
   update() {
     if (this.dead) return;
     const now = this.scene.time.now;
-    if (now < this.knockUntil) {
+    if (now < this.knockUntil || now < (this.staggeredUntil || 0)) {
+      if (now < (this.staggeredUntil || 0) && now >= this.knockUntil) this.setVelocity(0, 0);
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
       if (this.crest) this.crest.setPosition(this.x, this.y - 270 + Math.sin(now / 420) * 12).setDepth(this.y + 1);
@@ -247,6 +239,10 @@ export class BossTitan extends Slime {
       else if (this.hasGolemAnim) this.play('sf_boss_golem_idle', true);
     } else if (now < this.teleUntil) {
       this.setVelocity(0, 0);
+      if (this.ringGfx) {
+        const prog = (now - (this._teleStartAt || now)) / Math.max(1, this._teleDurationMs || 700);
+        drawFilledGroundTelegraph(this.ringGfx, { x: this.x, y: this.y, maxRadius: this._teleRadius || 330, progress: prog, color: this._teleColor || 0xff6e52 });
+      }
       const sh = 1 + Math.sin(now / 28) * 0.05;
       if (!this._recoiling) this.setScale(this.baseScale * sh, this.baseScale * (2 - sh));
     } else if (p && !p.dying) {

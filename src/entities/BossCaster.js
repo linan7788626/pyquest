@@ -9,6 +9,7 @@ import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
 import { isChannelInterruptCrit } from '../core/bossPatterns.js';
+import { bossMaxHpFor } from '../core/bossGrammar.js';
 import { unlockBounty } from '../core/bounties.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
@@ -64,8 +65,10 @@ export class BossCaster extends Slime {
     this.anims.stop();
     this.play(this.animIdle);
 
-    this.hp = 10;
-    this.maxHp = 10;
+    this.bossArchetype = 'caster';
+    const maxHp = bossMaxHpFor('caster', { isBossRush: !!scene.isBossRush });
+    this.hp = maxHp;
+    this.maxHp = maxHp;
     this.isBoss = true;
     this.homeX = x;
     this.homeY = y;

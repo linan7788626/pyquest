@@ -14,6 +14,7 @@ import { activeSkill, castSkill } from '../core/skills.js';
 import { getRelicModifiers } from '../core/relics.js';
 import { getActiveCloak } from '../core/treasures.js';
 import { computeGrowthModifiers, consumeArmedBoost, addBoostPoints } from '../core/growth.js';
+import { DUNGEON_ITEMS, hasDungeonItem } from '../core/dungeonGear.js';
 import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js';
 import { evaluateShieldGuard } from '../core/dungeonPuzzles.js';
 import {
@@ -353,9 +354,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       if (shouldUnleash) this.unleashSpinAttack();
     }
 
-    // Pass 54 (M74): Hold Shift / K (320ms) to wind up & launch Pegasus Boots Sprint-Charge
+    // Pass 54 (M74): Hold Shift / K (320ms) to wind up & launch Pegasus Boots Sprint-Charge (gated by Boots chest in Ch. 5!)
     const holdingDash = !!(keys?.shift?.isDown || keys?.k?.isDown || gp?.dash);
-    const pegasusBlocked = this.dying || this.carryingProp || this.isSwimming || jp.airborne || this.shielding || now < this.knockUntil || now < this.dashUntil || now < (this.pegasusCdUntil || 0);
+    const hasBoots = hasDungeonItem(G, 'boots', { isBossRush: !!this.scene?.isBossRush });
+    const pegasusBlocked = !hasBoots || this.dying || this.carryingProp || this.isSwimming || jp.airborne || this.shielding || now < this.knockUntil || now < this.dashUntil || now < (this.pegasusCdUntil || 0);
     if (holdingDash && !pegasusBlocked) {
       if (!this.pegasusChargeStartAt) this.pegasusChargeStartAt = now;
       const pc = computePegasusChargeState({ holdingDash: true, chargeStartAt: this.pegasusChargeStartAt, nowMs: now });
@@ -545,6 +547,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   tryBoomerang() {
     const scene = this.scene;
     const now = scene.time.now;
+    if (!hasDungeonItem(G, 'boomerang', { isBossRush: !!scene?.isBossRush })) {
+      scene.floatText?.(this.x, this.y - 140, t(`🔒 ${DUNGEON_ITEMS.boomerang.nameZh}将在第 3 章迷宫宝箱解锁`, `🔒 Find ${DUNGEON_ITEMS.boomerang.nameEn} in Ch.3 Dungeon`), '#e2d5f5');
+      return false;
+    }
     if (!this.canBoomerang(now)) return false;
     this.shielding = false;
     this.celebrateUntil = 0;
@@ -561,6 +567,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   tryJump() {
     const scene = this.scene;
     const now = scene.time.now;
+    if (!hasDungeonItem(G, 'feather', { isBossRush: !!scene?.isBossRush })) {
+      scene.floatText?.(this.x, this.y - 140, t(`🔒 ${DUNGEON_ITEMS.feather.nameZh}将在第 4 章迷宫宝箱解锁`, `🔒 Find ${DUNGEON_ITEMS.feather.nameEn} in Ch.4 Dungeon`), '#e2d5f5');
+      return false;
+    }
     if (!this.canJump(now)) return false;
     this.shielding = false;
     this.celebrateUntil = 0;
@@ -579,6 +589,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   tryBow() {
     const scene = this.scene;
     const now = scene.time.now;
+    if (!hasDungeonItem(G, 'bow', { isBossRush: !!scene?.isBossRush })) {
+      scene.floatText?.(this.x, this.y - 140, t(`🔒 ${DUNGEON_ITEMS.bow.nameZh}将在第 2 章洞窟宝箱解锁`, `🔒 Find ${DUNGEON_ITEMS.bow.nameEn} in Ch.2 Cavern`), '#e2d5f5');
+      return false;
+    }
     if (!this.canBow(now)) return false;
     this.shielding = false;
     this.celebrateUntil = 0;
@@ -775,7 +789,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const w = Math.round((wide ? 250 : 170) * aerial.reachMult);
     const h = Math.round((wide ? 170 : 250) * aerial.reachMult);
     const rect = new Phaser.Geom.Rectangle(this.x + ox - w / 2, this.y + oy - h / 2, w, h);
-    this.scene.applyAttack(rect, aerial.totalDmg, null, { knockMult: spec.knockMult, comboStep: step, isAerial: aerial.isAerial });
+    this.scene.applyAttack(rect, aerial.totalDmg, null, { knockMult: spec.knockMult, comboStep: step, isAerial: aerial.isAerial, boosted: boost.spent > 0 });
     if (aerial.isAerial) {
       scene.floatText?.(this.x, this.y - 170, t('🪶 飞羽跳劈！', '🪶 Aerial Slash!'), '#ffe066');
     }

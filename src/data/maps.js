@@ -16,6 +16,7 @@
 
 import { chestForChapter } from '../core/treasures.js';
 import { heartPieceForChapter } from '../core/heartPieces.js';
+import { buildMultiRoomDungeon } from './dungeons.js';
 
 export const T = { GRASS: 0, GRASS2: 1, PATH: 2, WATER: 3, WATER2: 4, FLOWER: 5, DFLOOR: 6, DWALL: 7, VOID: 8, WATER3: 9, GRASS3: 10, GRASS4: 11 };
 
@@ -500,6 +501,7 @@ export function buildCave(ch) {
       { type: 'floor_spikes', id: 'spikes_c2_b', x: pc(22.5), y: pc(15), phaseOffsetMs: 1600 },
       { type: 'brazier', id: 'brazier_c2_w', x: pc(13), y: pc(12.2) },
       { type: 'brazier', id: 'brazier_c2_e', x: pc(18), y: pc(12.2) },
+      { type: 'gear_chest', id: 'gear_Cave_bow', itemId: 'bow', x: pc(4), y: pc(13.5) },
       { type: 'door', x: pc(15.5), y: px(24.3) },
     ],
     slimes: [
@@ -915,6 +917,11 @@ export function buildField(ch) {
 }
 
 export function buildLair(ch) {
+  return buildMultiRoomDungeon(ch, T);
+}
+
+// Legacy 3-band reference retained only as helper archive if ever needed
+export function _legacyBuildLairArchive(ch) {
   const th = ch.theme || {};
   const w = th.lairW || 30, h = th.lairH || 24;
   const rand = lcg((th.seed || 1000 + ch.id * 77) + 13);

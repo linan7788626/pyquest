@@ -49,6 +49,9 @@ export const G = {
   current: 1,               // 玩家当前所在章节 id
   progress: buildAllProgress(),
   growth: createDefaultGrowth(),
+  unlockedGear: new Set(),  // 已解锁的地牢专属道具（bow / boomerang / feather / boots）
+  dungeonKeys: {},          // 地牢小钥匙计数（按地牢 key 记录）
+  openedKeyDoors: new Set(),// 已用小钥匙开启的地牢锁门 id
   startTime: Date.now(),
 };
 
@@ -76,6 +79,9 @@ export function resetState({ hardcore = false } = {}) {
   G.current = 1;
   G.progress = buildAllProgress();
   G.growth = createDefaultGrowth();
+  G.unlockedGear = new Set();
+  G.dungeonKeys = {};
+  G.openedKeyDoors = new Set();
   G.startTime = Date.now();
 }
 

@@ -9,6 +9,7 @@ import Phaser from 'phaser';
 import { G } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
 import { computeShockwaveRingHit } from '../core/bossPatterns.js';
+import { bossMaxHpFor, drawFilledGroundTelegraph } from '../core/bossGrammar.js';
 import { unlockBounty } from '../core/bounties.js';
 import { saveGame } from '../core/save.js';
 import { sfx } from '../audio/sfx.js';
@@ -46,8 +47,10 @@ export class BossMossGuardian extends Slime {
     if (this.hasMossAnim) this.play('sf_boss_moss_idle', true);
     else this.anims.stop();
 
-    this.hp = 10;
-    this.maxHp = 10;
+    this.bossArchetype = 'moss_guardian';
+    const maxHp = bossMaxHpFor('moss_guardian', { isBossRush: !!scene.isBossRush });
+    this.hp = maxHp;
+    this.maxHp = maxHp;
     this.isBoss = true;
     this.chaseSpeed = Math.round(255 * hardcoreModifiers(G.hardcore).enemySpeedMult);
     this.accentTint = 0xffffff;
@@ -123,23 +126,12 @@ export class BossMossGuardian extends Slime {
       this.play('sf_boss_moss_windup', true);
     }
     const radius = this.enraged ? 380 : 335;
+    this._teleStartAt = now;
+    this._teleDurationMs = 680;
+    this._teleRadius = radius;
     if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
     const g = scene.add.graphics().setDepth(this.y - 1);
-    if (typeof g.fillRadialGradient === 'function') {
-      g.fillRadialGradient(this.x, this.y, radius * 0.12, radius, [
-        { color: 0x3ad6a3, alpha: 0.05 },
-        { color: 0x52e5b8, alpha: 0.16 },
-        { color: 0x8dffcf, alpha: 0.32 },
-      ]);
-      g.fillCircle(this.x, this.y, radius);
-    } else {
-      g.fillStyle(0x52e5b8, 0.15);
-      g.fillCircle(this.x, this.y, radius);
-    }
-    g.lineStyle(8, 0x66f2b8, 0.88);
-    g.strokeCircle(this.x, this.y, radius);
-    g.lineStyle(3, 0xe8fff5, 0.45);
-    g.strokeCircle(this.x, this.y, Math.max(8, radius - 10));
+    drawFilledGroundTelegraph(g, { x: this.x, y: this.y, maxRadius: radius, progress: 0.08, color: 0x52e5b8 });
     this.ringGfx = g;
 
     scene.time.delayedCall(680, () => {
@@ -205,7 +197,8 @@ export class BossMossGuardian extends Slime {
   update() {
     if (this.dead) return;
     const now = this.scene.time.now;
-    if (now < this.knockUntil) {
+    if (now < this.knockUntil || now < (this.staggeredUntil || 0)) {
+      if (now < (this.staggeredUntil || 0) && now >= this.knockUntil) this.setVelocity(0, 0);
       this.setDepth(this.y);
       this.shadow.setPosition(this.x, this.y + 2).setDepth(this.y - 0.5);
       if (this.crest) this.crest.setPosition(this.x, this.y - 270 + Math.sin(now / 420) * 12).setDepth(this.y + 1);
@@ -221,6 +214,10 @@ export class BossMossGuardian extends Slime {
       if (this.hasMossAnim) this.play('sf_boss_moss_idle', true);
     } else if (now < this.teleUntil) {
       this.setVelocity(0, 0);
+      if (this.ringGfx) {
+        const prog = (now - (this._teleStartAt || now)) / Math.max(1, this._teleDurationMs || 680);
+        drawFilledGroundTelegraph(this.ringGfx, { x: this.x, y: this.y, maxRadius: this._teleRadius || 335, progress: prog, color: 0x52e5b8 });
+      }
       const sh = 1 + Math.sin(now / 28) * 0.05;
       if (!this._recoiling) this.setScale(this.baseScale * sh, this.baseScale * (2 - sh));
     } else if (p && !p.dying) {
