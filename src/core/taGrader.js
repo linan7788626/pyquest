@@ -8,6 +8,7 @@
 import { CHAPTERS } from '../data/chapters.js';
 import { QUESTIONS } from '../data/quizBank.js';
 import { computeCheckCode, buildCertificateData } from './certificate.js';
+import { parseBossRushCheckInLine } from './bossRush.js';
 import { isValidSavePayload } from './save.js';
 import { summarizeGrowth } from './growth.js';
 
@@ -69,9 +70,12 @@ function makeInvalidRow({ source, status, studentName = '', studentId = '', raw 
   };
 }
 
-/** Parse and verify a single ZH or EN check-in line against computeCheckCode */
+/** Parse and verify a single ZH or EN check-in line (Campaign OR Boss Rush leaderboard) */
 export function parseCheckInLine(rawLine) {
   const raw = String(rawLine || '').trim();
+  if (/\[PyQuest(?:\s*·)?\s*(?:BossRush|车轮战)\]/.test(raw)) {
+    return parseBossRushCheckInLine(raw);
+  }
   const idx = raw.indexOf('[PyQuest');
   if (idx < 0) {
     return makeInvalidRow({ source: 'checkin', status: 'malformed', raw, reason: 'missing_header' });

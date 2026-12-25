@@ -277,3 +277,123 @@ export function buildMultiRoomDungeon(ch, T) {
     ],
   };
 }
+
+/**
+ * Post-Game "Master Trial" Gauntlet Dungeon (Step 11):
+ * Hand-built 6-room Royal Sanctum combining EVERY Zelda dungeon item
+ * (Bow chasm switches, Boomerang timed switch, Roc's Feather spike leap,
+ * Pegasus Boots crumbling-floor dash, Small Key Vault + Locked Master Door)
+ * and the hardest W8–W11 quiz pool guarding Apex Eclipse Arch-Mirror Sovereign (32 HP)!
+ */
+export function buildMasterTrialDungeon(T) {
+  const w = 32;
+  const h = 26;
+  const midX = 16;
+  const westDivX = 10;
+  const eastDivX = 21;
+  const bossWallY = 9;
+  const entryWallY = 19;
+  const grid = makeRoomGrid(w, h, T);
+
+  hWall(grid, bossWallY, 1, w - 2, [midX - 1, midX], T);
+  hWall(grid, entryWallY, 1, w - 2, [4, 5, midX - 1, midX, w - 6, w - 5], T);
+  vWall(grid, westDivX, bossWallY + 1, entryWallY - 1, [14, 15], T);
+  vWall(grid, eastDivX, bossWallY + 1, entryWallY - 1, [14, 15], T);
+
+  // Twin chasm lanes for Astral Bow & Gale Boomerang puzzles + Cosmic Arena corners
+  carveVoidRect(grid, 2, 11, 2, 2, T);
+  carveVoidRect(grid, w - 4, 11, 2, 2, T);
+  carveVoidRect(grid, 2, 2, 2, 2, T);
+  carveVoidRect(grid, w - 4, 2, 2, 2, T);
+
+  const props = [];
+  const torchCoords = [
+    [6, 2], [w - 7, 2], [midX - 4, 2], [midX + 3, 2],
+    [7, 10], [w - 8, 10], [midX - 3, 10], [midX + 2, 10],
+    [3, 21], [w - 4, 21], [midX - 4, 21], [midX + 3, 21],
+  ];
+  for (const [tx, ty] of torchCoords) {
+    props.push({ type: 'torch', x: pc(tx), y: pc(ty) + 32 });
+  }
+
+  // Grand Boss Arena Architecture (Row 1..8)
+  props.push(
+    { type: 'sanctum_window', x: pc(midX - 5), y: px(1.02) },
+    { type: 'sanctum_window', x: pc(midX + 4), y: px(1.02) },
+    { type: 'sanctum_altar', x: pc(midX - 0.5), y: px(1.55), solid: false },
+    { type: 'sanctum_pillar', x: pc(6), y: pc(5) },
+    { type: 'sanctum_pillar', x: pc(w - 7), y: pc(5) },
+    { type: 'crystal_switch', x: pc(7), y: pc(7.5) },
+    { type: 'crystal_switch', x: pc(w - 8), y: pc(7.5) },
+    { type: 'banner_blue', x: pc(midX - 5), y: px(1.45) },
+    { type: 'banner_blue', x: pc(midX + 4), y: px(1.45) },
+  );
+
+  // West Wing (Bow + Boomerang + Push-Statue Trial)
+  props.push(
+    { type: 'crystal_switch', x: pc(5), y: pc(12) },
+    { type: 'timed_switch', id: 'mt_tswitch_w', x: pc(7), y: pc(12) },
+    { type: 'pressure_plate', id: 'mt_plate_w', x: pc(3), y: pc(16) },
+    { type: 'push_crate', variant: 'statue', id: 'mt_statue_w', x: pc(6), y: pc(16), minX: pc(2.5), maxX: pc(8.5), minY: pc(14), maxY: pc(17.5) },
+    { type: 'brazier', id: 'mt_brazier_w', x: pc(8), y: pc(17) },
+  );
+
+  // East Wing (Roc's Feather Spike Leap + Pegasus Boots Cracked-Floor Gauntlet -> Master Key Chest!)
+  props.push(
+    { type: 'small_key_chest', id: 'keychest_MasterTrial', dungeonKey: 'MasterTrial', x: pc(26), y: pc(11.5) },
+    { type: 'floor_spikes', id: 'mt_spikes_e1', x: pc(24), y: pc(14), phaseOffsetMs: 0 },
+    { type: 'floor_spikes', id: 'mt_spikes_e2', x: pc(27), y: pc(14), phaseOffsetMs: 900 },
+    { type: 'cracked_floor', id: 'mt_cracked_e1', x: pc(25), y: pc(16) },
+    { type: 'cracked_floor', id: 'mt_cracked_e2', x: pc(26), y: pc(16) },
+    { type: 'brazier', id: 'mt_brazier_e', x: pc(28), y: pc(17) },
+  );
+
+  // Central Crucible (Hardest W8-W11 Master Shield Rune + Locked Master Door)
+  props.push(
+    { type: 'key_door', id: 'keydoor_MasterTrial', dungeonKey: 'MasterTrial', x: pc(midX - 0.5), y: pc(bossWallY) + 12 },
+    { type: 'rune', x: pc(midX - 0.5), y: pc(12), qid: 'c7boss', bossRune: true, masterTrialRune: true },
+    { type: 'sanctum_pillar', x: pc(12), y: pc(12) },
+    { type: 'sanctum_pillar', x: pc(19), y: pc(12) },
+    { type: 'floor_spikes', id: 'mt_spikes_c1', x: pc(midX - 3), y: pc(16), phaseOffsetMs: 600 },
+    { type: 'cracked_floor', id: 'mt_cracked_c1', x: pc(midX + 2), y: pc(16) },
+  );
+
+  // Entry Vestibule (2 Optional Master Challenge Runes + Supplies)
+  props.push(
+    { type: 'rune', x: pc(6), y: pc(22), qid: 'c7l1', healRune: true, masterTrialRune: true },
+    { type: 'rune', x: pc(w - 7), y: pc(22), qid: 'c6boss', healRune: true, masterTrialRune: true },
+    { type: 'barrel', x: pc(9), y: pc(22) },
+    { type: 'barrel', x: pc(w - 10), y: pc(22) },
+  );
+
+  // Full Kit Enemy Roster (Skeleton + Bat + Boar + Mage + Mimic!)
+  const slimes = [
+    { x: pc(6), y: pc(14.5), variant: 'skeleton' },
+    { x: pc(24), y: pc(12.5), variant: 'boar' },
+    { x: pc(midX - 3), y: pc(13.5), variant: 'bat' },
+    { x: pc(midX + 2), y: pc(14.5), variant: 'mage' },
+    { x: pc(28), y: pc(15.5), variant: 'mimic' },
+  ];
+
+  return {
+    key: 'MasterTrial',
+    name: '大师试炼殿',
+    multiRoom: true,
+    roomCount: 6,
+    isMasterTrial: true,
+    floorTexture: 'sf_tile_sanctum_marble',
+    wallFaceTexture: 'sf_tile_sanctum_wall_face',
+    w,
+    h,
+    grid,
+    colliding: [T.DWALL, T.VOID],
+    ambient: 0x0d0b22,
+    spawns: {
+      start: { x: pc(midX - 0.5), y: px(h - 3.2) },
+    },
+    props,
+    slimes,
+    boss: { type: 'mirror', x: pc(midX - 0.5), y: pc(4.5) },
+    portals: [],
+  };
+}

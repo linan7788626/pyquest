@@ -5,6 +5,7 @@
 // 由 main.js 按 chapters.js 注册表批量生成（8 章 × 2 场景）
 // ============================================================
 import { G, updateHud, cp, addCoins } from '../core/state.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import { grantGrowthReward, syncUnlockedJobs, computeGrowthModifiers, addBoostPoints } from '../core/growth.js';
 import { BOSS_STAGGER_BASE_MS, BOSS_STAGGER_HITSTOP_MS } from '../core/bossGrammar.js';
 import { finalizeChapterRank } from '../core/mastery.js';
@@ -156,6 +157,29 @@ export class LairScene extends WorldScene {
     emitBossHp();
     this.floatText(boss?.x ?? this.player.x, (boss?.y ?? this.player.y) - 185, t('🔥 二阶段水晶重盾！解读符文或实操破防！', '🔥 Phase 2 Crystal Shield! Solve Rune or Live Code to stagger!'), '#ffa04d');
     showHeroCallout('determined', '二阶段护盾升起！再解符文触发破防窗口！', 'Phase 2 shield up — break the rune for a stagger burst!');
+  }
+
+  /** Step 11 Hardcore rule: answering wrong in a live boss chamber immediately re-shields the boss! */
+  onHardcoreQuizWrong() {
+    if (!hardcoreModifiers(G.hardcore).wrongAnswerReshieldsBoss) return;
+    if (!this.boss?.active || this.boss.dead) return;
+    const P = cp(this.ch.id);
+    if (P.done) return;
+    P.bossShielded = true;
+    this.boss.hp = Math.min(this.boss.maxHp, this.boss.hp + 1);
+    updateHud();
+    this.boss.setTint(0xff6b84);
+    setActorRimGlow(this, this.boss, { active: true, color: 0xff6b84, outerStrength: 2.5, innerStrength: 0.5 });
+    const bossRune = (this.interactables || []).find((it) => it.kind === 'rune' && it.bossRune);
+    if (bossRune) {
+      bossRune.alive = true;
+      if (bossRune.qid) G.answered.delete(bossRune.qid);
+      if (bossRune.sprite?.active) bossRune.sprite.clearTint();
+      if (bossRune.glow?.active) bossRune.glow.setVisible(true).setTint(0xff6b84);
+    }
+    emitBossHp();
+    this.cameras?.main?.shake?.(220, 0.005);
+    this.floatText(this.boss.x, this.boss.y - 170, t('★ 极限反噬！答错导致 Boss 护盾重组！', '★ HARDCORE: Wrong answer re-shielded the Boss!'), '#ff7b8a');
   }
 
   breakBossShield() {

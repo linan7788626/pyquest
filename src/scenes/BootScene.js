@@ -140,6 +140,9 @@ export default class BootScene extends Phaser.Scene {
       onBossRush: ({ hardcore = false } = {}) => {
         this.scene.start('BossRush', { returnScene: null, hardcore });
       },
+      onMasterTrial: ({ hardcore = false } = {}) => {
+        this.scene.start('MasterTrial', { returnScene: null, hardcore });
+      },
     });
 
     initTaConsole();

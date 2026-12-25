@@ -3,6 +3,7 @@
 // ============================================================
 import { highlight, shuffleQuestionOptions, applyOptionOrder, rerollQuestion } from '../core/quiz.js';
 import { G, damageHearts, healHearts, chapterShards, updateHud } from '../core/state.js';
+import { hardcoreModifiers } from '../core/combat.js';
 import { recordQuizMiss, recordQuizSolve } from '../core/mastery.js';
 import { grantGrowthReward, computeGrowthModifiers } from '../core/growth.js';
 import { unlockBounty } from '../core/bounties.js';
@@ -523,6 +524,9 @@ export class QuizOverlay {
       if (!this.practice) {
         recordQuizMiss(G, this.qRaw.id, this.chapterId);
         damageHearts(1);
+        if (hardcoreModifiers(G.hardcore).wrongAnswerReshieldsBoss) {
+          this.scene?.onHardcoreQuizWrong?.();
+        }
         saveGame();
       }
       // 1 秒读提示冷静期，防盲点乱蒙；普通符文题答错后从同池换新题防排除法蒙题

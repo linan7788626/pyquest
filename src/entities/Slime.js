@@ -192,6 +192,13 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       else this.scene.cameras?.main?.shake(240, 0.006);
       setActorRimGlow(this.scene, this, { active: true, color: 0xff7b54, outerStrength: 2.5, innerStrength: 0.45 });
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff6b6b, size: 420 });
+      // Step 11 Hardcore Enrage Move: radial 4-orb astral shockwave burst on Phase-2 trigger!
+      if (hardcoreModifiers(G.hardcore).enrageExtraWave && typeof this.scene?.spawnEnemyOrb === 'function') {
+        for (let i = 0; i < 4; i++) {
+          const ang = (Math.PI / 4) + (i * Math.PI) / 2;
+          this.scene.spawnEnemyOrb(this.x, this.y - 24, Math.cos(ang) * 440, Math.sin(ang) * 440, { tint: 0xff6b84 });
+        }
+      }
       const wantReshield = shouldTriggerPhase2Reshield({
         hp: this.hp,
         maxHp: this.maxHp,

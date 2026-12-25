@@ -72,7 +72,7 @@ export function computeVoidChasmRects(grid, w, h, { tileSize = 128, inset = 22 }
   return computeWaterRects(grid, w, h, isVoidTile, { tileSize, inset });
 }
 
-const COSMIC_BACKDROP_KEYS = new Set(['C7L', 'C8F', 'C8L', 'C9L', 'C10F', 'C10L', 'C11L', 'BossRush']);
+const COSMIC_BACKDROP_KEYS = new Set(['C7L', 'C8F', 'C8L', 'C9L', 'C10F', 'C10L', 'C11L', 'MasterTrial', 'BossRush']);
 
 /** Calibrated Phaser 4.3 Sky/SkyStars + NoiseSimplex2D astronomy preset per indoor biome */
 export function astronomyBackdropPreset(def) {

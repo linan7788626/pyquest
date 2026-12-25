@@ -10,6 +10,8 @@ import { hasSave, clearSave, saveChapter } from '../core/save.js';
 import { formatProgressSummary } from '../core/mastery.js';
 import { parseClassroomWeek, weekToChapterId } from '../core/classroom.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
+import { loadMasterTrialBest } from '../core/masterTrial.js';
+import { computeSpeedrunMedal } from '../core/combat.js';
 import { buildCertificateData, loadStudentProfile, renderCertificatePng } from '../core/certificate.js';
 import { buildGraduationFinaleSummary } from '../core/graduationFinale.js';
 import { getLang, L, t } from '../core/i18n.js';
@@ -63,11 +65,12 @@ function unbindVictoryKeys() {
 // 在此剥掉，胜利封印页（#13）标题为纯文字 + 独立大金印
 const STRIP_EMOJI = /^[\s\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+\s*/u;
 
-export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
+export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush, onMasterTrial } = {}) {
   const el = document.getElementById('title');
   const btnStart = document.getElementById('btn-start');
   const btnNew = document.getElementById('btn-new');
   const btnBossRush = document.getElementById('btn-boss-rush');
+  const btnMasterTrial = document.getElementById('btn-master-trial');
   const btnHardcore = document.getElementById('btn-hardcore-toggle');
   const btnClassToggle = document.getElementById('btn-classroom-toggle');
   const btnTaOpen = document.getElementById('btn-ta-open');
@@ -98,8 +101,22 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
       btnHardcore.classList.toggle('active', hardcoreSelected);
       btnHardcore.setAttribute('aria-pressed', String(hardcoreSelected));
       btnHardcore.textContent = hardcoreSelected
-        ? t('★ 极限观星：开 (4❤·+22%速)', '★ Hardcore: ON (4❤ · +22% Spd)')
+        ? t('★ 极限观星：开 (4❤·双倍伤)', '★ Hardcore: ON (4❤ · 2× Dmg)')
         : t('★ 极限观星：关', '★ Hardcore: OFF');
+    }
+    if (btnMasterTrial) {
+      const mtBest = loadMasterTrialBest();
+      const ms = hardcoreSelected ? mtBest?.hardcoreBestMs : mtBest?.bestMs;
+      const rk = hardcoreSelected ? mtBest?.hardcoreBestRank : mtBest?.bestRank;
+      if (ms != null) {
+        btnMasterTrial.textContent = hardcoreSelected
+          ? t(`🏛️ ★极限大师殿 · ${formatRushTime(ms)} (${rk})`, `🏛️ ★HC Master Trial · ${formatRushTime(ms)} (${rk})`)
+          : t(`🏛️ 大师试炼殿 · ${formatRushTime(ms)} (${rk})`, `🏛️ Master Trial · ${formatRushTime(ms)} (${rk})`);
+      } else {
+        btnMasterTrial.textContent = hardcoreSelected
+          ? t('🏛️ ★极限大师试炼殿', '🏛️ ★HC Master Trial')
+          : t('🏛️ 大师试炼殿 (终局迷宫)', '🏛️ Master Trial Dungeon');
+      }
     }
     if (btnBossRush) {
       const best = loadBossRushBest();
@@ -197,6 +214,13 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush } = {}) {
     });
   }
 
+  if (btnMasterTrial && onMasterTrial) {
+    btnMasterTrial.addEventListener('click', () => {
+      el.classList.add('hidden');
+      onMasterTrial({ hardcore: hardcoreSelected });
+    });
+  }
+
   if (saved) {
     // 有存档：主按钮变「继续冒险」，副按钮「新的冒险」
     btnStart.addEventListener('click', () => {
@@ -251,9 +275,14 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart, onBossRu
 
   // 统计印（#13 + M4 评级）：用时 / 解开谜题 / 章节进度 / 本章评级（终章追加孤岛全收集印）
   // textContent 拼接后仍含「N / 11」，e2e 的章节进度断言不受影响
-  const elapsed = Math.max(0, Math.round((Date.now() - G.startTime) / 1000));
+  const elapsedMs = Math.max(0, Date.now() - (G.startTime || Date.now()));
+  const elapsed = Math.round(elapsedMs / 1000);
   const mm = Math.floor(elapsed / 60);
   const ss = String(elapsed % 60).padStart(2, '0');
+  const medal = isFinale ? computeSpeedrunMedal(elapsedMs, !!G.hardcore) : null;
+  const medalSeal = medal
+    ? `<div class="stat-seal"><span style="font-size:20px">${medal.icon}</span><b class="stat-num">${t(medal.labelZh, medal.labelEn)}</b><span class="stat-lbl">${t('速通勋章', 'Speedrun Medal')}</span></div>`
+    : '';
   const solved = G.answered.size;
   const doneCount = CHAPTERS.filter((c) => G.progress[c.id].done).length;
   const rank = rankInfo?.rank || G.chapterStats?.[ch?.id]?.bestRank;
@@ -272,6 +301,7 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart, onBossRu
     `<div class="stat-seal">${ICON.key}<b class="stat-num">${solved}</b><span class="stat-lbl">${t('解开谜题', 'Puzzles Solved')}</span></div>` +
     `<div class="stat-seal">${ICON.flag}<b class="stat-num">${doneCount} / ${CHAPTERS.length}</b><span class="stat-lbl">${t('章节进度', 'Chapter Progress')}</span></div>` +
     rankSeal +
+    medalSeal +
     gradSeal;
 
   const gradBar = document.getElementById('victory-graduation-bar');

@@ -31,7 +31,7 @@ export function nextComboStep(lastStep, lastAttackAt, now, windowMs = COMBO_WIND
   return lastStep >= 3 ? 1 : lastStep + 1;
 }
 
-/** Rule table for Standard vs ★ Hardcore Astronomer Mode */
+/** Rule table for Standard vs ★ Hardcore Astronomer Mode (Step 11: true high-stakes ruleset) */
 export function hardcoreModifiers(hardcore) {
   if (hardcore) {
     return {
@@ -40,6 +40,11 @@ export function hardcoreModifiers(hardcore) {
       bossEnrageRatio: 0.6,
       healRunesSealed: true,
       rushStageHeal: 1,
+      playerDamageMult: 2,
+      enemyDamageMult: 2,
+      wrongAnswerReshieldsBoss: true,
+      enrageExtraWave: true,
+      enrageTelegraphMult: 0.82,
     };
   }
   return {
@@ -48,7 +53,29 @@ export function hardcoreModifiers(hardcore) {
     bossEnrageRatio: 0.5,
     healRunesSealed: false,
     rushStageHeal: 2,
+    playerDamageMult: 1,
+    enemyDamageMult: 1,
+    wrongAnswerReshieldsBoss: false,
+    enrageExtraWave: false,
+    enrageTelegraphMult: 1.0,
   };
+}
+
+/** Pure speedrun medal tier for timed campaign / trial clears (Step 11) */
+export function computeSpeedrunMedal(elapsedMs, hardcore = false) {
+  const sec = Math.max(0, Math.floor((Number(elapsedMs) || 0) / 1000));
+  const prefixZh = hardcore ? '★极限·' : '';
+  const prefixEn = hardcore ? '★HC ' : '';
+  if (sec <= 18 * 60) {
+    return { id: 'gold', icon: '🥇', labelZh: `${prefixZh}星金速通`, labelEn: `${prefixEn}Gold Medal` };
+  }
+  if (sec <= 30 * 60) {
+    return { id: 'silver', icon: '🥈', labelZh: `${prefixZh}星银速通`, labelEn: `${prefixEn}Silver Medal` };
+  }
+  if (sec <= 45 * 60) {
+    return { id: 'bronze', icon: '🥉', labelZh: `${prefixZh}星铜速通`, labelEn: `${prefixEn}Bronze Medal` };
+  }
+  return { id: 'clear', icon: '✦', labelZh: `${prefixZh}试炼通关`, labelEn: `${prefixEn}Clear` };
 }
 
 /**

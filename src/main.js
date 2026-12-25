@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import BootScene from './scenes/BootScene.js';
 import BossRushScene from './scenes/BossRushScene.js';
+import MasterTrialScene from './scenes/MasterTrialScene.js';
 import { makeFieldScene, makeLairScene } from './scenes/ChapterScene.js';
 import { makeCottageScene } from './scenes/CottageScene.js';
 import { CHAPTERS } from './data/chapters.js';
@@ -32,8 +33,8 @@ for (const ch of CHAPTERS) {
   scenes.push(makeLairScene(ch));
   sceneKeys.push(ch.fieldKey, ch.lairKey);
 }
-scenes.push(BossRushScene);
-sceneKeys.push('BossRush');
+scenes.push(BossRushScene, MasterTrialScene);
+sceneKeys.push('BossRush', 'MasterTrial');
 for (const cottageDef of Object.values(VILLAGE_COTTAGES)) {
   scenes.push(makeCottageScene(cottageDef));
   sceneKeys.push(cottageDef.key);

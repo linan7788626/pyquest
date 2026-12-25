@@ -196,6 +196,7 @@ const INDOOR_BIOME_TINT = Object.freeze({
   C10F:    { floor: '#9486cc', floorAlpha: 0.26, wall: '#524784', wallAlpha: 0.28, faceAlpha: 0.18 },
   C10L:    { floor: '#8678c4', floorAlpha: 0.28, wall: '#463b78', wallAlpha: 0.30, faceAlpha: 0.20 },
   C11L:           { floor: '#ede3ce', floorAlpha: 0.08, wall: '#d8cbb4', wallAlpha: 0.14, faceAlpha: 0.06 },
+  MasterTrial:    { floor: '#e4dff2', floorAlpha: 0.14, wall: '#8f84b8', wallAlpha: 0.22, faceAlpha: 0.10 },
   BossRush:       { floor: '#9c86cc', floorAlpha: 0.26, wall: '#4d3e78', wallAlpha: 0.28, faceAlpha: 0.18 },
   VillageShop:    { floor: '#fff3dc', floorAlpha: 0.06, wall: '#d8a878', wallAlpha: 0.08, faceAlpha: 0.04 },
   VillageSmithy:  { floor: '#ffe8cc', floorAlpha: 0.08, wall: '#cf9868', wallAlpha: 0.10, faceAlpha: 0.05 },
@@ -443,7 +444,7 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
 
     // 1. Crisp floor base: v1.1.0 / v1.4.0 / v1.5.0 native 256px super-grid Wang floors for Cottages, Sanctums, Astral & Forge Lairs
     const isWoodStoneCottage = (def.key === 'VillageShop' || def.key === 'VillageInn' || def.key === 'VillageSmithy') && Boolean(diorama.wangWoodStone);
-    const isMarbleSanctum = (def.key === 'VillageSanctum' || def.key === 'C11L' || def.key === 'BossRush') && Boolean(diorama.wangFloorMarble);
+    const isMarbleSanctum = (def.key === 'VillageSanctum' || def.key === 'C11L' || def.key === 'MasterTrial' || def.key === 'BossRush') && Boolean(diorama.wangFloorMarble);
     const isAstralObsidianLair = (def.key === 'C8L' || def.key === 'C9L' || def.key === 'C10L') && Boolean(diorama.wangFloorObsidian);
     const isVolcanicForgeLair = (def.key === 'C4L' || def.key === 'C5L') && Boolean(diorama.wangFloorBasalt);
     if (isWoodStoneCottage) {

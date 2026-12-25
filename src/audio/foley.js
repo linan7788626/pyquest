@@ -52,7 +52,7 @@ const INTERIOR_KEYS = new Set(['VillageShop', 'VillageSmithy', 'VillageInn']);
 const ALPINE_KEYS = new Set(['C4F', 'C7F']);
 const VOLCANIC_KEYS = new Set(['C5F', 'C5L']);
 const COAST_KEYS = new Set(['C9F', 'C11F']);
-const DUNGEON_KEYS = new Set(['VillageSanctum', 'BossRush', 'Cave', 'C8F']);
+const DUNGEON_KEYS = new Set(['VillageSanctum', 'BossRush', 'MasterTrial', 'Cave', 'C8F']);
 const SILENT_KEYS = new Set(['Title', 'Boot', 'Victory']);
 
 /**

@@ -1571,7 +1571,7 @@
     .portrait #hud-top { top: calc(10px + var(--cam-pad)); }
     .portrait #area-banner { top: calc(64px + var(--cam-pad)); }
     .portrait #bounty-toast { top: calc(64px + var(--cam-pad)); }
-    .portrait #bossrush-hud { top: calc(14px + var(--cam-pad)); }
+    .portrait #bossrush-hud { top: calc(76px + var(--cam-pad)); }
     .portrait #minimap-wrap { bottom: calc(12px + var(--cam-pad)); }
     .portrait #boss-bar { top: calc(10px + var(--cam-pad)); bottom: auto; }
     .portrait #hud-toast { bottom: calc(56px + var(--cam-pad)); font-size: 22px; }
@@ -2434,12 +2434,12 @@
     }
     #bounty-toast.show { opacity: 1; transform: translate(-50%, 0); }
     #bossrush-hud {
-      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-      display: none; padding: 5px 16px; border-radius: 999px;
-      background: rgba(34, 21, 48, .88); border: 2px solid #ffd257;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, .38);
-      font-family: "JetBrains Mono", Consolas, monospace; font-size: 14px; font-weight: 700;
-      color: #ffe99c; letter-spacing: .5px; z-index: 14; pointer-events: none;
+      position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
+      display: none; padding: 3px 13px; border-radius: 999px;
+      background: rgba(28, 17, 42, .86); border: 1.5px solid #ffd257;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .38);
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 12.5px; font-weight: 700;
+      color: #ffe99c; letter-spacing: .4px; z-index: 14; pointer-events: none;
     }
     #bossrush-hud.show { display: block; }
     #bossrush-backdrop {
@@ -2463,14 +2463,16 @@
     .br-stat span { font-family: var(--font-kai); font-size: 12px; color: #8c6d45; }
     .br-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
     .title-sub-actions { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
-    #btn-boss-rush {
+    #btn-boss-rush, #btn-master-trial {
       font-family: var(--font-kai); font-size: 14px; font-weight: 700;
-      padding: 6px 18px; border-radius: 999px;
+      padding: 6px 16px; border-radius: 999px;
       border: 2px solid rgba(255, 210, 87, .7);
       background: rgba(124, 52, 168, .35); color: #ffe9a8; cursor: pointer;
       transition: background .14s ease, transform .14s ease;
     }
-    #btn-boss-rush:hover { background: rgba(154, 72, 198, .55); transform: translateY(-1px); }
+    #btn-boss-rush:hover, #btn-master-trial:hover { background: rgba(154, 72, 198, .55); transform: translateY(-1px); }
+    #btn-master-trial { background: rgba(46, 98, 138, .48); border-color: rgba(124, 232, 255, .72); color: #dcf9ff; }
+    #btn-master-trial:hover { background: rgba(58, 122, 168, .66); }
     #btn-hardcore-toggle {
       font-family: var(--font-kai); font-size: 13.5px; font-weight: 700;
       padding: 6px 15px; border-radius: 999px;
@@ -2941,7 +2943,8 @@
           <button class="btn primary" id="btn-start">开始冒险</button>
           <div class="title-sub-actions">
             <button class="btn ghost" id="btn-new" style="display:none">新的冒险</button>
-            <button type="button" id="btn-boss-rush">⚔️ 5 连 BOSS 车轮战 (速通模式)</button>
+            <button type="button" id="btn-boss-rush">⚔️ 7 连 BOSS 车轮战 (速通模式)</button>
+            <button type="button" id="btn-master-trial">🏛️ 大师试炼殿 (终局迷宫)</button>
             <button type="button" id="btn-hardcore-toggle" aria-pressed="false">★ 极限观星：关</button>
           </div>
           <div class="title-classroom">
@@ -3059,6 +3062,7 @@
             <p id="br-sub"></p>
             <div id="br-stats"></div>
             <div class="br-actions">
+              <button class="btn" id="br-copy-code" type="button" style="display:none">📋 复制榜单核验码</button>
               <button class="btn primary" id="br-retry" type="button">↻ 再次挑战</button>
               <button class="btn" id="br-exit" type="button">返回冒险</button>
             </div>

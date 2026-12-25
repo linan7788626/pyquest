@@ -28,6 +28,7 @@ export const INDOOR_AMBIENT_RGB = Object.freeze({
   C10L:     [158, 150, 192],
   C11L:     [186, 178, 198],
   BossRush: [168, 156, 196],
+  MasterTrial: [192, 184, 214],
   VillageShop:    [224, 206, 184],
   VillageSmithy:  [218, 194, 172],
   VillageInn:     [212, 182, 168],

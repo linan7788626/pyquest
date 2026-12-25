@@ -195,7 +195,7 @@ export function isSanctumMarbleSuperCell(defKey, superW, superH, sx, sy) {
   if (defKey === 'VillageSanctum') {
     return sx >= 2 && sx <= 4 && sy >= 0 && sy <= 4;
   }
-  if (defKey === 'C11L') {
+  if (defKey === 'C11L' || defKey === 'MasterTrial') {
     const mid = Math.floor(superW / 2);
     return (
       (sy >= 1 && sy <= 3 && sx >= 2 && sx <= superW - 3) ||

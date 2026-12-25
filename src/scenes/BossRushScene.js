@@ -17,7 +17,10 @@ import {
   computeBossRushRank,
   loadBossRushBest,
   saveBossRushRecord,
+  buildBossRushCheckInLine,
 } from '../core/bossRush.js';
+import { loadStudentProfile } from '../core/certificate.js';
+import { getLang } from '../core/i18n.js';
 export { getBossRushStageTheme };
 import { CHAPTERS } from '../data/chapters.js';
 import { T } from '../data/maps.js';
@@ -462,8 +465,32 @@ export default class BossRushScene extends WorldScene {
     const titleEl = document.getElementById('br-title');
     const subEl = document.getElementById('br-sub');
     const statsEl = document.getElementById('br-stats');
+    const copyBtn = document.getElementById('br-copy-code');
     const retryBtn = document.getElementById('br-retry');
     const exitBtn = document.getElementById('br-exit');
+    if (copyBtn) {
+      if (cleared) {
+        const prof = loadStudentProfile();
+        const entry = buildBossRushCheckInLine({
+          studentName: prof.name,
+          studentId: prof.id,
+          elapsedMs: this.rushElapsedMs,
+          hits: this.rushDamage,
+          rank,
+          hardcore: this.rushHardcore,
+          lang: getLang(),
+        });
+        copyBtn.style.display = '';
+        copyBtn.textContent = t(`📋 复制榜单核验码 (${entry.checkCode})`, `📋 Copy Leaderboard Code (${entry.checkCode})`);
+        copyBtn.onclick = async () => {
+          try { await navigator.clipboard.writeText(entry.line); } catch { /* noop */ }
+          copyBtn.textContent = t(`✓ 已复制核验行 (${entry.checkCode})`, `✓ Copied (${entry.checkCode})`);
+          sfx.pickup?.();
+        };
+      } else {
+        copyBtn.style.display = 'none';
+      }
+    }
     const best = record || loadBossRushBest();
     const bestMs = this.rushHardcore ? best?.hardcoreBestMs : best?.bestMs;
     const bestRank = this.rushHardcore ? best?.hardcoreBestRank : best?.bestRank;

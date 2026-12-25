@@ -43,6 +43,11 @@ test('hardcoreModifiers returns pinned standard vs hardcore rule tables', () => 
     bossEnrageRatio: 0.5,
     healRunesSealed: false,
     rushStageHeal: 2,
+    playerDamageMult: 1,
+    enemyDamageMult: 1,
+    wrongAnswerReshieldsBoss: false,
+    enrageExtraWave: false,
+    enrageTelegraphMult: 1.0,
   });
   assert.deepEqual(hardcoreModifiers(true), {
     maxHeartsBase: 4,
@@ -50,6 +55,11 @@ test('hardcoreModifiers returns pinned standard vs hardcore rule tables', () => 
     bossEnrageRatio: 0.6,
     healRunesSealed: true,
     rushStageHeal: 1,
+    playerDamageMult: 2,
+    enemyDamageMult: 2,
+    wrongAnswerReshieldsBoss: true,
+    enrageExtraWave: true,
+    enrageTelegraphMult: 0.82,
   });
 });
 

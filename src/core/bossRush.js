@@ -244,3 +244,156 @@ export function saveBossRushRecord({ elapsedMs, rank, hardcore = false }) {
   } catch { /* ignore storage quota */ }
   return { record, isNewBest };
 }
+
+function fnv1aRush(str, seed = 0x811c9dc5) {
+  let h = seed >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** Deterministic tamper-evident checksum (`P4A-RUSH-XXXX`) for Boss Rush class leaderboard exports (Step 11) */
+export function computeBossRushCheckCode({
+  studentName = '',
+  studentId = '',
+  timeLabel = '00:00.0',
+  hits = 0,
+  rank = 'B',
+  hardcore = false,
+  issuedDate = '',
+} = {}) {
+  const parts = [
+    'P4A@UCAS-RUSH-v1',
+    String(studentName || '').trim(),
+    String(studentId || '').trim(),
+    String(timeLabel || '00:00.0').trim(),
+    String(Math.max(0, Math.floor(Number(hits) || 0))),
+    String(rank || 'B').trim(),
+    hardcore ? 'HARDCORE' : 'STANDARD',
+    String(issuedDate || '').trim(),
+  ];
+  const canonical = parts.join('|');
+  const h = fnv1aRush(canonical + '#BOSSRUSH', 0x9e3779b1).toString(36).toUpperCase().padStart(7, '0').slice(-4);
+  return `P4A-RUSH-${h}`;
+}
+
+/** Build a copyable bilingual Boss Rush leaderboard submission line verified by `?ta=1` */
+export function buildBossRushCheckInLine({
+  studentName = '',
+  studentId = '',
+  elapsedMs = 0,
+  hits = 0,
+  rank = null,
+  hardcore = false,
+  issuedDate = new Date().toISOString().slice(0, 10),
+  lang = 'zh',
+} = {}) {
+  const name = String(studentName || '').trim() || (lang === 'en' ? 'UCAS Challenger' : '国科大挑战者');
+  const sid = String(studentId || '').trim() || 'P4A-STUDENT';
+  const timeLabel = formatRushTime(elapsedMs);
+  const safeHits = Math.max(0, Math.floor(Number(hits) || 0));
+  const safeRank = RANK_ORDER[rank] ? rank : computeBossRushRank(elapsedMs, safeHits);
+  const code = computeBossRushCheckCode({
+    studentName: name,
+    studentId: sid,
+    timeLabel,
+    hits: safeHits,
+    rank: safeRank,
+    hardcore: !!hardcore,
+    issuedDate,
+  });
+  const modeEn = hardcore ? '★ HARDCORE 7/7' : 'STANDARD 7/7';
+  const modeZh = hardcore ? '★ 极限 7/7' : '标准 7/7';
+  const line = lang === 'en'
+    ? `[PyQuest BossRush] ${name} (${sid}) | ${modeEn} | Time ${timeLabel} | Hits ${safeHits} | Rank ${safeRank} | Date: ${issuedDate} | Code: ${code}`
+    : `[PyQuest · 车轮战] ${name}（${sid}）｜ ${modeZh} ｜ 用时 ${timeLabel} ｜ 受伤 ${safeHits} ｜ 评级 ${safeRank} ｜ 日期 ${issuedDate} ｜ 核验码 ${code}`;
+  return {
+    studentName: name,
+    studentId: sid,
+    timeLabel,
+    hits: safeHits,
+    rank: safeRank,
+    hardcore: !!hardcore,
+    issuedDate,
+    checkCode: code,
+    line,
+  };
+}
+
+/** Parse and cryptographically verify a Boss Rush leaderboard line in `?ta=1` TA Grader */
+export function parseBossRushCheckInLine(rawLine) {
+  const raw = String(rawLine || '').trim();
+  const idx = raw.search(/\[PyQuest(?:\s*·)?\s*(?:BossRush|车轮战)\]/);
+  if (idx < 0) return { valid: false, status: 'malformed', source: 'bossrush', raw, reason: 'missing_header' };
+  const segments = raw.slice(idx).trim().split(/\s*[|｜]\s*/);
+  if (segments.length !== 7) {
+    return { valid: false, status: 'malformed', source: 'bossrush', raw, reason: 'segment_count' };
+  }
+  const headM = segments[0].match(/^\[PyQuest(?:\s*·)?\s*(?:BossRush|车轮战)\]\s*(.+)\s*[（(]([^）)]+)[）)]$/);
+  if (!headM) return { valid: false, status: 'malformed', source: 'bossrush', raw, reason: 'header_format' };
+  const studentName = headM[1].trim();
+  const studentId = headM[2].trim();
+
+  const modeStr = segments[1].trim();
+  const isHc = /^★\s*(?:HARDCORE|极限)\s*7\/7$/.test(modeStr);
+  const isStd = /^(?:STANDARD|标准)\s*7\/7$/.test(modeStr);
+  if (!isHc && !isStd) {
+    return { valid: false, status: 'malformed', source: 'bossrush', studentName, studentId, raw, reason: 'mode_format' };
+  }
+  const hardcore = isHc;
+
+  const timeM = segments[2].trim().match(/^(?:Time|用时)\s*(\d{2}:\d{2}\.\d)$/);
+  if (!timeM) return { valid: false, status: 'malformed', source: 'bossrush', studentName, studentId, raw, reason: 'time_format' };
+  const timeLabel = timeM[1];
+
+  const hitsM = segments[3].trim().match(/^(?:Hits|受伤)\s*(\d+)$/);
+  if (!hitsM) return { valid: false, status: 'malformed', source: 'bossrush', studentName, studentId, raw, reason: 'hits_format' };
+  const hits = Number(hitsM[1]);
+
+  const rankM = segments[4].trim().match(/^(?:Rank|评级)\s*(S\+|S|A|B)$/);
+  if (!rankM) return { valid: false, status: 'malformed', source: 'bossrush', studentName, studentId, raw, reason: 'rank_format' };
+  const rank = rankM[1];
+
+  const dateM = segments[5].trim().match(/^(?:Date:|日期)\s*(\d{4}-\d{2}-\d{2})$/);
+  if (!dateM) return { valid: false, status: 'malformed', source: 'bossrush', studentName, studentId, raw, reason: 'date_format' };
+  const issuedDate = dateM[1];
+
+  const codeM = segments[6].trim().match(/^(?:Code:|核验码)\s*(P4A-RUSH-[A-Z0-9]{4})$/);
+  if (!codeM) return { valid: false, status: 'malformed', source: 'bossrush', studentName, studentId, raw, reason: 'code_format' };
+  const checkCode = codeM[1];
+
+  const expectedCode = computeBossRushCheckCode({
+    studentName,
+    studentId,
+    timeLabel,
+    hits,
+    rank,
+    hardcore,
+    issuedDate,
+  });
+  const valid = checkCode === expectedCode;
+  return {
+    valid,
+    status: valid ? 'valid' : 'tampered',
+    source: 'bossrush',
+    studentName,
+    studentId,
+    doneCount: 7,
+    totalChapters: 7,
+    solvedUnique: 0,
+    totalQuestions: 0,
+    accuracyPct: 100,
+    ranks: [rank],
+    hardcore,
+    timeLabel,
+    hits,
+    rank,
+    issuedDate,
+    checkCode,
+    expectedCode,
+    raw,
+    reason: valid ? '' : 'checksum_mismatch',
+  };
+}

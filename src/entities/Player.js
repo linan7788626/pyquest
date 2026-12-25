@@ -15,7 +15,7 @@ import { getRelicModifiers } from '../core/relics.js';
 import { getActiveCloak } from '../core/treasures.js';
 import { computeGrowthModifiers, consumeArmedBoost, addBoostPoints } from '../core/growth.js';
 import { DUNGEON_ITEMS, hasDungeonItem } from '../core/dungeonGear.js';
-import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js';
+import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep, hardcoreModifiers } from '../core/combat.js';
 import { evaluateShieldGuard } from '../core/dungeonPuzzles.js';
 import {
   JUMP_DURATION_MS,
@@ -673,11 +673,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
     sfx.skillCast();
     if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
+    const hcDmgMult = hardcoreModifiers(G.hardcore).playerDamageMult || 1;
     castSkill(scene, this, sk.id, {
       fxDepth: fixedFxDepth,
       groundImpact: spawnGroundImpact,
       darkMatterBurst: spawnDarkMatterBurst,
-      bonusDmg: growthMods.skillBonusDmg + boost.bonusDmg,
+      bonusDmg: Math.round((sk.damage + growthMods.skillBonusDmg + boost.bonusDmg) * hcDmgMult) - sk.damage,
       radiusMult: boost.radiusMult,
       auraTint: boost.spent > 0 ? 0xffe066 : growthMods.jobAuraTint,
       healBonus: growthMods.healBonus,
@@ -743,7 +744,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const [ox, oy] = offsets[this.facing] || offsets.right;
     const cloak = getActiveCloak(G);
     const finisherExtra = step === 3 ? growthMods.finisherBonusDmg : 0;
-    const baseDmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus + finisherExtra + boost.bonusDmg;
+    const hcDmgMult = hardcoreModifiers(G.hardcore).playerDamageMult || 1;
+    const baseDmg = ((now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus + finisherExtra + boost.bonusDmg) * hcDmgMult;
     const aerial = evaluateAerialJumpSlash({ isAirborne: this.isJumping(now), baseDmg, baseReachMult: spec.reachMult * growthMods.swordReachMult * (boost.spent > 0 ? 1.12 : 1) });
     const slashTint = boost.spent > 0
       ? 0xffe066
@@ -813,7 +815,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this._playToyScalePulse(1.13, 0.88, 70);
     const growthMods = computeGrowthModifiers(G);
     const boost = consumeArmedBoost(G);
-    const dmg = (now < (this.empowerUntil || 0) ? 3 : 2) + growthMods.finisherBonusDmg + boost.bonusDmg;
+    const hcDmgMult = hardcoreModifiers(G.hardcore).playerDamageMult || 1;
+    const dmg = ((now < (this.empowerUntil || 0) ? 3 : 2) + growthMods.finisherBonusDmg + boost.bonusDmg) * hcDmgMult;
     const spinRadius = Math.round(SPIN_SLASH_RADIUS * boost.radiusMult);
     if (boost.spent > 0) sfx.chargeReady?.();
     applyWorldSpinAttack(scene, this.x, this.y, spinRadius, dmg);
@@ -862,10 +865,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    G.hearts -= amount;
-    if (scene.onPlayerDamaged) scene.onPlayerDamaged(amount);
+    const effectiveAmount = Math.max(1, Math.round(amount * (hardcoreModifiers(G.hardcore).enemyDamageMult || 1)));
+    G.hearts -= effectiveAmount;
+    if (scene.onPlayerDamaged) scene.onPlayerDamaged(effectiveAmount);
     if (scene.ch && !scene.ch.isBossRush && G.chapterStats?.[scene.ch.id]) {
-      G.chapterStats[scene.ch.id].damageTaken = (G.chapterStats[scene.ch.id].damageTaken || 0) + amount;
+      G.chapterStats[scene.ch.id].damageTaken = (G.chapterStats[scene.ch.id].damageTaken || 0) + effectiveAmount;
     }
     updateHud();
     sfx.hurt();

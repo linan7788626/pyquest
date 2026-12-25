@@ -34,7 +34,7 @@ export function resolveMinimapCellColor(def, x, y) {
   const sx = Math.floor(x / 2);
   const sy = Math.floor(y / 2);
 
-  if (key === 'VillageSanctum' || key === 'C11L' || key === 'BossRush' || def?.floorTexture === 'sf_tile_sanctum_marble') {
+  if (key === 'VillageSanctum' || key === 'C11L' || key === 'MasterTrial' || key === 'BossRush' || def?.floorTexture === 'sf_tile_sanctum_marble') {
     if (cell === T.DWALL) return '#7b6a52';
     return isSanctumMarbleSuperCell(key, superW, superH, sx, sy) ? '#e8dec6' : '#cfc3aa';
   }
