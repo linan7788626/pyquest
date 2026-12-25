@@ -35,8 +35,8 @@ const STATIC_EN = {
   'lg-open': 'Open',
   'lg-lock': 'Locked',
   subtitle: 'Learn Python for Astronomy in a Zelda-Style Adventure',
-  keys: `<kbd>Arrows</kbd> / <kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>J</kbd> / <kbd>Space</kbd> attack &nbsp;·&nbsp; <kbd>U</kbd> / <kbd>Z</kbd> jump &nbsp;·&nbsp; <kbd>I</kbd> / <kbd>X</kbd> bow &nbsp;·&nbsp; <kbd>L</kbd> / <kbd>C</kbd> shield &nbsp;·&nbsp; <kbd>Shift</kbd> / <kbd>K</kbd> dash &nbsp;·&nbsp; <kbd>E</kbd> interact &nbsp;·&nbsp; <kbd>F</kbd> lift &nbsp;·&nbsp; <kbd>B</kbd> spellbook &nbsp;·&nbsp; <kbd>Esc</kbd> pause<br />
-        Part I (Ch. 1–8): basics → functions → NumPy → astro packages → speed-up → numerical methods → signals → dark matter · Part II (Ch. 9–11): statistics → vibe coding → graduation trial!`,
+  keys: `<kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>J</kbd>/<kbd>Space</kbd> sword &nbsp;·&nbsp; <kbd>L</kbd> shield &nbsp;·&nbsp; <kbd>Shift</kbd> dash &nbsp;·&nbsp; <kbd>E</kbd> interact/lift &nbsp;·&nbsp; <kbd>I</kbd>/<kbd>U</kbd>/<kbd>O</kbd> gear &nbsp;·&nbsp; <kbd>Q</kbd>/<kbd>R</kbd> skill &amp; boost &nbsp;·&nbsp; <kbd>Esc</kbd> remap &amp; text size<br />
+        7 Hand-Built Dungeons · 7 Unique Bosses · Full 11-Week P4A@UCAS Syllabus (276 Quizzes + Live Python + Starpath)!`,
   'btn-restart': 'Abandon & Restart',
   'btn-copy-summary': '📋 Copy Progress',
   'pause-title': 'Paused · Controls & Audio',

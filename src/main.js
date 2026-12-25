@@ -11,6 +11,7 @@ import { makeCottageScene } from './scenes/CottageScene.js';
 import { CHAPTERS } from './data/chapters.js';
 import { VILLAGE_COTTAGES } from './data/cottageInteriors.js';
 import { initAutosave, saveGame } from './core/save.js';
+import { applyTextScale } from './core/controls.js';
 import { initTouchControls } from './ui/TouchControls.js';
 import { captureRuntimeError, createFpsComfortMonitor } from './core/betaDiagnostics.js';
 import { loadDioramaFxEnabled, saveDioramaFxEnabled } from './core/dungeonPuzzles.js';
@@ -66,6 +67,7 @@ const game = new Phaser.Game(config);
 
 // ---------- 自动存档（HUD 更新 / 关页时写入 localStorage） ----------
 initAutosave();
+applyTextScale();
 
 // ---------- 测试接缝（window.__PYQUEST__）：只读查询 + 语义化作弊指令 ----------
 // 面向 E2E 脚本的稳定入口（见 src/core/seam.js）；正常游戏路径不经过它

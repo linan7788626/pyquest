@@ -15,6 +15,16 @@ import { getHeartPieceStatus } from '../core/heartPieces.js';
 import { loadDioramaFxEnabled, saveDioramaFxEnabled } from '../core/dungeonPuzzles.js';
 import { loadScreenShakeEnabled, saveScreenShakeEnabled } from '../core/gameFeel.js';
 import { PERF_TIERS, loadPerfTierPref, savePerfTierPref } from '../core/performanceTier.js';
+import {
+  CONTROL_SPECS,
+  TEXT_SCALES,
+  loadKeymap,
+  remapControlAction,
+  resetKeymap,
+  formatKeyCode,
+  loadTextScale,
+  saveTextScale,
+} from '../core/controls.js';
 import { TIME_OF_DAY_MODES, loadTimeOfDayPref, saveTimeOfDayPref } from '../display/phaser4Fx.js';
 import { assetUrl } from '../assets/urls.js';
 import { computeIslandCompletion } from '../core/islandCompletion.js';
@@ -38,6 +48,8 @@ export class PauseMenu {
     this.shakeToggleBtn = document.getElementById('pause-shake-toggle');
     this.todToggleBtn = document.getElementById('pause-tod-toggle');
     this.perfToggleBtn = document.getElementById('pause-perf-toggle');
+    this.textScaleBtn = document.getElementById('pause-text-scale');
+    this._listeningAction = null;
     this.masterSlider = document.getElementById('vol-master');
     this.bgmSlider = document.getElementById('vol-bgm');
     this.sfxSlider = document.getElementById('vol-sfx');
@@ -52,6 +64,21 @@ export class PauseMenu {
     this.gearStripEl = document.getElementById('pause-gear-strip');
 
     this._onKey = (e) => {
+      if (this.isOpen && this._listeningAction) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          this._listeningAction = null;
+          this.renderLabels();
+          return;
+        }
+        const res = remapControlAction(this._listeningAction, e.code);
+        this._listeningAction = null;
+        if (res.ok) sfx.pickup?.();
+        else sfx.wrong?.();
+        this.renderLabels();
+        return;
+      }
       if (this.isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isConfirmOpen()) {
         const modal = document.getElementById('pause-modal');
         const controls = modal
@@ -169,6 +196,14 @@ export class PauseMenu {
       sfx.talk();
       this.syncAudioUI();
     };
+    this._onTextScale = () => {
+      const cur = loadTextScale();
+      const idx = TEXT_SCALES.indexOf(cur);
+      const next = TEXT_SCALES[(idx + 1) % TEXT_SCALES.length];
+      saveTextScale(next);
+      sfx.talk();
+      this.syncAudioUI();
+    };
     this._onMaster = (e) => { sfx.setVolume('master', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onBgm = (e) => { sfx.setVolume('bgm', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onSfx = (e) => { sfx.setVolume('sfx', Number(e.target.value) / 100); this.syncAudioUI(); };
@@ -271,6 +306,7 @@ export class PauseMenu {
     this.shakeToggleBtn?.addEventListener('click', this._onShakeToggle);
     this.todToggleBtn?.addEventListener('click', this._onTodToggle);
     this.perfToggleBtn?.addEventListener('click', this._onPerfToggle);
+    this.textScaleBtn?.addEventListener('click', this._onTextScale);
     this.masterSlider?.addEventListener('input', this._onMaster);
     this.bgmSlider?.addEventListener('input', this._onBgm);
     this.sfxSlider?.addEventListener('input', this._onSfx);
@@ -298,29 +334,41 @@ export class PauseMenu {
       )).join('');
     }
     if (!this.controlsEl) return;
-    const kcSpace = `<img class="ui-keycap-space-inline" src="${assetUrl('anim/sf_ui_keycap_space.webp')}" alt="" aria-hidden="true" />`;
-    const kcE = `<img class="ui-keycap-inline" src="${assetUrl('anim/sf_ui_keycap_e.webp')}" alt="" aria-hidden="true" />`;
-    const icFeather = `<img class="ui-gear-inline" src="${assetUrl('anim/sf_item_rocs_feather.webp')}" alt="" aria-hidden="true" />`;
-    const icBoots = `<img class="ui-gear-inline" src="${assetUrl('anim/sf_item_pegasus_boots.webp')}" alt="" aria-hidden="true" />`;
-    const rows = [
-      ['WASD / ↑↓←→', t('移动角色', 'Move'), ''],
-      ['J / Space', t('挥剑 / 蓄力旋风斩', 'Sword / Spin Slash'), kcSpace],
-      ['L / C', t('举盾格挡 / 弹幕盾反', 'Shield Guard & Parry'), ''],
-      ['U/Z · I/X · O/V', t('跳跃 · 星辰弓 · 疾风回旋镖', 'Jump · Bow · Boomerang'), icFeather],
-      ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)'), icBoots],
-      ['Q / R', t('Python 战技 / 切换 BP 增幅', 'Python Skill / Arm Boost (BP)'), ''],
-      ['E / F', t('交互对话 / 举桶投掷', 'Interact / Lift & Throw'), kcE],
-      ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review'), ''],
-      ['N / Tab', t('小地图 / 世界地图', 'Minimap / World Map'), ''],
-      ['M / Esc', t('静音 / 暂停菜单', 'Mute & Pause Menu'), ''],
-    ];
+    const km = loadKeymap();
+    const headerRow = `<div class="pause-ctrl-head">`
+      + `<span style="font-size:11.5px;color:#7a5a32">${t('点击按键即可自定义改键（WASD/方向键移动 · E 兼具交互与举桶）', 'Click any key badge to remap (WASD/Arrows move · E interacts & lifts)')}</span>`
+      + `<button type="button" class="pause-ctrl-reset" id="pause-reset-keys">${t('↺ 恢复默认', '↺ Reset')}</button>`
+      + `</div>`;
+    const coreRows = CONTROL_SPECS.map((spec) => {
+      const isListening = this._listeningAction === spec.id;
+      const keyTxt = isListening ? t('请按键…', 'Press key…') : formatKeyCode(km[spec.id]);
+      const aliasHint = !isListening && spec.aliases.length
+        ? ` / ${spec.aliases.map(formatKeyCode).filter((a, i, arr) => a !== keyTxt && arr.indexOf(a) === i).join(' / ')}`
+        : '';
+      return `<div class="ctrl-row">`
+        + `<span class="ctrl-key-wrap"><button type="button" class="ctrl-remap-btn${isListening ? ' listening' : ''}" data-remap-action="${spec.id}">${keyTxt}${aliasHint}</button></span>`
+        + `<span>${t(spec.nameZh, spec.nameEn)}</span>`
+        + `</div>`;
+    }).join('');
     const gpBadge = `<div class="pause-gamepad-row">`
       + `<img class="pause-gamepad-icon" src="${assetUrl('anim/sf_ui_gamepad_abxy.webp')}" alt="" aria-hidden="true" />`
-      + `<span>${t('手柄即插即玩：A 交互 · X 挥剑 · B 冲刺 · Y 战技', 'Gamepad Ready: A Interact · X Attack · B Dash · Y Skill')}</span>`
+      + `<span>${t('手柄即插即玩：A 交互 · X 挥剑 · B 冲刺 · Y 战技 · Tab 大地图 · B 魔典', 'Gamepad Ready: A Interact · X Attack · B Dash · Y Skill · Tab Map · B Spellbook')}</span>`
       + `</div>`;
-    this.controlsEl.innerHTML = rows.map(([k, desc, iconHtml]) => (
-      `<div class="ctrl-row"><span class="ctrl-key-wrap">${iconHtml}<kbd>${k}</kbd></span><span>${desc}</span></div>`
-    )).join('') + gpBadge;
+    this.controlsEl.innerHTML = headerRow + coreRows + gpBadge;
+    this.controlsEl.querySelectorAll('[data-remap-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.remapAction;
+        this._listeningAction = this._listeningAction === id ? null : id;
+        sfx.talk?.();
+        this.renderLabels();
+      });
+    });
+    this.controlsEl.querySelector('#pause-reset-keys')?.addEventListener('click', () => {
+      this._listeningAction = null;
+      resetKeymap();
+      sfx.pickup?.();
+      this.renderLabels();
+    });
     if (this.starpathBtn) {
       const lv = G.growth?.level || 1;
       this.starpathBtn.textContent = t(`✦ 星途 (Lv.${lv})`, `✦ Starpath (Lv.${lv})`);
@@ -375,8 +423,8 @@ export class PauseMenu {
       const fxOn = loadDioramaFxEnabled();
       this.fxToggleBtn.setAttribute('aria-pressed', String(fxOn));
       this.fxToggleBtn.textContent = fxOn
-        ? t('✨ 微缩景深：开', '✨ Diorama FX: ON')
-        : t('✨ 微缩景深：关', '✨ Diorama FX: OFF');
+        ? t('✨ 景深：开', '✨ FX: ON')
+        : t('✨ 景深：关', '✨ FX: OFF');
     }
     if (this.shakeToggleBtn) {
       const shakeOn = loadScreenShakeEnabled();
@@ -405,6 +453,16 @@ export class PauseMenu {
         low: t('⚡ 性能：省电', '⚡ Perf: Low'),
       };
       this.perfToggleBtn.textContent = pLabels[tier] || pLabels.auto;
+    }
+    if (this.textScaleBtn) {
+      const ts = loadTextScale();
+      this.textScaleBtn.dataset.scale = ts;
+      const tLabels = {
+        sm: t('🔤 字号：标准', '🔤 Text: Std'),
+        md: t('🔤 字号：放大', '🔤 Text: Large'),
+        lg: t('🔤 字号：超大', '🔤 Text: XL'),
+      };
+      this.textScaleBtn.textContent = tLabels[ts] || tLabels.sm;
     }
   }
 
@@ -459,6 +517,8 @@ export class PauseMenu {
     this.shakeToggleBtn?.removeEventListener('click', this._onShakeToggle);
     this.todToggleBtn?.removeEventListener('click', this._onTodToggle);
     this.perfToggleBtn?.removeEventListener('click', this._onPerfToggle);
+    this.textScaleBtn?.removeEventListener('click', this._onTextScale);
+    this._listeningAction = null;
     this.masterSlider?.removeEventListener('input', this._onMaster);
     this.bgmSlider?.removeEventListener('input', this._onBgm);
     this.sfxSlider?.removeEventListener('input', this._onSfx);

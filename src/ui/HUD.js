@@ -11,6 +11,7 @@ import { activeSkill, skillStaffIcon } from '../core/skills.js';
 import { resolveHeroGearTier } from '../core/relics.js';
 import { getHeartPieceStatus } from '../core/heartPieces.js';
 import { MAX_BP, ensureGrowth, cycleBoostArmed } from '../core/growth.js';
+import { loadKeymap, matchesControlAction, formatKeyCode } from '../core/controls.js';
 
 // 保持 SVG 外壳、尺寸与 #hearts svg 测试契约；内嵌 NLI 平滑 PNG。
 // PNG href 经 src/assets/urls.js 部署基座解析器发出（子目录挂载 404 修复）。
@@ -74,8 +75,9 @@ export class HUD {
     this._onSkillCd = (e) => this._flashSkillCd(e?.detail?.cooldownMs || 2400);
     this._onBounty = (e) => this._showBountyToast(e?.detail?.bounty);
     this._onGrowth = (e) => this._showGrowthToast(e?.detail);
+    this._onControls = () => { this._renderBpPips(); this.renderSkill(); };
     this._onBoostKey = (e) => {
-      if (e.repeat || (e.key !== 'r' && e.key !== 'R')) return;
+      if (e.repeat || !matchesControlAction(loadKeymap(), 'boost', e.code)) return;
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (document.querySelector('#quiz-backdrop.show, #pause-backdrop.show, #spellbook-backdrop.show, #map-backdrop.show, #ta-backdrop.show, #bossrush-backdrop.show, #dialogue.show, #title:not(.hidden), #victory:not(.hidden)')) return;
@@ -91,6 +93,7 @@ export class HUD {
     document.addEventListener('pyquest:skill-cd', this._onSkillCd);
     document.addEventListener('pyquest:bounty', this._onBounty);
     document.addEventListener('pyquest:growth', this._onGrowth);
+    document.addEventListener('pyquest:controls', this._onControls);
     document.addEventListener('keydown', this._onBoostKey);
     this.render();
     this._renderBpPips();
@@ -165,9 +168,10 @@ export class HUD {
     if (!sk) { this.skillBadgeEl.classList.remove('show'); return; }
     const staffSrc = assetUrl(`anim/${skillStaffIcon(sk)}`);
     const barCol = sk.barColor || '#63d8ff';
+    const skillKeyLbl = formatKeyCode(loadKeymap().skill);
     this.skillBadgeEl.innerHTML =
       `<img class="skill-staff-icon" src="${staffSrc}" alt="" aria-hidden="true" />`
-      + `<kbd>Q</kbd><span class="skill-name-txt">${t(sk.nameZh, sk.nameEn)}</span>`
+      + `<kbd>${skillKeyLbl}</kbd><span class="skill-name-txt">${t(sk.nameZh, sk.nameEn)}</span>`
       + `<span class="skill-mana-track"><span class="skill-mana-fill" style="--skill-col:${barCol}"></span></span>`;
     this.skillBadgeEl.classList.add('show');
   }
@@ -195,15 +199,8 @@ export class HUD {
     this._skillCdT = setTimeout(() => this.skillBadgeEl?.classList.remove('cooling'), ms);
   }
 
-  _showBountyToast(bounty) {
-    if (!bounty || !this.bountyToastEl) return;
-    this.bountyToastEl.textContent = t(
-      `🏆 悬赏达成：${bounty.icon} ${bounty.nameZh}`,
-      `🏆 Bounty Unlocked: ${bounty.icon} ${bounty.nameEn}`,
-    );
-    this.bountyToastEl.classList.add('show');
-    clearTimeout(this._bountyT);
-    this._bountyT = setTimeout(() => this.bountyToastEl?.classList.remove('show'), 2800);
+  _showBountyToast() {
+    // Step 12: Keep the world screen serene (bounties remain silently tracked in state/Spellbook).
   }
 
   _showGrowthToast(detail) {
@@ -235,7 +232,8 @@ export class HUD {
       const cls = i < armed ? 'bp-dot armed' : (i < bp ? 'bp-dot lit' : 'bp-dot');
       return `<span class="${cls}"></span>`;
     }).join('');
-    this.bpPipsEl.innerHTML = `${dots}<span class="bp-key">R</span>`;
+    const boostKeyLbl = formatKeyCode(loadKeymap().boost);
+    this.bpPipsEl.innerHTML = `${dots}<span class="bp-key">${boostKeyLbl}</span>`;
     this.bpPipsEl.classList.toggle('armed', armed > 0);
     this.bpPipsEl.title = armed > 0
       ? t(`BP 增幅已蓄力 ×${armed}（挥剑或 Q 释放）`, `Boost Armed ×${armed} (Strike or Q to unleash)`)
@@ -253,6 +251,7 @@ export class HUD {
     document.removeEventListener('pyquest:skill-cd', this._onSkillCd);
     document.removeEventListener('pyquest:bounty', this._onBounty);
     document.removeEventListener('pyquest:growth', this._onGrowth);
+    document.removeEventListener('pyquest:controls', this._onControls);
     document.removeEventListener('keydown', this._onBoostKey);
     if (this.bountyToastEl) this.bountyToastEl.classList.remove('show');
     for (const [el, onClick, onKey] of (this._handlers || [])) {

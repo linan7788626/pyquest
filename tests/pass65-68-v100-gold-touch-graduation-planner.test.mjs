@@ -57,7 +57,8 @@ test('Pass 65: resolveTouchButtonIcons maps all 8 touch actions to existing pain
   }
 
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('body.touch-active #minimap-wrap'), 'index.html missing zero-overlap mobile minimap docking CSS');
+  const css = readFileSync(join(ROOT, 'src/styles/main.css'), 'utf8');
+  assert.ok(css.includes('body.touch-active #minimap-wrap'), 'src/styles/main.css missing zero-overlap mobile minimap docking CSS');
   assert.ok(html.includes('class="tc-icon"'), 'index.html touch buttons should render painted .tc-icon images');
 });
 

@@ -35,11 +35,11 @@ function readImageDimensions(absPath) {
   throw new Error(`Unsupported WebP chunk ${chunk} in ${absPath}`);
 }
 
-test('index.html disables programming font ligatures and preserves whitespace in quiz code options', () => {
-  const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
-  assert.match(html, /font-variant-ligatures:\s*none\s*;/, 'font-variant-ligatures: none must be set');
-  assert.match(html, /font-feature-settings:\s*"liga"\s*0,\s*"calt"\s*0\s*;/, 'OpenType liga/calt must be disabled');
-  assert.match(html, /\.opt\s+code\s*\{[^}]*white-space:\s*pre-wrap\s*;/s, '.opt code must preserve newlines/spaces');
+test('main.css disables programming font ligatures and preserves whitespace in quiz code options', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/styles/main.css'), 'utf8');
+  assert.match(css, /font-variant-ligatures:\s*none\s*;/, 'font-variant-ligatures: none must be set');
+  assert.match(css, /font-feature-settings:\s*"liga"\s*0,\s*"calt"\s*0\s*;/, 'OpenType liga/calt must be disabled');
+  assert.match(css, /\.opt\s+code\s*\{[^}]*white-space:\s*pre-wrap\s*;/s, '.opt code must preserve newlines/spaces');
 });
 
 test('v9 prints literal ASCII "===" and vc14 uses ASCII minus in its Python expression', () => {

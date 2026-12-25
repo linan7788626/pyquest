@@ -118,13 +118,14 @@ test('Step 7: Actor outline coexists safely with rim glow & bosses scale command
 
 test('Step 8: Minimal HUD (A/B slots, top BossBar, DOM toast, Pause language pill, safe compass, Boss minimap auto-hide)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'src/styles/main.css'), 'utf8');
   assert.ok(html.includes('id="hud-toast"'), 'index.html must include quiet #hud-toast line');
   assert.ok(html.includes('hud-eq-extra'), 'Extra toy slots should be hidden from gameplay HUD');
   assert.ok(html.includes('hud-tool-secondary'), 'Secondary HUD buttons should be hidden behind Pause/hotkeys');
   assert.ok(html.includes('width="100" height="72"'), 'Minimap canvas should be shrunk by ~35%');
-  assert.ok(html.includes('top: 10px; bottom: auto; left: 50%'), 'BossBar should dock as a thin top-center strip');
+  assert.ok(css.includes('top: 10px; bottom: auto; left: 50%'), 'BossBar should dock as a thin top-center strip');
   assert.ok(html.includes('class="pause-head-row"'), 'Language pill should live cleanly in Pause Menu header');
-  assert.ok(html.includes('webgl-grade-active'), 'CSS lens blur must auto-disable when WebGL grade is active');
+  assert.ok(css.includes('webgl-grade-active'), 'CSS lens blur must auto-disable when WebGL grade is active');
 
   const wsSrc = fs.readFileSync(path.join(ROOT, 'src/scenes/WorldScene.js'), 'utf8');
   assert.ok(wsSrc.includes('floatDamage() {}'), 'Rule 6: floating damage numbers must be removed');

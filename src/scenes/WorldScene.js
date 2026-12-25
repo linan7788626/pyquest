@@ -119,7 +119,7 @@ import { attachBiomeWeather } from '../display/dioramaWeather.js';
 import {
   initReactiveFoliage, updateReactiveFoliage, reactFoliageToAttack, spawnPaintedLeafBurst,
 } from '../display/worldReactivity.js';
-import { createInputModeTracker } from '../core/laptopUx.js';
+import { bindWorldKeyboard } from './worldInput.js';
 
 /**
  * 章节道具描述对象（src/data/chapters.js 的 buildField/buildLair `props` 数组元素）。
@@ -433,46 +433,8 @@ export class WorldScene extends Phaser.Scene {
       this.physics.add.overlap(this.player, zone, () => this.usePortal(p));
     });
 
-    // ---------- 输入 ----------
-    this.inputMode = createInputModeTracker('keyboard');
-    this.keys = this.input.keyboard.addKeys({
-      up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
-      w: 'W', a: 'A', s: 'S', d: 'D', e: 'E', f: 'F', j: 'J', space: 'SPACE', m: 'M', l: 'L', c: 'C',
-    });
-    this.input.keyboard.on('keydown', () => this.inputMode?.recordKeyboard());
-    const modalBlocked = () => (
-      this.quiz?.isOpen || this.dialogue?.isOpen || this.worldmap?.isOpen ||
-      this.pauseMenu?.isOpen || this.spellbook?.isOpen || isConfirmOpen() || isTaConsoleOpen()
-    );
-    const nowPerf = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-    const bufferOrRun = (action, runFn) => {
-      if (modalBlocked() || this.settling || transitionRunning()) return;
-      if (!this._hitstopActive && runFn()) return;
-      this.actionBuffer?.press(action, nowPerf());
-    };
-    this.input.keyboard.on('keydown-E', () => this.tryInteract());
-    this.input.keyboard.on('keydown-F', () => bufferOrRun('lift', () => this.tryLiftOrThrow()));
-    this.input.keyboard.on('keydown-J', () => bufferOrRun('attack', () => this.player.tryAttack()));
-    this.input.keyboard.on('keydown-SPACE', () => bufferOrRun('attack', () => this.player.tryAttack()));
-    this.input.keyboard.on('keydown-SHIFT', () => bufferOrRun('dash', () => this.player.tryDash()));
-    this.input.keyboard.on('keydown-K', () => bufferOrRun('dash', () => this.player.tryDash()));
-    this.input.keyboard.on('keydown-U', () => bufferOrRun('jump', () => this.player.tryJump()));
-    this.input.keyboard.on('keydown-Z', () => bufferOrRun('jump', () => this.player.tryJump()));
-    this.input.keyboard.on('keydown-I', () => bufferOrRun('bow', () => this.player.tryBow()));
-    this.input.keyboard.on('keydown-X', () => bufferOrRun('bow', () => this.player.tryBow()));
-    this.input.keyboard.on('keydown-O', () => bufferOrRun('boomerang', () => this.player.tryBoomerang()));
-    this.input.keyboard.on('keydown-V', () => bufferOrRun('boomerang', () => this.player.tryBoomerang()));
-    this.input.keyboard.on('keydown-Q', () => bufferOrRun('skill', () => this.player.trySkill()));
-    this.input.keyboard.on('keydown-H', () => {
-      if (modalBlocked() || this.settling || transitionRunning()) return;
-      this.pauseMenu?.toggle();
-    });
-    this.input.keyboard.on('keydown-M', () => {
-      if (modalBlocked()) return;
-      const muted = sfx.toggleMute();
-      this.hud.hint(muted ? t('🔇 已静音（按 M 恢复）', '🔇 Muted (press M to restore)') : t('🔊 声音已开启', '🔊 Sound on'));
-      this.time.delayedCall(1400, () => this.hud.hint(null));
-    });
+    // ---------- 输入（模块化 + 支持 Pause 实时键位重映射） ----------
+    bindWorldKeyboard(this);
 
     updateHud();
     this.startAmbient();

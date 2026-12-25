@@ -309,7 +309,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const footTile = this.scene.def?.grid?.[footTy]?.[footTx];
     this.isSwimming = !jp.airborne && isShallowSwimTile(this.scene.def, footTile);
 
-    const wantShield = !this.carryingProp && !jp.airborne && !this.isSwimming && !!(keys?.l?.isDown || keys?.c?.isDown || gp?.shield) && now >= this.attackAnimUntil && now >= this.bowAnimUntil && now >= this.hurtAnimUntil;
+    const wantShield = !this.carryingProp && !jp.airborne && !this.isSwimming && !!(this.scene._isControlDown?.('shield') || keys?.l?.isDown || keys?.c?.isDown || gp?.shield) && now >= this.attackAnimUntil && now >= this.bowAnimUntil && now >= this.hurtAnimUntil;
     if (wantShield && !this.shielding) {
       this.shielding = true;
       this.shieldRaisedAt = now;
@@ -318,7 +318,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.shielding = false;
     }
 
-    const holdingAttack = !!(keys?.j?.isDown || keys?.space?.isDown || gp?.attack);
+    const holdingAttack = !!(this.scene._isControlDown?.('attack') || keys?.j?.isDown || keys?.space?.isDown || gp?.attack);
     const spinBlocked = this.dying || this.carryingProp || this.isSwimming || jp.airborne || this.shielding || now < this.knockUntil || now < this.dashUntil;
     let spinCharging = false;
     if (holdingAttack && !spinBlocked && now >= this.attackAnimUntil) {
@@ -355,7 +355,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Pass 54 (M74): Hold Shift / K (320ms) to wind up & launch Pegasus Boots Sprint-Charge (gated by Boots chest in Ch. 5!)
-    const holdingDash = !!(keys?.shift?.isDown || keys?.k?.isDown || gp?.dash);
+    const holdingDash = !!(this.scene._isControlDown?.('dash') || keys?.shift?.isDown || keys?.k?.isDown || gp?.dash);
     const hasBoots = hasDungeonItem(G, 'boots', { isBossRush: !!this.scene?.isBossRush });
     const pegasusBlocked = !hasBoots || this.dying || this.carryingProp || this.isSwimming || jp.airborne || this.shielding || now < this.knockUntil || now < this.dashUntil || now < (this.pegasusCdUntil || 0);
     if (holdingDash && !pegasusBlocked) {
