@@ -32,7 +32,7 @@ export class BossCaster extends Slime {
     this.hasKnight = hasArchmage || hasKnight;
     if (hasArchmage) {
       this.setTexture('sf_boss_archmage', 0);
-      this.baseScale = 2.05;
+      this.baseScale = 2.42;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(88, 42).setOffset(84, 180);
@@ -44,7 +44,7 @@ export class BossCaster extends Slime {
       this.animStagger = scene.anims?.exists('sf_boss_archmage_stagger') ? 'sf_boss_archmage_stagger' : null;
     } else if (hasKnight) {
       this.setTexture('sf_boss_knight', 0);
-      this.baseScale = 2.05;
+      this.baseScale = 2.42;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(88, 42).setOffset(84, 180);
@@ -81,11 +81,12 @@ export class BossCaster extends Slime {
     if (G.progress[scene.ch.id]?.bossShielded) this.setTint(0x9fb8ff);
     else if (this.hasArchmage) this.clearTint();
     else this.setTint(this.accentTint);
-    this.shadow.setDisplaySize(210, 105);
+    this.shadow.setDisplaySize(252, 120);
+    if (this._p4Outline) this._p4Outline.thickness = 2.0;
 
     const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
-    this.aura = scene.add.image(x, y - 280, shardKey)
-      .setDisplaySize(84, 84).setTint(this.accentTint).setDepth(this.y + 1);
+    this.aura = scene.add.image(x, y - 334, shardKey)
+      .setDisplaySize(88, 88).setTint(this.accentTint).setDepth(this.y + 1);
     this._teleBeam = null;
     scene.events?.once('shutdown', () => this._clearTeleBeam());
   }

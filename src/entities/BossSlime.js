@@ -28,7 +28,7 @@ export class BossSlime extends Slime {
     this.hasKnight = hasKnight;
     if (hasSlimeKing) {
       this.setTexture('sf_boss_slime_king', 0);
-      this.baseScale = 1.92;
+      this.baseScale = 2.48;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 220 / 256);
       this.body.setSize(104, 52).setOffset(76, 172);
@@ -40,7 +40,7 @@ export class BossSlime extends Slime {
       this.hasKnightNs = false;
     } else if (hasKnight) {
       this.setTexture('sf_boss_knight', 0);
-      this.baseScale = 2.15;
+      this.baseScale = 2.52;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(90, 42).setOffset(83, 180);
@@ -86,15 +86,16 @@ export class BossSlime extends Slime {
     this._lastShielded = shielded0;
     if (shielded0) this.setTint(0x9fb8ff);
     else this.clearTint();
-    this.shadow.setDisplaySize(230, 115);
-    this.sunShadow?.setDisplaySize(268, 104);
+    this.shadow.setDisplaySize(286, 136);
+    this.sunShadow?.setDisplaySize(324, 124);
+    if (this._p4Outline) this._p4Outline.thickness = 2.0;
 
     if (hasSlimeKing) {
       this.crown = null; // Royal Slime King wears its own hand-painted golden crown
     } else {
       const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
-      this.crown = scene.add.image(x, y - 310, shardKey)
-        .setDisplaySize(88, 88).setDepth(this.y + 1);
+      this.crown = scene.add.image(x, y - 365, shardKey)
+        .setDisplaySize(96, 96).setDepth(this.y + 1);
     }
   }
 

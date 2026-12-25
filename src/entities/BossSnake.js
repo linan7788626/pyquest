@@ -32,7 +32,7 @@ export class BossSnake extends Slime {
     this.hasSfSlime = !hasSerpent && hasSfSlime;
     if (hasSerpent) {
       this.setTexture('sf_boss_serpent_head', 0);
-      this.baseScale = 0.94;
+      this.baseScale = 1.32;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 210 / 256);
       this.body.setSize(148, 112).setOffset(54, 110);
@@ -78,7 +78,7 @@ export class BossSnake extends Slime {
     for (let i = 0; i < SNAKE_SEG_COUNT; i++) {
       if (hasSerpent) {
         const isTail = i === SNAKE_SEG_COUNT - 1;
-        const sizePx = isTail ? 168 : Math.max(144, 178 - i * 8);
+        const sizePx = isTail ? 212 : Math.max(172, 220 - i * 10);
         const s = scene.add.sprite(x, y + SNAKE_TRAIL_HEAD_OFFSET_Y, 'sf_boss_serpent_seg', isTail ? 2 : (i % 2))
           .setOrigin(0.5, 152 / 192)
           .setDisplaySize(sizePx, sizePx);
@@ -116,7 +116,8 @@ export class BossSnake extends Slime {
 
     this.syncSegmentAnims();
     this.refreshShieldVisual();
-    this.shadow.setDisplaySize(hasSerpent ? 204 : 180, hasSerpent ? 94 : 90);
+    this.shadow.setDisplaySize(hasSerpent ? 260 : 180, hasSerpent ? 118 : 90);
+    if (this._p4Outline) this._p4Outline.thickness = 2.0;
 
     this.nextDartAt = scene.time.now + 3000;
     this.teleUntil = 0;

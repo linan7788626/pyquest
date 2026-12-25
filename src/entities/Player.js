@@ -37,7 +37,7 @@ import { applyWorldSpinAttack } from '../scenes/worldInteractions.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wipe.js';
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact, spawnDarkMatterBurst } from '../display/softVfx.js';
-import { setActorRimGlow, addCameraTrauma } from '../display/phaser4Fx.js';
+import { setActorRimGlow, applyActorOutline, addCameraTrauma } from '../display/phaser4Fx.js';
 import { loadScreenShakeEnabled } from '../core/gameFeel.js';
 import { spawnPaintedLeafBurst, spawnWaterRipple, isNearWaterTile } from '../display/worldReactivity.js';
 import { T } from '../data/maps.js';
@@ -114,6 +114,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.sunShadow.setAngle?.(-14);
     }
     this.applyBaseTint();
+    applyActorOutline(scene, this, { thickness: 1.6, color: 0x1a1322 }, Phaser);
     this._onCloak = () => { if (this.active && !this.dying) this.applyBaseTint(); };
     if (typeof document !== 'undefined') document.addEventListener('pyquest:cloak', this._onCloak);
     scene.events?.once('shutdown', () => {

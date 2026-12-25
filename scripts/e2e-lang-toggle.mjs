@@ -107,9 +107,13 @@ await page.waitForTimeout(300);
 const s2 = await snapState();
 check(s2.runeRolls.v2 === qid2, `v2 已抽题（qid=${qid2}），取消后抽题记录保留`);
 
-// ---- 切换 EN（HUD 胶囊真实点击，无答题面板遮挡）----
-await page.click('#hud-top .lang-pill [data-lang-opt="en"]');
-await page.evaluate(() => document.activeElement && document.activeElement.blur()); // 胶囊聚焦时拦截游戏键，移焦恢复控制
+// ---- 切换 EN（打开暂停菜单中的语言胶囊真实点击，无答题面板遮挡）----
+await page.click('#btn-hud-pause');
+await page.waitForTimeout(250);
+await page.click('#pause-modal .lang-pill [data-lang-opt="en"]');
+const toastShown = await page.locator('#lang-toast.show').count() === 1;
+await page.click('#pause-resume');
+await page.evaluate(() => document.activeElement && document.activeElement.blur()); // 移焦恢复控制
 await page.waitForTimeout(300);
 check(await page.evaluate(() => document.documentElement.getAttribute('lang')) === 'en',
   'HUD 切 EN 后 <html lang> = en');
@@ -119,7 +123,7 @@ check((await page.locator('#title .subtitle').textContent()).includes('Python fo
   '静态 DOM（标题副标题）已切英文');
 check(await page.evaluate(() => localStorage.getItem('pyquest:lang')) === 'en',
   "语言偏好写入独立 key 'pyquest:lang'");
-check(await page.locator('#lang-toast.show').count() === 1, '切换反馈条短暂显示');
+check(toastShown, '切换反馈条短暂显示');
 const s3 = await snapState();
 check(s3.scene === s2.scene && s3.scene === 'Village', '场景未重启（仍在 Village 场景）');
 check(JSON.stringify([s3.answered, s3.qAnswered, s3.runeRolls, s3.progress])
@@ -145,13 +149,13 @@ check((await page.locator('#quiz-code').textContent()) === zhCode, 'Python 代�
 await shot('lang-03-quiz-en');
 
 // ---- 答题面板打开时往返切换（程序化点击，背面遮挡下验证监听器重渲染）----
-await page.evaluate(() => document.querySelector('#hud-top .lang-pill [data-lang-opt="zh"]').click());
+await page.evaluate(() => document.querySelector('#pause-modal .lang-pill [data-lang-opt="zh"]').click());
 await page.waitForTimeout(200);
 check(CJK.test(await page.locator('#quiz-prompt').textContent()),
   '答题面板打开时切回 zh：题面即时变中文（不重抽题）');
 check((await page.evaluate(() => window.__PYQUEST__.active().quiz.q.id)) === qid2,
   '答题面板内切换语言后 qid 不变');
-await page.evaluate(() => document.querySelector('#hud-top .lang-pill [data-lang-opt="en"]').click());
+await page.evaluate(() => document.querySelector('#pause-modal .lang-pill [data-lang-opt="en"]').click());
 await page.waitForTimeout(200);
 check(!CJK.test(await page.locator('#quiz-prompt').textContent()),
   '答题面板打开时再切 EN：题面即时变回英文');

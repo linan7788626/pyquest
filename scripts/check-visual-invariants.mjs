@@ -201,6 +201,7 @@ export async function checkVisualInvariants({ updateFixture = false } = {}) {
   const { CHAPTERS } = await import('../src/data/chapters.js');
   const { NLI_GROUND_RECIPE } = await import('../src/textures/nliGroundProfiles.js');
   const { computeCliffCells } = await import('../src/textures/nliCliffs.js');
+  const { buildOutdoorElevation } = await import('../src/textures/elevationTiers.js');
 
   // ---- 1. 玩家碰撞体：60×26 @ (66,132)（运行真实 Player 构造器）----
   {
@@ -453,6 +454,12 @@ export async function checkVisualInvariants({ updateFixture = false } = {}) {
     if (cliffOk) {
       ok(`Village computeCliffCells 确定性快照一致（N=${EXPECT_COUNT}；分布 ` +
         Object.entries(EXPECT_DIST).map(([k, v]) => `bit ${k}×${v}`).join(', ') + '）');
+    }
+    const elev = buildOutdoorElevation(def2);
+    if (!elev || elev.maxTier < 2 || elev.stairs.length < 6 || elev.southEdges.length < 10) {
+      fail(`Village 2.5D 多层台地不完整: maxTier=${elev?.maxTier}, stairs=${elev?.stairs?.length}, southEdges=${elev?.southEdges?.length}`);
+    } else {
+      ok(`Village 2.5D 多层台地就绪（maxTier=${elev.maxTier}, stairs=${elev.stairs.length}, southEdges=${elev.southEdges.length}, ledges=${elev.ledges.length}）`);
     }
   }
 

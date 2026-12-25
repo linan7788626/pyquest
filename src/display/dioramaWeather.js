@@ -80,22 +80,18 @@ export const WEATHER_CONFIGS = Object.freeze({
   }),
 });
 
+// Rule 5 (docs/art-direction.md): Weather OFF on calm sunny meadows/forests/coasts;
+// reserved strictly for signature atmospheric moments (Alpine snow, Forge embers, Astral night).
 const SCENE_WEATHER_MAP = Object.freeze({
-  Village: 'sunmotes',
-  SciField: 'sunmotes',
-  Forest: 'leaves',
-  C6F: 'leaves',
   C4F: 'snow',
   C7F: 'snow',
   C5F: 'embers',
   C5L: 'embers',
   C8F: 'fireflies',
   C8L: 'fireflies',
-  C9F: 'fireflies',
   C9L: 'fireflies',
   C10F: 'fireflies',
   C10L: 'fireflies',
-  C11F: 'fireflies',
   C11L: 'fireflies',
 });
 

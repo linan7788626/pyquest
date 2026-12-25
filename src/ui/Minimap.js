@@ -167,9 +167,13 @@ export class Minimap {
     this.update(true);
   }
 
+  _isBossRoom() {
+    return Boolean(this.scene?.isLair || this.scene?.isBossRush);
+  }
+
   _syncVis() {
     if (!this.wrap) return;
-    this.wrap.classList.toggle('show', minimapVisible);
+    this.wrap.classList.toggle('show', minimapVisible && !this._isBossRoom());
   }
 
   _bakeTerrain() {
@@ -195,7 +199,7 @@ export class Minimap {
   }
 
   update(force = false) {
-    if (!minimapVisible || !this.ctx || !this.bgCanvas || !this.scene?.def) return;
+    if (!minimapVisible || this._isBossRoom() || !this.ctx || !this.bgCanvas || !this.scene?.def) return;
     const now = this.scene.time?.now || 0;
     if (!force && now - this._lastDraw < 110) return;
     this._lastDraw = now;

@@ -330,51 +330,88 @@ uniform float uSaturation;
 uniform vec2 uVignette;
 uniform vec3 uVigColor;
 uniform vec3 uTilt;
+uniform float uFocusY;
 varying vec2 outTexCoord;
 
 vec3 extractBright(vec3 c, float thresh) {
-  return max(vec3(0.0), c - vec3(thresh)) / max(0.08, 1.0 - thresh);
+  return max(vec3(0.0), c - vec3(thresh)) / max(0.10, 1.0 - thresh);
 }
 
 void main () {
   vec4 base = texture2D(uMainSampler, outTexCoord);
-  float edgeDof = max(
-    smoothstep(0.125, 0.0, outTexCoord.y),
-    smoothstep(0.875, 1.0, outTexCoord.y)
-  ) * uTilt.x;
-  vec2 stepUv = vec2(uBloom.y * 1.6 + edgeDof * 3.8) / uResolution;
-  vec3 s1 = texture2D(uMainSampler, clamp(outTexCoord + vec2( stepUv.x,  stepUv.y), 0.0, 1.0)).rgb;
-  vec3 s2 = texture2D(uMainSampler, clamp(outTexCoord + vec2(-stepUv.x,  stepUv.y), 0.0, 1.0)).rgb;
-  vec3 s3 = texture2D(uMainSampler, clamp(outTexCoord + vec2( stepUv.x, -stepUv.y), 0.0, 1.0)).rgb;
-  vec3 s4 = texture2D(uMainSampler, clamp(outTexCoord + vec2(-stepUv.x, -stepUv.y), 0.0, 1.0)).rgb;
 
-  // 1. Miniature macro tilt-shift DOF at top & bottom borders (center 75% playfield stays 100% sharp)
-  vec3 blurred = base.rgb * 0.28 + (s1 + s2 + s3 + s4) * 0.18;
-  vec3 rgb = mix(base.rgb, blurred, edgeDof);
+  // 1. Hero-row-driven concentric 9-tap circular Gaussian tilt-shift DOF (ZERO 4-tap ghosting!)
+  // Center ~48% band around hero screen row stays 100.0% razor-sharp.
+  float distFromHero = abs(outTexCoord.y - clamp(uFocusY, 0.25, 0.75));
+  float edgeDof = smoothstep(0.24, 0.49, distFromHero) * clamp(uTilt.x, 0.0, 1.0);
+  vec3 rgb = base.rgb;
+  if (edgeDof > 0.004) {
+    vec2 px = (1.0 / uResolution) * (edgeDof * 2.5);
+    vec2 pxIn = px * 0.55;
+    vec3 g = base.rgb * 0.24;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2( pxIn.x,    0.0), 0.0, 1.0)).rgb * 0.11;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(-pxIn.x,    0.0), 0.0, 1.0)).rgb * 0.11;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(    0.0, pxIn.y), 0.0, 1.0)).rgb * 0.11;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(    0.0,-pxIn.y), 0.0, 1.0)).rgb * 0.11;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(   px.x,   px.y), 0.0, 1.0)).rgb * 0.08;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(  -px.x,   px.y), 0.0, 1.0)).rgb * 0.08;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(   px.x,  -px.y), 0.0, 1.0)).rgb * 0.08;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(  -px.x,  -px.y), 0.0, 1.0)).rgb * 0.08;
+    rgb = mix(base.rgb, g, smoothstep(0.0, 1.0, edgeDof));
+  }
 
-  // 2. Highlight bloom (reusing exact same 5 texture taps — 0 extra GPU reads)
-  vec3 b0 = extractBright(base.rgb, uBloom.x);
-  vec3 b1 = extractBright(s1, uBloom.x);
-  vec3 b2 = extractBright(s2, uBloom.x);
-  vec3 b3 = extractBright(s3, uBloom.x);
-  vec3 b4 = extractBright(s4, uBloom.x);
-  rgb += (b0 * 0.28 + (b1 + b2 + b3 + b4) * 0.18) * uBloom.z;
+  // 2. Crisp porcelain highlight lift (local gleam, zero diagonal ghost taps)
+  rgb += extractBright(rgb, uBloom.x) * (uBloom.z * 0.36);
 
-  // 3. Luminance-preserving saturation + warm-sunlight / cool-shadow diorama split-toning + porcelain sheen
+  // 3. Luminance-preserving saturation + single warm-key / cool-shadow diorama grade
   float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
   rgb = mix(vec3(luma), rgb, 1.0 + uSaturation);
-  float hiMask = smoothstep(0.42, 0.94, luma);
-  float loMask = smoothstep(0.52, 0.04, luma);
-  rgb += vec3(0.020, 0.012, -0.011) * (hiMask * uTilt.y);
-  rgb += vec3(-0.010, -0.002, 0.016) * (loMask * uTilt.z);
-  rgb = mix(rgb, smoothstep(0.0, 1.0, rgb), 0.04);
+  float hiMask = smoothstep(0.45, 0.94, luma);
+  float loMask = smoothstep(0.50, 0.05, luma);
+  rgb += vec3(0.018, 0.011, -0.009) * (hiMask * uTilt.y);
+  rgb += vec3(-0.008, -0.002, 0.014) * (loMask * uTilt.z);
+  rgb = mix(rgb, smoothstep(0.0, 1.0, rgb), 0.035);
 
-  // 4. Smooth circular vignette
+  // 4. Smooth subtle circular vignette
   float d = length(outTexCoord - vec2(0.5, 0.5));
-  float vig = smoothstep(uVignette.x * 0.48, uVignette.x * 1.12, d) * uVignette.y;
+  float vig = smoothstep(uVignette.x * 0.52, uVignette.x * 1.14, d) * uVignette.y;
   rgb = mix(rgb, uVigColor, clamp(vig, 0.0, 1.0));
 
   gl_FragColor = vec4(clamp(rgb, 0.0, 1.0), base.a);
+}
+`;
+
+const ACTOR_OUTLINE_FRAG = `
+#pragma phaserTemplate(shaderName)
+precision mediump float;
+uniform sampler2D uMainSampler;
+uniform vec2 uResolution;
+uniform float uThickness;
+uniform vec3 uOutlineColor;
+uniform float uOutlineAlpha;
+varying vec2 outTexCoord;
+
+void main () {
+  vec4 base = texture2D(uMainSampler, outTexCoord);
+  if (base.a > 0.72) {
+    gl_FragColor = base;
+    return;
+  }
+  vec2 px = (uThickness / max(uResolution, vec2(1.0)));
+  float maxA = 0.0;
+  maxA = max(maxA, texture2D(uMainSampler, clamp(outTexCoord + vec2( px.x,  0.0), 0.0, 1.0)).a);
+  maxA = max(maxA, texture2D(uMainSampler, clamp(outTexCoord + vec2(-px.x,  0.0), 0.0, 1.0)).a);
+  maxA = max(maxA, texture2D(uMainSampler, clamp(outTexCoord + vec2( 0.0,  px.y), 0.0, 1.0)).a);
+  maxA = max(maxA, texture2D(uMainSampler, clamp(outTexCoord + vec2( 0.0, -px.y), 0.0, 1.0)).a);
+  vec2 dg = px * 0.72;
+  maxA = max(maxA, texture2D(uMainSampler, clamp(outTexCoord + vec2( dg.x,  dg.y), 0.0, 1.0)).a);
+  maxA = max(maxA, texture2D(uMainSampler, clamp(outTexCoord + vec2(-dg.x,  dg.y), 0.0, 1.0)).a);
+  maxA = max(maxA, texture2D(uMainSampler, clamp(outTexCoord + vec2( dg.x, -dg.y), 0.0, 1.0)).a);
+  maxA = max(maxA, texture2D(uMainSampler, clamp(outTexCoord + vec2(-dg.x, -dg.y), 0.0, 1.0)).a);
+  float edge = smoothstep(0.18, 0.65, maxA) * (1.0 - base.a) * uOutlineAlpha;
+  vec3 outRgb = mix(uOutlineColor, base.rgb, base.a);
+  float outA = max(base.a, edge);
+  gl_FragColor = vec4(outRgb * outA, outA);
 }
 `;
 
@@ -397,6 +434,7 @@ function ensureDioramaGradeClasses(PhaserNs) {
       this.tiltShift = preset.tiltShift ?? 0.65;
       this.warmth = preset.warmth ?? 1.0;
       this.coolShadow = preset.coolShadow ?? 0.85;
+      this.focusY = 0.5;
       const hex = preset.vignetteColor ?? 0x120e1c;
       this.vignetteColorRgb = [
         ((hex >> 16) & 255) / 255,
@@ -419,11 +457,123 @@ function ensureDioramaGradeClasses(PhaserNs) {
       pm.setUniform('uVignette', [controller.vignetteRadius, controller.vignetteStrength]);
       pm.setUniform('uVigColor', controller.vignetteColorRgb);
       pm.setUniform('uTilt', [controller.tiltShift, controller.warmth, controller.coolShadow]);
+      pm.setUniform('uFocusY', controller.focusY ?? 0.5);
     }
   }
 
-  _cachedGradeClasses = { DioramaGradeController, FilterDioramaGrade };
+  class ActorOutlineController extends ControllerBase {
+    constructor(camera, { thickness = 1.6, color = 0x1a1322, alpha = 0.88 } = {}) {
+      super(camera, 'FilterActorOutline');
+      this.thickness = thickness;
+      this.outlineAlpha = alpha;
+      this.outlineColorRgb = [
+        ((color >> 16) & 255) / 255,
+        ((color >> 8) & 255) / 255,
+        (color & 255) / 255,
+      ];
+      this.setPaddingOverride?.(null);
+    }
+  }
+
+  class FilterActorOutline extends ShaderBase {
+    constructor(manager) {
+      super('FilterActorOutline', manager, null, ACTOR_OUTLINE_FRAG);
+    }
+
+    setupUniforms(controller, drawingContext) {
+      const pm = this.programManager;
+      pm.setUniform('uResolution', [Math.max(1, drawingContext.width), Math.max(1, drawingContext.height)]);
+      pm.setUniform('uThickness', controller.thickness ?? 1.6);
+      pm.setUniform('uOutlineColor', controller.outlineColorRgb || [0.1, 0.075, 0.133]);
+      pm.setUniform('uOutlineAlpha', controller.outlineAlpha ?? 0.88);
+    }
+  }
+
+  _cachedGradeClasses = { DioramaGradeController, FilterDioramaGrade, ActorOutlineController, FilterActorOutline };
   return _cachedGradeClasses;
+}
+
+/**
+ * Attach a crisp, constant-width dark storybook ink outline to Hero / Enemy / Boss sprites
+ * so actors read effortlessly against every biome floor (Rule 8, Step 7).
+ * Strictly WebGL-guarded and skipped in low-power mode or headless stubs.
+ */
+export function applyActorOutline(scene, sprite, { thickness = 1.6, color = 0x1a1322, alpha = 0.88 } = {}, PhaserNs = null) {
+  if (!isWebGLScene(scene) || !sprite?.enableFilters) return null;
+  if (scene._perfSettings?.lowPower) return null;
+  const ns = PhaserNs || globalThis.Phaser || null;
+  const classes = ensureDioramaGradeClasses(ns);
+  const nodes = scene.renderer?.renderNodes;
+  if (!classes || !nodes) return null;
+  if (!nodes.hasNode('FilterActorOutline')) {
+    nodes.addNodeConstructor('FilterActorOutline', classes.FilterActorOutline);
+  }
+  sprite.enableFilters();
+  const internal = sprite.filters?.internal;
+  if (!internal) return null;
+  if (sprite._p4Outline) {
+    sprite._p4Outline.thickness = thickness;
+    sprite._p4Outline.setActive?.(true);
+    sprite.setRenderFilters?.(true);
+    return sprite._p4Outline;
+  }
+  const ctrl = internal.add(new classes.ActorOutlineController(sprite.filterCamera, { thickness, color, alpha }));
+  ctrl?.setPaddingOverride?.(null);
+  sprite._p4Outline = ctrl;
+  sprite.setRenderFilters?.(true);
+  return ctrl;
+}
+
+/**
+ * Option A 2.5D Diorama Foreground Parallax Frame (Step 6):
+ * Subtle darkened edge canopy leaves scrolling at 1.08× camera speed strictly outside
+ * the center playfield, creating the tactile "looking down into a toy box" frame.
+ */
+export function attachForegroundParallax(scene, def) {
+  if (!def || def.ambient || def.interiorStyle === 'cottage' || !scene?.add?.image) return null;
+  const texKey = scene.textures?.exists?.('sf_tree_canopy')
+    ? 'sf_tree_canopy'
+    : (scene.textures?.exists?.('sf_moss_bush') ? 'sf_moss_bush' : null);
+  if (!texKey) return null;
+
+  const worldW = (def.w || 30) * 128;
+  const worldH = (def.h || 22) * 128;
+  const depth = worldH + 22;
+  const sprites = [];
+  // Place subtle foreground silhouettes along outer perimeter corners & bottom margins
+  const spots = [
+    [160, 140, 340, 320, 0.22],
+    [worldW - 160, 140, 340, 320, 0.22],
+    [180, worldH - 96, 360, 320, 0.25],
+    [worldW - 180, worldH - 96, 360, 320, 0.25],
+    [worldW * 0.5, worldH - 64, 340, 260, 0.20],
+  ];
+  for (const [x, y, w, h, alpha] of spots) {
+    const sp = scene.add.image(x, y, texKey)
+      .setDisplaySize(w, h)
+      .setTint(0x18281e)
+      .setAlpha(alpha)
+      .setScrollFactor?.(1.08, 1.08) || null;
+    if (sp) {
+      sp.setDepth?.(depth);
+      sprites.push(sp);
+    }
+  }
+  return {
+    enabled: sprites.length > 0,
+    scrollFactor: 1.08,
+    sprites,
+    setEnabled(flag) {
+      const on = Boolean(flag);
+      for (const sp of sprites) sp?.setVisible?.(on);
+    },
+    destroy() {
+      for (const sp of sprites) {
+        if (sp?.active !== false) sp?.destroy?.();
+      }
+      sprites.length = 0;
+    },
+  };
 }
 
 /**
@@ -703,7 +853,11 @@ export function retireObjectGpuFx(handle) {
 export function setActorRimGlow(scene, sprite, { active = false, color = 0xffe47a, outerStrength = 2.2, innerStrength = 0.35 } = {}) {
   if (!isWebGLScene(scene) || !sprite?.active || !sprite?.enableFilters) return null;
   if (!active) {
-    if (sprite._p4RimGlow) sprite.setRenderFilters?.(false);
+    if (sprite._p4RimGlow) {
+      if (typeof sprite._p4RimGlow.setActive === 'function') sprite._p4RimGlow.setActive(false);
+      else sprite._p4RimGlow.active = false;
+      if (!sprite._p4Outline) sprite.setRenderFilters?.(false);
+    }
     return null;
   }
   if (!sprite._p4RimGlow) {
@@ -717,6 +871,8 @@ export function setActorRimGlow(scene, sprite, { active = false, color = 0xffe47
     sprite._p4RimGlow.color = color;
     sprite._p4RimGlow.outerStrength = outerStrength;
     sprite._p4RimGlow.innerStrength = innerStrength;
+    if (typeof sprite._p4RimGlow.setActive === 'function') sprite._p4RimGlow.setActive(true);
+    else sprite._p4RimGlow.active = true;
   }
   sprite.setRenderFilters?.(true);
   return sprite._p4RimGlow;
@@ -898,6 +1054,16 @@ export function updateAdventureCamera(scene, deltaMs = 16.6, { modalOpen = false
   const shakeScale = loadScreenShakeEnabled() ? 1 : 0;
   const shake = adv.shaker ? adv.shaker.step(realDt, shakeScale) : { ox: 0, oy: 0 };
   cam.setFollowOffset(-(adv.dx + shake.ox), -(adv.dy + shake.oy));
+
+  // Drive depth-driven miniature tilt-shift focus row dynamically from hero screen Y
+  const grade = scene?.phaser4CameraFx?.grade;
+  const view = cam.worldView;
+  if (grade && view && view.height > 0) {
+    // WebGL texture V=0 is bottom, V=1 is top -> flip normalized screen Y cleanly
+    const normScreenY = clamp((pl.y - 40 - view.y) / view.height, 0.25, 0.75);
+    const targetFocusY = 1.0 - normScreenY;
+    grade.focusY = (grade.focusY ?? 0.5) + (targetFocusY - (grade.focusY ?? 0.5)) * 0.14;
+  }
 }
 
 // ============================================================

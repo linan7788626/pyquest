@@ -19,7 +19,7 @@ import { t } from '../core/i18n.js';
 import { showHeroCallout } from '../ui/HeroCallout.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact, burstPooledSparks } from '../display/softVfx.js';
-import { setActorRimGlow } from '../display/phaser4Fx.js';
+import { setActorRimGlow, applyActorOutline } from '../display/phaser4Fx.js';
 import { spawnWorldEmeraldPotionDrop } from '../scenes/worldInteractions.js';
 import { staggerSpriteAnim } from '../scenes/worldProps.js';
 import { hasGridLineOfSight, stepAggroHysteresis, computeTacticalMove } from '../core/enemyAi.js';
@@ -110,6 +110,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.play(this.animIdle);
     staggerSpriteAnim(this, x, y);
     this.setDepth(this.y);
+    applyActorOutline(scene, this, { thickness: 1.6, color: 0x1a1322 }, Phaser);
 
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
       .setDisplaySize(spec.shadow, spec.shadow / 2)

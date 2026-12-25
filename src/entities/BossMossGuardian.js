@@ -23,13 +23,13 @@ export class BossMossGuardian extends Slime {
     const hasMoss = !!scene.textures?.exists('sf_boss_moss_guardian');
     if (hasMoss) {
       this.setTexture('sf_boss_moss_guardian');
-      this.baseScale = 1.88;
+      this.baseScale = 2.44;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(108, 48).setOffset(74, 174);
     } else if (scene.textures?.exists('sf_boss_golem')) {
       this.setTexture('sf_boss_golem');
-      this.baseScale = 1.88;
+      this.baseScale = 2.44;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(108, 48).setOffset(74, 174);
@@ -60,11 +60,12 @@ export class BossMossGuardian extends Slime {
 
     if (G.progress[scene.ch.id]?.bossShielded) this.setTint(0x9fb8ff);
     else this.clearTint();
-    this.shadow.setDisplaySize(262, 128);
+    this.shadow.setDisplaySize(318, 148);
+    if (this._p4Outline) this._p4Outline.thickness = 2.0;
 
     const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
-    this.crest = scene.add.image(x, y - 270, shardKey)
-      .setDisplaySize(76, 76).setTint(0x66f2c4).setDepth(this.y + 1);
+    this.crest = scene.add.image(x, y - 338, shardKey)
+      .setDisplaySize(84, 84).setTint(0x66f2c4).setDepth(this.y + 1);
     scene.events?.once('shutdown', () => {
       if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }
       if (this.shockwaveGfx) { this.shockwaveGfx.destroy(); this.shockwaveGfx = null; }

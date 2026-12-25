@@ -91,6 +91,9 @@
       opacity: 0; transition: opacity .35s ease;
     }
     #diorama-lens.mood-outdoor, #diorama-lens.mood-indoor { opacity: 1; }
+    /* When native Phaser 4 WebGL FilterDioramaGrade is active, disable CSS blur/wash to keep <= 3 layers */
+    #diorama-lens.webgl-grade-active .lens-blur,
+    #diorama-lens.webgl-grade-active::after { display: none; }
     #diorama-lens .lens-blur {
       position: absolute; left: 0; right: 0;
       pointer-events: none;
@@ -235,6 +238,8 @@
     @media (max-width: 560px) {
       #hud-eq-feather-slot, #hud-eq-boots-slot { display: none; }
     }
+    /* Rule 7 Minimal Link's Awakening HUD: A/B slots (Sword + Shield) & single Pause gear on screen */
+    .hud-eq-extra, .hud-tool-secondary { display: none !important; }
     .hud-stack {
       display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
       pointer-events: none;
@@ -330,7 +335,7 @@
       margin-top: 4px; font-weight: 700; font-size: 13.5px; color: #b85d00;
     }
 
-    /* Corner Zelda-style Minimap (N toggle) with Ornate Sapphire-Gold Filigree Frame */
+    /* Corner Zelda-style Minimap (N toggle; compact ~35% smaller & auto-hidden in Boss rooms) */
     #minimap-wrap {
       position: absolute; right: 12px; bottom: 12px; z-index: 8;
       display: none; flex-direction: column; align-items: flex-end; gap: 0;
@@ -338,9 +343,9 @@
     }
     #minimap-wrap::before {
       content: ''; position: absolute; top: 0; right: 0;
-      width: 184px; height: 132px;
+      width: 128px; height: 96px;
       background: url("./anim/sf_ui_minimap_frame.png") center / 100% 100% no-repeat;
-      filter: drop-shadow(0 5px 14px rgba(0, 0, 0, .52));
+      filter: drop-shadow(0 4px 11px rgba(0, 0, 0, .50));
       z-index: 0; pointer-events: none;
     }
     #minimap-wrap.show { display: flex; }
@@ -357,9 +362,9 @@
     }
     #minimap {
       position: relative; z-index: 1;
-      width: 144px; height: 104px; display: block;
-      margin: 14px 20px;
-      border: 1.5px solid rgba(74, 48, 22, .9); border-radius: 6px;
+      width: 100px; height: 72px; display: block;
+      margin: 12px 14px;
+      border: 1.5px solid rgba(74, 48, 22, .9); border-radius: 5px;
       background: rgba(20, 14, 30, .86);
       box-shadow: inset 0 0 8px rgba(0, 0, 0, .55);
     }
@@ -598,7 +603,7 @@
       border: 2px solid #6b4f2e; border-radius: 10px;
       color: var(--gold); font-family: var(--font-kai); font-size: var(--fs-body);
       letter-spacing: 1px; padding: 4px 14px; white-space: nowrap;
-      opacity: 0; pointer-events: none; z-index: 8;
+      opacity: 0; pointer-events: none; z-index: 52;
       transition: opacity .15s;
     }
     #lang-toast.show { opacity: 1; }
@@ -648,6 +653,18 @@
     }
     #hint b { color: var(--gold); }
     #hint.hidden { opacity: 0; }
+    /* Quiet HUD status line replacing world-space floatText (Rule 7) */
+    #hud-toast {
+      position: absolute; bottom: 52px; left: 50%; transform: translate(-50%, 6px);
+      background: rgba(24, 16, 36, .84);
+      border: 1.5px solid rgba(214, 174, 108, .62); border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .42);
+      color: #fff7df; font-family: var(--font-kai); font-size: 14px; font-weight: 700;
+      letter-spacing: .6px; padding: 4px 15px; white-space: nowrap;
+      pointer-events: none; z-index: 9; opacity: 0;
+      transition: opacity .16s ease, transform .16s ease;
+    }
+    #hud-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
     /* 按键帽 */
     kbd {
@@ -1404,7 +1421,8 @@
     .portrait #bounty-toast { top: calc(64px + var(--cam-pad)); }
     .portrait #bossrush-hud { top: calc(14px + var(--cam-pad)); }
     .portrait #minimap-wrap { bottom: calc(12px + var(--cam-pad)); }
-    .portrait #boss-bar { bottom: calc(56px + var(--cam-pad)); }
+    .portrait #boss-bar { top: calc(10px + var(--cam-pad)); bottom: auto; }
+    .portrait #hud-toast { bottom: calc(56px + var(--cam-pad)); font-size: 22px; }
     .portrait #hint { bottom: calc(12px + var(--cam-pad)); font-size: 26px; }
     .portrait #dialogue { bottom: calc(46px + var(--cam-pad)); width: min(860px, 96%); }
     .portrait #vignette { top: var(--cam-pad); bottom: var(--cam-pad); }
@@ -1821,39 +1839,36 @@
     .hud-icon-btn[aria-pressed="true"] { filter: saturate(1.25) drop-shadow(0 0 6px rgba(232, 106, 106, .75)); color: #ffb3b3; }
     .hud-icon-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
-    /* ---- BOSS 血条（LairScene 底部居中悬浮，不遮挡顶部 BOSS 与目标栏） ---- */
+    /* ---- BOSS 血条（Rule 7：顶部居中纤细条，底部竞技场 100% 无遮挡） ---- */
     #boss-bar {
-      position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%) translateY(10px);
-      width: min(396px, 68%);
-      background:
-        linear-gradient(180deg, rgba(24, 16, 36, .58), rgba(18, 12, 28, .68)),
-        url("./anim/sf_ui_panel_stone.png") center / 100% 100% no-repeat;
-      border: 1.5px solid rgba(214, 174, 108, .72); border-radius: 13px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 244, 214, .2);
-      padding: 8px 14px 9px;
+      position: absolute; top: 10px; bottom: auto; left: 50%; transform: translateX(-50%) translateY(-8px);
+      width: min(332px, 44%);
+      background: linear-gradient(180deg, rgba(24, 16, 36, .80), rgba(16, 11, 26, .88));
+      border: 1.5px solid rgba(214, 174, 108, .72); border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 244, 214, .18);
+      padding: 5px 12px 6px;
       opacity: 0; pointer-events: none; z-index: 9;
       transition: opacity .22s ease, transform .22s ease;
     }
     #boss-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    #boss-bar.shielded { border-color: #6db5ff; box-shadow: 0 6px 18px rgba(0, 0, 0, .48), 0 0 14px rgba(109, 181, 255, .38); }
+    #boss-bar.shielded { border-color: #6db5ff; box-shadow: 0 4px 14px rgba(0, 0, 0, .46), 0 0 12px rgba(109, 181, 255, .36); }
     .boss-bar-head {
       display: flex; align-items: baseline; justify-content: space-between;
-      margin-bottom: 4px; color: #fff4dd; font-size: var(--fs-body); letter-spacing: 1px;
+      margin-bottom: 3px; color: #fff4dd; font-size: 13px; letter-spacing: .8px;
       text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
     }
     #boss-bar-hp {
       font-family: "JetBrains Mono", Consolas, monospace;
-      font-size: var(--fs-caption); color: #ffd98a;
+      font-size: 11px; color: #ffd98a;
     }
     .boss-bar-track {
-      position: relative; height: 24px;
-      padding: 6px 28px 6px 18px; box-sizing: border-box;
-      border: none; border-radius: 0; overflow: visible;
-      background: url("./anim/sf_ui_bar_track.png") center / 100% 100% no-repeat;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45));
+      position: relative; height: 9px;
+      padding: 1px; box-sizing: border-box;
+      border: 1px solid rgba(214, 174, 108, .48); border-radius: 999px; overflow: hidden;
+      background: rgba(12, 8, 20, .82);
     }
     #boss-bar-fill {
-      height: 100%; width: 100%; border-radius: 4px;
+      height: 100%; width: 100%; border-radius: 999px;
       background: linear-gradient(180deg, #ff7b6b 0%, #d93838 55%, #9e1f28 100%);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38);
       transition: width .22s ease-out;
@@ -1862,9 +1877,14 @@
       background: linear-gradient(180deg, #8ee6ff 0%, #4b86e8 55%, #2b54a8 100%);
     }
     #boss-bar-shield {
-      margin-top: 4px; text-align: center;
-      font-family: var(--font-kai); font-size: var(--fs-caption); color: #a8dcff;
+      margin-top: 3px; text-align: center;
+      font-family: var(--font-kai); font-size: 11px; color: #a8dcff;
     }
+    .pause-head-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 5px;
+    }
+    .pause-head-row .modal-title { margin-bottom: 0; text-align: left; font-size: 18px; }
 
     /* ---- 离屏目标指南针（RuneCompass） ---- */
     #rune-compass {
@@ -2617,10 +2637,10 @@
             <div id="hud-equip-strip" aria-hidden="true">
               <span class="hud-eq-slot" id="hud-eq-sword-slot" title="Sword (J)"><img class="hud-eq-icon" id="hud-eq-sword-img" src="./anim/sf_ui_icon_sword.png" alt="" /><span class="hud-eq-key" id="eq-key-sword">J</span></span>
               <span class="hud-eq-slot" id="hud-eq-shield-slot" title="Shield (L)"><img class="hud-eq-icon" id="hud-eq-shield-img" src="./anim/sf_ui_icon_shield.png" alt="" /><span class="hud-eq-key" id="eq-key-shield">L</span></span>
-              <span class="hud-eq-slot bow-slot" title="Astral Bow (I)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_bow.png" alt="" /><span class="hud-eq-key" id="eq-key-bow">I</span></span>
-              <span class="hud-eq-slot" id="hud-eq-boomerang-slot" title="Gale Boomerang (O)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_boomerang.png" alt="" /><span class="hud-eq-key" id="eq-key-boomerang">O</span></span>
-              <span class="hud-eq-slot" id="hud-eq-feather-slot" title="Roc's Feather · Jump (U)"><img class="hud-eq-icon" src="./anim/sf_item_rocs_feather.webp" alt="" /><span class="hud-eq-key" id="eq-key-feather">U</span></span>
-              <span class="hud-eq-slot" id="hud-eq-boots-slot" title="Pegasus Boots · Dash (Shift)"><img class="hud-eq-icon" src="./anim/sf_item_pegasus_boots.webp" alt="" /><span class="hud-eq-key" id="eq-key-boots">⇧</span></span>
+              <span class="hud-eq-slot bow-slot hud-eq-extra" title="Astral Bow (I)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_bow.png" alt="" /><span class="hud-eq-key" id="eq-key-bow">I</span></span>
+              <span class="hud-eq-slot hud-eq-extra" id="hud-eq-boomerang-slot" title="Gale Boomerang (O)"><img class="hud-eq-icon" src="./anim/sf_ui_icon_boomerang.png" alt="" /><span class="hud-eq-key" id="eq-key-boomerang">O</span></span>
+              <span class="hud-eq-slot hud-eq-extra" id="hud-eq-feather-slot" title="Roc's Feather · Jump (U)"><img class="hud-eq-icon" src="./anim/sf_item_rocs_feather.webp" alt="" /><span class="hud-eq-key" id="eq-key-feather">U</span></span>
+              <span class="hud-eq-slot hud-eq-extra" id="hud-eq-boots-slot" title="Pegasus Boots · Dash (Shift)"><img class="hud-eq-icon" src="./anim/sf_item_pegasus_boots.webp" alt="" /><span class="hud-eq-key" id="eq-key-boots">⇧</span></span>
               <span class="hud-coin-pill"><img src="./anim/sf_ui_coin.png" alt="" /><span id="hud-coin-count">0</span></span>
               <span id="hud-relic-pips"></span>
             </div>
@@ -2628,14 +2648,10 @@
           <div class="hud-stack">
             <div class="hud-right">
               <div class="hud-tools" role="toolbar" aria-label="游戏工具">
-                <button class="hud-icon-btn" id="btn-hud-audio" type="button" title="静音 (M)" aria-pressed="false">🔊</button>
-                <button class="hud-icon-btn" id="btn-hud-book" type="button" title="Python 魔典 / 错题本 (B)">📖<span id="book-mistake-dot">0</span></button>
-                <button class="hud-icon-btn" id="btn-hud-map" type="button" title="世界地图 (Tab)"><img class="hud-tool-img" src="./anim/sf_ui_icon_dungeon_map.webp" alt="" /></button>
+                <button class="hud-icon-btn hud-tool-secondary" id="btn-hud-audio" type="button" title="静音 (M)" aria-pressed="false">🔊</button>
+                <button class="hud-icon-btn hud-tool-secondary" id="btn-hud-book" type="button" title="Python 魔典 / 错题本 (B)">📖<span id="book-mistake-dot">0</span></button>
+                <button class="hud-icon-btn hud-tool-secondary" id="btn-hud-map" type="button" title="世界地图 (Tab)"><img class="hud-tool-img" src="./anim/sf_ui_icon_dungeon_map.webp" alt="" /></button>
                 <button class="hud-icon-btn" id="btn-hud-pause" type="button" title="暂停 / 控制 (Esc)">⚙</button>
-              </div>
-              <div class="lang-pill" role="group" aria-label="语言 / Language">
-                <button class="lp-opt" type="button" data-lang-opt="zh" aria-pressed="true">中文</button>
-                <button class="lp-opt" type="button" data-lang-opt="en" aria-pressed="false">EN</button>
               </div>
               <span id="shard-count"></span>
             </div>
@@ -2648,7 +2664,7 @@
           </div>
         </div>
         <div id="minimap-wrap" aria-hidden="true">
-          <canvas id="minimap" width="144" height="104"></canvas>
+          <canvas id="minimap" width="100" height="72"></canvas>
           <span class="minimap-tag">N</span>
         </div>
         <div id="boss-bar" aria-live="polite">
@@ -2668,6 +2684,7 @@
           <img id="hero-callout-img" src="./anim/sf_portrait_hero_determined.webp" alt="" />
           <span id="hero-callout-text"></span>
         </div>
+        <div id="hud-toast" aria-live="polite"></div>
         <div id="hint" class="hidden"></div>
         <div id="lang-toast" aria-live="polite"></div>
         <div id="bounty-toast" aria-live="polite"></div>
@@ -2804,7 +2821,13 @@
         <!-- 暂停与控制菜单（Esc / 顶部齿轮按钮） -->
         <div id="pause-backdrop">
           <div id="pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-title-text">
-            <div class="modal-title" id="pause-title-text" data-i18n="pause-title">暂停 · 操作与音频</div>
+            <div class="pause-head-row">
+              <div class="modal-title" id="pause-title-text" data-i18n="pause-title">暂停 · 操作与音频</div>
+              <div class="lang-pill" role="group" aria-label="语言 / Language">
+                <button class="lp-opt" type="button" data-lang-opt="zh" aria-pressed="true">中文</button>
+                <button class="lp-opt" type="button" data-lang-opt="en" aria-pressed="false">EN</button>
+              </div>
+            </div>
             <div class="pause-section" id="pause-gear-section">
               <div id="pause-gear-strip"></div>
             </div>

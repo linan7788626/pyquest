@@ -8,6 +8,7 @@
 //   3. Crisp rounded pond basins with dual seafoam contours & north cliff banks
 // ============================================================
 import { T } from '../data/maps.js';
+import { buildOutdoorElevation, drawHeightTierCliffsAndShadows } from './elevationTiers.js';
 
 const TILE = 128;
 
@@ -677,6 +678,10 @@ export function gatherSoftTerrainAssets(scene) {
     cliffBank,
     autotilePath: get('sf_autotile_path'),
     autotileCliff: get('sf_autotile_cliff'),
+    cliffFace: get('sf_cliff_face'),
+    cliffCorner: get('sf_cliff_corner_sw'),
+    cliffLedge: get('sf_cliff_ledge_south'),
+    cliffStairs: get('sf_cliff_stairs'),
     grassTuft: get('sf_grass_tuft'),
     mountainSlate: get('sf_tile_mountain_slate'),
     frostSnow: get('sf_tile_frost_snow'),
@@ -1053,6 +1058,13 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   }
   }
 
+  // ---------- 3.5. Option A 2.5D Multi-Tier Cliffs, Unified SE Shadows, Base AO & Stone Stairs ----------
+  const elevation = def.elevation || buildOutdoorElevation(def);
+  def.elevation = elevation;
+  if (elevation) {
+    drawHeightTierCliffsAndShadows(ctx, def, elevation, soft);
+  }
+
   // ---------- 4. Hand-Painted Meadow Wildflowers & Shoreline Mossy Boulders ----------
   const keepClear = (def.props || []).map((p) => ({
     x: p.x,
@@ -1067,6 +1079,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       for (let tx = 1; tx < def.w - 1; tx++) {
         const v = def.grid[ty][tx];
         if (isWater(v) || v === T.PATH || def.colliding.includes(v)) continue;
+        if (elevation?.cliffEdgeTileSet?.has?.(`${tx},${ty}`)) continue;
         // Skip cells immediately hugging a path/water edge so curb daisies stay clean & uncluttered
         const adjRoadOrWater =
           def.grid[ty - 1]?.[tx] === T.PATH || def.grid[ty + 1]?.[tx] === T.PATH ||

@@ -96,7 +96,7 @@ export function computeEdgePointer(target, viewRect, marginFrac = 0.055) {
   const angleDeg = (angleRad * 180) / Math.PI;
 
   const halfW = 0.5 - marginFrac;
-  const halfH = 0.5 - marginFrac - 0.06; // keep clear of top HUD & bottom hint bar
+  const halfH = 0.5 - marginFrac - 0.11; // keep clear of top HUD, BossBar & bottom hint/toast bar
   const cos = Math.cos(angleRad);
   const sin = Math.sin(angleRad);
   const tx = Math.abs(cos) > 1e-5 ? halfW / Math.abs(cos) : Infinity;

@@ -112,12 +112,19 @@ export class DioramaLighting {
   _drawGlow(ctx, view, wx, wy, radius, r, g, b, alpha = 1) {
     const p = worldToLightmap(wx, wy, radius, view, LM_W, LM_H);
     if (p.r <= 0.5 || p.x + p.r < 0 || p.y + p.r < 0 || p.x - p.r > LM_W || p.y - p.r > LM_H) return;
-    const grad = ctx.createRadialGradient(p.x, p.y, p.r * 0.06, p.x, p.y, p.r);
-    grad.addColorStop(0, `rgba(${r},${g},${b},${(alpha * 0.96).toFixed(3)})`);
-    grad.addColorStop(0.45, `rgba(${r},${g},${b},${(alpha * 0.48).toFixed(3)})`);
+    const grad = ctx.createRadialGradient(p.x, p.y, p.r * 0.05, p.x, p.y, p.r);
+    grad.addColorStop(0, `rgba(${r},${g},${b},${(alpha * 0.94).toFixed(3)})`);
+    grad.addColorStop(0.42, `rgba(${r},${g},${b},${(alpha * 0.44).toFixed(3)})`);
+    grad.addColorStop(0.82, `rgba(${r},${g},${b},${(alpha * 0.10).toFixed(3)})`);
     grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
     ctx.fillStyle = grad;
-    ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    }
   }
 
   update(now = 0) {

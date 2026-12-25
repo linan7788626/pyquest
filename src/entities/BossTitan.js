@@ -36,13 +36,13 @@ export class BossTitan extends Slime {
     this.useAstralDragon = hasDragon;
     if (hasDragon) {
       this.setTexture('sf_boss_astral_dragon', 0);
-      this.baseScale = 1.94;
+      this.baseScale = 2.55;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 220 / 256);
       this.body.setSize(108, 50).setOffset(74, 172);
     } else if (hasGolem) {
       this.setTexture('sf_boss_golem');
-      this.baseScale = 1.88;
+      this.baseScale = 2.44;
       this.setScale(this.baseScale);
       this.setOrigin(0.5, 216 / 256);
       this.body.setSize(108, 48).setOffset(74, 174);
@@ -79,14 +79,15 @@ export class BossTitan extends Slime {
     if (shielded0) this.setTint(0x9fb8ff);
     else if (hasDragon) this.clearTint();
     else this.setTint(this.accentTint);
-    this.shadow.setDisplaySize(260, 128);
+    this.shadow.setDisplaySize(318, 148);
+    if (this._p4Outline) this._p4Outline.thickness = 2.0;
 
     if (hasDragon) {
       this.crest = null; // Celestial Astral Dragon features its own painted celestial horns
     } else {
       const shardKey = scene.textures?.exists('sf_hud_shard') ? 'sf_hud_shard' : 'shard';
-      this.crest = scene.add.image(x, y - 270, shardKey)
-        .setDisplaySize(78, 78).setTint(this.accentTint).setDepth(this.y + 1);
+      this.crest = scene.add.image(x, y - 338, shardKey)
+        .setDisplaySize(84, 84).setTint(this.accentTint).setDepth(this.y + 1);
     }
     scene.events?.once('shutdown', () => {
       if (this.ringGfx) { this.ringGfx.destroy(); this.ringGfx = null; }

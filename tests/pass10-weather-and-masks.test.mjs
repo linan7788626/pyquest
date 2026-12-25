@@ -10,14 +10,14 @@ import {
   attachChamberDarknessMask,
 } from '../src/display/phaser4Fx.js';
 
-test('weatherPresetForScene maps outdoor/forge/sanctum biomes and skips cottages', () => {
-  assert.equal(weatherPresetForScene({ key: 'Village' }), 'sunmotes');
-  assert.equal(weatherPresetForScene({ key: 'Forest' }), 'leaves');
+test('weatherPresetForScene maps signature atmospheric biomes and stays OFF on calm sunny scenes', () => {
+  assert.equal(weatherPresetForScene({ key: 'Village' }), null);
+  assert.equal(weatherPresetForScene({ key: 'Forest' }), null);
   assert.equal(weatherPresetForScene({ key: 'C4F' }), 'snow');
   assert.equal(weatherPresetForScene({ key: 'C7F' }), 'snow');
   assert.equal(weatherPresetForScene({ key: 'C5F' }), 'embers');
   assert.equal(weatherPresetForScene({ key: 'C5L' }), 'embers');
-  assert.equal(weatherPresetForScene({ key: 'C9F' }), 'fireflies');
+  assert.equal(weatherPresetForScene({ key: 'C9F' }), null);
   assert.equal(weatherPresetForScene({ key: 'C11L' }), 'fireflies');
   assert.equal(weatherPresetForScene({ key: 'VillageSanctum', interiorStyle: 'cottage' }), null);
   assert.equal(weatherPresetForScene({ key: 'Dungeon' }), null);

@@ -95,6 +95,7 @@ import {
 import { T } from '../data/maps.js';
 import { makeGroundTexture, makeIndoorForegroundTexture } from '../textures/ground.js';
 import { renderCliffOverlay } from '../textures/nliCliffs.js';
+import { mountOutdoorElevation } from '../textures/elevationTiers.js';
 import { NLI_GROUND_PROFILES } from '../textures/nliGroundProfiles.js';
 import { t, L, getLang, localizeDoorLabel, localizeLockLines, localizeLockHint } from '../core/i18n.js';
 import { initNliDisplay, fixedFxDepth } from '../display/nliDisplay.js';
@@ -110,7 +111,7 @@ import { hardcoreModifiers } from '../core/combat.js';
 import {
   attachCameraPostFx, syncModalCameraBlur, pulseCameraImpact,
   initAdventureCamera, updateAdventureCamera, focusCameraMoment, addCameraTrauma,
-  attachWaterCausticsShader, attachAstronomyBackdrop, syncVisibleRuneGlows,
+  attachWaterCausticsShader, attachAstronomyBackdrop, attachForegroundParallax, syncVisibleRuneGlows,
   retireObjectGpuFx, createDioramaPointLightRig, attachChamberDarknessMask,
   loadTimeOfDayPref, resolveOutdoorTimeOfDay, TIME_OF_DAY_PRESETS, resolveSceneCameraZoom,
 } from '../display/phaser4Fx.js';
@@ -245,6 +246,7 @@ export class WorldScene extends Phaser.Scene {
     this.dojoState = (this.ch?.id === 1 && !def.ambient) ? loadDojoState() : null;
     this._pendingDojoFx = null;
     def.props.forEach((p) => this.spawnProp(p));
+    mountOutdoorElevation(this, def);
     this.reactiveTufts = initReactiveFoliage(this, def);
 
     // ---------- 史莱姆 ----------
@@ -296,6 +298,7 @@ export class WorldScene extends Phaser.Scene {
     cam.startFollow(this.player, true, 0.12, 0.12);
     if (def.ambient) cam.setBackgroundColor(def.ambient);
     this.phaser4CameraFx = attachCameraPostFx(this, def, Phaser);
+    this.foregroundParallax = attachForegroundParallax(this, def);
     this.biomeWeather = attachBiomeWeather(this, def);
     this.darknessMask = attachChamberDarknessMask(this, def, Phaser);
     initAdventureCamera(this);
@@ -381,8 +384,12 @@ export class WorldScene extends Phaser.Scene {
       this.dioramaLighting = null;
       this.astronomyBackdrop && this.astronomyBackdrop.destroy();
       this.astronomyBackdrop = null;
+      this.foregroundParallax && this.foregroundParallax.destroy();
+      this.foregroundParallax = null;
       this.biomeWeather && this.biomeWeather.destroy();
       this.biomeWeather = null;
+      if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = null; }
+      if (typeof document !== 'undefined') document.getElementById('hud-toast')?.classList.remove('show');
       this.darknessMask && this.darknessMask.destroy();
       this.darknessMask = null;
       this.pointLightRig && this.pointLightRig.destroy();
@@ -593,9 +600,14 @@ export class WorldScene extends Phaser.Scene {
     const on = !!enabled && !perf.lowPower;
     this.phaser4CameraFx?.setEnabled?.(on);
     this.astronomyBackdrop?.setEnabled?.(on);
+    this.foregroundParallax?.setEnabled?.(on);
     this.biomeWeather?.setEnabled?.(on && perf.enableWeather);
     this.darknessMask?.setEnabled?.(on);
-    if (this._lensEl) this._lensEl.style.display = on ? '' : 'none';
+    if (this._lensEl) {
+      this._lensEl.style.display = on ? '' : 'none';
+      // Disable CSS tilt-shift double-blur whenever native WebGL FilterDioramaGrade is active (<= 3 layers!)
+      this._lensEl.classList.toggle('webgl-grade-active', Boolean(on && this.phaser4CameraFx?.isEnabled?.()));
+    }
   }
 
   /** Apply Low-Power / High Performance Tier live (Phase 0.5) */
@@ -604,6 +616,9 @@ export class WorldScene extends Phaser.Scene {
     this._perfSettings = perf;
     this.pointLightRig?.setIntensityMultiplier?.(perf.enablePointLights ? 1 : 0);
     if (this.pointLightRig?.layer) this.pointLightRig.layer.setVisible?.(perf.enablePointLights);
+    const outOn = !perf.lowPower;
+    if (this.player?._p4Outline) this.player._p4Outline.setActive?.(outOn);
+    eachGroupMember(this.slimeGroup, (s) => { if (s?._p4Outline) s._p4Outline.setActive?.(outOn); });
     this.applyDioramaFxPref(loadDioramaFxEnabled());
     if (typeof this.game?.loop?.setFPSLimit === 'function') this.game.loop.setFPSLimit(perf.fpsLimit);
     return perf;
@@ -776,13 +791,16 @@ export class WorldScene extends Phaser.Scene {
   }
 
   // ---------- 通用工具 ----------
-  floatText(x, y, text, color = '#ffffff') {
-    const t = this.add.text(x, y, text, {
-      fontFamily: '"ZCOOL KuaiLe","PingFang SC",sans-serif',
-      fontSize: '68px', color,
-      stroke: '#4a3b32', strokeThickness: 16,
-    }).setOrigin(0.5).setDepth(fixedFxDepth(this, 2000));
-    this.tweens.add({ targets: t, y: y - 220, alpha: 0, duration: 1100, onComplete: () => t.destroy() });
+  /** Quiet HUD status line (Rule 7: zero washed-out world-space text inside the game camera) */
+  floatText(_x, _y, text, color = '#fff7df') {
+    if (!text || typeof document === 'undefined') return;
+    const el = document.getElementById('hud-toast');
+    if (!el) return;
+    el.textContent = String(text);
+    el.style.color = color || '#fff7df';
+    el.classList.add('show');
+    if (this._toastTimer) clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => { this._toastTimer = null; el.classList.remove('show'); }, 1650);
   }
 
   spawnHeartDrop(x, y) { spawnWorldHeartDrop(this, x, y); }
@@ -848,21 +866,8 @@ export class WorldScene extends Phaser.Scene {
     stepWorldProjectiles(this, delta);
   }
 
-  /** 简洁伤害浮字（战斗反馈） */
-  floatDamage(x, y, dmg) {
-    const label = this.add.text(x + Phaser.Math.Between(-22, 22), y, `-${dmg}`, {
-      fontFamily: '"JetBrains Mono",Consolas,monospace',
-      fontSize: dmg >= 2 ? '68px' : '56px',
-      fontStyle: 'bold',
-      color: dmg >= 2 ? '#ffd257' : '#fff7e0',
-      stroke: '#3a1f16',
-      strokeThickness: 12,
-    }).setOrigin(0.5).setDepth(fixedFxDepth(this, 2050));
-    this.tweens.add({
-      targets: label, y: y - 130, alpha: 0, duration: 540, ease: 'Cubic.easeOut',
-      onComplete: () => label.destroy(),
-    });
-  }
+  /** Rule 6: No floating damage numbers — hits read cleanly via flash, hitstop, recoil & SFX */
+  floatDamage() {}
 
   /** Trauma-driven + comfort-guarded camera shake (`small` | `medium` | `large`) */
   shakeCamera(tier = 'small', durationMs = 80, intensity = 0.0024) {
@@ -1035,7 +1040,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (landed || parried) {
-      this.hitstop(45);
+      this.hitstop(parried || opts.comboStep === 3 ? 115 : 68);
       this.shakeCamera(parried ? 'medium' : 'small', 70, parried ? 0.004 : 0.0024);
       if (parried || (opts.comboStep === 3 && landed)) {
         pulseCameraImpact(this, { zoomBump: parried ? 0.014 : 0.011, bloomBump: 0.14, durationMs: 135 });

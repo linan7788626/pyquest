@@ -471,10 +471,7 @@ export const DEFERRED_ANIM_KEYS = Object.freeze(new Set([
   'sf_lamp_wall',
   'sf_item_armor_white',
   'sf_item_armor_dark',
-  // Ch. 2–11 Outdoor Biome Props & Elevation
-  'sf_cliff_ledge_south',
-  'sf_cliff_face',
-  'sf_cliff_corner_sw',
+  // Ch. 2–11 Outdoor Biome Props & Elevation (note: cliff_face/corner/ledge/stairs stay in Boot for Village 2.5D tiers!)
   'sf_cliff_waterfall',
   'sf_bridge_rope_h',
   'sf_bridge_rope_v',
@@ -504,7 +501,6 @@ export const DEFERRED_ANIM_KEYS = Object.freeze(new Set([
   'sf_chest_open',
   'sf_castle_large',
   'sf_autotile_cliff',
-  'sf_cliff_stairs',
   'sf_wood_bridge',
   'sf_item_heart_piece',
   'sf_item_heart_container',
