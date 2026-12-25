@@ -58,8 +58,8 @@ export function addVillageCastle(scene, p, carrier) {
   // carrier的原构造、staticGroup.add、body配置已全部完成，不重算/refresh。
   carrier.setVisible(false);
   const image = scene.add.image(p.x, p.y + 100, 'castle_medium')
-    .setOrigin(0.40, 0.94).setDisplaySize(704, 704).setDepth(p.y + 100);
-  landmarkShadow(scene, 1088, 1432, 600, 96);
+    .setOrigin(0.50, 0.94).setDisplaySize(680, 680).setDepth(p.y + 100);
+  landmarkShadow(scene, p.x, p.y + 88, 560, 96);
   scene.nliOccluders.push({ image, footY: image.y, faded: false });
 }
 

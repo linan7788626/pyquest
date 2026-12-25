@@ -598,8 +598,8 @@ export function spawnWorldProp(scene, p) {
       attachDioramaShadow(scene, p.x, p.y + 26, 340, 108, { depth: p.y - 1.5, indoor: false });
       attachPlantedGrounding(scene, p.x, p.y + 26, 152, { depth: p.y + 20.5, def: scene.def, size: 54 });
       scene.nliOccluders?.push({ image: c, footY: p.y + 20, faded: false });
-      const chimneyX = p.x + (p.variant === 'blue' ? 76 : p.variant === 'orange' ? -74 : 66);
-      attachHearthOrSmokeAnim(scene, chimneyX, p.y - 234, {
+      const chimneyX = p.x + (p.variant === 'blue' ? -92 : p.variant === 'orange' ? -38 : 88);
+      attachHearthOrSmokeAnim(scene, chimneyX, p.y - 252, {
         animKey: 'sf_chimney_smoke_puff',
         w: 76,
         h: 92,
@@ -607,7 +607,7 @@ export function spawnWorldProp(scene, p) {
         alpha: 0.76,
       });
       if (p.enterTo) {
-        const doorX = p.x + (p.doorOffsetX ?? (p.variant === 'blue' ? -88 : p.variant === 'orange' ? 74 : p.variant === 'inn' ? -56 : 0));
+        const doorX = p.x + (p.doorOffsetX ?? (p.variant === 'blue' ? -56 : p.variant === 'orange' ? 56 : 0));
         const doorY = p.y + 48;
         if (scene.textures?.exists('sf_interior_doormat')) {
           scene.add.image(doorX, doorY, 'sf_interior_doormat')
@@ -1486,6 +1486,8 @@ export function spawnWorldProp(scene, p) {
       break;
     }
     case 'cliff_ledge_south': {
+      // Skip legacy standalone floating cliff_ledge_south props on outdoor maps that use unified 2.5D elevationTiers
+      if (scene.def?.elevation?.maxTier > 0) break;
       if (!scene.textures?.exists('sf_cliff_ledge_south')) break;
       const w = p.w || 256;
       const h = p.h || 116;

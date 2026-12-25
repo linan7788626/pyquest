@@ -260,9 +260,40 @@ export function mountOutdoorElevation(scene, def) {
 }
 
 /**
- * Render 2.5D south-facing cliff walls, unified upper-left->lower-right (-14°) cast shadows,
- * dark base AO strips, and seamless carved stone stairs onto the ground canvas.
- * Zero geometric ruler lines or flat tint rectangles — relies on hand-painted cliff art + soft shadows.
+ * Group contiguous horizontal southEdges into seamless cliff runs `[txStart .. txEnd]`
+ * so internal tile boundaries can be cross-faded with zero vertical ink seams and capped
+ * cleanly on BOTH left and right endpoints (including stair junctions).
+ */
+export function groupCliffRuns(southEdges = []) {
+  const byRow = new Map();
+  for (const e of southEdges) {
+    const k = `${e.ty}:${e.tier}`;
+    if (!byRow.has(k)) byRow.set(k, []);
+    byRow.get(k).push(e);
+  }
+  const runs = [];
+  for (const list of byRow.values()) {
+    list.sort((a, b) => a.tx - b.tx);
+    let cur = [list[0]];
+    for (let i = 1; i < list.length; i++) {
+      if (list[i].tx === list[i - 1].tx + 1) {
+        cur.push(list[i]);
+      } else {
+        runs.push(cur);
+        cur = [list[i]];
+      }
+    }
+    runs.push(cur);
+  }
+  return runs;
+}
+
+/**
+ * Render 2.5D south-facing cliff walls as continuous seamless horizontal runs:
+ *   - Crops internal dark vertical ink borders of sf_cliff_face so interior joints vanish
+ *   - Feathers the top grassy lip softly into the upper meadow (zero horizontal black cut line!)
+ *   - Caps BOTH left and right run endpoints cleanly with rounded earthen cheek corners
+ *   - Bridges tiers with seamless zero-gap carved stone stairs & unified SE cast shadows
  */
 export function drawHeightTierCliffsAndShadows(ctx, def, tierData, assets = {}) {
   if (!ctx || !tierData || tierData.maxTier <= 0) return;
@@ -271,91 +302,176 @@ export function drawHeightTierCliffsAndShadows(ctx, def, tierData, assets = {}) 
   const cliffLedge = assets.cliffLedge || null;
   const cliffStairs = assets.cliffStairs || null;
   const stairKeys = new Set(tierData.stairs.map((s) => `${s.tx},${s.ty}`));
+  const runs = groupCliffRuns(tierData.southEdges);
 
   // 1. Unified upper-left -> lower-right (-14°) soft cast shadows onto the lower tier
   ctx.save();
   for (const e of tierData.eastDropEdges) {
     const x0 = (e.tx + 1) * TILE;
     const y0 = e.ty * TILE;
-    const grad = ctx.createLinearGradient(x0, y0, x0 + 26, y0 + 8);
-    grad.addColorStop(0, 'rgba(18, 28, 34, 0.20)');
-    grad.addColorStop(0.55, 'rgba(18, 28, 34, 0.08)');
+    const grad = ctx.createLinearGradient(x0, y0, x0 + 24, y0 + 8);
+    grad.addColorStop(0, 'rgba(18, 28, 34, 0.18)');
+    grad.addColorStop(0.55, 'rgba(18, 28, 34, 0.07)');
     grad.addColorStop(1, 'rgba(18, 28, 34, 0)');
     ctx.fillStyle = grad;
-    ctx.fillRect(x0, y0 + 12, 26, TILE - 12);
+    ctx.fillRect(x0, y0 + 12, 24, TILE - 12);
   }
-  for (const e of tierData.southEdges) {
-    const x0 = e.tx * TILE;
-    const baseY = (e.ty + 1) * TILE + 6;
-    const shGrad = ctx.createLinearGradient(x0, baseY, x0 + 12, baseY + 38);
+  for (const run of runs) {
+    const xStart = run[0].tx * TILE;
+    const runW = run.length * TILE;
+    const baseY = (run[0].ty + 1) * TILE + 5;
+    const shGrad = ctx.createLinearGradient(xStart, baseY, xStart + 10, baseY + 36);
     shGrad.addColorStop(0, 'rgba(16, 22, 32, 0.34)');
-    shGrad.addColorStop(0.45, 'rgba(16, 22, 32, 0.14)');
+    shGrad.addColorStop(0.48, 'rgba(16, 22, 32, 0.14)');
     shGrad.addColorStop(1, 'rgba(16, 22, 32, 0)');
     ctx.fillStyle = shGrad;
-    ctx.fillRect(x0 - 2, baseY, TILE + 10, 40);
+    ctx.fillRect(xStart + 4, baseY, runW + 4, 38);
   }
   ctx.restore();
 
-  // 2. Crisp 3/4 South-Facing Cliff Walls (92px tall) + soft dark AO base strip
-  for (const e of tierData.southEdges) {
-    const x0 = e.tx * TILE;
-    const topY = (e.ty + 1) * TILE - CLIFF_H + 8;
+  // 2. Seamless Continuous 3/4 South-Facing Cliff Runs (offscreen strip with feathered top grass lip & rounded end caps)
+  const canOffscreen = typeof document !== 'undefined';
+  const stripH = CLIFF_H + 16;
 
-    ctx.save();
-    if (e.leftCorner && cliffCorner) {
-      ctx.drawImage(cliffCorner, x0 - 4, topY, TILE + 8, CLIFF_H + 8);
-    } else if (e.rightCorner && cliffCorner) {
-      ctx.translate(x0 + TILE + 4, topY);
-      ctx.scale(-1, 1);
-      ctx.drawImage(cliffCorner, 0, 0, TILE + 8, CLIFF_H + 8);
-    } else if (e.jumpable && cliffLedge) {
-      // Paint standard cliffFace underneath so jumpable ledges match rock-wall height 1:1
-      if (cliffFace) ctx.drawImage(cliffFace, x0 - 2, topY, TILE + 4, CLIFF_H + 8);
-      ctx.drawImage(cliffLedge, x0 - 2, topY + 2, TILE + 4, CLIFF_H * 0.72);
-    } else if (cliffFace) {
-      ctx.drawImage(cliffFace, x0 - 2, topY, TILE + 4, CLIFF_H + 8);
+  for (const run of runs) {
+    const first = run[0];
+    const last = run[run.length - 1];
+    const xStart = first.tx * TILE;
+    const topY = (first.ty + 1) * TILE - CLIFF_H + 6;
+    const runW = run.length * TILE;
+    const hasLeftStair = stairKeys.has(`${first.tx - 1},${first.ty}`);
+    const hasRightStair = stairKeys.has(`${last.tx + 1},${last.ty}`);
+
+    const drawRunInto = (g, ox, oy) => {
+      const sw = cliffFace?.width || 268;
+      const sh = cliffFace?.height || 173;
+      // Crop 10px off outer dark vertical borders of sf_cliff_face when tiling seamlessly
+      const cropX = Math.round(sw * 0.04);
+      const cropW = sw - cropX * 2;
+      const topCropY = Math.round(sh * 0.06);
+      const cropH = sh - topCropY;
+
+      for (let i = 0; i < run.length; i++) {
+        const e = run[i];
+        const lx = ox + i * TILE;
+        const isRunLeft = i === 0;
+        const isRunRight = i === run.length - 1;
+
+        if (isRunLeft && !hasLeftStair && cliffCorner) {
+          g.drawImage(cliffCorner, 0, Math.round(cliffCorner.height * 0.06), cliffCorner.width, cliffCorner.height * 0.94, lx - 4, oy, TILE + 12, CLIFF_H + 10);
+        } else if (isRunRight && !hasRightStair && cliffCorner) {
+          g.save();
+          g.translate(lx + TILE + 4, oy);
+          g.scale(-1, 1);
+          g.drawImage(cliffCorner, 0, Math.round(cliffCorner.height * 0.06), cliffCorner.width, cliffCorner.height * 0.94, 0, 0, TILE + 12, CLIFF_H + 10);
+          g.restore();
+        } else if (cliffFace) {
+          // Slight 6px horizontal overlap with internal cropped edges eliminates vertical tile seams completely
+          g.drawImage(cliffFace, cropX, topCropY, cropW, cropH, lx - 4, oy, TILE + 8, CLIFF_H + 10);
+          if (e.jumpable && cliffLedge) {
+            const lw = cliffLedge.width;
+            const lh = cliffLedge.height;
+            g.drawImage(cliffLedge, Math.round(lw * 0.04), Math.round(lh * 0.08), Math.round(lw * 0.92), Math.round(lh * 0.72), lx - 2, oy + 2, TILE + 4, Math.round(CLIFF_H * 0.62));
+          }
+        } else {
+          const wallGrad = g.createLinearGradient(lx, oy, lx, oy + CLIFF_H);
+          wallGrad.addColorStop(0, '#9c7c57');
+          wallGrad.addColorStop(0.55, '#7e5f3f');
+          wallGrad.addColorStop(1, '#58402b');
+          g.fillStyle = wallGrad;
+          g.fillRect(lx, oy + 12, TILE, CLIFF_H - 12);
+        }
+      }
+    };
+
+    if (canOffscreen) {
+      const pad = 12;
+      const strip = document.createElement('canvas');
+      strip.width = runW + pad * 2;
+      strip.height = stripH;
+      const sg = strip.getContext('2d');
+      sg.imageSmoothingEnabled = true;
+      sg.imageSmoothingQuality = 'high';
+      drawRunInto(sg, pad, 0);
+
+      // Feather ONLY the top 20px grassy crest softly into transparency so upper meadow joins seamlessly!
+      sg.save();
+      sg.globalCompositeOperation = 'destination-in';
+      const fadeTop = sg.createLinearGradient(0, 0, 0, stripH);
+      fadeTop.addColorStop(0, 'rgba(0,0,0,0)');
+      fadeTop.addColorStop(0.18, 'rgba(0,0,0,1)');
+      fadeTop.addColorStop(1, 'rgba(0,0,0,1)');
+      sg.fillStyle = fadeTop;
+      sg.fillRect(0, 0, strip.width, stripH);
+      sg.restore();
+
+      // Softly round off any exposed right/left outer cheek edge so endpoints never read as a hard cropped line
+      if (!hasLeftStair || !hasRightStair) {
+        sg.save();
+        sg.globalCompositeOperation = 'destination-in';
+        const fadeH = sg.createLinearGradient(0, 0, strip.width, 0);
+        fadeH.addColorStop(0, hasLeftStair ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)');
+        fadeH.addColorStop(Math.min(0.12, 18 / strip.width), 'rgba(0,0,0,1)');
+        fadeH.addColorStop(Math.max(0.88, 1 - 18 / strip.width), 'rgba(0,0,0,1)');
+        fadeH.addColorStop(1, hasRightStair ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)');
+        sg.fillStyle = fadeH;
+        sg.fillRect(0, 0, strip.width, stripH);
+        sg.restore();
+      }
+      ctx.drawImage(strip, xStart - pad, topY);
     } else {
-      const wallGrad = ctx.createLinearGradient(x0, topY, x0, topY + CLIFF_H);
-      wallGrad.addColorStop(0, '#9c7c57');
-      wallGrad.addColorStop(0.55, '#7e5f3f');
-      wallGrad.addColorStop(1, '#58402b');
-      ctx.fillStyle = wallGrad;
-      ctx.fillRect(x0, topY + 12, TILE, CLIFF_H - 12);
+      drawRunInto(ctx, xStart, topY);
     }
-    ctx.restore();
 
-    // Soft dark ambient-occlusion base strip grounding the cliff into the lower meadow
-    const aoY = topY + CLIFF_H - 2;
-    const aoGrad = ctx.createLinearGradient(x0, aoY - 6, x0, aoY + 12);
+    // Soft dark ambient-occlusion base strip grounding the cliff run into the lower meadow
+    const aoY = topY + CLIFF_H + 2;
+    const aoGrad = ctx.createLinearGradient(xStart, aoY - 6, xStart, aoY + 12);
     aoGrad.addColorStop(0, 'rgba(20, 14, 24, 0)');
     aoGrad.addColorStop(0.48, 'rgba(20, 14, 24, 0.34)');
     aoGrad.addColorStop(1, 'rgba(20, 14, 24, 0)');
     ctx.fillStyle = aoGrad;
-    ctx.fillRect(x0, aoY - 6, TILE, 18);
+    ctx.fillRect(xStart + 2, aoY - 6, runW - 4, 18);
   }
 
-  // 3. Seamless Carved Stone Stairs bridging height tiers (zero gaps between adjacent steps!)
-  for (const st of tierData.stairs) {
-    const x0 = st.tx * TILE;
-    const topY = (st.ty + 1) * TILE - CLIFF_H + 4;
-    const hasLeftStair = stairKeys.has(`${st.tx - 1},${st.ty}`);
-    const hasRightStair = stairKeys.has(`${st.tx + 1},${st.ty}`);
-    const padL = hasLeftStair ? -3 : 2;
-    const padR = hasRightStair ? -3 : 2;
+  // 3. Seamless Carved Stone Stairs bridging height tiers cleanly (contiguous stair runs join as 1 staircase!)
+  const stairRuns = groupCliffRuns(tierData.stairs.map((s) => ({ ...s, tier: s.fromTier })));
+  for (const sRun of stairRuns) {
+    const xStart = sRun[0].tx * TILE;
+    const runW = sRun.length * TILE;
+    const topY = (sRun[0].ty + 1) * TILE - CLIFF_H + 4;
     if (cliffStairs) {
-      ctx.drawImage(cliffStairs, x0 + padL, topY, TILE - padL - padR, CLIFF_H + 16);
+      // Soft side cheek shadows anchoring the staircase cleanly into flanking cliff rocks
+      ctx.save();
+      ctx.fillStyle = 'rgba(22, 16, 26, 0.28)';
+      ctx.fillRect(xStart - 6, topY + 10, 10, CLIFF_H + 4);
+      ctx.fillRect(xStart + runW - 4, topY + 10, 10, CLIFF_H + 4);
+      const sw = cliffStairs.width;
+      const sh = cliffStairs.height;
+      for (let i = 0; i < sRun.length; i++) {
+        const lx = xStart + i * TILE;
+        const cropL = i > 0 ? Math.round(sw * 0.08) : 0;
+        const cropR = i < sRun.length - 1 ? Math.round(sw * 0.08) : 0;
+        const padL = i > 0 ? -4 : -2;
+        const padR = i < sRun.length - 1 ? -4 : -2;
+        ctx.drawImage(
+          cliffStairs,
+          cropL, 0, sw - cropL - cropR, sh,
+          lx + padL, topY, TILE - padL - padR, CLIFF_H + 16,
+        );
+      }
+      ctx.restore();
     } else {
       ctx.save();
       ctx.fillStyle = 'rgba(22, 18, 28, 0.28)';
-      ctx.fillRect(x0 + 8, topY + 4, TILE - 16, CLIFF_H + 8);
+      ctx.fillRect(xStart + 6, topY + 4, runW - 12, CLIFF_H + 8);
       for (let step = 0; step < 4; step++) {
         const sy = topY + step * 22;
         ctx.fillStyle = step % 2 === 0 ? '#d9cbb0' : '#cfc0a3';
-        ctx.fillRect(x0 + 12, sy, TILE - 24, 17);
+        ctx.fillRect(xStart + 10, sy, runW - 20, 17);
         ctx.fillStyle = 'rgba(255, 250, 232, 0.55)';
-        ctx.fillRect(x0 + 12, sy, TILE - 24, 3);
+        ctx.fillRect(xStart + 10, sy, runW - 20, 3);
         ctx.fillStyle = 'rgba(68, 52, 38, 0.45)';
-        ctx.fillRect(x0 + 12, sy + 17, TILE - 24, 5);
+        ctx.fillRect(xStart + 10, sy + 17, runW - 20, 5);
       }
       ctx.restore();
     }

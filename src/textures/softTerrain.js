@@ -289,7 +289,7 @@ export function shouldPlaceCobblePlaza(def, tx, ty) {
       const py = Math.floor(pr.y / TILE);
       if (Math.abs(tx - px) <= 1 && Math.abs(ty - py) <= 1) return true;
     } else if (def.key === 'Village' && pr.type === 'cottage' && pr.enterTo) {
-      const doorOff = pr.doorOffsetX ?? (pr.variant === 'blue' ? -88 : pr.variant === 'orange' ? 74 : pr.variant === 'inn' ? -56 : 0);
+      const doorOff = pr.doorOffsetX ?? (pr.variant === 'blue' ? -56 : pr.variant === 'orange' ? 56 : 0);
       const doorTx = Math.floor((pr.x + doorOff) / TILE);
       const doorTy = Math.floor((pr.y + 84) / TILE);
       if (Math.abs(tx - doorTx) <= 1 && ty === doorTy) return true;
@@ -299,6 +299,87 @@ export function shouldPlaceCobblePlaza(def, tx, ty) {
 }
 
 const _maskedWaterCellCache = new WeakMap();
+const _featheredWangCellCache = new WeakMap();
+
+/**
+ * Pure C1-continuous alpha mask for dual-grid Wang transition cells (Terrain A = 0, Terrain B = 1).
+ * Keeps 100% opacity across Terrain B and its painted border rim (bB >= hi), then smoothly feathers
+ * the outer Terrain-A quadrant (bB <= lo -> 0) so the underlying 512px seamless meadow shines through
+ * with ZERO 128px repeating grid seams and exact mathematical continuity across shared tile edges!
+ */
+export function computeWangGrassFeatherAlpha(u, v, mask, lo = 0.14, hi = 0.38) {
+  if (mask === 0) return 0;
+  if (mask === 15) return 1;
+  const su = u * u * (3 - 2 * u);
+  const sv = v * v * (3 - 2 * v);
+  const tl = (mask >> 3) & 1;
+  const tr = (mask >> 2) & 1;
+  const br = (mask >> 1) & 1;
+  const bl = mask & 1;
+  const bB = (1 - su) * (1 - sv) * tl + su * (1 - sv) * tr + (1 - su) * sv * bl + su * sv * br;
+  const t = Math.max(0, Math.min(1, (bB - lo) / Math.max(0.01, hi - lo)));
+  return t * t * (3 - 2 * t);
+}
+
+function getFeatheredWangCells(sheetImg, outPx = TILE, lo = 0.14, hi = 0.38) {
+  const cells = sliceWangSheetCells(sheetImg, outPx);
+  if (!cells) return null;
+  let bySpec = _featheredWangCellCache.get(sheetImg);
+  const specKey = `${outPx}:${lo}:${hi}`;
+  if (bySpec?.has(specKey)) return bySpec.get(specKey);
+  const out = new Array(16);
+  out[0] = null;
+  out[15] = cells[15];
+  const inv = 1 / (outPx - 1);
+  for (let mask = 1; mask < 15; mask++) {
+    const src = cells[mask];
+    if (!src || typeof src.getContext !== 'function') { out[mask] = src; continue; }
+    const c = canvasOf(outPx, outPx);
+    const cg = c.getContext('2d');
+    cg.drawImage(src, 0, 0);
+    if (typeof cg.getImageData !== 'function' || typeof cg.putImageData !== 'function') {
+      out[mask] = src;
+      continue;
+    }
+    const imgData = cg.getImageData(0, 0, outPx, outPx);
+    const data = imgData.data;
+    for (let py = 0; py < outPx; py++) {
+      const v = py * inv;
+      for (let px = 0; px < outPx; px++) {
+        const a = computeWangGrassFeatherAlpha(px * inv, v, mask, lo, hi);
+        const idx = (py * outPx + px) * 4 + 3;
+        data[idx] = Math.round(data[idx] * a);
+      }
+    }
+    cg.putImageData(imgData, 0, 0);
+    out[mask] = c;
+  }
+  if (!bySpec) {
+    bySpec = new Map();
+    _featheredWangCellCache.set(sheetImg, bySpec);
+  }
+  bySpec.set(specKey, out);
+  return out;
+}
+
+/**
+ * Draw a feathered dual-grid Wang overlay atop a continuous 512px seamless base texture,
+ * eliminating 128px repeating grass seams and right-edge tile discontinuities.
+ */
+export function drawFeatheredDualWangLayer(ctx, w, h, sheetImg, isTerrainB, { lo = 0.14, hi = 0.38 } = {}) {
+  const cells = getFeatheredWangCells(sheetImg, TILE, lo, hi);
+  if (!cells) return false;
+  const half = TILE >> 1;
+  for (let gy = -1; gy < h; gy++) {
+    const dy = gy * TILE + half;
+    for (let gx = -1; gx < w; gx++) {
+      const mask = computeDualWangMask(w, h, gx, gy, isTerrainB);
+      if (mask === 0 || !cells[mask]) continue;
+      ctx.drawImage(cells[mask], gx * TILE + half, dy);
+    }
+  }
+  return true;
+}
 
 /**
  * Pure alpha mask for a dual-grid Grass<->Water Wang cell overlapping T.PATH corners.
@@ -362,11 +443,12 @@ function getPathAwareWaterCell(waterSheet, cells, waterMask, pathMask) {
  * (zero opaque 128px green-grass square notches over roads meeting a pond!).
  */
 function drawPathAwareWaterWangLayer(ctx, w, h, waterSheet, grid, { useCoastalSand = false } = {}) {
-  const cells = sliceWangSheetCells(waterSheet, TILE);
-  if (!cells) return false;
+  const baseCells = sliceWangSheetCells(waterSheet, TILE);
+  if (!baseCells) return false;
   if (useCoastalSand) {
-    return drawDualWangLayer(ctx, w, h, waterSheet, (tx, ty) => isWater(grid[ty]?.[tx]), { skipZero: true });
+    return drawFeatheredDualWangLayer(ctx, w, h, waterSheet, (tx, ty) => isWater(grid[ty]?.[tx]), { lo: 0.16, hi: 0.40 });
   }
+  const cells = getFeatheredWangCells(waterSheet, TILE, 0.16, 0.40) || baseCells;
   const half = TILE >> 1;
   const isW = (x, y) => isWater(grid[y]?.[x]);
   const isP = (x, y) => grid[y]?.[x] === T.PATH;
@@ -379,7 +461,7 @@ function drawPathAwareWaterWangLayer(ctx, w, h, waterSheet, grid, { useCoastalSa
       const cell = pathMask === 0
         ? cells[waterMask]
         : getPathAwareWaterCell(waterSheet, cells, waterMask, pathMask);
-      ctx.drawImage(cell, gx * TILE + half, dy);
+      if (cell) ctx.drawImage(cell, gx * TILE + half, dy);
     }
   }
   return true;
@@ -390,7 +472,7 @@ function drawPathAwareWaterWangLayer(ctx, w, h, waterSheet, grid, { useCoastalSa
  * the green-grass half over adjacent T.PATH or woodland moss corners (zero 90° rectangular cutoffs!).
  */
 export function drawPathAwareCobbleWangLayer(ctx, w, h, cobbleSheet, grid, isCobble, isMoss = () => false) {
-  const cells = sliceWangSheetCells(cobbleSheet, TILE);
+  const cells = getFeatheredWangCells(cobbleSheet, TILE, 0.16, 0.40) || sliceWangSheetCells(cobbleSheet, TILE);
   if (!cells) return false;
   const half = TILE >> 1;
   const isPreserve = (x, y) => grid[y]?.[x] === T.PATH || isMoss(x, y);
@@ -403,7 +485,7 @@ export function drawPathAwareCobbleWangLayer(ctx, w, h, cobbleSheet, grid, isCob
       const cell = preserveMask === 0
         ? cells[cobbleMask]
         : getPathAwareWaterCell(cobbleSheet, cells, cobbleMask, preserveMask);
-      ctx.drawImage(cell, gx * TILE + half, dy);
+      if (cell) ctx.drawImage(cell, gx * TILE + half, dy);
     }
   }
   return true;
@@ -723,7 +805,12 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   const useWangOverworld = Boolean(soft.wangGrassDirt && soft.wangGrassWater);
 
   if (useWangOverworld) {
-    // 1a. Seamless P2.6 Grass Base + Organic Woodland Moss Glades (applies to ALL outdoor maps including C4F/C7F!)
+    // 1a. Continuous 512px Seamless Meadow Base (zero 128px repeating tile seams or right-edge jumps!)
+    const meadowPat = makeScaledPattern(ctx, isWoodland ? soft.forest : soft.meadow, 512);
+    ctx.fillStyle = meadowPat;
+    ctx.fillRect(0, 0, fullW, fullH);
+
+    // Feathered P2.6 Woodland Moss Glades blended organically atop the seamless 512px meadow
     const treeCells = new Set();
     for (const pr of (def.props || [])) {
       if (pr.type !== 'tree') continue;
@@ -733,17 +820,15 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
     }
     const isMoss = (tx, ty) => shouldPlaceOutdoorMoss(def.grid, treeCells, tx, ty, { isWoodland });
     if (soft.wangGrassMoss) {
-      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassMoss, isMoss, { skipZero: false });
-    } else {
-      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, () => false, { skipZero: false });
+      drawFeatheredDualWangLayer(ctx, def.w, def.h, soft.wangGrassMoss, isMoss, { lo: 0.16, hi: 0.42 });
     }
 
-    // 1a-alpine. Official v1.1.0 Grass <-> MountainSlate Wang outcrops (MAE=0.0 with grass_moss cell-0!)
+    // 1a-alpine. Official v1.1.0 Feathered Grass <-> MountainSlate Wang outcrops
     if (isAlpine && soft.wangGrassSlate) {
-      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassSlate, (tx, ty) => shouldPlaceAlpineSlate(def, tx, ty), { skipZero: true });
+      drawFeatheredDualWangLayer(ctx, def.w, def.h, soft.wangGrassSlate, (tx, ty) => shouldPlaceAlpineSlate(def, tx, ty), { lo: 0.16, hi: 0.40 });
       // 1a-snow. Official v1.4.0 MountainSlate <-> FrostSnow alpine summit snowcaps (strictly inside 3x3 slate cores)
       if (soft.wangSlateSnow) {
-        drawDualWangLayer(ctx, def.w, def.h, soft.wangSlateSnow, (tx, ty) => shouldPlaceAlpineSnow(def, tx, ty), { skipZero: true });
+        drawFeatheredDualWangLayer(ctx, def.w, def.h, soft.wangSlateSnow, (tx, ty) => shouldPlaceAlpineSnow(def, tx, ty), { lo: 0.16, hi: 0.40 });
       }
     } else if (isAlpine && soft.mountainSlate) {
       const slatePat = makeScaledPattern(ctx, soft.mountainSlate, 384);
@@ -789,12 +874,16 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         }
         return false;
       };
-      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassSand, isCoastalBasin, { skipZero: true });
+      drawFeatheredDualWangLayer(ctx, def.w, def.h, soft.wangGrassSand, isCoastalBasin, { lo: 0.16, hi: 0.40 });
     }
 
-    // 1c. Concise P2.6 Grass <-> Koholint Packed-Earth Roads + Storybook Stepping Flagstones & Worn Camber
+    // 1c. Concise Feathered Grass <-> Koholint Packed-Earth Roads + Smooth Non-Repeating Dirt Interior
     if (hasPath) {
-      drawDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, (tx, ty) => def.grid[ty]?.[tx] === T.PATH, { skipZero: true });
+      drawFeatheredDualWangLayer(ctx, def.w, def.h, soft.wangGrassDirt, (tx, ty) => def.grid[ty]?.[tx] === T.PATH, { lo: 0.16, hi: 0.40 });
+      // Calm velvety non-repeating packed-earth interior over road centers (eliminates cloned 128px pebble dots!)
+      const calmRoadMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPath, 24, 24, 16, 12);
+      const calmDirtPat = makeScaledPattern(ctx, soft.dirt, 512);
+      paintThroughMask(ctx, fullW, fullH, calmDirtPat, calmRoadMask, 0.72);
       const isP = (x, y) => def.grid[y]?.[x] === T.PATH;
       const isPlaza = (v, tx, ty) => {
         if (v !== T.PATH) return false;
