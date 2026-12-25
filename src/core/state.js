@@ -40,9 +40,10 @@ export const G = {
   unlockedCloaks: new Set(['classic']), // 已解锁的勇者披风色系
   activeCloak: 'classic',   // 当前穿戴的披风 id
   bounties: new Set(),      // 已达成的动作探索悬赏 id
-  coins: 0,                 // 收集的星辰金币（可在杂货屋/锻坊兑换永久遗物护符）
+  coins: 0,                 // 收集的星辰金币（可在杂货屋/锻坊兑换永久遗物护符与星光复苏瓶）
   relics: new Set(),        // 已解锁的永久观星遗物 id
   heartPieces: new Set(),   // 已收集的心之碎片 id（满 4 枚合成 +1 永久心之容器）
+  fairyBottles: 0,          // 星光复苏瓶（0 或 1；非极限模式下致命伤自动复苏 +3 ❤）
   bushSlashCount: 0,        // 本次会话割草/破桶计数（悬赏判定用）
   current: 1,               // 玩家当前所在章节 id
   progress: buildAllProgress(),
@@ -68,6 +69,7 @@ export function resetState({ hardcore = false } = {}) {
   G.coins = 0;
   G.relics = new Set();
   G.heartPieces = new Set();
+  G.fairyBottles = 0;
   G.bushSlashCount = 0;
   G.current = 1;
   G.progress = buildAllProgress();

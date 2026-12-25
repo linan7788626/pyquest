@@ -311,6 +311,9 @@ export class HUD {
       if (G.relics?.has?.('lunar_astrolabe')) {
         pips.push(`<span class="hud-relic-pip" title="${t('月影星盘', 'Lunar Astrolabe')}"><img src="${assetUrl('anim/sf_item_amulet_moon.webp')}" alt="" /></span>`);
       }
+      if ((G.fairyBottles || 0) > 0) {
+        pips.push(`<span class="hud-relic-pip" id="hud-fairy-pip" title="${t('星光复苏瓶（致命伤自动恢复 3 ❤）', 'Starlight Fairy Bottle (Auto-revive +3 ❤)')}"><img src="${assetUrl('anim/sf_item_potion_blue.webp')}" alt="" /></span>`);
+      }
       const hpSt = getHeartPieceStatus(G);
       if (hpSt.count > 0) {
         const hpLabel = hpSt.count >= hpSt.total ? `${hpSt.count}/${hpSt.total} ✓` : `${hpSt.count}/${hpSt.total}`;

@@ -1,5 +1,19 @@
 # 项目变更记录
 
+## `v1.1.0` 正式版更新：星光复苏瓶与星铁精淬经济、10 题期末分级模拟考、浏览器 Python & NumPy 自由演练台与触屏热区优化（Milestone 89–92，2026-12-25）
+
+- **Pass 69 · 《织梦岛》星光复苏瓶与铁匠铺星铁精淬金币闭环（Milestone 89）**（`src/core/fairyBottle.js`、`src/core/state.js`、`src/core/save.js`、`src/core/dialogueChoices.js`、`src/scenes/worldInteractions.js`、`src/entities/Player.js`、`src/ui/HUD.js`）：
+  - 新增零依赖纯模块 `src/core/fairyBottle.js`，在诺瓦村星象杂货铺（`shopkeeper_boli`）开放 **`🧚 星光复苏瓶`**（`18 🪙`，上限 1 瓶，Save `v2` 可选字段 `fairyBottles` 向后兼容；`★ 极限观星` 模式下自动封印，严格维持 `VALID_RELIC_IDS.length === 2` 与默认新档死亡契约）：携带时在 HUD 遗物条实时亮起手绘星光瓶徽记（`#hud-fairy-pip`），遭遇致命伤害（`0 ❤`）自动触发奇迹复苏（回复 `3 ❤` + `1.6s` 无敌帧 + `6s` 星光赋能 + 音效与金星爆发）。
+  - 在铁砧锻冶工坊（`blacksmith_doran`）新增 **`⚒️ 星铁精淬锋刃`**（`10 🪙`，获得 `25s` 星光赋能），赋予中后期星辰金币长期战术消耗价值。
+- **Pass 70 · 魔典 10 题期末分级模拟考（`S+`/`S`/`A`/`B`/`C` 成绩单与个人最佳纪录）（Milestone 90）**（`src/core/mockExam.js`、`src/ui/QuizOverlay.js`、`src/ui/Spellbook.js`、`index.html`）：
+  - 新增纯模块 `src/core/mockExam.js`（`buildMockExamDeck` / `createMockExamSession` / `computeMockExamGrade` / `pyquest:mockexam:v1` 独立持久化），在魔典底栏新增 **`📝 10 题模拟考 / 10-Quiz Mock`** 按钮：按全 11 章分层抽题（或按当前筛选章定向抽题），优先纳入未掌握错题，零扣血连续推进 `1/10 … 10/10`（答题框章节标签实时标注进度并在同步连题时无缝衔接）。
+  - 完卷后自动回到魔典 `📊 学习报告` 展示羊皮纸成绩单（`#sb-mock-result`：首次答对率、耗时 `MM:SS`、`S+`/`S`/`A`/`B`/`C` 评级、历史最佳纪录与一键 `🔄 再测一套`）。
+- **Pass 71 · 魔典浏览器内 Python & NumPy 天文自由演练台与触屏顶栏热区优化（Milestone 91）**（`src/core/pythonPlayground.js`、`src/ui/Spellbook.js`、`index.html`）：
+  - 在魔典 `🔭 天文锦囊` 顶部嵌入可折叠 **`🐍 Python & NumPy 自由演练台`**（`#sb-playground-card`），内置 4 套 P4A@UCAS 天文计算模板（波格森星等与光通量、NumPy 测光信噪比、NFW 暗物质晕剖面、约化卡方与加权均值），支持 `Tab` 缩进、`Ctrl/⌘+Enter` 一键运行、自动按需加载 `numpy` 并复用多镜像 Pyodide Worker（`0 KB` 主包增重）且与魔典快捷键完全隔离。
+  - 优化 `body.touch-active` 下右上角 HUD 工具按钮与语言胶囊点击热区，提升手机/平板单手操作手感。
+- **Pass 72 · `v1.1.0` 定版、CJK 清晰社交封面与全门禁上线（Milestone 92）**（`package.json`、`src/core/betaDiagnostics.js`、`public/og-banner.png`、`tests/pass69-72-v110-fairy-mockexam-playground.test.mjs`、`README.md`）：
+  - 升级版本号至 **`1.1.0`**，刷新带高清中文字体与星光复苏瓶展示的 **`v1.1.0 · OFFICIAL RELEASE`** `1200×630` 社交分享封面，全量通过 `266/266` 单元测试、视觉不变量、i18n、题库实跑、回归、E2E 与 `v1.1.0` Playwright 视觉验收并部署上线。
+
 ## `v1.0.0` 正式版发布：手绘触屏手柄与零遮挡小地图、第 11 章毕业盛典与一键领证、期末智能备考规划与城镇凯旋礼赞（Milestone 85–88，2026-12-24）
 
 - **Pass 65 · 手绘《织梦岛》触屏虚拟手柄图标与移动端零遮挡小地图停靠（Milestone 85）**（`src/core/touchControls.js`、`src/ui/TouchControls.js`、`index.html`）：

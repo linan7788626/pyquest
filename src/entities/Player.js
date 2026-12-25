@@ -5,6 +5,8 @@
 // ============================================================
 import Phaser from 'phaser';
 import { G, updateHud, healHearts } from '../core/state.js';
+import { saveGame } from '../core/save.js';
+import { tryConsumeFairyRevival } from '../core/fairyBottle.js';
 import { sfx } from '../audio/sfx.js';
 import { t } from '../core/i18n.js';
 import { HERO_DIR_MAP } from '../assets/animSheets.js';
@@ -830,7 +832,27 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       onComplete: () => { if (!this.dying && this.active) { this.applyBaseTint(); this.setAlpha(1); } },
     });
 
-    if (G.hearts <= 0) this.die();
+    if (G.hearts <= 0) {
+      const rev = tryConsumeFairyRevival(G);
+      if (rev.revived) {
+        this.invulUntil = Math.max(this.invulUntil, now + 1600);
+        this.empowerUntil = Math.max(this.empowerUntil || 0, now + 6000);
+        updateHud();
+        saveGame();
+        sfx.innRest?.();
+        sfx.heal?.();
+        spawnGroundImpact(scene, this.x, this.y + 8, { tint: 0x7ef2ff, size: 320 });
+        spawnHitSparks(scene, this.x, this.y - 36, { tint: 0xffe680, size: 250, duration: 480 });
+        scene.floatText?.(
+          this.x,
+          this.y - 165,
+          t(`🧚 星光复苏！+${rev.restoredHearts} ❤`, `🧚 Fairy Revival! +${rev.restoredHearts} ❤`),
+          '#8cf5ff',
+        );
+        return;
+      }
+      this.die();
+    }
   }
 
   die() {

@@ -5,7 +5,7 @@
 
 基于 **Phaser `4.3.0`（MIT License）WebGL + `soft-fantasy-arpg-assets v1.6.0` 全彩微缩盒景美术 + 32 曲 Opus-in-OGG 立体声拟音、6 首塞尔达风乐句与六生态音景**打造，包含四向多帧角色与城镇巡逻 NPC、8 类生态小怪（含远程奥术法师与伪装宝箱怪）、**7 大独立手绘 BOSS 原型**（皇冠史莱姆王、装甲断尾巨蟒、深红语法骑士、古苔瀑灵神卫、8 帧星辰大法师、幻言镜像魔像与 8 帧星穹引力幻龙）、4 座可进入诺瓦村室内建筑、4 枚隐藏心之碎片进阶系统、石板星泉喷泉与野营篝火、4 阶课程解锁 Python 战技、实时小地图与离屏罗盘、4 页签 Python 魔典（含全 11 周零扣血 Pyodide 实操代码演练与 100% 探索追踪卡）以及 **7 连 BOSS 殿堂车轮战**。
 
-![版本](https://img.shields.io/badge/Release-v1.0.0-gold) ![技术栈](https://img.shields.io/badge/Phaser%204-4.3.0-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![课程](https://img.shields.io/badge/P4A@UCAS-11%20Chapters%20%C2%B7%20276%20Questions-gold) ![双语](https://img.shields.io/badge/i18n-ZH%20%2F%20EN-teal) ![许可证](https://img.shields.io/badge/License-MIT-blue)
+![版本](https://img.shields.io/badge/Release-v1.1.0-gold) ![技术栈](https://img.shields.io/badge/Phaser%204-4.3.0-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![课程](https://img.shields.io/badge/P4A@UCAS-11%20Chapters%20%C2%B7%20276%20Questions-gold) ![双语](https://img.shields.io/badge/i18n-ZH%20%2F%20EN-teal) ![许可证](https://img.shields.io/badge/License-MIT-blue)
 
 🌐 **在线畅玩**：[https://linan7788626.github.io/pyquest/](https://linan7788626.github.io/pyquest/)
 
@@ -36,7 +36,7 @@ npm run preview    # 本地预览生产构建
 | `Q` | `Y` | 4 阶 Python 战技（附进化法杖与手绘蓝宝石冷却条：`def` → `ndarray` → `scipy` → `Bayes`） |
 | `E` | `A` | 交互（解读符文石 / 对话长老与村民 / 进出民居与圣殿 / 裂墙安放奥术炸弹 / 开宝箱） |
 | `F` | `A`（空闲） | **举起 / 投掷陶罐与木桶**（4 向高举并抛物线砸出 3 点范围伤害、触发机关） |
-| `B` | `Select` | 打开 **Python 魔典**（已掌握咒语 / 错题重练 / **🔭 11 周天文锦囊与实操演练** / 📊 学习报告与 **100% 星海孤岛全收集追踪卡**） |
+| `B` | `Select` | 打开 **Python 魔典**（已掌握咒语 / 错题重练 / **🔭 11 周天文锦囊 + 🐍 Python & NumPy 自由演练台** / 📊 学习报告、**📝 10 题模拟考**与 **100% 星海孤岛全收集追踪卡**） |
 | `N` / `Tab` | — | 显示/隐藏全生态实时小地图 / 打开 **Switch《织梦岛》级星海孤岛大地图**（含 7 生态地形、22 座盒景地标、全收集完成度 `🌟 XX%`、地图筛选、章节情报栏与快速传送） |
 | `M` / `Esc` | `Start` | 快速静音 / 暂停菜单（音量滑块、微缩景深 / 震屏 / **🌅 户外昼夜光照切换**、披风换装、便携存档导入导出、**🐞 一键诊断反馈**） |
 
@@ -61,8 +61,10 @@ npm run preview    # 本地预览生产构建
 - **276 道双语题库 · 139 题实跑校验 · 全 11 章浏览器内 Python 实操（Pyodide + NumPy）**：
   - 34 个同难度题池、106 个符文槽；`scripts/verify-quiz.mjs` 用真实 `python3` 校验 139 道输出题与全部 11 道 BOSS 实操编程题，禁用等宽连字防止 `===`/`!=`/`<=` 歧义。
   - BOSS 破盾符文支持随时切换 **「📝 选择题」** 与 **「⚡ 实操代码」**（Ch. 3/7/8/9 按需懒加载真实 **NumPy**，Ch. 10 独创 **Vibe Coding 幻觉抓虫工作台**）；魔典 **🔭 天文锦囊** 额外开放全 11 周 **💻 零扣血实操演练**。
-- **`v1.0.0` 正式版工程稳健性与毕业闭环**：
-  - **校园网 / 弱网零阻塞加载**：外链字体异步非阻塞载入 + Pyodide 双镜像容错（`cdn.jsdelivr.net` → `fastly.jsdelivr.net`）+ `webglcontextlost` 自动存档恢复横幅 + 低帧率一键关闭微缩景深轻提示。
+- **`v1.1.0` 正式版工程稳健性、期末模拟考、自由 Python 演练台与星光复苏闭环**：
+  - **10 题分级期末模拟考 & 浏览器 Python/NumPy 自由演练台**：魔典底栏新增 **`📝 10 题模拟考`**，跨 11 周（或按章）优先抽取薄弱错题，连续完成 `1/10 … 10/10` 生成羊皮纸评级成绩单（`S+`/`S`/`A`/`B`/`C`）并持久化个人最佳纪录；魔典 **`🔭 天文锦囊`** 内置可折叠 **`🐍 Python & NumPy 自由演练台`**（4 套 P4A 天文计算模板、支持 `Tab` 缩进与 `Ctrl/⌘+Enter` 免配置在线运行）。
+  - **星光复苏瓶与星铁精淬金币闭环**：诺瓦村星象杂货铺新增经典《织梦岛》 **`🧚 星光复苏瓶`**（`18 🪙`，上限 1 瓶，遭遇致命伤害自动复苏 `+3 ❤` 并获 `6s` 赋能；`★ 极限观星` 模式下封印），铁匠铺新增 **`⚒️ 星铁精淬`**（`10 🪙`，`25s` 赋能）。
+  - **校园网 / 弱网零阻塞加载与触屏优化**：外链字体异步非阻塞载入 + Pyodide 双镜像容错（`cdn.jsdelivr.net` → `fastly.jsdelivr.net`）+ `webglcontextlost` 自动存档恢复横幅 + 低帧率一键关闭微缩景深轻提示 + 移动端右上角 HUD 热区加大。
   - **毕业盛典与期末智能备考**：第 11 章通关触发毕业盛典封印页（5 枚统计印、一键下载含孤岛探索徽记的 1200×800 结业证书 PNG、直达 7 连殿堂车轮战）与诺瓦村全员凯旋礼赞；魔典学习报告内置 **🎯 期末备考智能规划**，按错题与掌握度自动推荐薄弱周次一键零扣血特训。
   - **零后端反馈与公网防作弊分级**：暂停菜单 **`🐞 问题反馈`** 与答题框 **`🐞 题目反馈`** 可一键复制零隐私诊断快照（含题号 `qid`）并直达 GitHub Issue；公网部署默认锁定 `window.__PYQUEST__` 作弊写指令，仅在 `localhost` 或 `?test=1` 下解锁供自动化测试使用。
 - **学习闭环与零后端助教工具**：

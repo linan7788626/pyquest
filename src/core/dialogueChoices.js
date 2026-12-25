@@ -3,6 +3,11 @@
 // Pure ESM module (zero Phaser / DOM dependencies; unit-tested in Node).
 // ============================================================
 import { ASTRAL_RELICS, hasRelic } from './relics.js';
+import {
+  FAIRY_BOTTLE_COST,
+  STARFORGED_TEMPER_COST,
+  canPurchaseFairyBottle,
+} from './fairyBottle.js';
 
 /** Bilingual 2-line Python for Astronomy cheat-sheets for Ch. 2-11 Field Scholars */
 export const CHAPTER_CHEATSHEETS = Object.freeze({
@@ -248,7 +253,7 @@ export function buildTownDialogueChoices(dialogId, lang = 'zh', state = null) {
     const priceTag = owned
       ? (isEn ? '✓ Equipped' : '✓ 已佩带')
       : (isEn ? `${relic.cost} 🪙 · You have ${coins}` : `${relic.cost} 🪙 · 当前持有 ${coins}`);
-    return [
+    const choices = [
       {
         id: `relic_${relicId}`,
         label: isEn
@@ -267,13 +272,59 @@ export function buildTownDialogueChoices(dialogId, lang = 'zh', state = null) {
               ? [`You need ${relic.cost} Star Coins (currently ${coins}). Defeat monsters, solve runes on the first try, or open chests to collect more!`]
               : [`兑换「${relic.nameZh}」需要 ${relic.cost} 枚星辰金币（当前 ${coins} 枚）。击败怪物、首次答对符文或开启宝箱都能获得金币！`])),
       },
-      {
-        id: 'bye',
-        label: isEn ? '👋 Thanks, see you soon!' : '👋 谢谢，我再看看',
-        lines: [],
-        effect: null,
-      },
     ];
+    if (dialogId === 'shopkeeper_boli') {
+      const fb = canPurchaseFairyBottle(state);
+      const fbTag = fb.reason === 'hardcore_sealed'
+        ? (isEn ? 'Sealed in ★ HC' : '★ 极限模式封印')
+        : fb.reason === 'full'
+          ? (isEn ? '✓ Bottled 1/1' : '✓ 已携带 1/1')
+          : (isEn ? `${FAIRY_BOTTLE_COST} 🪙 · Auto-Revive +3 ❤` : `${FAIRY_BOTTLE_COST} 🪙 · 致命伤复苏 +3 ❤`);
+      const fbLines = fb.reason === 'hardcore_sealed'
+        ? (isEn
+          ? ['Starlight Fairy Bottles are sealed in ★ Hardcore Astronomer Mode — rely on your shield and Feather Jump!']
+          : ['「★ 极限观星」模式下星光复苏瓶已被星穹封印，请凭借盾反与羽毛跳跃迎战！'])
+        : fb.reason === 'full'
+          ? (isEn
+            ? ['Your Starlight Fairy Bottle is already shimmering at your belt — it will automatically revive you with +3 ❤ on a lethal hit!']
+            : ['你腰间已经佩带着一瓶星光复苏瓶——遭遇致命伤害时它会自动绽放并为你恢复 3 ❤！'])
+          : fb.canBuy
+            ? (isEn
+              ? ['Bottled fresh! Keep this Starlight Fairy close — if your hearts ever reach 0, it will revive you with +3 ❤ and Starlight Empowerment!']
+              : ['装瓶完成！若冒险途中生命归零，星光复苏瓶会自动触发奇迹复苏（+3 ❤ 与 6 秒赋能）！'])
+            : (isEn
+              ? [`A Starlight Fairy Bottle costs ${FAIRY_BOTTLE_COST} Star Coins (you have ${coins}).`]
+              : [`灌装一瓶「星光复苏瓶」需要 ${FAIRY_BOTTLE_COST} 枚星辰金币（当前 ${coins} 枚）。`]);
+      choices.push({
+        id: 'fairy_bottle',
+        label: isEn ? `🧚 Bottle Starlight Fairy (${fbTag})` : `🧚 灌装星光复苏瓶（${fbTag}）`,
+        effect: fb.canBuy ? 'buy_fairy_bottle' : null,
+        lines: fbLines,
+      });
+    } else if (dialogId === 'blacksmith_doran') {
+      const canTemper = coins >= STARFORGED_TEMPER_COST;
+      choices.push({
+        id: 'star_temper',
+        label: isEn
+          ? `⚒️ Starforged Blade Temper (${STARFORGED_TEMPER_COST} 🪙 · 25s Empower)`
+          : `⚒️ 星铁精淬锋刃（${STARFORGED_TEMPER_COST} 🪙 · 25秒星光赋能）`,
+        effect: canTemper ? 'buy_star_temper' : null,
+        lines: canTemper
+          ? (isEn
+            ? ['Clang! Sparks fly off the anvil — your Starforged blade glows with +1 DMG and +22% haste for 25 seconds!']
+            : ['叮当！星火四溅——你的长剑已获 25 秒星铁精淬（攻击 +1 · 移速 +22%）！'])
+          : (isEn
+            ? [`Starforged Blade Temper costs ${STARFORGED_TEMPER_COST} Star Coins (you have ${coins}).`]
+            : [`星铁精淬需要 ${STARFORGED_TEMPER_COST} 枚星辰金币（当前 ${coins} 枚）。`]),
+      });
+    }
+    choices.push({
+      id: 'bye',
+      label: isEn ? '👋 Thanks, see you soon!' : '👋 谢谢，我再看看',
+      lines: [],
+      effect: null,
+    });
+    return choices;
   }
   const specs = TOWN_DIALOGUE_CHOICES[dialogId];
   if (!specs) return null;

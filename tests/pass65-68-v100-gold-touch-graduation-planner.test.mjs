@@ -181,16 +181,16 @@ test('Pass 67: summarizeSavedSlot displays Crown Graduate badge and Town NPCs sa
 });
 
 // ---------- Pass 68 (M88): v1.0.0 Official Gold Release Contracts & Strict Budgets ----------
-test('Pass 68: v1.0.0 Official Gold version, PauseMenu completionPct fix, and strict budgets hold', () => {
+test('Pass 68: Official release version, PauseMenu completionPct fix, and strict budgets hold', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.0.0');
-  assert.equal(PYQUEST_VERSION, '1.0.0');
+  assert.equal(pkg.version, PYQUEST_VERSION);
+  assert.match(PYQUEST_VERSION, /^1\.\d+\.\d+$/);
 
   const pauseSrc = readFileSync(join(ROOT, 'src/ui/PauseMenu.js'), 'utf8');
   assert.ok(pauseSrc.includes('completion.completionPct'), 'PauseMenu must use completion.completionPct');
 
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('(v1.0.0)'), 'index.html title/OG tags must reflect v1.0.0');
+  assert.ok(html.includes(`(v${PYQUEST_VERSION})`), `index.html title/OG tags must reflect v${PYQUEST_VERSION}`);
   assert.ok(html.includes('id="victory-graduation-bar"'), 'index.html missing #victory-graduation-bar');
 
   const animDir = join(ROOT, 'public/anim');

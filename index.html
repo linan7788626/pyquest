@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PyQuest · Python 冒险记 (v1.0.0)</title>
+  <title>PyQuest · Python 冒险记 (v1.1.0)</title>
   <meta name="description" content="用织梦岛式动作冒险学习天文 Python（P4A@UCAS 11 章 · 276 题 · 实操沙盒 · 7 连 BOSS 车轮战）。Learn Python for Astronomy in a bilingual 2D action-RPG." />
   <meta name="theme-color" content="#2c2438" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PyQuest" />
-  <meta property="og:title" content="PyQuest · Python 冒险记 (v1.0.0)" />
+  <meta property="og:title" content="PyQuest · Python 冒险记 (v1.1.0)" />
   <meta property="og:description" content="用织梦岛式动作冒险学习 Python 天文应用 · 11 章课程、276 题双语题库、实时 Python 沙盒与 7 连 BOSS 车轮战。" />
   <meta property="og:url" content="https://linan7788626.github.io/pyquest/" />
   <meta property="og:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v1.0.0)" />
+  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v1.1.0)" />
   <meta name="twitter:description" content="Learn Python for Astronomy in a bilingual Link's Awakening-inspired 2D action-RPG." />
   <meta name="twitter:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -445,6 +445,57 @@
     }
     .sb-plan-actions { display: flex; gap: 7px; flex-wrap: wrap; }
     .sb-plan-actions .btn { padding: 4px 11px; font-size: 12.5px; }
+    .sb-mock-card {
+      background: linear-gradient(180deg, #fffdf2 0%, #f8e9bc 100%);
+      border-color: #d49c2a;
+    }
+    .sb-mock-stats {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      font-family: var(--font-kai); font-size: 13px; color: #543718;
+    }
+    .sb-mock-stats b { font-family: "JetBrains Mono", Consolas, monospace; color: #78480c; }
+    #sb-mock-retry { padding: 3px 10px; font-size: 12px; }
+    .sb-pg-box {
+      background: linear-gradient(180deg, #f9f6ff 0%, #eee7fb 100%);
+      border-color: #9b82c7;
+    }
+    .sb-pg-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-family: var(--font-kai); font-size: 13px; color: #3d2864;
+    }
+    .sb-pg-head small { color: #6e5a94; font-weight: 400; }
+    #sb-playground-toggle { padding: 3px 10px; font-size: 12px; }
+    .sb-pg-tpls { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0; }
+    .sb-pg-tpl {
+      border: 1.5px solid #bfa9e2; background: #fffdf9; color: #463170;
+      border-radius: 999px; padding: 2px 9px;
+      font-family: var(--font-kai); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .sb-pg-tpl.active { background: #553b88; color: #fff8e8; border-color: #3d2868; }
+    #sb-pg-editor {
+      width: 100%; min-height: 116px; resize: vertical;
+      background: #221d2d; color: #f6eedd;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+      font-size: 12.5px; line-height: 1.5; padding: 8px 10px;
+      border-radius: 9px; border: 2px solid #725d99; outline: none; tab-size: 4;
+    }
+    #sb-pg-editor:focus { border-color: #ffd257; }
+    .sb-pg-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .sb-pg-bar .btn { padding: 4px 11px; font-size: 12.5px; }
+    .sb-pg-tip { margin-left: auto; font-family: var(--font-kai); font-size: 11.5px; color: #6c5794; }
+    #sb-pg-output {
+      margin-top: 6px; padding: 7px 9px; border-radius: 8px;
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px;
+      white-space: pre-wrap; max-height: 112px; overflow-y: auto; display: none;
+    }
+    #sb-pg-output.running, #sb-pg-output.ok, #sb-pg-output.bad, #sb-pg-output.warn { display: block; }
+    #sb-pg-output.running { background: #f3e8ff; color: #4b3178; border-left: 3px solid #7f5bc4; }
+    #sb-pg-output.ok { background: #e9f8e4; color: #246627; border-left: 3px solid #3d8f3d; }
+    #sb-pg-output.bad { background: #fdecec; color: #a32020; border-left: 3px solid #d64545; }
+    #sb-pg-output.warn { background: #fff5dd; color: #7a4e10; border-left: 3px solid #d49428; }
+    body.touch-active .hud-icon-btn { width: 36px; height: 36px; }
+    body.touch-active .lp-opt { padding: 5px 12px; font-size: 13px; }
     @media (max-width: 640px) {
       .sb-isl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -2727,7 +2778,7 @@
             <div class="title-classroom-bar">
               <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
               <button type="button" id="btn-ta-open">📋 助教核验台 (TA Grader)</button>
-              <button type="button" id="btn-beta-notes">✦ v1.0.0 版本说明</button>
+              <button type="button" id="btn-beta-notes">✦ v1.1.0 版本说明</button>
             </div>
             <div id="classroom-drawer" role="group" aria-label="Classroom Week Jump"></div>
           </div>
@@ -2813,6 +2864,7 @@
             <div class="sb-foot">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <button class="btn" id="sb-drill" type="button">⚡ 题库随机刷题</button>
+                <button class="btn" id="sb-mock-exam" type="button">📝 10 题模拟考</button>
                 <button class="btn" id="sb-copy" type="button">📋 复制进度摘要</button>
                 <span id="sb-copy-feedback"></span>
               </div>

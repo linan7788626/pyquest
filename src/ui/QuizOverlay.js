@@ -193,7 +193,7 @@ export class QuizOverlay {
     document.addEventListener('pyquest:lang', this._onLang);
   }
 
-  open(q, { onCorrect, onCancel, practice = false, bossRune = false, liveCodePractice = false, chapterId = G.current } = {}) {
+  open(q, { onCorrect, onCancel, practice = false, bossRune = false, liveCodePractice = false, chapterId = G.current, progressTag = '' } = {}) {
     this.isOpen = true;
     bgm.setModalDucked('quiz', true);
     this.qRaw = q;                 // 原始 zh 题目（判定字段权威源）
@@ -203,6 +203,7 @@ export class QuizOverlay {
     this.mode = 'quiz';
     this.practice = !!practice || !!liveCodePractice;
     this.liveCodePractice = !!liveCodePractice;
+    this.progressTag = String(progressTag || '');
     this.hadMiss = false;
     this.lastStreakBonus = 0;
     this.chapterId = chapterId || G.current;
@@ -228,11 +229,13 @@ export class QuizOverlay {
     if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
     this.scene.scene.pause();
 
-    this.chapterEl.textContent = this.liveCodePractice
-      ? `${t('实操演练 · ', 'Live Code Lab · ')}${this.q.chapter}`
-      : (this.practice
-        ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
-        : this.q.chapter);
+    this.chapterEl.textContent = this.progressTag
+      ? `${this.progressTag} · ${this.q.chapter}`
+      : (this.liveCodePractice
+        ? `${t('实操演练 · ', 'Live Code Lab · ')}${this.q.chapter}`
+        : (this.practice
+          ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
+          : this.q.chapter));
     this.chapterEl.classList.toggle('boss', !!this.q.chapterBoss || !!bossRune || !!this.liveCodePractice);
     if (this.modeBarEl) {
       this.modeBarEl.classList.toggle('show', !!this.bossChallenge);
@@ -409,9 +412,11 @@ export class QuizOverlay {
   _applyLang() {
     if (!this.isOpen || !this.qRaw) return;
     this.q = localizeQuestion(this.qRaw);
-    this.chapterEl.textContent = this.practice
-      ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
-      : this.q.chapter;
+    this.chapterEl.textContent = this.progressTag
+      ? `${this.progressTag} · ${this.q.chapter}`
+      : (this.practice
+        ? `${t('错题重练 · ', 'Practice · ')}${this.q.chapter}`
+        : this.q.chapter);
     this._setMode(this.mode);
     if (this.flagBtn) this.flagBtn.textContent = t('🐞 题目反馈', '🐞 Flag Question');
     this._renderOptions();
@@ -543,7 +548,8 @@ export class QuizOverlay {
     const cb = this.onCorrect;
     this.onCorrect = null;
     const before = chapterShards().shards;
-    if (cb) cb();
+    if (cb) cb({ hadMiss: this.hadMiss, qid: this.qRaw?.id });
+    if (this.isOpen) return; // cb synchronously chained the next quiz (e.g. 10-Quiz Mock Exam)
     const gained = chapterShards().shards - before;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (gained <= 0 || reduced) { this._closeVisuals(); return; } // 祝福符文 / 降级：直接原流程

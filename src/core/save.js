@@ -49,6 +49,7 @@ function buildSavePayload() {
     coins: G.coins || 0,
     relics: [...(G.relics || [])],
     heartPieces: [...(G.heartPieces || [])],
+    fairyBottles: G.fairyBottles || 0,
     progress: JSON.parse(JSON.stringify(G.progress)),
   };
 }
@@ -84,6 +85,7 @@ function validateSaveData(d) {
   if (d.coins != null && (!Number.isInteger(d.coins) || d.coins < 0)) return false;
   if (d.relics != null && (!Array.isArray(d.relics) || d.relics.some(id => !VALID_RELIC_IDS.includes(id)))) return false;
   if (d.heartPieces != null && (!Array.isArray(d.heartPieces) || d.heartPieces.some(id => !VALID_HEART_PIECE_IDS.includes(id)))) return false;
+  if (d.fairyBottles != null && (!Number.isInteger(d.fairyBottles) || d.fairyBottles < 0 || d.fairyBottles > 1)) return false;
   if (d.chapterStats != null && (typeof d.chapterStats !== 'object' || Array.isArray(d.chapterStats))) return false;
   for (const st of Object.values(d.chapterStats || {})) {
     if (!st || typeof st !== 'object' || Array.isArray(st)) return false;
@@ -189,6 +191,7 @@ export function loadGame() {
       coins: d.coins ?? 0,
       relics: new Set((d.relics || []).filter((id) => VALID_RELIC_IDS.includes(id))),
       heartPieces: new Set((d.heartPieces || []).filter((id) => VALID_HEART_PIECE_IDS.includes(id))),
+      fairyBottles: d.fairyBottles ?? 0,
       chapterStats: {},
       progress: {},
     };
@@ -233,6 +236,7 @@ export function loadGame() {
     G.coins = candidate.coins;
     G.relics = candidate.relics;
     G.heartPieces = candidate.heartPieces;
+    G.fairyBottles = candidate.fairyBottles;
     for (const [id, p] of Object.entries(candidate.progress)) {
       Object.assign(G.progress[id], p);
     }

@@ -8,6 +8,7 @@ import { G, updateHud, healHearts, addCoins, cp } from '../core/state.js';
 import { openSecretChest } from '../core/treasures.js';
 import { collectHeartPiece } from '../core/heartPieces.js';
 import { purchaseRelic, getRelicModifiers, resolveCoinDropTier } from '../core/relics.js';
+import { purchaseFairyBottle, purchaseStarforgedTemper } from '../core/fairyBottle.js';
 import { unlockBounty } from '../core/bounties.js';
 import { findNearestLiftableBarrel } from '../core/dungeonPuzzles.js';
 import { createDojoState, buildDojoSignLines } from '../core/trainingDojo.js';
@@ -77,6 +78,53 @@ export function tryWorldInteract(scene) {
                   '#ffe066',
                 );
               } else if (res.reason === 'insufficient') {
+                sfx.wrong?.();
+              }
+            },
+          };
+        }
+        if (c.effect === 'buy_fairy_bottle') {
+          return {
+            ...c,
+            onSelect: () => {
+              const res = purchaseFairyBottle(G);
+              if (res.ok) {
+                updateHud();
+                saveGame();
+                sfx.chestOpen?.();
+                spawnGroundImpact(scene, it.x, it.y + 12, { tint: 0x7ef2ff, size: 260 });
+                spawnPickupFlipbook(scene, it.x, it.y - 46, { tint: 0x8cf5ff, size: 210 });
+                scene.triggerHeroHoist?.(res.iconKey || 'sf_item_potion_blue');
+                scene.floatText?.(
+                  it.x,
+                  it.y - 175,
+                  t('🧚 获得星光复苏瓶！(致命伤自动复苏 +3 ❤)', '🧚 Starlight Fairy Bottled! (Auto-Revive +3 ❤)'),
+                  '#8cf5ff',
+                );
+              } else {
+                sfx.wrong?.();
+              }
+            },
+          };
+        }
+        if (c.effect === 'buy_star_temper') {
+          return {
+            ...c,
+            onSelect: () => {
+              const res = purchaseStarforgedTemper(G);
+              if (res.ok && scene.player) {
+                updateHud();
+                saveGame();
+                scene.player.empowerUntil = Math.max(scene.player.empowerUntil || 0, scene.time.now + res.durationMs);
+                sfx.shieldBlock?.();
+                spawnHitSparks(scene, it.x, it.y - 36, { tint: 0xffe066, size: 220, duration: 420 });
+                scene.floatText?.(
+                  it.x,
+                  it.y - 165,
+                  t('⚒️ 星铁精淬！25秒星光赋能！', '⚒️ Starforged Blade! 25s Empower!'),
+                  '#ffe066',
+                );
+              } else {
                 sfx.wrong?.();
               }
             },

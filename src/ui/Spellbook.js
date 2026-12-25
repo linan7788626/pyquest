@@ -28,6 +28,19 @@ import { filterCheatSheets } from '../core/astronomyCodex.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { computeIslandCompletion } from '../core/islandCompletion.js';
 import { buildExamReadinessPlan } from '../core/graduationFinale.js';
+import {
+  buildMockExamDeck,
+  createMockExamSession,
+  formatExamDuration,
+  loadMockExamBest,
+  saveMockExamRecord,
+} from '../core/mockExam.js';
+import {
+  PYTHON_PLAYGROUND_TEMPLATES,
+  detectPlaygroundPackages,
+  getPlaygroundTemplate,
+} from '../core/pythonPlayground.js';
+import { runPythonInWorker } from '../core/pyodideRunner.js';
 import { getBossChallenge } from '../data/bossCodingChallenges.js';
 import { assetUrl } from '../assets/urls.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
@@ -48,6 +61,13 @@ export class Spellbook {
     this.filterChapter = 0; // 0 = all chapters
     this.searchQuery = '';
     this.recentDrills = [];
+    this.lastMockSummary = null;
+    this.playgroundOpen = false;
+    this.playgroundTplId = PYTHON_PLAYGROUND_TEMPLATES[0].id;
+    this.playgroundCode = PYTHON_PLAYGROUND_TEMPLATES[0].code;
+    this.playgroundOutput = '';
+    this.playgroundStatus = '';
+    this.playgroundRunning = false;
 
     this.backdrop = document.getElementById('spellbook-backdrop');
     this.titleEl = document.getElementById('sb-title');
@@ -59,6 +79,7 @@ export class Spellbook {
     this.filtersEl = document.getElementById('sb-filters');
     this.bodyEl = document.getElementById('sb-body');
     this.drillBtn = document.getElementById('sb-drill');
+    this.mockBtn = document.getElementById('sb-mock-exam');
     this.copyBtn = document.getElementById('sb-copy');
     this.closeBtn = document.getElementById('sb-close');
     this.copyFeedbackEl = document.getElementById('sb-copy-feedback');
@@ -112,6 +133,7 @@ export class Spellbook {
     this._onSearch = (e) => { this.searchQuery = e.target.value || ''; this._renderBodyOnly(); };
     this._onSearchKey = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
     this._onDrill = () => this._startQuickDrill();
+    this._onMockExam = () => this._startMockExam();
     this._onClose = () => this.close();
     this._onBackdrop = (e) => { if (e.target === this.backdrop) this.close(); };
     this._onCopy = () => this._copySummary();
@@ -126,6 +148,7 @@ export class Spellbook {
     this.searchInput?.addEventListener('input', this._onSearch);
     this.searchInput?.addEventListener('keydown', this._onSearchKey);
     this.drillBtn?.addEventListener('click', this._onDrill);
+    this.mockBtn?.addEventListener('click', this._onMockExam);
     this.closeBtn?.addEventListener('click', this._onClose);
     this.copyBtn?.addEventListener('click', this._onCopy);
     this.backdrop?.addEventListener('click', this._onBackdrop);
@@ -259,20 +282,167 @@ export class Spellbook {
     });
   }
 
+  _startMockExam() {
+    const deck = buildMockExamDeck(QUESTIONS, G, { chapterId: this.filterChapter });
+    if (!deck.length) return;
+    const session = createMockExamSession(deck, { chapterId: this.filterChapter });
+    this.close();
+    this._stepMockExam(session);
+  }
+
+  _stepMockExam(session) {
+    const cur = session.current();
+    if (!cur) {
+      const summary = session.summarize();
+      saveMockExamRecord(summary);
+      this.lastMockSummary = summary;
+      this.open('report');
+      return;
+    }
+    const rawQ = { ...cur.item.question, id: cur.item.id };
+    this.scene.quiz.open(rawQ, {
+      practice: true,
+      chapterId: cur.item.chapterId,
+      progressTag: t(`📝 模拟考 ${cur.number}/${cur.total}`, `📝 Mock ${cur.number}/${cur.total}`),
+      onCorrect: ({ hadMiss } = {}) => {
+        session.recordResult({ firstTryCorrect: !hadMiss });
+        saveGame();
+        updateHud();
+        this._stepMockExam(session);
+      },
+      onCancel: () => this.open('report'),
+    });
+  }
+
+  async _runPlayground() {
+    if (this.playgroundRunning) return;
+    const editor = this.bodyEl?.querySelector('#sb-pg-editor');
+    const outEl = this.bodyEl?.querySelector('#sb-pg-output');
+    const runBtn = this.bodyEl?.querySelector('#sb-pg-run');
+    const code = editor ? editor.value : this.playgroundCode;
+    this.playgroundCode = code;
+    const pkgs = detectPlaygroundPackages(code);
+    this.playgroundRunning = true;
+    if (runBtn) runBtn.disabled = true;
+    this.playgroundStatus = 'running';
+    this.playgroundOutput = pkgs.length
+      ? t('⏳ 正在加载 Pyodide + NumPy 并执行代码（首次约需数秒）…', '⏳ Loading Pyodide + NumPy and running code (first run takes a few seconds)…')
+      : t('⏳ 正在加载浏览器 Python 沙盒并运行…', '⏳ Loading browser Python sandbox and running…');
+    if (outEl) { outEl.className = 'running'; outEl.textContent = this.playgroundOutput; }
+
+    const res = await runPythonInWorker(code, '', { packages: pkgs });
+    this.playgroundRunning = false;
+    if (runBtn) runBtn.disabled = false;
+    if (res.ok) {
+      this.playgroundStatus = 'ok';
+      this.playgroundOutput = res.stdout || t('✓ 运行完成（无标准输出）', '✓ Finished cleanly (no stdout)');
+    } else if (res.offline) {
+      this.playgroundStatus = 'warn';
+      this.playgroundOutput = t(
+        '⚠ 当前离线或 Pyodide 镜像受限，暂无法在线运行 Python。可继续查阅下方 11 周代码锦囊。',
+        '⚠ Offline or Pyodide mirrors blocked — live execution unavailable. You can still browse all 11 reference cards below.',
+      );
+    } else {
+      this.playgroundStatus = 'bad';
+      this.playgroundOutput = (res.stdout ? `${res.stdout}\n` : '') + (res.error || 'RuntimeError');
+    }
+    const latestOut = this.bodyEl?.querySelector('#sb-pg-output');
+    if (latestOut) {
+      latestOut.className = this.playgroundStatus;
+      latestOut.textContent = this.playgroundOutput;
+    }
+  }
+
+  _renderPlaygroundHtml() {
+    const toggleLbl = this.playgroundOpen
+      ? t('▲ 收起演练台', '▲ Hide Playground')
+      : t('▶ 展开自由沙盒', '▶ Open Playground');
+    if (!this.playgroundOpen) {
+      return `
+        <div class="sb-cert-box sb-pg-box" id="sb-playground-card">
+          <div class="sb-pg-head">
+            <span>🐍 <b>${t('Python & NumPy 自由演练台', 'Live Python & NumPy Playground')}</b> <small>${t('（浏览器免配置运行天文脚本）', '(Run astronomy scripts in browser)')}</small></span>
+            <button type="button" class="btn primary" id="sb-playground-toggle">${toggleLbl}</button>
+          </div>
+        </div>`;
+    }
+    const tplBtns = PYTHON_PLAYGROUND_TEMPLATES.map((tpl) => {
+      const active = tpl.id === this.playgroundTplId ? ' active' : '';
+      return `<button type="button" class="sb-pg-tpl${active}" data-pg-tpl="${tpl.id}">${esc(t(tpl.labelZh, tpl.labelEn))}</button>`;
+    }).join('');
+    const outCls = this.playgroundStatus ? ` class="${this.playgroundStatus}"` : '';
+    return `
+      <div class="sb-cert-box sb-pg-box open" id="sb-playground-card">
+        <div class="sb-pg-head">
+          <span>🐍 <b>${t('Python & NumPy 自由演练台', 'Live Python & NumPy Playground')}</b></span>
+          <button type="button" class="btn" id="sb-playground-toggle">${toggleLbl}</button>
+        </div>
+        <div class="sb-pg-tpls">${tplBtns}</div>
+        <textarea id="sb-pg-editor" spellcheck="false" autocomplete="off">${esc(this.playgroundCode)}</textarea>
+        <div class="sb-pg-bar">
+          <button type="button" class="btn primary" id="sb-pg-run"${this.playgroundRunning ? ' disabled' : ''}>▶ ${t('运行 Python', 'Run Python')}</button>
+          <button type="button" class="btn" id="sb-pg-reset">↺ ${t('重置示例', 'Reset')}</button>
+          <span class="sb-pg-tip">${t('支持 Tab 缩进 · Ctrl/⌘+Enter 运行', 'Tab indents · Ctrl/⌘+Enter runs')}</span>
+        </div>
+        <pre id="sb-pg-output"${outCls}>${esc(this.playgroundOutput)}</pre>
+      </div>`;
+  }
+
+  _bindPlaygroundEvents() {
+    const toggleBtn = this.bodyEl?.querySelector('#sb-playground-toggle');
+    toggleBtn?.addEventListener('click', () => {
+      this.playgroundOpen = !this.playgroundOpen;
+      this._renderBodyOnly();
+    });
+    if (!this.playgroundOpen) return;
+    this.bodyEl?.querySelectorAll('.sb-pg-tpl').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tpl = getPlaygroundTemplate(btn.dataset.pgTpl);
+        this.playgroundTplId = tpl.id;
+        this.playgroundCode = tpl.code;
+        this.playgroundOutput = '';
+        this.playgroundStatus = '';
+        this._renderBodyOnly();
+      });
+    });
+    const editor = this.bodyEl?.querySelector('#sb-pg-editor');
+    editor?.addEventListener('input', () => { this.playgroundCode = editor.value; });
+    editor?.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = editor.selectionStart, end = editor.selectionEnd;
+        editor.value = `${editor.value.slice(0, s)}    ${editor.value.slice(end)}`;
+        editor.selectionStart = editor.selectionEnd = s + 4;
+        this.playgroundCode = editor.value;
+      } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        this._runPlayground();
+      }
+    });
+    this.bodyEl?.querySelector('#sb-pg-run')?.addEventListener('click', () => this._runPlayground());
+    this.bodyEl?.querySelector('#sb-pg-reset')?.addEventListener('click', () => {
+      const tpl = getPlaygroundTemplate(this.playgroundTplId);
+      this.playgroundCode = tpl.code;
+      this.playgroundOutput = '';
+      this.playgroundStatus = '';
+      this._renderBodyOnly();
+    });
+  }
+
   _renderBodyOnly() {
     if (!this.bodyEl) return;
     if (this.tab === 'cheatsheet') {
+      const pgHtml = this._renderPlaygroundHtml();
       const cards = filterCheatSheets(this.searchQuery, this.filterChapter);
-      if (!cards.length) {
-        this.bodyEl.innerHTML = `<div class="sb-empty">${t('没有找到匹配的天文锦囊，换个关键词试试吧。', 'No matching astronomy reference cards found.')}</div>`;
-        return;
-      }
-      this.bodyEl.innerHTML = cards.map((c) => {
-        const hasLab = Boolean(getBossChallenge(c.id));
-        const labBtn = hasLab
-          ? `<button type="button" class="btn sb-livecode-btn" data-livecode-ch="${c.id}">💻 ${t('实操演练', 'Live Code Lab')}</button>`
-          : '';
-        return `
+      const cardsHtml = !cards.length
+        ? `<div class="sb-empty">${t('没有找到匹配的天文锦囊，换个关键词试试吧。', 'No matching astronomy reference cards found.')}</div>`
+        : cards.map((c) => {
+          const hasLab = Boolean(getBossChallenge(c.id));
+          const labBtn = hasLab
+            ? `<button type="button" class="btn sb-livecode-btn" data-livecode-ch="${c.id}">💻 ${t('实操演练', 'Live Code Lab')}</button>`
+            : '';
+          return `
         <div class="sb-card">
           <div class="sb-card-head">
             <span class="sb-badge">${esc(t(c.titleZh, c.titleEn))}</span>
@@ -282,7 +452,9 @@ export class Spellbook {
           <div class="code-block sb-code">${highlight(c.code)}</div>
           <div class="sb-explain"><b>${t('实战要点：', 'Pro Tip: ')}</b>${esc(t(c.tipZh, c.tipEn))}</div>
         </div>`;
-      }).join('');
+        }).join('');
+      this.bodyEl.innerHTML = pgHtml + cardsHtml;
+      this._bindPlaygroundEvents();
       this.bodyEl.querySelectorAll('.sb-livecode-btn').forEach((btn) => {
         btn.addEventListener('click', () => this._startLiveCodePractice(Number(btn.dataset.livecodeCh)));
       });
@@ -349,6 +521,11 @@ export class Spellbook {
       this.drillBtn.textContent = this.filterChapter
         ? t(`⚡ Ch.${this.filterChapter} 随机刷题`, `⚡ Ch.${this.filterChapter} Quick Drill`)
         : t('⚡ 题库随机刷题', '⚡ Quick Exam Drill');
+    }
+    if (this.mockBtn) {
+      this.mockBtn.textContent = this.filterChapter
+        ? t(`📝 Ch.${this.filterChapter} 10题测验`, `📝 Ch.${this.filterChapter} 10-Quiz`)
+        : t('📝 10 题模拟考', '📝 10-Quiz Mock');
     }
     if (this.copyBtn) this.copyBtn.textContent = t('📋 复制进度摘要', '📋 Copy Progress');
     if (this.closeBtn) this.closeBtn.textContent = t('关闭 (B / Esc)', 'Close (B / Esc)');
@@ -436,7 +613,22 @@ export class Spellbook {
       const rushLaunchBtn = this.scene?.isBossRush
         ? ''
         : `<button class="btn primary" id="sb-rush-launch" type="button">⚔️ ${t('挑战 7 连车轮战', 'Launch 7-Stage Rush')}</button>`;
+      const mockBest = loadMockExamBest();
+      const mockRes = this.lastMockSummary;
+      const mockResultHtml = mockRes ? `
+        <div class="sb-cert-box sb-mock-card" id="sb-mock-result">
+          <div class="sb-isl-head">
+            <span>📜 ${t('本次模拟考成绩单', 'Mock Exam Scorecard')} · <span class="mn-rank mn-rank--${esc(mockRes.grade === 'S+' ? 'S' : mockRes.grade)}">${esc(mockRes.grade)}</span></span>
+            <button type="button" class="btn primary" id="sb-mock-retry">🔄 ${t('再测一套', 'New Mock Exam')}</button>
+          </div>
+          <div class="sb-mock-stats">
+            <span>${t('首次答对', 'First-Try')}: <b>${mockRes.correctCount} / ${mockRes.total} (${mockRes.scorePct}%)</b></span>
+            <span>${t('用时', 'Time')}: <b>${formatExamDuration(mockRes.elapsedMs)}</b></span>
+            ${mockBest ? `<span>${t('历史最佳', 'Personal Best')}: <b>${esc(mockBest.bestGrade)} (${mockBest.bestPct}%)</b></span>` : ''}
+          </div>
+        </div>` : '';
       this.bodyEl.innerHTML = `
+        ${mockResultHtml}
         <div class="sb-rep-kpis">
           <div class="sb-kpi"><b>${rep.doneCount} / ${rep.totalChapters}</b><span>${t('通关章节', 'Chapters Cleared')}</span></div>
           <div class="sb-kpi"><b>${rep.solvedUnique} / ${rep.totalQuestions}</b><span>${t('题库掌握', 'Bank Mastered')}</span></div>
@@ -541,6 +733,7 @@ export class Spellbook {
         });
         openTaConsole({ prefillText: cert.checkInLine });
       });
+      this.bodyEl.querySelector('#sb-mock-retry')?.addEventListener('click', () => this._startMockExam());
       this.bodyEl.querySelector('#sb-focus-drill')?.addEventListener('click', () => {
         const qObj = plan.recommendedQid ? QUESTIONS[plan.recommendedQid] : null;
         if (!qObj) return;
@@ -637,6 +830,7 @@ export class Spellbook {
     this.searchInput?.removeEventListener('input', this._onSearch);
     this.searchInput?.removeEventListener('keydown', this._onSearchKey);
     this.drillBtn?.removeEventListener('click', this._onDrill);
+    this.mockBtn?.removeEventListener('click', this._onMockExam);
     this.closeBtn?.removeEventListener('click', this._onClose);
     this.copyBtn?.removeEventListener('click', this._onCopy);
     this.backdrop?.removeEventListener('click', this._onBackdrop);
