@@ -459,7 +459,7 @@ export function attachCameraPostFx(scene, def, PhaserNs = null) {
     modalBlur,
     baseBloomAmount: p.bloomAmount,
     _defaultBloomAmount: p.bloomAmount,
-    baseZoom: cam.zoom || 0.7,
+    baseZoom: cam.zoom || 1.05,
     currentTod: !def?.ambient ? 'day' : null,
     _enabled: true,
     _impactTween: null,
@@ -763,11 +763,23 @@ export function computeAdventureCameraOffset({
   };
 }
 
+/**
+ * Option A 2.5D Diorama camera framing (docs/art-direction.md):
+ * - Outdoors: 1.05x (hero ~11% of viewport height, crisp non-downscaled sprites)
+ * - Dungeons / Boss Rush: 0.92x (intimate arena framing with clear boss sightlines)
+ * - Cottages: 1.00x (clean 1:1 miniature interior framing)
+ */
+export function resolveSceneCameraZoom({ isCottageInterior = false, isLair = false, isBossRush = false } = {}) {
+  if (isCottageInterior) return 1.0;
+  if (isLair || isBossRush) return 0.92;
+  return 1.05;
+}
+
 /** Configure Phaser 4 tabletop comfort deadzone + initial diorama follow headroom + trauma shaker */
 export function initAdventureCamera(scene) {
   const cam = scene?.cameras?.main;
   if (!cam) return null;
-  cam.setDeadzone?.(116, 80);
+  cam.setDeadzone?.(96, 64);
   // Phaser 4 Camera.js subtracts followOffset from target position => offset = (-dx, -dy)
   cam.setFollowOffset?.(0, 18);
   scene._advCam = {

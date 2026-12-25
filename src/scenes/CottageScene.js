@@ -35,7 +35,7 @@ export class CottageScene extends WorldScene {
     super.create();
     const cam = this.cameras?.main;
     if (cam) {
-      const cottageZoom = 0.92;
+      const cottageZoom = 1.0;
       cam.setZoom(cottageZoom);
       if (this.phaser4CameraFx) this.phaser4CameraFx.baseZoom = cottageZoom;
       const worldW = this.mapDef.w * 128;

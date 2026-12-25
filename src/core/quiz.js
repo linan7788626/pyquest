@@ -34,6 +34,62 @@ export function pickQuestion(slotId) {
   return { id: qid, ...QUESTIONS[qid] };
 }
 
+/**
+ * 答错后从同一难度题池重抽一道不同题目，防止玩家通过逐项排除法蒙题。
+ * - 避开刚答错的 excludeQid 与已答对的 G.qAnswered
+ * - 同步更新 G.runeRolls[slotId]，即便关闭再重开符文石也会遇到新题
+ */
+export function rerollQuestion(slotId, excludeQid = null, rng = Math.random) {
+  const pool = POOLS[SLOT_POOL[slotId]];
+  if (!pool || !pool.length) return null;
+
+  const taken = new Set(Object.values(G.runeRolls || {}));
+  let candidates = pool.filter((qid) => qid !== excludeQid && !G.qAnswered.has(qid) && !taken.has(qid));
+  if (!candidates.length) candidates = pool.filter((qid) => qid !== excludeQid && !G.qAnswered.has(qid));
+  if (!candidates.length) candidates = pool.filter((qid) => qid !== excludeQid);
+  if (!candidates.length) candidates = pool.slice();
+
+  const qid = candidates[Math.floor(rng() * candidates.length)];
+  if (G.runeRolls) G.runeRolls[slotId] = qid;
+  return { id: qid, ...QUESTIONS[qid] };
+}
+
+/**
+ * 为题目的选项生成随机排列并重映射正确索引 answer（防全选 A 蒙题）。
+ * 返回 { order, options, answer }，其中 order[displayIdx] === originalIdx。
+ */
+export function shuffleQuestionOptions(question, rng = Math.random) {
+  const rawOpts = Array.isArray(question?.options) ? question.options : [];
+  const n = rawOpts.length;
+  const order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = order[i];
+    order[i] = order[j];
+    order[j] = tmp;
+  }
+  const origAns = Number.isInteger(question?.answer) ? question.answer : 0;
+  return {
+    order,
+    options: order.map((idx) => rawOpts[idx]),
+    answer: order.indexOf(origAns),
+  };
+}
+
+/**
+ * 将已生成的选项排列 order 应用于本地化后的题目（用于中英切换时保持显示顺序不变）。
+ */
+export function applyOptionOrder(question, order) {
+  if (!question || !Array.isArray(question.options)) return question;
+  if (!Array.isArray(order) || order.length !== question.options.length) return question;
+  const origAns = Number.isInteger(question.answer) ? question.answer : 0;
+  return {
+    ...question,
+    options: order.map((idx) => question.options[idx]),
+    answer: order.indexOf(origAns),
+  };
+}
+
 // ---------- 极简 Python 语法高亮 ----------
 const KEYWORDS = /\b(for|while|in|if|elif|else|def|return|import|from|and|or|not|True|False|as|lambda)\b/g;
 const FUNCS = /\b(print|range|len|append|int|str|input|np|plt|array|arange|linspace|zeros|ones|mean|sum|rand|argmax|reshape|scatter|hist|xlabel|ylabel|savefig|fits|units|u|SkyCoord|quad|dblquad|curve_fit|solve_ivp|brentq|interp1d|fft|rfft|eig|cov|convolve|Pool|jit|ma|compressed|logical_not|isfinite|Bcast|gradient|inner|solve)\b/g;

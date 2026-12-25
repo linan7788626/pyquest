@@ -94,13 +94,13 @@ export function initReactiveFoliage(scene, def) {
     r: p.type === 'house' || p.type === 'cottage' || p.type === 'cliff_plateau' ? 235
       : p.type === 'gate' || p.type === 'door' || p.type === 'doorlink' ? 185 : 108,
   }));
-  const maxTufts = 48;
+  const maxTufts = 20;
 
   for (let ty = 2; ty < def.h - 2 && tufts.length < maxTufts; ty++) {
     for (let tx = 2; tx < def.w - 2 && tufts.length < maxTufts; tx++) {
       const v = def.grid[ty][tx];
       if (isWater(v) || v === T.PATH || def.colliding.includes(v)) continue;
-      if (hash2(tx, ty, seed) > 0.17) continue;
+      if (hash2(tx, ty, seed) > 0.08) continue;
       const wx = tx * TILE + 34 + hash2(tx, ty, seed + 5) * 60;
       const wy = ty * TILE + 40 + hash2(tx, ty, seed + 9) * 52;
       if (keepClear.some((k) => Math.hypot(wx - k.x, wy - k.y) < k.r)) continue;

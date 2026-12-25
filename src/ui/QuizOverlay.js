@@ -1,7 +1,7 @@
 // ============================================================
 // 答题面板：选择题 / 代码填空，暂停游戏世界，纯 DOM 交互
 // ============================================================
-import { highlight } from '../data/quizData.js';
+import { highlight, shuffleQuestionOptions, applyOptionOrder, rerollQuestion } from '../core/quiz.js';
 import { G, damageHearts, healHearts, chapterShards, updateHud } from '../core/state.js';
 import { recordQuizMiss, recordQuizSolve } from '../core/mastery.js';
 import { unlockBounty } from '../core/bounties.js';
@@ -43,6 +43,8 @@ export class QuizOverlay {
     this.phase = 'answering'; // answering | correct
     this.mode = 'quiz';       // quiz | code (optional boss Pyodide mode)
     this.practice = false;
+    this.slotId = null;
+    this._optionOrder = null;
     this.hadMiss = false;
     this.chapterId = 1;
     this.bossChallenge = null;
@@ -193,11 +195,15 @@ export class QuizOverlay {
     document.addEventListener('pyquest:lang', this._onLang);
   }
 
-  open(q, { onCorrect, onCancel, practice = false, bossRune = false, liveCodePractice = false, chapterId = G.current, progressTag = '' } = {}) {
+  open(q, { onCorrect, onCancel, practice = false, bossRune = false, liveCodePractice = false, chapterId = G.current, progressTag = '', slotId = null } = {}) {
     this.isOpen = true;
     bgm.setModalDucked('quiz', true);
+    this.slotId = slotId || null;
+    this._bossRune = !!bossRune;
     this.qRaw = q;                 // 原始 zh 题目（判定字段权威源）
-    this.q = localizeQuestion(q);  // 显示层本地化（id/answer/code 不变）
+    const shuffled = shuffleQuestionOptions(q);
+    this._optionOrder = shuffled.order;
+    this.q = applyOptionOrder(localizeQuestion(q), this._optionOrder); // 显示层本地化 + 随机打乱选项
     this.selected = -1;
     this.phase = 'answering';
     this.mode = 'quiz';
@@ -411,7 +417,7 @@ export class QuizOverlay {
   /** 语言切换：重渲染题面文案（保留已选/已判定状态；代码块不翻译不重绘） */
   _applyLang() {
     if (!this.isOpen || !this.qRaw) return;
-    this.q = localizeQuestion(this.qRaw);
+    this.q = applyOptionOrder(localizeQuestion(this.qRaw), this._optionOrder);
     this.chapterEl.textContent = this.progressTag
       ? `${this.progressTag} · ${this.q.chapter}`
       : (this.practice
@@ -494,16 +500,39 @@ export class QuizOverlay {
         damageHearts(1);
         saveGame();
       }
-      // 1 秒读提示冷静期，防盲点乱蒙
+      // 1 秒读提示冷静期，防盲点乱蒙；普通符文题答错后从同池换新题防排除法蒙题
+      let nextRerolled = null;
+      if (!this.practice && this.slotId) {
+        nextRerolled = rerollQuestion(this.slotId, this.qRaw?.id);
+        if (nextRerolled) saveGame();
+      }
       this.recastLocked = true;
       this.optionsEl.classList.add('recast-cooling');
       clearTimeout(this.recastTimer);
       this.recastTimer = setTimeout(() => {
         this.recastLocked = false;
         this.optionsEl.classList.remove('recast-cooling');
-      }, 1000);
+        if (this.isOpen && this.phase === 'answering' && nextRerolled && nextRerolled.id !== this.qRaw?.id) {
+          this._swapQuestion(nextRerolled);
+        }
+      }, 1100);
       sfx.wrong();
     }
+  }
+
+  /** 答错冷静期结束后无缝切换至同难度题池的下一道新题（选项重新洗牌） */
+  _swapQuestion(nextQ) {
+    this.qRaw = nextQ;
+    const shuffled = shuffleQuestionOptions(nextQ);
+    this._optionOrder = shuffled.order;
+    this.q = applyOptionOrder(localizeQuestion(nextQ), this._optionOrder);
+    this.selected = -1;
+    this.confirmBtn.disabled = true;
+    this.promptEl.textContent = this.q.prompt;
+    this.codeEl.innerHTML = highlight(this.q.code);
+    this._renderOptions();
+    this.feedbackEl.className = 'bad';
+    this.feedbackEl.innerHTML = `<div class="fb-hint"><span class="fb-hint-label">${t('已换新题', 'Fresh Q')}</span>${t('答错后已从同难度题池切换新题，再仔细看看代码吧！', 'Swapped to a fresh question from the same tier — take a careful look!')}</div>`;
   }
 
   _hint() {

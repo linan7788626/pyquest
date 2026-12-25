@@ -14,6 +14,7 @@ import { HERO_CLOAKS, equipCloak } from '../core/treasures.js';
 import { getHeartPieceStatus } from '../core/heartPieces.js';
 import { loadDioramaFxEnabled, saveDioramaFxEnabled } from '../core/dungeonPuzzles.js';
 import { loadScreenShakeEnabled, saveScreenShakeEnabled } from '../core/gameFeel.js';
+import { PERF_TIERS, loadPerfTierPref, savePerfTierPref } from '../core/performanceTier.js';
 import { TIME_OF_DAY_MODES, loadTimeOfDayPref, saveTimeOfDayPref } from '../display/phaser4Fx.js';
 import { assetUrl } from '../assets/urls.js';
 import { computeIslandCompletion } from '../core/islandCompletion.js';
@@ -35,6 +36,7 @@ export class PauseMenu {
     this.fxToggleBtn = document.getElementById('pause-fx-toggle');
     this.shakeToggleBtn = document.getElementById('pause-shake-toggle');
     this.todToggleBtn = document.getElementById('pause-tod-toggle');
+    this.perfToggleBtn = document.getElementById('pause-perf-toggle');
     this.masterSlider = document.getElementById('vol-master');
     this.bgmSlider = document.getElementById('vol-bgm');
     this.sfxSlider = document.getElementById('vol-sfx');
@@ -149,6 +151,19 @@ export class PauseMenu {
       sfx.talk();
       this.syncAudioUI();
     };
+    this._onPerfToggle = () => {
+      const cur = loadPerfTierPref();
+      const idx = PERF_TIERS.indexOf(cur);
+      const next = PERF_TIERS[(idx + 1) % PERF_TIERS.length];
+      savePerfTierPref(next);
+      if (typeof window !== 'undefined' && typeof window.__PYQUEST_APPLY_PERF_TIER__ === 'function') {
+        window.__PYQUEST_APPLY_PERF_TIER__(next);
+      } else {
+        this.scene?.applyPerformanceTier?.(next);
+      }
+      sfx.talk();
+      this.syncAudioUI();
+    };
     this._onMaster = (e) => { sfx.setVolume('master', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onBgm = (e) => { sfx.setVolume('bgm', Number(e.target.value) / 100); this.syncAudioUI(); };
     this._onSfx = (e) => { sfx.setVolume('sfx', Number(e.target.value) / 100); this.syncAudioUI(); };
@@ -249,6 +264,7 @@ export class PauseMenu {
     this.fxToggleBtn?.addEventListener('click', this._onFxToggle);
     this.shakeToggleBtn?.addEventListener('click', this._onShakeToggle);
     this.todToggleBtn?.addEventListener('click', this._onTodToggle);
+    this.perfToggleBtn?.addEventListener('click', this._onPerfToggle);
     this.masterSlider?.addEventListener('input', this._onMaster);
     this.bgmSlider?.addEventListener('input', this._onBgm);
     this.sfxSlider?.addEventListener('input', this._onSfx);
@@ -370,6 +386,16 @@ export class PauseMenu {
       };
       this.todToggleBtn.textContent = labels[tod] || labels.auto;
     }
+    if (this.perfToggleBtn) {
+      const tier = loadPerfTierPref();
+      this.perfToggleBtn.dataset.perf = tier;
+      const pLabels = {
+        auto: t('⚡ 性能：自动', '⚡ Perf: Auto'),
+        high: t('⚡ 性能：高清', '⚡ Perf: High'),
+        low: t('⚡ 性能：省电', '⚡ Perf: Low'),
+      };
+      this.perfToggleBtn.textContent = pLabels[tier] || pLabels.auto;
+    }
   }
 
   open() {
@@ -421,6 +447,7 @@ export class PauseMenu {
     this.fxToggleBtn?.removeEventListener('click', this._onFxToggle);
     this.shakeToggleBtn?.removeEventListener('click', this._onShakeToggle);
     this.todToggleBtn?.removeEventListener('click', this._onTodToggle);
+    this.perfToggleBtn?.removeEventListener('click', this._onPerfToggle);
     this.masterSlider?.removeEventListener('input', this._onMaster);
     this.bgmSlider?.removeEventListener('input', this._onBgm);
     this.sfxSlider?.removeEventListener('input', this._onSfx);

@@ -190,7 +190,7 @@ test('adventure camera deadzone, look-ahead, Boss POI magnetism, and frame-rate-
 
   const sim30 = makeSimScene();
   initAdventureCamera(sim30);
-  assert.deepEqual(dz, [116, 80]);
+  assert.deepEqual(dz, [96, 64]);
   assert.deepEqual(lastOffset, [0, 18]);
   for (let i = 0; i < 15; i++) updateAdventureCamera(sim30, 1000 / 30);
   const dx30 = sim30._advCam.dx;

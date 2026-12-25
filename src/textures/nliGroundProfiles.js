@@ -24,8 +24,20 @@ export const NLI_TERRAIN_ASSETS = Object.freeze({
 // 与 src/assets/ts.js 的 P 前缀一致（子目录挂载 404 修复）。纹理 key 仍是路径值本身。
 import { assetUrl } from '../assets/urls.js';
 
+// Giant ground PNGs (>200KB) served as Q92 WebP while keeping exact path-valued texture keys
+const TERRAIN_WEBP_FILES = new Set([
+  'run/ground/terrain_grass.png',
+  'run/ground/terrain_path.png',
+  'run/ground/terrain_water.png',
+  'run/ground/terrain_flower.png',
+  'run/ground/cliff_s_band.png',
+]);
+
 export function loadTerrainAssets(scene) {
-  for (const rel of Object.values(NLI_TERRAIN_ASSETS)) scene.load.image(rel, assetUrl(`nli-preview/${rel}`));
+  for (const rel of Object.values(NLI_TERRAIN_ASSETS)) {
+    const file = TERRAIN_WEBP_FILES.has(rel) ? rel.replace(/\.png$/, '.webp') : rel;
+    scene.load.image(rel, assetUrl(`nli-preview/${file}`));
+  }
 }
 export const MATERIAL_ALPHA = Object.freeze({ grass: 0.62, forest: 0.50, path: 0.55, water: 0.35, floor: 0.34, wall: 0.30 });
 const outdoor = (material, base, path, water) => ({ material, base, path, water });

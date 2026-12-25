@@ -6,7 +6,28 @@ import { generateAllTextures, createAnimations } from '../textures/pixelArt.js';
 import { loadTSAssets, createTSAnimations, NLI_REQUIRED_KEYS, NLI_SOURCE_VERSION } from '../assets/ts.js';
 import { loadTerrainAssets } from '../textures/nliGroundProfiles.js';
 import { loadVfxAssets } from '../assets/vfx.js';
-import { loadAnimSheets, createAnimSheetAnims } from '../assets/animSheets.js';
+import { loadBootAnimSheets, createAnimSheetAnims } from '../assets/animSheets.js';
+import { captureRuntimeError } from '../core/betaDiagnostics.js';
+
+const CRITICAL_BOOT_KEYS = Object.freeze([
+  'warrior_idle', 'warrior_run', 'warrior_attack', 'monk_idle', 'grass', 'path', 'water', 'floor', 'wall',
+]);
+const MAX_ASSET_RETRIES = 2;
+
+function createFallbackTexture(scene, key) {
+  if (!scene?.textures || scene.textures.exists(key)) return;
+  try {
+    const tex = scene.textures.createCanvas(key, 64, 64);
+    if (!tex) return;
+    const ctx = tex.getContext();
+    ctx.fillStyle = 'rgba(138, 126, 152, 0.45)';
+    ctx.fillRect(4, 4, 56, 56);
+    ctx.strokeStyle = 'rgba(255, 226, 156, 0.7)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(6, 6, 52, 52);
+    tex.refresh();
+  } catch { /* ignore headless stubs */ }
+}
 import { initTitle } from '../ui/modal.js';
 import { showNotice } from '../ui/confirmModal.js';
 import { t } from '../core/i18n.js';
@@ -23,7 +44,24 @@ export default class BootScene extends Phaser.Scene {
 
   preload() {
     this.nliLoadErrors = [];
-    this.load.on('loaderror', (file) => this.nliLoadErrors.push(file.key));
+    const retryCounts = new Map();
+    this.load.on('loaderror', (file) => {
+      const key = file?.key || 'unknown';
+      const attempts = (retryCounts.get(key) || 0) + 1;
+      retryCounts.set(key, attempts);
+      if (attempts <= MAX_ASSET_RETRIES && file?.src) {
+        const retryUrl = `${file.src}${file.src.includes('?') ? '&' : '?'}retry=${attempts}`;
+        if (file.type === 'spritesheet' && file.config) {
+          this.load.spritesheet(key, retryUrl, file.config);
+        } else if (file.type === 'json') {
+          this.load.json(key, retryUrl);
+        } else if (file.type === 'image') {
+          this.load.image(key, retryUrl);
+        }
+        return;
+      }
+      this.nliLoadErrors.push(key);
+    });
     const fill = document.getElementById('boot-bar-fill');
     this.load.on('progress', (v) => {
       if (fill) fill.style.width = `${Math.max(8, Math.round(v * 100))}%`;
@@ -31,25 +69,40 @@ export default class BootScene extends Phaser.Scene {
     loadTSAssets(this);
     loadTerrainAssets(this);
     loadVfxAssets(this);
-    loadAnimSheets(this);
+    loadBootAnimSheets(this);
   }
 
   create() {
     // Synchronously dismiss boot loader on create (both success and error paths)
     document.getElementById('boot-loader')?.classList.add('hidden');
-    const missing = NLI_REQUIRED_KEYS.filter((key) => !this.textures.exists(key));
+    const missingCritical = CRITICAL_BOOT_KEYS.filter((key) => !this.textures.exists(key));
     const manifest = this.cache.json.get('nli_manifest');
-    const errors = [...this.nliLoadErrors, ...missing];
-    if (manifest?.source_version !== NLI_SOURCE_VERSION) errors.push('nli_manifest:source_version');
-    if (errors.length) {
-      const message = `游戏图像加载失败，请刷新重试。\n${[...new Set(errors)].join('、')}`;
+    const criticalErrors = [...missingCritical];
+    if (manifest?.source_version !== NLI_SOURCE_VERSION) criticalErrors.push('nli_manifest:source_version');
+    if (criticalErrors.length) {
+      const message = `游戏核心图像加载失败，请刷新重试。\n${[...new Set(criticalErrors)].join('、')}`;
       document.getElementById('title')?.classList.add('hidden');
       this.add.text(960, 640, message, {
         fontFamily: '"PingFang SC",sans-serif', fontSize: '32px', color: '#fff1cf',
         align: 'center', wordWrap: { width: 1400 },
       }).setOrigin(0.5);
-      console.error('[NLI] required assets unavailable', errors);
+      console.error('[NLI] critical assets unavailable', criticalErrors);
       return;
+    }
+    // Non-critical assets that still failed after 2 retries receive neutral fallback textures
+    const missingOptional = [
+      ...NLI_REQUIRED_KEYS.filter((key) => !this.textures.exists(key)),
+      ...this.nliLoadErrors.filter((key) => !this.textures.exists(key)),
+    ];
+    if (missingOptional.length) {
+      const uniq = [...new Set(missingOptional)];
+      for (const k of uniq) createFallbackTexture(this, k);
+      if (typeof window !== 'undefined' && Array.isArray(window.__PYQUEST_DIAG_ERRORS__)) {
+        captureRuntimeError(window.__PYQUEST_DIAG_ERRORS__, {
+          kind: 'asset-fallback',
+          message: `Fallback placeholders used for ${uniq.length} asset(s): ${uniq.slice(0, 4).join(',')}`,
+        });
+      }
     }
     generateAllTextures(this);
     createAnimations(this);

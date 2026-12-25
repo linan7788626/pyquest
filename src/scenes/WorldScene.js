@@ -16,6 +16,8 @@ import {
   pollStandardGamepad,
 } from '../core/gameFeel.js';
 import { loadDioramaFxEnabled } from '../core/dungeonPuzzles.js';
+import { loadPerfTierPref, resolvePerfSettings } from '../core/performanceTier.js';
+import { loadDeferredAnimSheets, createAnimSheetAnims } from '../assets/animSheets.js';
 import {
   stepWorldPushCrates,
   tryWorldLiftOrThrow,
@@ -110,7 +112,7 @@ import {
   initAdventureCamera, updateAdventureCamera, focusCameraMoment, addCameraTrauma,
   attachWaterCausticsShader, attachAstronomyBackdrop, syncVisibleRuneGlows,
   retireObjectGpuFx, createDioramaPointLightRig, attachChamberDarknessMask,
-  loadTimeOfDayPref, resolveOutdoorTimeOfDay, TIME_OF_DAY_PRESETS,
+  loadTimeOfDayPref, resolveOutdoorTimeOfDay, TIME_OF_DAY_PRESETS, resolveSceneCameraZoom,
 } from '../display/phaser4Fx.js';
 import { attachBiomeWeather } from '../display/dioramaWeather.js';
 import {
@@ -155,7 +157,12 @@ import { createInputModeTracker } from '../core/laptopUx.js';
 export class WorldScene extends Phaser.Scene {
   constructor(key) { super(key); }
 
+  preload() {
+    if (this.scene?.key && this.scene.key !== 'Village') loadDeferredAnimSheets(this);
+  }
+
   create() {
+    createAnimSheetAnims(this);
     // 场景重启（死亡重生/传送回来）会复用实例，必须重置瞬态标记与代次
     this._sceneGen = (this._sceneGen || 0) + 1;
     this._wipeId = 0;
@@ -285,7 +292,7 @@ export class WorldScene extends Phaser.Scene {
     // ---------- 相机 ----------
     const cam = this.cameras.main;
     cam.setBounds(0, 0, def.w * 128, def.h * 128);
-    cam.setZoom(0.7); // 相机 0.7x（视野 2743×1829，元素缩小至 70%；世界逻辑尺寸不变）
+    cam.setZoom(resolveSceneCameraZoom({ isCottageInterior: !!this.isCottageInterior, isLair: !!this.isLair, isBossRush: !!this.isBossRush }));
     cam.startFollow(this.player, true, 0.12, 0.12);
     if (def.ambient) cam.setBackgroundColor(def.ambient);
     this.phaser4CameraFx = attachCameraPostFx(this, def, Phaser);
@@ -320,6 +327,7 @@ export class WorldScene extends Phaser.Scene {
     this._syncLens();
     this.applyDioramaFxPref(loadDioramaFxEnabled());
     this.applyTimeOfDayPref(loadTimeOfDayPref());
+    this.applyPerformanceTier(loadPerfTierPref(), { autoDetectedLow: !!window?.__PYQUEST_AUTO_LOW_PERF__ });
     document.addEventListener('pyquest:hud', this._syncLens);
     this.events.on('pause', () => {
       this.actionBuffer?.clear();
@@ -581,12 +589,24 @@ export class WorldScene extends Phaser.Scene {
 
   /** Toggle Diorama tilt-shift WebGL grading & CSS lens overlay live without touching save v2 */
   applyDioramaFxPref(enabled = loadDioramaFxEnabled()) {
-    const on = !!enabled;
+    const perf = resolvePerfSettings(loadPerfTierPref(), { autoDetectedLow: !!window?.__PYQUEST_AUTO_LOW_PERF__ });
+    const on = !!enabled && !perf.lowPower;
     this.phaser4CameraFx?.setEnabled?.(on);
     this.astronomyBackdrop?.setEnabled?.(on);
-    this.biomeWeather?.setEnabled?.(on);
+    this.biomeWeather?.setEnabled?.(on && perf.enableWeather);
     this.darknessMask?.setEnabled?.(on);
     if (this._lensEl) this._lensEl.style.display = on ? '' : 'none';
+  }
+
+  /** Apply Low-Power / High Performance Tier live (Phase 0.5) */
+  applyPerformanceTier(tier = loadPerfTierPref(), { autoDetectedLow = !!window?.__PYQUEST_AUTO_LOW_PERF__ } = {}) {
+    const perf = resolvePerfSettings(tier, { autoDetectedLow });
+    this._perfSettings = perf;
+    this.pointLightRig?.setIntensityMultiplier?.(perf.enablePointLights ? 1 : 0);
+    if (this.pointLightRig?.layer) this.pointLightRig.layer.setVisible?.(perf.enablePointLights);
+    this.applyDioramaFxPref(loadDioramaFxEnabled());
+    if (typeof this.game?.loop?.setFPSLimit === 'function') this.game.loop.setFPSLimit(perf.fpsLimit);
+    return perf;
   }
 
   /** Apply Time-of-Day atmosphere (day / golden / twilight) on outdoor dioramas live (Pass 55 / M75) */
@@ -620,9 +640,11 @@ export class WorldScene extends Phaser.Scene {
     this.quiz.open(q, {
       bossRune: !!it.bossRune,
       chapterId: this.ch.id,
-      onCorrect: () => {
-        markRuneSolved(it.qid, q.id); // 槽位破解 + 题目记为已用
-        if (G.firstTrySolved?.has?.(q.id)) addCoins(2);
+      slotId: it.qid,
+      onCorrect: ({ qid } = {}) => {
+        const solvedId = qid || q.id;
+        markRuneSolved(it.qid, solvedId); // 槽位破解 + 题目记为已用
+        if (G.firstTrySolved?.has?.(solvedId)) addCoins(2);
         it.alive = false;
         it.sprite.setTint(0x928ca0); // 符文石柔和置灰表示已领悟
         if (it.auraHandles) { it.auraHandles.forEach((o) => o.destroy()); it.auraHandles = null; }

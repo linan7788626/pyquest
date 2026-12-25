@@ -41,9 +41,10 @@ test('Pass 61: index.html loads external web fonts non-blocking via media="print
 });
 
 test('Pass 61: Pyodide runner exposes ordered CDN mirror failover list', () => {
-  assert.ok(Array.isArray(PYODIDE_CDN_URLS) && PYODIDE_CDN_URLS.length >= 2);
-  assert.ok(PYODIDE_CDN_URLS[0].includes('cdn.jsdelivr.net'));
-  assert.ok(PYODIDE_CDN_URLS[1].includes('fastly.jsdelivr.net'));
+  assert.ok(Array.isArray(PYODIDE_CDN_URLS) && PYODIDE_CDN_URLS.length >= 3);
+  assert.ok(PYODIDE_CDN_URLS[0].includes('npmmirror.com'), 'China-accessible npmmirror should lead the mirror list');
+  assert.ok(PYODIDE_CDN_URLS.some((u) => u.includes('cdn.jsdelivr.net')));
+  assert.ok(PYODIDE_CDN_URLS.some((u) => u.includes('fastly.jsdelivr.net')));
 
   const custom = resolvePyodideMirrors('https://mirror.example/pyodide.js');
   assert.equal(custom[0], 'https://mirror.example/pyodide.js');

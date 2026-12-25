@@ -661,7 +661,7 @@ export const QUESTIONS_EN = {
   sp1: {
     prompt: 'Rewriting a Python for loop as a NumPy array operation (vectorization) typically speeds things up by how much?',
     explain: 'Vectorization replaces the interpreted Python loop with a batch operation in C, typically 1–2 orders of magnitude faster. The first step of any speed-up is always "vectorize whatever can be vectorized".',
-    options: ['Several-fold up to a hundredfold (the loop runs in C)', 'Exactly the same speed', 'Slower, actually', 'Less than twofold'],
+    options: ['Several-fold to 100× faster (loops run in compiled C)', 'Nearly identical in speed to a plain Python loop', 'Usually slower due to extra array-allocation overhead', 'At most under 2× faster due to interpreter line dispatch'],
   },
   sp2: {
     prompt: 'What does numba\'s @jit decorator do?',
@@ -748,7 +748,7 @@ export const QUESTIONS_EN = {
   sp3: {
     prompt: 'What is multiprocessing\'s Pool.map good for?',
     explain: 'Each process has its own interpreter, bypassing the GIL — ideal for batches of independent tasks (e.g. fitting 1000 light curves separately).',
-    options: ['Farming out many independent tasks to multiple processes (bypassing the GIL)', 'Making a single function faster', 'Reducing memory use', 'Auto-vectorizing loops'],
+    options: ['Distributing independent tasks across processes to bypass the GIL', 'Automatically compiling one serial function straight to native code', 'Compressing shared buffers to cut peak process memory usage', 'Rewriting nested Python loops into vectorized SIMD instructions'],
   },
   sp4: {
     prompt: 'What does mpi4py\'s comm.Bcast([data, MPI.DOUBLE], root=0) do?',
@@ -1003,10 +1003,10 @@ export const QUESTIONS_EN = {
     prompt: 'The Phantom\'s destiny matrix A hides its "natural frequencies". Eigenvalues λ are roots of which equation?',
     explain: 'det(A−λI) is a polynomial in λ (the characteristic polynomial); setting it to zero yields the eigenvalues; then for each λ solve (A−λI)v=0 for the eigenvector. np.linalg.eig hands back (w, v) in one step — that is how PCA digs the principal components out of a covariance matrix.',
     options: [
-      '|A − λI| = 0 (the characteristic polynomial set to zero); each λ pairs with an eigenvector satisfying A·v = λv',
-      'det(A) = λ',
-      'A · Aᵀ = λI',
-      'trace(A) = λ',
+      '|A − λI| = 0, with each λ paired to an eigenvector satisfying A·v = λv',
+      'det(A) = λ, with every eigenvector orthogonal to the identity matrix',
+      'A · Aᵀ = λI, with λ equal to each main-diagonal entry of A',
+      'trace(A) = λ, with the number of λ equal to nonzero entries in A',
     ],
   },
   sg11: {
@@ -1064,7 +1064,7 @@ export const QUESTIONS_EN = {
   sg4: {
     prompt: 'A telescope "smears" starlight into a blob (the PSF). Which mathematical operation does this physical process most resemble?',
     explain: 'Observed image = true image ⊛ PSF (convolution). Removing the blur (deconvolution) or simulating an observation both mean dealing with convolution.',
-    options: ['Convolution (the PSF slides over the image, multiplying and summing)', 'A correlation function', 'The Fourier transform', 'Matrix inversion'],
+    options: ['2D convolution (sliding the PSF kernel to weight and sum)', 'Autocorrelation (measuring periodic shift self-similarity)', '2D Fourier transform (mapping pixels to spatial frequencies)', 'Sparse matrix inversion (directly recovering noiseless flux)'],
   },
   sg5: {
     prompt: 'What is the standard scikit-learn workflow?',
@@ -1169,10 +1169,10 @@ export const QUESTIONS_EN = {
     prompt: 'The dragon\'s two faces: what is the relation between a halo\'s density profile ρ(r) and its cumulative mass M(r)?',
     explain: 'M(r)=∫4πr\'²ρdr\' (the analytic solution of the mass integral is exactly dm6\'s formula); differentiating it returns the density at once: dM/dr=4πr²ρ. Density and mass are two faces of the same dragon — which is why the lecture can approach it via both "quasi-density" and "quasi-mass".',
     options: [
-      'They are integral/derivative of each other: mass integrates density over volume, and differentiating mass recovers density (dM/dr=4πr²ρ) — knowing either yields the other',
-      'They are unrelated; both must be measured independently',
-      'Mass follows only from integrating density; the reverse is impossible',
-      'Density times r³ gives mass directly, no integral needed',
+      'Integral/derivative pair: mass integrates density over volume, and differentiating recovers density',
+      'Independent halo observables that must be calibrated separately across different wavebands',
+      'One-way integral only: mass follows from integrating density, but density cannot be recovered',
+      'Direct scaling without calculus: multiplying local density by 4πr³/3 gives enclosed mass',
     ],
   },
   dm11: {
@@ -1219,10 +1219,10 @@ export const QUESTIONS_EN = {
     prompt: 'The origin of the NFW profile: how was the universal dark-matter-halo density shape ρ(r)=ρ₀/[x(1+x)²] first discovered?',
     explain: 'NFW = Navarro, Frenk & White (1996): they ran N-body gravitational simulations, measured the density profiles of many halos, and found that halos spanning many orders of magnitude in mass all follow approximately the same two-parameter curve — a paragon of numerical simulation "discovering" a law of physics, and the star of Week 8: the Phantom Dragon.',
     options: [
-      'Navarro, Frenk & White (1996) analyzed N-body cosmological simulations and found that dark matter halos of all masses follow roughly the same universal curve',
-      'An analytic solution derived from quantum field theory',
-      'Measured directly with telescopes from the motion of stars in galaxy outskirts',
-      'An exact vacuum solution of Einstein\'s field equations',
+      'From Navarro, Frenk & White analyzing cosmological N-body halos and finding a universal curve',
+      'From an exact first-principles dark-matter density solution derived in quantum field theory',
+      'From direct radio-telescope empirical fits to neutral hydrogen around Local Group galaxies',
+      'From an exact spherically symmetric static vacuum solution of Einstein\'s field equations',
     ],
   },
 
@@ -1230,7 +1230,7 @@ export const QUESTIONS_EN = {
   dm3: {
     prompt: 'After measuring ρ(r) from N-body particles, how do you obtain the NFW parameters r_s and ρ₀?',
     explain: 'Treat the NFW formula as the model and the simulation data as observations; curve_fit finds the best-fitting (rho_0, r_s) — exactly the workflow of the course\'s Week 8 assignment.',
-    options: ['Curve fitting (e.g. scipy\'s curve_fit)', 'Reading the file header directly', 'The Fourier transform', 'Machine-learning classification'],
+    options: ['Nonlinear curve fitting (e.g. scipy.optimize.curve_fit)', 'Reading preset profile constants from the FITS header', 'Applying an FFT along galaxy radius to get a frequency', 'Running unsupervised clustering on dark-matter particles'],
   },
   dm16: {
     prompt: 'The craftsman\'s spell of inverting the CDF: the lecture has a "cumulative mass → radius" table mm/rr. How do you use interp1d to turn it into a "uniform random number → NFW radius" sampler?',
@@ -1297,7 +1297,7 @@ export const QUESTIONS_EN = {
   dm5: {
     prompt: 'Integrating the NFW density ρ(r) from 0 to r yields what?',
     explain: 'Mass = the integral form of density × volume: M(r) grows monotonically with r; its value at r₂₀₀ is the halo mass. The density profile and mass profile convert into each other.',
-    options: ['The cumulative mass enclosed within radius r (enclosed mass)', 'The total luminosity', 'The halo concentration parameter', 'The virial temperature'],
+    options: ['Cumulative mass enclosed inside radius r', 'Integrated disk luminosity inside radius r', 'Dimensionless halo concentration parameter', 'Equilibrium virial temperature of the halo'],
   },
   dm6: {
     prompt: 'The dragon\'s true form is the density ρ(r)=ρ₀/[x(1+x)²] (x=r/Rₛ). Integrating the density from 0 to R_max gives the mass M — which formula is correct? (Lecture numbers: ρ₀=5, Rₛ=0.3, R_max=3.)',
@@ -1535,10 +1535,10 @@ export const QUESTIONS_EN = {
     prompt: 'In hypothesis testing, what is the strict definition of a p-value? (Watch out for the classic trap!)',
     explain: 'A p-value is P(data as extreme or more | H₀), NOT P(H₀ | data)! Confusing the two is the transposed-conditional fallacy — computing the probability of a hypothesis requires Bayes\' theorem and a prior.',
     options: [
-      'The probability that the null hypothesis H₀ is true',
-      'Assuming H₀ is true, the probability of observing data at least as extreme as the actual observation: P(data ≥ obs | H₀)',
-      'The probability that the alternative hypothesis H₁ is true',
-      'The probability that repeating the experiment will fail',
+      'The posterior probability that the null hypothesis H₀ is true given the data',
+      'Assuming H₀ is true, the probability of data at least as extreme: P(D ≥ obs | H₀)',
+      'The absolute probability that the alternative hypothesis H₁ holds for this sample',
+      'The chance that repeating the observation with the same telescope will fail',
     ],
   },
   st11: {
@@ -1620,10 +1620,10 @@ export const QUESTIONS_EN = {
     prompt: 'The Priest\'s final question: a two-sided 5σ fluctuation has a single-trial false-positive rate of only ~5.7×10⁻⁷, yet surveys and particle physics still demand 5σ to claim a discovery. Why?',
     explain: '2 × norm.sf(5) ≈ 5.7e-07 (one-sided ~2.9e-07). Searching across millions of sky pixels or frequency bins triggers the look-elsewhere / multiple-testing effect: 3σ noise spikes appear everywhere by chance, so global discovery requires 5σ.',
     options: [
-      'Multiple testing (the look-elsewhere effect): searching millions of pixels or frequency bins makes 3σ random spikes common, so a strict threshold is needed to control global false positives',
-      'Because a 3σ fluctuation has a 50% false-positive rate',
-      'Because floating-point precision only resolves 5σ',
-      'Because 5σ automatically eliminates all systematic errors',
+      'Look-elsewhere effect: across millions of pixels/bins, 3σ noise spikes occur often, so 5σ controls false positives',
+      'Under a Gaussian, a single two-tailed 3σ excursion has a 50% false-positive rate and cannot be trusted',
+      'Standard 64-bit IEEE floating-point precision cannot numerically resolve any signal weaker than 5σ',
+      'Raising the detection cut to 5σ automatically cancels out telescope calibration and sky-subtraction systematics',
     ],
   },
 
@@ -1642,10 +1642,10 @@ export const QUESTIONS_EN = {
     prompt: 'When prompting AI to write a galaxy profile fitting function, which prompt is most likely to yield correct, usable code on the first pass?',
     explain: 'High-signal prompts specify four essentials: library/method, input/output shapes and units, edge-case filtering rules, and return contract — leaving little room for guesswork.',
     options: [
-      '"Help me fit my data"',
-      '"Write the most advanced Python astronomy fitting program"',
-      '"Use scipy.optimize.curve_fit to fit an NFW profile to 1D arrays r (kpc) and rho (M_sun/kpc³), filter out rho <= 0, and return (popt, perr)"',
-      '"Write a function as fast as possible with no comments"',
+      '"Write a general astronomy fitting script that guesses input formats automatically and saves plots"',
+      '"Build the most advanced Python astrophysics curve-fitting and visualization program using modern tools"',
+      '"Use curve_fit to fit an NFW profile to 1D arrays r and rho, filter rho <= 0, and return (popt, perr)"',
+      '"Write an ultra-fast fitting function with maximum speed and omit all comments or input checks"',
     ],
   },
   vc3: {
@@ -1662,10 +1662,10 @@ export const QUESTIONS_EN = {
     prompt: 'AI generates `scipy.integrate.fast_simpson_3d(f, bounds, magic=True)`, which crashes with AttributeError. What failure mode is this?',
     explain: 'Inventing plausible-sounding library functions or keyword arguments is classic API hallucination. Verify unfamiliar APIs against official docs, `help()`, or a minimal runnable check.',
     options: [
-      'API hallucination — the model invented a non-existent function or argument; verify against official docs or run a quick check',
-      'The CPU architecture does not support that function',
-      'A Python indentation error',
-      'Insufficient disk space',
+      'API hallucination: the model invented a nonexistent function or argument — check docs and run a test',
+      'CPU instruction mismatch: your machine architecture cannot execute that scientific Python library call',
+      'Indentation conflict: pasting AI code mixed tabs and spaces so the interpreter refused to import the package',
+      'Disk cache exhaustion: the local virtual environment ran out of space and corrupted third-party indexes',
     ],
   },
   vc5: {
@@ -1814,10 +1814,10 @@ export const QUESTIONS_EN = {
     prompt: 'Step 1 of a capstone project (Topic Selection): which research question is concrete, computable, and testable?',
     explain: 'A strong research question names a specific target sample, measurable physical quantity, dataset/method, and testable criterion — broad slogans like "study galaxies" cannot be executed.',
     options: [
-      '"Study galaxies in the universe"',
-      '"Measure the ellipticity distribution of z = 0.5 galaxies in CSST mock images and quantify PSF-induced bias"',
-      '"Learn some machine learning"',
-      '"Look at bright stars in the sky"',
+      '"Broadly survey how different galaxy morphologies evolve and summarize multi-wavelength literature"',
+      '"Measure the ellipticity distribution of z = 0.5 galaxies in CSST mock images and quantify PSF bias"',
+      '"Systematically study mainstream machine-learning frameworks and try classifying astronomy images"',
+      '"Collect bright all-sky survey stars and plot their apparent magnitudes alongside color histograms"',
     ],
   },
   pj2: {
@@ -1854,10 +1854,10 @@ export const QUESTIONS_EN = {
     prompt: 'In Physical Simulation projects (such as Project-1 Double Einstein Rings for CSST), why must you add "observational effects" on top of the ideal theoretical image?',
     explain: 'Forward-modeling PSF blur, pixel sampling, sky background, and photon/readout noise bridges theory to reality so measurement pipelines are tested under realistic survey conditions.',
     options: [
-      'Real telescopes (like CSST) introduce PSF blur, pixelization, sky background, and photon/readout noise — without them you cannot compare fairly with real observations',
-      'Noise is added purely for a retro aesthetic',
-      'Ideal theoretical images cannot be saved as FITS files',
-      'Observational effects automatically sharpen blurred images',
+      'Real telescopes add PSF blur, pixelization, sky background, and photon/readout noise needed for fair comparison',
+      'Random sky noise is injected mostly so simulated star fields look more authentic and vintage in papers',
+      'Ideal noiseless theoretical galaxy models cannot be serialized cleanly into standard FITS image arrays',
+      'Convolving an ideal model with a telescope PSF and readout noise automatically sharpens faint galaxies',
     ],
   },
   pj6: {
@@ -1894,10 +1894,10 @@ export const QUESTIONS_EN = {
     prompt: 'In a scientific project report (Introduction – Methods – Results – Discussion/Conclusions), which statement best describes the boundary between Results and Discussion?',
     explain: 'Separating objective measurements ("what we measured") from physical interpretation and caveats ("what it means and where systematics lie") is essential scientific writing discipline.',
     options: [
-      'Results objectively present measured numbers, figures, and uncertainties; Discussion interprets physical meaning, limitations, and systematics — keep them distinct',
-      'Paste raw code screenshots only, with no text explaining methods or errors',
-      'State untested claims in Conclusions that were never performed in Methods',
-      'Print the entire raw data table inside the Introduction',
+      'Results report measured values and uncertainties; Discussion interprets physical meaning and systematics separately',
+      'Results should paste raw code screenshots and terminal logs without text explaining methods or error bars',
+      'Discussion may introduce untested physical assumptions as proven findings even if Methods never checked them',
+      'The Introduction should embed every raw catalog row in full tables so readers can recompute fits by hand',
     ],
   },
   pj10: {

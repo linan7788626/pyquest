@@ -63,7 +63,7 @@ export const KOHOLINT_CHAPTER_META = Object.freeze({
     gridCoord: 'B5',
     biomeZh: '诺瓦湖畔村落 · 低语草原',
     biomeEn: 'Nova Lakeside Village · Whispering Meadow',
-    artSrc: 'nli-preview/castle_medium.png',
+    artSrc: 'nli-preview/castle_medium.webp',
     facilitiesZh: '🏠 4座可进入建筑：杂货书屋 · 锻冶工坊 · 星光旅店 · 星辰圣殿',
     facilitiesEn: '🏠 4 Enterable Interiors: General Store · Forge · Starlight Inn · Sanctum',
   }),

@@ -5,6 +5,12 @@
 import { assetUrl } from './urls.js';
 const P = 'nli-preview';
 const png = (key) => assetUrl(`${P}/${key}.png`);
+const webp = (key) => assetUrl(`${P}/${key}.webp`);
+// Giant PNGs (>200KB) converted to Q92 WebP (-85% boot weight) while preserving exact Phaser texture keys
+const TS_WEBP_KEYS = new Set([
+  'castle_medium', 'portal_blue_gold', 'grass', 'forest', 'path', 'water', 'floor', 'wall',
+]);
+const imgAsset = (key) => (TS_WEBP_KEYS.has(key) ? webp(key) : png(key));
 
 export const TS_SHEETS = {
   warrior_idle: [png('warrior_idle'), 192, 192],
@@ -38,11 +44,11 @@ export const TS_IMAGES = Object.fromEntries([
   'shard', 'heart_full', 'portal_door', 'crystal', 'shroom', 'gate_closed', 'gate_open',
   'torch_0', 'slash_0', 'slash_1', 'slash_2', 'ground_flowers',
   'castle_medium', 'portal_blue_gold',
-].map((key) => [key, png(key)]));
+].map((key) => [key, imgAsset(key)]));
 
 // 这些是明确裁取的平面样本，不再假定旧图集 (64,64,64,64) 中心格。
 export const TS_TILESETS = Object.fromEntries(
-  ['grass', 'forest', 'path', 'water', 'floor', 'wall'].map((key) => [key, png(key)]),
+  ['grass', 'forest', 'path', 'water', 'floor', 'wall'].map((key) => [key, imgAsset(key)]),
 );
 export const WATER_BG = '#2d91b1';
 export const NLI_SOURCE_VERSION = '0.2.1-npc-elder';

@@ -353,6 +353,198 @@ export const ANIM_KEYS = Object.freeze([
   ...Object.keys(ANIM_IMAGES),
 ]);
 
+/**
+ * Keys not needed on the Title Screen or Ch. 1 Nova Village overworld.
+ * Lazy-loaded on demand in WorldScene.preload() when entering cottages, dungeons,
+ * Chapters 2–11, or Boss Rush — cutting initial campus boot payload under 8 MB.
+ */
+export const DEFERRED_ANIM_KEYS = Object.freeze(new Set([
+  // Ch. 2–11 Bosses & Boss Rush
+  'sf_boss_moss_guardian',
+  'sf_boss_golem',
+  'sf_boss_archmage',
+  'sf_boss_astral_dragon',
+  'sf_boss_knight',
+  'sf_boss_knight_ns',
+  'sf_boss_serpent_head',
+  'sf_boss_serpent_seg',
+  'sf_boss_slime_king',
+  // Ch. 2–11 Enemies & Field Scholars
+  'sf_enemy_mimic',
+  'sf_enemy_bat',
+  'sf_enemy_goblin',
+  'sf_enemy_goblin_ns',
+  'sf_enemy_boar',
+  'sf_enemy_boar_ns',
+  'sf_enemy_skeleton',
+  'sf_enemy_skeleton_ns',
+  'sf_enemy_mage',
+  'sf_enemy_mage_ns',
+  'sf_npc_elder_4f',
+  'sf_npc_elder_walk_side_4f',
+  'sf_npc_elder_walk_ns_4f',
+  // Cottage-interior-only NPCs & late-chapter Hero sheets (lazy-loaded on entering cottages/dungeons)
+  'sf_npc_shopkeeper_4f',
+  'sf_npc_shopkeeper_walk_side_4f',
+  'sf_npc_shopkeeper_walk_ns_4f',
+  'sf_npc_blacksmith_4f',
+  'sf_npc_blacksmith_walk_side_4f',
+  'sf_npc_blacksmith_walk_ns_4f',
+  'sf_hero_swim_4dir',
+  'sf_hero_push_4dir',
+  'sf_hero_item_get',
+  // Ch. 2–11 & Indoor Animated Props/FX
+  'sf_plaza_fountain_3f',
+  'sf_campfire_lit_4f',
+  'sf_vfx_beach_shore',
+  'sf_wall_torch_lit_4f',
+  'sf_brazier_lit_3f',
+  'sf_vfx_arcane_orb_3f',
+  'sf_vfx_pot_shards',
+  'sf_chest_open_seq_3f',
+  'sf_vfx_bomb_explosion',
+  // Ch. 2–11 & Interior Wang / Biome Tiles
+  'sf_wang_grass_slate',
+  'sf_wang_dirt_slate',
+  'sf_wang_floor_basalt',
+  'sf_wang_wood_stone',
+  'sf_wang_grass_sand',
+  'sf_wang_floor_marble',
+  'sf_wang_sand_water',
+  'sf_wang_floor_obsidian',
+  'sf_wang_slate_snow',
+  'sf_wang_floor_pit',
+  'sf_tile_mountain_slate',
+  'sf_tile_beach_sand',
+  'sf_tile_frost_snow',
+  'sf_tile_astral_obsidian',
+  'sf_tile_volcanic_basalt',
+  'sf_tile_sanctum_marble',
+  'sf_tile_sanctum_wall_face',
+  'sf_tile_interior_wood',
+  'sf_tile_interior_stone',
+  'sf_tile_interior_wall_face',
+  'sf_tile_interior_wall_cap',
+  // Cottage, Sanctum & Dungeon Interior Props
+  'sf_interior_hearth',
+  'sf_interior_bookshelf',
+  'sf_interior_counter',
+  'sf_interior_bed',
+  'sf_interior_table_set',
+  'sf_forge_furnace',
+  'sf_forge_anvil',
+  'sf_weapon_rack',
+  'sf_inn_stove',
+  'sf_potted_plant',
+  'sf_inn_bar',
+  'sf_inn_banquet_table',
+  'sf_inn_cask_rack',
+  'sf_inn_chandelier',
+  'sf_sanctum_altar',
+  'sf_sanctum_window',
+  'sf_sanctum_statue',
+  'sf_sanctum_pillar',
+  'sf_brazier_unlit',
+  'sf_crate_push',
+  'sf_pressure_plate',
+  'sf_pressure_plate_pressed',
+  'sf_floor_spikes',
+  'sf_clay_pot',
+  'sf_cracked_floor',
+  'sf_timed_switch',
+  'sf_movable_statue',
+  'sf_owl_statue',
+  'sf_wall_cracked',
+  'sf_door_boss',
+  'sf_door_locked',
+  'sf_door_closed',
+  'sf_dungeon_pit',
+  'sf_floor_grate',
+  'sf_stairs_down',
+  'sf_rune_indoor',
+  'sf_prop_pillar',
+  'sf_prop_banner_red',
+  'sf_prop_banner_blue',
+  'sf_prop_crystal_switch',
+  'sf_crystal_cluster',
+  'sf_wall_torch',
+  'sf_lamp_wall',
+  'sf_item_armor_white',
+  'sf_item_armor_dark',
+  // Ch. 2–11 Outdoor Biome Props & Elevation
+  'sf_cliff_ledge_south',
+  'sf_cliff_face',
+  'sf_cliff_corner_sw',
+  'sf_cliff_waterfall',
+  'sf_bridge_rope_h',
+  'sf_bridge_rope_v',
+  'sf_palm_tree',
+  'sf_beach_driftwood',
+  'sf_forest_hollow_log',
+  'sf_forest_glow_shrooms',
+  'sf_forest_shrine',
+  'sf_mountain_cave_arch',
+  'sf_mountain_minecart',
+  'sf_minecart_track_h',
+  'sf_minecart_track_curve',
+  'sf_tree_autumn',
+  'sf_tree_snow',
+  'sf_astral_tower',
+  'sf_castle_tower',
+  'sf_stone_pillars',
+  'sf_ruins_arch',
+  'sf_ruins',
+  'sf_banner_tower',
+  'sf_scholar_lectern',
+  'sf_arena_portal',
+  'sf_pennant',
+  'sf_supply_crates',
+  'sf_chest_red',
+  'sf_chest_closed',
+  'sf_chest_open',
+  'sf_castle_large',
+  'sf_autotile_cliff',
+  'sf_cliff_stairs',
+  'sf_wood_bridge',
+  'sf_item_heart_piece',
+  'sf_item_heart_container',
+  'sf_item_bomb',
+  'sf_item_potion_blue',
+  'sf_item_potion_green',
+  'sf_item_amulet_sun',
+  'sf_item_amulet_moon',
+  'sf_item_staff_blue',
+  'sf_item_staff_red',
+  'sf_item_staff_gold',
+  'sf_item_pegasus_boots',
+  'sf_item_rocs_feather',
+  'sf_item_gold_token',
+  'sf_loot_gem_green',
+  'sf_loot_gem_red',
+  'sf_loot_coins_stack_1',
+  'sf_loot_coins_stack_2',
+  // DOM-only Portraits & UI Skins (loaded directly by <img>/CSS on demand, not needed in Phaser boot)
+  ...PORTRAIT_KEYS,
+  'sf_ui_keycap_e',
+  'sf_ui_keycap_space',
+  'sf_ui_gamepad_abxy',
+  'sf_ui_icon_dungeon_map',
+  'sf_ui_icon_compass',
+  'sf_ui_panel_save_slot',
+  'sf_ui_panel_stone',
+  'sf_ui_panel_parchment',
+  'sf_ui_btn_slot',
+  'sf_ui_minimap_frame',
+  'sf_ui_bar_track',
+  'sf_ui_bar_mana',
+  'sf_ui_btn_settings',
+  'sf_ui_btn_bag',
+  'sf_hud_heart_full',
+  'sf_hud_heart_half',
+  'sf_hud_heart_empty',
+  'sf_hud_shard',
+]));
+
 export function loadAnimSheets(scene) {
   for (const [key, [url, fw, fh]] of Object.entries(ANIM_SHEETS)) {
     scene.load.spritesheet(key, url, { frameWidth: fw, frameHeight: fh });
@@ -360,6 +552,34 @@ export function loadAnimSheets(scene) {
   for (const [key, url] of Object.entries(ANIM_IMAGES)) {
     scene.load.image(key, url);
   }
+}
+
+/** Boot-time loader: queues ONLY Title + Ch. 1 Village core sheets/images for fast campus startup. */
+export function loadBootAnimSheets(scene) {
+  for (const [key, [url, fw, fh]] of Object.entries(ANIM_SHEETS)) {
+    if (DEFERRED_ANIM_KEYS.has(key)) continue;
+    scene.load.spritesheet(key, url, { frameWidth: fw, frameHeight: fh });
+  }
+  for (const [key, url] of Object.entries(ANIM_IMAGES)) {
+    if (DEFERRED_ANIM_KEYS.has(key)) continue;
+    scene.load.image(key, url);
+  }
+}
+
+/** Lazy scene loader: queues any deferred textures not yet present in scene.textures. */
+export function loadDeferredAnimSheets(scene) {
+  let queued = 0;
+  for (const [key, [url, fw, fh]] of Object.entries(ANIM_SHEETS)) {
+    if (!DEFERRED_ANIM_KEYS.has(key) || scene.textures?.exists?.(key)) continue;
+    scene.load.spritesheet(key, url, { frameWidth: fw, frameHeight: fh });
+    queued++;
+  }
+  for (const [key, url] of Object.entries(ANIM_IMAGES)) {
+    if (!DEFERRED_ANIM_KEYS.has(key) || scene.textures?.exists?.(key)) continue;
+    scene.load.image(key, url);
+    queued++;
+  }
+  return queued;
 }
 
 export function createAnimSheetAnims(scene) {

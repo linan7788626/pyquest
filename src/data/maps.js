@@ -689,6 +689,7 @@ export function buildField(ch) {
   if (!dungeonStyle) {
     for (let i = 0; i < 8; i++) {
       const tx = 2 + Math.floor(rand() * (w - 4)), ty = 2 + Math.floor(rand() * (h - 4));
+      if (i % 2 === 1) continue; // Rule 1 (docs/art-direction.md): cut decorative scatter ~50% while preserving rand()
       const cell = grid[ty]?.[tx];
       if (cell === T.PATH || isWaterCell(cell) || isWaterCell(grid[ty + 1]?.[tx]) || forbidden.has(`${tx},${ty}`)) continue;
       props.push({ type: 'bush', x: pc(tx), y: pc(ty) + 24 });
@@ -699,8 +700,10 @@ export function buildField(ch) {
       });
     }
     const spawnTiles = Object.values(spawns).map((s) => [Math.floor(s.x / 128), Math.floor(s.y / 128)]);
+    let interiorIdx = 0;
     trees.forEach((t) => {
       if (t.interior) {
+        if ((interiorIdx++) % 2 === 1) return; // Rule 1: calmer open meadows with deliberate clusters
         const cell = grid[t.ty]?.[t.tx];
         if (cell === T.PATH || isWaterCell(cell) || isWaterCell(grid[t.ty + 1]?.[t.tx])) return;
         if (Math.hypot(t.tx - (cx - 3), t.ty - (midY + 3)) <= 1.5) return;

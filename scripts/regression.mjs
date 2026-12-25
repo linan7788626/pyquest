@@ -40,7 +40,7 @@ assert(cliff.overlay&&cliff.overlay.key==='nli02-cliff-v4:Village'&&cliff.overla
  // All questions must permit a physical click on collect in every viewport.
  for(const viewport of [{width:1000,height:700},{width:1366,height:768},{width:1920,height:1080},{width:390,height:844},{width:844,height:390}]) {
  await page.setViewportSize(viewport);
- await page.evaluate(async()=>{const{QUESTIONS}=await import('/src/data/quizBank.js');const s=window.__PYQUEST__.active();s.quiz.open(QUESTIONS.sp15);s.quiz.select(QUESTIONS.sp15.answer);s.quiz.confirm();});
+ await page.evaluate(async()=>{const{QUESTIONS}=await import('/src/data/quizBank.js');const s=window.__PYQUEST__.active();s.quiz.open(QUESTIONS.sp15);s.quiz.select(s.quiz.q.answer);s.quiz.confirm();});
  await page.locator('#quiz-confirm').click();assert.equal(await page.evaluate(()=>window.__PYQUEST__.active().quiz.isOpen),false);
  }checks.push('long quiz collect in five viewports');
  await page.setViewportSize({width:1000,height:900});
@@ -61,7 +61,7 @@ assert(cliff.overlay&&cliff.overlay.key==='nli02-cliff-v4:Village'&&cliff.overla
  await page.waitForFunction(()=>window.__PYQUEST__.active()?.player && window.__PYQUEST__.active().player!==window._oldPlayer);
  }
  await page.evaluate(()=>{const s=window.__PYQUEST__.active();window._confirmCount=0;const original=s.quiz.confirm.bind(s.quiz);s.quiz.confirm=()=>{window._confirmCount++;return original();};});
- await page.evaluate(async()=>{const{QUESTIONS}=await import('/src/data/quizBank.js');const q=QUESTIONS.sp15;const s=window.__PYQUEST__.active();s.quiz.open(q);s.quiz.select(q.answer);});
+ await page.evaluate(async()=>{const{QUESTIONS}=await import('/src/data/quizBank.js');const q=QUESTIONS.sp15;const s=window.__PYQUEST__.active();s.quiz.open(q);s.quiz.select(s.quiz.q.answer);});
  await page.locator('#quiz-confirm').click();assert.equal(await page.evaluate(()=>window._confirmCount),1);await page.locator('#quiz-confirm').click();checks.push('20 scene restarts keep click handlers singular');
  // `?art=tiny` 参数已随 NLI 全量替换被吸收：合并保留 NLI 资产模型后该参数无任何效果，
  // 长老始终为 monk_idle（上方断言已覆盖），故删除原独立回退检查块。

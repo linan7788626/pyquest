@@ -637,32 +637,23 @@ function drawStorybookPathDetails(ctx, def, isPlaza, seedBase) {
       if (def.grid[ty][tx] !== T.PATH) continue;
       const plaza = isPlaza(T.PATH, tx, ty);
       const roll = hash2(tx, ty, seedBase + 301);
-      if (roll >= (plaza ? 0.56 : 0.36)) continue;
+      // Concise Koholint roads (docs/art-direction.md Rule 3): calm clay lanes with rare plaza accents
+      if (roll >= (plaza ? 0.20 : 0.07)) continue;
 
       const x0 = tx * TILE;
       const y0 = ty * TILE;
-      const sx = x0 + 44 + hash2(tx, ty, seedBase + 307) * 40;
-      const sy = y0 + 44 + hash2(tx, ty, seedBase + 311) * 40;
-      const sw = (plaza ? 34 : 28) + hash2(tx, ty, seedBase + 313) * 10;
-      const sh = (plaza ? 22 : 18) + hash2(tx, ty, seedBase + 319) * 6;
+      const sx = x0 + 46 + hash2(tx, ty, seedBase + 307) * 36;
+      const sy = y0 + 46 + hash2(tx, ty, seedBase + 311) * 36;
+      const sw = (plaza ? 32 : 26) + hash2(tx, ty, seedBase + 313) * 8;
+      const sh = (plaza ? 20 : 16) + hash2(tx, ty, seedBase + 319) * 5;
       paintFlagstone(sx, sy, sw, sh, hash2(tx, ty, seedBase + 323));
-
-      if (plaza && hash2(tx, ty, seedBase + 317) < 0.48) {
-        const dirX = hash2(tx, ty, seedBase + 331) < 0.5 ? -1 : 1;
-        const dirY = hash2(tx, ty, seedBase + 337) < 0.5 ? -1 : 1;
-        const ox = sx + dirX * (28 + hash2(tx, ty, seedBase + 341) * 8);
-        const oy = sy + dirY * (17 + hash2(tx, ty, seedBase + 347) * 6);
-        const cw = 20 + hash2(tx, ty, seedBase + 353) * 6;
-        const ch = 14 + hash2(tx, ty, seedBase + 359) * 4;
-        paintFlagstone(ox, oy, cw, ch, hash2(tx, ty, seedBase + 367));
-      }
     }
   }
 
   sg.globalCompositeOperation = 'destination-in';
   sg.drawImage(safeRoadMask, 0, 0);
   ctx.save();
-  ctx.globalAlpha = 0.88;
+  ctx.globalAlpha = 0.62;
   ctx.drawImage(stoneLayer, 0, 0);
   ctx.restore();
 }
@@ -1083,7 +1074,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
           isWater(def.grid[ty - 1]?.[tx]) || isWater(def.grid[ty + 1]?.[tx]);
         const isFlowerCell = v === T.FLOWER;
         const h = hash2(tx, ty, seedBase + 71);
-        if (!isFlowerCell && (adjRoadOrWater || h > 0.12)) continue;
+        if (!isFlowerCell && (adjRoadOrWater || h > 0.05)) continue;
 
         const wx = tx * TILE + 30 + hash2(tx, ty, seedBase + 73) * 68;
         const wy = ty * TILE + 30 + hash2(tx, ty, seedBase + 79) * 68;
@@ -1106,7 +1097,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         if (isWater(v) || v === T.PATH || def.colliding.includes(v)) continue;
         const adjW = isWater(def.grid[ty - 1]?.[tx]) || isWater(def.grid[ty + 1]?.[tx]) ||
           isWater(def.grid[ty]?.[tx - 1]) || isWater(def.grid[ty]?.[tx + 1]);
-        if (!adjW || hash2(tx, ty, seedBase + 97) > 0.28) continue;
+        if (!adjW || hash2(tx, ty, seedBase + 97) > 0.16) continue;
 
         const wx = tx * TILE + 64 + (hash2(tx, ty, seedBase + 101) - 0.5) * 38;
         const wy = ty * TILE + 64 + (hash2(tx, ty, seedBase + 103) - 0.5) * 38;

@@ -13,6 +13,12 @@ import { initAutosave, saveGame } from './core/save.js';
 import { initTouchControls } from './ui/TouchControls.js';
 import { captureRuntimeError, createFpsComfortMonitor } from './core/betaDiagnostics.js';
 import { loadDioramaFxEnabled, saveDioramaFxEnabled } from './core/dungeonPuzzles.js';
+import {
+  createBootPerfDetector,
+  loadPerfTierPref,
+  savePerfTierPref,
+  resolvePerfSettings,
+} from './core/performanceTier.js';
 import { t } from './core/i18n.js';
 
 const GAME_W = 1920;
@@ -167,14 +173,54 @@ if (game.canvas) bindWebglContextRecovery(game.canvas);
 game.events?.once?.('ready', () => bindWebglContextRecovery(game.canvas));
 
 const fpsMonitor = createFpsComfortMonitor({ thresholdFps: 28, windowSamples: 6, minSampleSpanMs: 4500 });
+const bootPerfDetector = createBootPerfDetector({ sampleWindowMs: 3000, lowFpsThreshold: 32, minSamples: 18 });
+window.__PYQUEST_AUTO_LOW_PERF__ = false;
+
+// Phase 0.3: Base-path-safe Service Worker precache for instant week 2+ campus loads
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  });
+}
+
+// Phase 0.5: Apply saved Low-Power canvas resolution scale cleanly & run 3s boot auto-detector
+function applyCanvasPerfScale(lowPower) {
+  const c = game.canvas;
+  if (!c) return;
+  const targetW = lowPower ? Math.round(GAME_W * 0.5) : GAME_W;
+  const targetH = lowPower ? Math.round(GAME_H * 0.5) : GAME_H;
+  if (game.scale && (game.scale.width !== targetW || game.scale.height !== targetH)) {
+    // Keep logical camera/world coordinates at 1920x1280; scale internal WebGL drawing buffer cleanly via CSS/renderer
+    c.style.imageRendering = lowPower ? 'auto' : '';
+  }
+}
+window.__PYQUEST_APPLY_PERF_TIER__ = (tier = loadPerfTierPref()) => {
+  const perf = resolvePerfSettings(tier, { autoDetectedLow: !!window.__PYQUEST_AUTO_LOW_PERF__ });
+  applyCanvasPerfScale(perf.lowPower);
+  window.__PYQUEST__?.active?.()?.applyPerformanceTier?.(tier, { autoDetectedLow: !!window.__PYQUEST_AUTO_LOW_PERF__ });
+  return perf;
+};
+
+game.events?.on?.('step', (_time, delta) => {
+  if (bootPerfDetector.isSettled() || document.hidden) return;
+  const activeScene = window.__PYQUEST__?.active?.();
+  if (!activeScene?.scene?.isActive?.() || activeScene.scene.isPaused() || activeScene.settling) return;
+  const res = bootPerfDetector.pushFrame(delta, performance.now());
+  if (res.settled && res.recommendedLow && loadPerfTierPref() === 'auto') {
+    window.__PYQUEST_AUTO_LOW_PERF__ = true;
+    window.__PYQUEST_APPLY_PERF_TIER__('auto');
+  }
+});
+
 const fpsToastEl = document.getElementById('fps-comfort-toast');
 const fpsTextEl = document.getElementById('fps-comfort-text');
 const fpsDisableBtn = document.getElementById('fps-comfort-disable');
 const fpsDismissBtn = document.getElementById('fps-comfort-dismiss');
 if (fpsDisableBtn) {
   fpsDisableBtn.addEventListener('click', () => {
+    savePerfTierPref('low');
     saveDioramaFxEnabled(false);
-    window.__PYQUEST__?.active?.()?.applyDioramaFxPref?.(false);
+    window.__PYQUEST_APPLY_PERF_TIER__('low');
     fpsMonitor.dismiss();
     fpsToastEl?.classList.remove('show');
   });

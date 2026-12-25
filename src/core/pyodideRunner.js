@@ -9,8 +9,10 @@
 // ============================================================
 
 export const PYODIDE_CDN_URLS = Object.freeze([
+  'https://registry.npmmirror.com/pyodide/0.26.4/files/pyodide.js',
   'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js',
   'https://fastly.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js',
+  'https://gcore.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js',
 ]);
 const DEFAULT_PYODIDE_URL = PYODIDE_CDN_URLS[0];
 const PASS_SENTINEL = '__PYQUEST_PASS__';
