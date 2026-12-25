@@ -195,8 +195,11 @@ export function runVerify() {
     const codeHtml = r.status === 'tampered'
       ? `<span class="ta-code-bad" title="Expected ${esc(r.expectedCode)}">${esc(r.checkCode)}</span>`
       : `<code>${esc(r.checkCode || '—')}</code>`;
+    const growthBadge = r.growth
+      ? `<div class="ta-id">✦ Lv.${r.growth.level} · ${esc(t(r.growth.jobNameZh, r.growth.jobNameEn))} · ${r.growth.jpTotal} JP · ${r.growth.skillsMastered}/${r.growth.totalSkills}</div>`
+      : '';
     const who = r.studentName
-      ? `<b>${esc(r.studentName)}</b> ${hcBadge}<div class="ta-id">${esc(r.studentId)}</div>`
+      ? `<b>${esc(r.studentName)}</b> ${hcBadge}<div class="ta-id">${esc(r.studentId)}</div>${growthBadge}`
       : `<span class="ta-muted">${esc(r.raw?.slice(0, 38) || '—')}</span>`;
     return `
       <tr class="ta-row--${esc(r.status)}">

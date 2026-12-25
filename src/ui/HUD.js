@@ -10,6 +10,7 @@ import { sfx } from '../audio/sfx.js';
 import { activeSkill, skillStaffIcon } from '../core/skills.js';
 import { resolveHeroGearTier } from '../core/relics.js';
 import { getHeartPieceStatus } from '../core/heartPieces.js';
+import { MAX_BP, ensureGrowth, cycleBoostArmed } from '../core/growth.js';
 
 // 保持 SVG 外壳、尺寸与 #hearts svg 测试契约；内嵌 NLI 平滑 PNG。
 // PNG href 经 src/assets/urls.js 部署基座解析器发出（子目录挂载 404 修复）。
@@ -48,6 +49,7 @@ export class HUD {
     this.hardcoreBadgeEl = document.getElementById('hardcore-badge');
     this.bountyToastEl = document.getElementById('bounty-toast');
     this.coinCountEl = document.getElementById('hud-coin-count');
+    this.bpPipsEl = document.getElementById('hud-bp-pips');
     this.relicPipsEl = document.getElementById('hud-relic-pips');
     this.eqSwordSlotEl = document.getElementById('hud-eq-sword-slot');
     this.eqSwordImgEl = document.getElementById('hud-eq-sword-img');
@@ -71,13 +73,27 @@ export class HUD {
     this._onLang = () => { this.renderToolbar(); this.renderSkill(); };
     this._onSkillCd = (e) => this._flashSkillCd(e?.detail?.cooldownMs || 2400);
     this._onBounty = (e) => this._showBountyToast(e?.detail?.bounty);
+    this._onGrowth = (e) => this._showGrowthToast(e?.detail);
+    this._onBoostKey = (e) => {
+      if (e.repeat || (e.key !== 'r' && e.key !== 'R')) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (document.querySelector('#quiz-backdrop.show, #pause-backdrop.show, #spellbook-backdrop.show, #map-backdrop.show, #ta-backdrop.show, #bossrush-backdrop.show, #dialogue.show, #title:not(.hidden), #victory:not(.hidden)')) return;
+      const armed = cycleBoostArmed(G);
+      if (armed > 0) sfx.chargeReady?.();
+      else sfx.talk?.();
+      this._renderBpPips();
+    };
     document.addEventListener('pyquest:hud', this._onHud);
     document.addEventListener('pyquest:shardflight', this._onFlight);
     document.addEventListener('pyquest:audio', this._onAudio);
     document.addEventListener('pyquest:lang', this._onLang);
     document.addEventListener('pyquest:skill-cd', this._onSkillCd);
     document.addEventListener('pyquest:bounty', this._onBounty);
+    document.addEventListener('pyquest:growth', this._onGrowth);
+    document.addEventListener('keydown', this._onBoostKey);
     this.render();
+    this._renderBpPips();
     this.renderToolbar();
     this.renderSkill();
   }
@@ -190,16 +206,54 @@ export class HUD {
     this._bountyT = setTimeout(() => this.bountyToastEl?.classList.remove('show'), 2800);
   }
 
+  _showGrowthToast(detail) {
+    if (!detail) return;
+    const toast = document.getElementById('hud-toast');
+    if (!toast) return;
+    let msg = '';
+    if (detail.newlyUnlockedJobs?.length) {
+      const j = detail.newlyUnlockedJobs[0];
+      msg = t(`✦ 解锁副职业：${j.icon} ${j.nameZh}（按 B 打开星途）`, `✦ Sub-Job Unlocked: ${j.icon} ${j.nameEn} (Press B)`);
+    } else if (detail.leveledUp) {
+      const heartTxt = detail.gainedHearts ? ` · +${detail.gainedHearts} ❤` : '';
+      msg = t(`★ 星途升级 Lv.${detail.level}${heartTxt}！`, `★ LEVEL UP Lv.${detail.level}${heartTxt}!`);
+    }
+    if (!msg) return;
+    toast.textContent = msg;
+    toast.style.color = '#ffe066';
+    toast.classList.add('show');
+    clearTimeout(this._growthToastT);
+    this._growthToastT = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  _renderBpPips() {
+    if (!this.bpPipsEl) return;
+    const g = ensureGrowth(G);
+    const bp = Math.max(0, Math.min(MAX_BP, g.bp || 0));
+    const armed = Math.max(0, Math.min(bp, g.boostArmed || 0));
+    const dots = Array.from({ length: MAX_BP }, (_, i) => {
+      const cls = i < armed ? 'bp-dot armed' : (i < bp ? 'bp-dot lit' : 'bp-dot');
+      return `<span class="${cls}"></span>`;
+    }).join('');
+    this.bpPipsEl.innerHTML = `${dots}<span class="bp-key">R</span>`;
+    this.bpPipsEl.classList.toggle('armed', armed > 0);
+    this.bpPipsEl.title = armed > 0
+      ? t(`BP 增幅已蓄力 ×${armed}（挥剑或 Q 释放）`, `Boost Armed ×${armed} (Strike or Q to unleash)`)
+      : t(`增幅点数 ${bp}/${MAX_BP} BP（按 R 蓄力爆发）`, `Boost Points ${bp}/${MAX_BP} BP (Press R to arm)`);
+  }
+
   show() { this.root.style.display = 'flex'; }
 
   destroy() {
-    clearTimeout(this._flightT); clearTimeout(this._hurtT); clearTimeout(this._skillCdT); clearTimeout(this._bountyT);
+    clearTimeout(this._flightT); clearTimeout(this._hurtT); clearTimeout(this._skillCdT); clearTimeout(this._bountyT); clearTimeout(this._growthToastT);
     document.removeEventListener('pyquest:hud', this._onHud);
     document.removeEventListener('pyquest:shardflight', this._onFlight);
     document.removeEventListener('pyquest:audio', this._onAudio);
     document.removeEventListener('pyquest:lang', this._onLang);
     document.removeEventListener('pyquest:skill-cd', this._onSkillCd);
     document.removeEventListener('pyquest:bounty', this._onBounty);
+    document.removeEventListener('pyquest:growth', this._onGrowth);
+    document.removeEventListener('keydown', this._onBoostKey);
     if (this.bountyToastEl) this.bountyToastEl.classList.remove('show');
     for (const [el, onClick, onKey] of (this._handlers || [])) {
       el.removeEventListener('click', onClick);
@@ -321,6 +375,7 @@ export class HUD {
       }
       this.relicPipsEl.innerHTML = pips.join('');
     }
+    this._renderBpPips();
     this.renderToolbar();
     this.renderSkill();
   }

@@ -10,7 +10,8 @@
 // Frame spec: 192×192/frame, feet y≈134
 // ============================================================
 import Phaser from 'phaser';
-import { G } from '../core/state.js';
+import { G, healHearts } from '../core/state.js';
+import { grantGrowthReward, addBoostPoints, computeGrowthModifiers, ensureGrowth } from '../core/growth.js';
 import { hardcoreModifiers, recoilTweenConfig } from '../core/combat.js';
 import { sfx } from '../audio/sfx.js';
 import { computeWorldStereoPan } from '../audio/foley.js';
@@ -437,6 +438,9 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(Math.cos(angle) * kb, Math.sin(angle) * kb);
     this.knockUntil = now + 220;
 
+    if (opts?.comboStep === 3 && !this.isClone) {
+      addBoostPoints(G, 1);
+    }
     if (this.hp <= 0) {
       this.die();
     } else {
@@ -478,6 +482,19 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     spawnSmokePoof(this.scene, this.x, this.y - 16, 210);
     if (Math.random() < 0.22) this.scene.spawnHeartDrop(this.x, this.y);
     if (!this.isBoss && !this.isClone) {
+      grantGrowthReward(G, 'enemy_kill');
+      const gMods = computeGrowthModifiers(G);
+      if (gMods.vigorousVictor) {
+        const gr = ensureGrowth(G);
+        gr.killsSinceHeal = (gr.killsSinceHeal || 0) + 1;
+        if (gr.killsSinceHeal >= 3) {
+          gr.killsSinceHeal = 0;
+          if (G.hearts < G.maxHearts) {
+            healHearts(0.5);
+            sfx.heal?.();
+          }
+        }
+      }
       if (this.variant === 'mimic') {
         this.scene.spawnCoinDrop?.(this.x + 18, this.y + 8, 5);
         if (Math.random() < 0.6) spawnWorldEmeraldPotionDrop(this.scene, this.x - 22, this.y + 10);

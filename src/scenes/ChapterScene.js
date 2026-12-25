@@ -5,6 +5,7 @@
 // 由 main.js 按 chapters.js 注册表批量生成（8 章 × 2 场景）
 // ============================================================
 import { G, updateHud, cp, addCoins } from '../core/state.js';
+import { grantGrowthReward, syncUnlockedJobs, computeGrowthModifiers, addBoostPoints } from '../core/growth.js';
 import { finalizeChapterRank } from '../core/mastery.js';
 import { unlockBounty } from '../core/bounties.js';
 import { npcLinesFor } from '../core/phase.js';
@@ -35,6 +36,8 @@ export class FieldScene extends WorldScene {
   create() {
     this.mapDef = this.ch.buildField(this.ch);
     super.create();
+    syncUnlockedJobs(G);
+    if (computeGrowthModifiers(G).minRoomBp > (G.growth?.bp || 0)) addBoostPoints(G, 1);
     bgm.setTrack(this.ch.id === 1 ? 'village' : 'field');
   }
 
@@ -104,6 +107,8 @@ export class LairScene extends WorldScene {
     this.suppressAreaBanner = liveBoss;
     this.mapDef = def;
     super.create();
+    syncUnlockedJobs(G);
+    if (computeGrowthModifiers(G).minRoomBp > (G.growth?.bp || 0)) addBoostPoints(G, 1);
     const P = cp(this.ch.id);
     if (this.boss?.active && P.bossShielded) {
       setActorRimGlow(this, this.boss, { active: true, color: 0x7fb4ff, outerStrength: 2.0, innerStrength: 0.45 });
@@ -185,6 +190,7 @@ export class LairScene extends WorldScene {
       }
     }
     const rankInfo = finalizeChapterRank(G, this.ch.id);
+    grantGrowthReward(G, 'boss_clear');
     if ((G.chapterStats?.[this.ch.id]?.damageTaken || 0) === 0) unlockBounty(G, 'flawless_boss');
     bgm.playVictoryFanfare('victory');
     updateHud();

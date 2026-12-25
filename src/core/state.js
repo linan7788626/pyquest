@@ -6,6 +6,7 @@
 
 import { CHAPTERS, getChapter } from '../data/chapters.js';
 import { buildAllChapterStats } from './mastery.js';
+import { createDefaultGrowth } from './growth.js';
 
 /** 构造一章的初始进度 */
 function freshChapterProgress(ch) {
@@ -47,6 +48,7 @@ export const G = {
   bushSlashCount: 0,        // 本次会话割草/破桶计数（悬赏判定用）
   current: 1,               // 玩家当前所在章节 id
   progress: buildAllProgress(),
+  growth: createDefaultGrowth(),
   startTime: Date.now(),
 };
 
@@ -73,6 +75,7 @@ export function resetState({ hardcore = false } = {}) {
   G.bushSlashCount = 0;
   G.current = 1;
   G.progress = buildAllProgress();
+  G.growth = createDefaultGrowth();
   G.startTime = Date.now();
 }
 

@@ -10,6 +10,7 @@
 import { eachGroupMember, groupMembers } from '../core/groupIter.js';
 import { computeWorldStereoPan } from '../audio/foley.js';
 import { G, cp, addCoins } from '../core/state.js';
+import { computeGrowthModifiers, addBoostPoints } from '../core/growth.js';
 import { getRelicModifiers } from '../core/relics.js';
 import { unlockBounty } from '../core/bounties.js';
 import { hardcoreModifiers } from '../core/combat.js';
@@ -619,19 +620,25 @@ export function stepWorldHeroArrows(scene, delta) {
     }
     // 3. Damage enemies / unshielded bosses
     if (!consumed) {
+      const gMods = computeGrowthModifiers(G);
+      const arrowDmg = ar.dmg + gMods.arrowBonusDmg;
+      if (!ar.hitSet) ar.hitSet = new Set();
       eachGroupMember(scene.slimeGroup, (s) => {
-        if (consumed || !s || !s.active || s.dead) return;
+        if (consumed || !s || !s.active || s.dead || ar.hitSet.has(s)) return;
         if (dist2d(ar.x, ar.y, s.x, s.y - 36) < 74) {
+          ar.hitSet.add(s);
           if (s === scene.boss) {
             const shielded = scene.ch && cp(scene.ch.id).bossShielded;
-            if (!shielded) s.hurt(ar.dmg, ar.x, ar.y, { isArrow: true });
+            if (!shielded) s.hurt(arrowDmg, ar.x, ar.y, { isArrow: true });
             else scene.floatText?.(s.x, s.y - 160, t('🛡️ 护盾免疫！先解符文', '🛡️ Shielded! Solve rune first'), '#9fb8ff');
           } else {
-            s.hurt(ar.dmg, ar.x, ar.y, { isArrow: true });
+            s.hurt(arrowDmg, ar.x, ar.y, { isArrow: true });
           }
-          spawnHitSparks(scene, ar.x, ar.y, { tint: 0xffe066, size: 185, duration: 300 });
-          consumed = true;
-        } else if (s.tryHitTailWeakpointPoint?.(ar.x, ar.y, 26, ar.dmg, { isArrow: true })) {
+          if (gMods.eagleEye && !s.isClone) addBoostPoints(G, 1);
+          spawnHitSparks(scene, ar.x, ar.y, { tint: gMods.jobAuraTint || 0xffe066, size: 185, duration: 300 });
+          if (!gMods.arrowPierce || ar.hitSet.size >= 2) consumed = true;
+        } else if (s.tryHitTailWeakpointPoint?.(ar.x, ar.y, 26, arrowDmg, { isArrow: true })) {
+          ar.hitSet.add(s);
           consumed = true;
         }
       });

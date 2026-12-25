@@ -9,6 +9,7 @@ import { CHAPTERS } from '../data/chapters.js';
 import { QUESTIONS } from '../data/quizBank.js';
 import { computeCheckCode, buildCertificateData } from './certificate.js';
 import { isValidSavePayload } from './save.js';
+import { summarizeGrowth } from './growth.js';
 
 const CSV_HEADERS = [
   'Status', 'Source', 'StudentName', 'StudentID',
@@ -262,6 +263,7 @@ export function evaluateSaveJsonForTa(rawJson, filename = 'save.json', {
     issuedDate: cert.issuedDate,
     checkCode: cert.checkCode,
     expectedCode: cert.checkCode,
+    growth: summarizeGrowth(d.growth),
     raw: filename,
     reason: '',
   };

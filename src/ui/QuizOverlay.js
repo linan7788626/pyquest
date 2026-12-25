@@ -4,6 +4,7 @@
 import { highlight, shuffleQuestionOptions, applyOptionOrder, rerollQuestion } from '../core/quiz.js';
 import { G, damageHearts, healHearts, chapterShards, updateHud } from '../core/state.js';
 import { recordQuizMiss, recordQuizSolve } from '../core/mastery.js';
+import { grantGrowthReward, computeGrowthModifiers } from '../core/growth.js';
 import { unlockBounty } from '../core/bounties.js';
 import { saveGame } from '../core/save.js';
 import { getBossChallenge } from '../data/bossCodingChallenges.js';
@@ -358,6 +359,8 @@ export class QuizOverlay {
     if (res.ok) {
       this.phase = 'correct';
       recordQuizSolve(G, this.qRaw.id, this.chapterId, { hadMiss: this.hadMiss, practice: false });
+      const gr = grantGrowthReward(G, 'live_code');
+      this.lastGrowthGain = gr;
       updateHud();
       if (this.codeOutEl) {
         this.codeOutEl.className = 'ok';
@@ -365,8 +368,9 @@ export class QuizOverlay {
           ? t('✅ 全部隐藏断言测试通过！实操演练圆满完成！', '✅ All hidden assertions passed! Live Code drill complete!')
           : t('✅ 全部隐藏断言测试通过！BOSS 护盾即将瓦解！', '✅ All hidden assertions passed! Ready to shatter the Boss shield!');
       }
+      const grTag = gr?.gainedXp ? ` <span class="fb-growth">+${gr.gainedXp} XP · +${gr.gainedJp} JP${gr.gainedBp ? ` · +${gr.gainedBp} BP` : ''}${gr.leveledUp ? ` · ★ Lv.${gr.level}!` : ''}</span>` : '';
       this.feedbackEl.className = 'ok';
-      this.feedbackEl.innerHTML = `<div class="fb-line">${t('✨ 实操代码咒语生效了！', '✨ Live Python spell succeeded!')}</div>`;
+      this.feedbackEl.innerHTML = `<div class="fb-line">${t('✨ 实操代码咒语生效了！', '✨ Live Python spell succeeded!')}${grTag}</div>`;
       this.confirmBtn.disabled = false;
       this.confirmBtn.textContent = this.liveCodePractice ? t('完成演练', 'Done Practicing') : t('领取奖励', 'Claim Reward');
       this.cancelBtn.style.display = 'none';
@@ -405,10 +409,18 @@ export class QuizOverlay {
   /** 选项列表渲染（open 与语言切换共用） */
   _renderOptions() {
     this.optionsEl.innerHTML = '';
+    // Scholar Support Skill "Analyze Weakness" (first_sight): deterministically dim 1 wrong distractor on 4-option rune quizzes
+    let dimmedIdx = -1;
+    if (!this.practice && this.q.options.length >= 4 && computeGrowthModifiers(G).analyzeWeakness) {
+      const wrongIdxs = this.q.options.map((_, idx) => idx).filter((idx) => idx !== this.q.answer);
+      const hash = String(this.qRaw?.id || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+      dimmedIdx = wrongIdxs[hash % wrongIdxs.length];
+    }
     this.q.options.forEach((opt, i) => {
       const btn = document.createElement('button');
-      btn.className = 'opt';
-      btn.innerHTML = `<b style="color:#8a6335">${i + 1}. </b><code>${esc(opt)}</code>`;
+      btn.className = i === dimmedIdx ? 'opt opt--analyzed' : 'opt';
+      const hintTag = i === dimmedIdx ? ` <span class="opt-analyzed-tag" title="${t('观测贤者·慧眼识伪', 'Scholar: Analyze Weakness')}">🔭</span>` : '';
+      btn.innerHTML = `<b style="color:#8a6335">${i + 1}. </b><code>${esc(opt)}</code>${hintTag}`;
       btn.addEventListener('click', () => this.select(i));
       this.optionsEl.appendChild(btn);
     });
@@ -439,11 +451,16 @@ export class QuizOverlay {
   /** 反馈条文案（语言切换时按当前阶段重建） */
   _renderFeedback() {
     if (this.phase === 'correct') {
+      const gr = this.lastGrowthGain;
+      const growthNote = gr && (gr.gainedXp || gr.gainedJp)
+        ? `<div class="fb-growth">✦ +${gr.gainedXp} XP · +${gr.gainedJp} JP${gr.gainedBp ? ` · +${gr.gainedBp} BP` : ''}${gr.leveledUp ? ` · ★ ${t(`升级 Lv.${gr.level}！`, `LEVEL UP Lv.${gr.level}!`)}` : ''}</div>`
+        : '';
       const bonusNote = this.lastStreakBonus
         ? `<div class="fb-streak">🔥 ${t(`${this.lastStreakBonus} 连击奖励！回复 +1 ❤`, `${this.lastStreakBonus}× Streak Bonus! +1 ❤`)}</div>`
         : '';
       this.feedbackEl.innerHTML =
         `<div class="fb-line">${t('✨ 咒语生效了！', '✨ The spell works!')}</div>` +
+        growthNote +
         bonusNote +
         (this.q.explain
           ? `<div class="fb-hint"><span class="fb-hint-label">${t('解析', 'Why')}</span>${esc(this.q.explain)}</div>`
@@ -470,6 +487,10 @@ export class QuizOverlay {
       this.phase = 'correct';
       btn.classList.add('right');
       const res = recordQuizSolve(G, this.qRaw.id, this.chapterId, { hadMiss: this.hadMiss, practice: this.practice });
+      this.lastGrowthGain = grantGrowthReward(
+        G,
+        this.practice ? 'mistake_review' : (this.hadMiss ? 'quiz_solve' : 'quiz_first_try'),
+      );
       this.lastStreakBonus = 0;
       if (res?.bonusHeal && G.hearts < G.maxHearts) {
         healHearts(1);

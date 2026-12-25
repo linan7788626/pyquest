@@ -13,6 +13,7 @@ import { HERO_DIR_MAP } from '../assets/animSheets.js';
 import { activeSkill, castSkill } from '../core/skills.js';
 import { getRelicModifiers } from '../core/relics.js';
 import { getActiveCloak } from '../core/treasures.js';
+import { computeGrowthModifiers, consumeArmedBoost, addBoostPoints } from '../core/growth.js';
 import { COMBO_SPECS, CLOAK_TRAIL_TINTS, nextComboStep } from '../core/combat.js';
 import { evaluateShieldGuard } from '../core/dungeonPuzzles.js';
 import {
@@ -130,7 +131,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   applyBaseTint() {
     const cloak = getActiveCloak(G);
-    if (cloak?.tint) this.setTint(cloak.tint);
+    const growthMods = computeGrowthModifiers(G);
+    const tint = cloak?.tint || growthMods.jobCloakTint || null;
+    if (tint) this.setTint(tint);
     else this.clearTint();
   }
 
@@ -376,13 +379,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.pegasusChargeStartAt = 0;
     }
 
-    const rimMode = this.shielding ? 'shield' : (this._spinReadyChimed ? 'spin' : (empowered ? 'empower' : 'none'));
+    const growthMods = computeGrowthModifiers(G);
+    const boostArmed = G.growth?.boostArmed || 0;
+    const rimMode = this.shielding ? 'shield' : (this._spinReadyChimed ? 'spin' : (boostArmed > 0 ? 'boost' : (empowered ? 'empower' : 'none')));
     if (rimMode !== this._p4RimMode) {
       this._p4RimMode = rimMode;
       if (rimMode === 'shield') {
         setActorRimGlow(this.scene, this, { active: true, color: 0x7fd8ff, outerStrength: 2.0 });
       } else if (rimMode === 'spin') {
         setActorRimGlow(this.scene, this, { active: true, color: 0xfff08a, outerStrength: 2.6 });
+      } else if (rimMode === 'boost') {
+        setActorRimGlow(this.scene, this, { active: true, color: growthMods.jobAuraTint || 0xffe066, outerStrength: 2.5 });
       } else if (rimMode === 'empower') {
         setActorRimGlow(this.scene, this, { active: true, color: 0xffe47a, outerStrength: 2.2 });
       } else {
@@ -391,7 +398,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const galeActive = now < (this.galeUntil || 0);
-    const baseSpeed = this.speed * (empowered ? 1.22 : 1) * (galeActive ? 1.15 : 1) * (spinCharging ? 0.80 : 1);
+    const baseSpeed = this.speed * growthMods.moveSpeedMult * (empowered ? 1.22 : 1) * (galeActive ? 1.15 : 1) * (spinCharging ? 0.80 : 1);
     const speed = this.isSwimming
       ? baseSpeed * SWIM_SPEED_MULT
       : jp.airborne
@@ -575,8 +582,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!this.canBow(now)) return false;
     this.shielding = false;
     this.celebrateUntil = 0;
+    const growthMods = computeGrowthModifiers(G);
     this.bowAnimUntil = now + BOW_ANIM_MS;
-    this.bowCdUntil = now + BOW_COOLDOWN_MS;
+    this.bowCdUntil = now + Math.round(BOW_COOLDOWN_MS * growthMods.bowCdMult);
     sfx.bowShoot?.();
     if (this.use4Dir && scene.anims?.exists?.(`sf_hero_bow_${this._dirSuffix()}`)) {
       this.anims.play(`sf_hero_bow_${this._dirSuffix()}`, true);
@@ -615,9 +623,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
     if (this._squashTween) { this._squashTween.stop(); this._squashTween = null; }
     this.setScale(SCALE, SCALE);
+    const growthMods = computeGrowthModifiers(G);
     this.dashUntil = now + 175;
-    this.dashCdUntil = now + (now < (this.galeUntil || 0) ? 560 : 820);
-    this.invulUntil = Math.max(this.invulUntil, now + 240);
+    this.dashCdUntil = now + Math.round((now < (this.galeUntil || 0) ? 560 : 820) * growthMods.dashCdMult);
+    this.invulUntil = Math.max(this.invulUntil, now + 240 + growthMods.dashIFrameBonusMs);
     this.setVelocity(dx * this.speed * 2.25, dy * this.speed * 2.25);
     sfx.dash();
     this._spawnDashGhost();
@@ -634,16 +643,30 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!sk) return false;
     this.shielding = false;
     const relicMods = getRelicModifiers(G);
+    const growthMods = computeGrowthModifiers(G);
+    const boost = consumeArmedBoost(G);
     const clarityMult = now < (this.clarityUntil || 0) ? 0.55 : 1;
-    const effectiveCd = Math.round(sk.cooldownMs * (relicMods.skillCooldownMult || 1) * clarityMult);
+    const effectiveCd = Math.round(sk.cooldownMs * (relicMods.skillCooldownMult || 1) * growthMods.skillCdMult * clarityMult);
     this.skillCdUntil = now + effectiveCd;
     this.attackAnimUntil = now + 280;
+    if (boost.spent > 0) {
+      sfx.chargeReady?.();
+      spawnGroundImpact(scene, this.x, this.y, { tint: 0xffe066, size: Math.round(320 * boost.radiusMult) });
+      scene.shakeCamera?.('medium', 120, 0.0038);
+      if (growthMods.celestialEchoHeal && G.hearts < G.maxHearts) {
+        healHearts(0.5);
+      }
+    }
     sfx.skillCast();
     if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
     castSkill(scene, this, sk.id, {
       fxDepth: fixedFxDepth,
       groundImpact: spawnGroundImpact,
       darkMatterBurst: spawnDarkMatterBurst,
+      bonusDmg: growthMods.skillBonusDmg + boost.bonusDmg,
+      radiusMult: boost.radiusMult,
+      auraTint: boost.spent > 0 ? 0xffe066 : growthMods.jobAuraTint,
+      healBonus: growthMods.healBonus,
       healPlayer: (n) => {
         if (G.hearts < G.maxHearts) {
           healHearts(n);
@@ -654,7 +677,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (typeof document !== 'undefined') {
       document.dispatchEvent(new CustomEvent('pyquest:skill-cd', { detail: { cooldownMs: effectiveCd } }));
     }
-    scene.floatText(this.x, this.y - 160, t(sk.nameZh, sk.nameEn), '#ffe066');
+    const castLabel = boost.maxBoost
+      ? t(`⚡ 满额增幅 · ${sk.nameZh}！`, `⚡ MAX BOOST · ${sk.nameEn}!`)
+      : boost.spent > 0
+        ? t(`⚡ 增幅×${boost.spent} · ${sk.nameZh}`, `⚡ BOOST ×${boost.spent} · ${sk.nameEn}`)
+        : t(sk.nameZh, sk.nameEn);
+    scene.floatText(this.x, this.y - 160, castLabel, '#ffe066');
     return true;
   }
 
@@ -671,9 +699,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.lastAttackAt = now;
     const spec = COMBO_SPECS[step] || COMBO_SPECS[1];
 
+    const growthMods = computeGrowthModifiers(G);
+    const boost = consumeArmedBoost(G);
     this.shielding = false;
-    this.attackCdUntil = now + 340;
+    this.attackCdUntil = now + Math.round(340 * growthMods.attackCdMult);
     this.attackAnimUntil = now + 260;
+    if (boost.spent > 0) sfx.chargeReady?.();
     sfx.swing(step);
     if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
 
@@ -697,9 +728,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const offsets = { down: [0, 104], up: [0, -112], left: [-116, 0], right: [116, 0] };
     const [ox, oy] = offsets[this.facing] || offsets.right;
     const cloak = getActiveCloak(G);
-    const baseDmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus;
-    const aerial = evaluateAerialJumpSlash({ isAirborne: this.isJumping(now), baseDmg, baseReachMult: spec.reachMult });
-    const slashTint = (step === 3 || aerial.isAerial) ? (cloak?.tint || 0xffe985) : (cloak?.tint || null);
+    const finisherExtra = step === 3 ? growthMods.finisherBonusDmg : 0;
+    const baseDmg = (now < (this.empowerUntil || 0) ? 2 : 1) + spec.dmgBonus + finisherExtra + boost.bonusDmg;
+    const aerial = evaluateAerialJumpSlash({ isAirborne: this.isJumping(now), baseDmg, baseReachMult: spec.reachMult * growthMods.swordReachMult * (boost.spent > 0 ? 1.12 : 1) });
+    const slashTint = boost.spent > 0
+      ? 0xffe066
+      : (step === 3 || aerial.isAerial)
+        ? (cloak?.tint || growthMods.jobAuraTint || 0xffe985)
+        : (cloak?.tint || growthMods.jobAuraTint || null);
 
     if (aerial.isAerial && scene.textures?.exists('sf_vfx_gold_sweep')) {
       const rot = { right: 0, down: 90, left: 180, up: -90 }[this.facing] || 0;
@@ -725,8 +761,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       slash.play('slash');
       slash.once('animationcomplete', () => slash.destroy());
     }
-    if (step === 3 || aerial.isAerial) {
-      spawnHitSparks(scene, this.x + ox, this.y + oy - 36, { tint: 0xffe985, size: 230, duration: 360 });
+    if (step === 3 || aerial.isAerial || boost.spent > 0) {
+      spawnHitSparks(scene, this.x + ox, this.y + oy - 36, { tint: boost.spent > 0 ? 0xffe066 : (growthMods.jobAuraTint || 0xffe985), size: boost.spent > 0 ? 280 : 230, duration: 360 });
+    }
+    if (boost.spent > 0) {
+      spawnGroundImpact(scene, this.x + ox, this.y + oy, { tint: 0xffe066, size: 280 });
+      scene.floatText?.(this.x, this.y - 165, boost.maxBoost ? t('⚡ 满额增幅斩！', '⚡ MAX BOOST SLASH!') : t(`⚡ 增幅×${boost.spent} 斩！`, `⚡ BOOST ×${boost.spent}!`), '#ffe066');
     }
     spawnRunDust(scene, this.x, this.y + 8, this.y - 0.4, (step === 3 || aerial.isAerial) ? 156 : 118);
 
@@ -757,8 +797,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invulUntil = Math.max(this.invulUntil, now + 210);
     if (this.use4Dir) this.anims.play(`sf_hero_attack_${this._dirSuffix()}`, true);
     this._playToyScalePulse(1.13, 0.88, 70);
-    const dmg = (now < (this.empowerUntil || 0) ? 3 : 2);
-    applyWorldSpinAttack(scene, this.x, this.y, SPIN_SLASH_RADIUS, dmg);
+    const growthMods = computeGrowthModifiers(G);
+    const boost = consumeArmedBoost(G);
+    const dmg = (now < (this.empowerUntil || 0) ? 3 : 2) + growthMods.finisherBonusDmg + boost.bonusDmg;
+    const spinRadius = Math.round(SPIN_SLASH_RADIUS * boost.radiusMult);
+    if (boost.spent > 0) sfx.chargeReady?.();
+    applyWorldSpinAttack(scene, this.x, this.y, spinRadius, dmg);
     return true;
   }
 
@@ -767,6 +811,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const now = scene.time.now;
     if (this.dying || transitionRunning() || scene.settling || now < this.invulUntil) return;
 
+    const growthMods = computeGrowthModifiers(G);
     const guard = evaluateShieldGuard({
       shielding: this.shielding,
       shieldRaisedAt: this.shieldRaisedAt,
@@ -777,6 +822,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       heroY: this.y,
       sourceX: sx,
       sourceY: sy,
+      perfectWindowBonusMs: growthMods.guardWindowBonusMs,
     });
     if (guard.blocked) {
       this.guardCdUntil = guard.nextGuardCdUntil;
@@ -794,7 +840,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       scene.hitstop?.(guard.perfect ? 45 : 28);
       if (guard.perfect) {
         this.empowerUntil = Math.max(this.empowerUntil || 0, now + 4000);
-        scene.floatText?.(this.x, this.y - 150, t('🛡️ 完美格挡！', '🛡️ PERFECT GUARD!'), '#ffe066');
+        addBoostPoints(G, 1);
+        scene.floatText?.(this.x, this.y - 150, t('🛡️ 完美格挡！+1 BP', '🛡️ PERFECT GUARD! +1 BP'), '#ffe066');
       } else {
         scene.floatText?.(this.x, this.y - 150, t('🛡️ 格挡！', '🛡️ BLOCKED!'), '#8cf5ff');
       }
@@ -826,7 +873,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.time.delayedCall(140, () => { if (!this.dying) this.setVelocity(0, 0); });
 
     // 无敌闪烁
-    this.invulUntil = now + 1000;
+    this.invulUntil = now + 1000 + growthMods.hurtIFrameBonusMs;
     this.setTint(0xff8a8a);
     scene.tweens.add({
       targets: this, alpha: 0.25, duration: 90, yoyo: true, repeat: 5,

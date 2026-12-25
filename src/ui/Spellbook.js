@@ -50,6 +50,8 @@ import { saveGame } from '../core/save.js';
 import { transitionRunning } from './wipe.js';
 import { isConfirmOpen } from './confirmModal.js';
 import { openTaConsole } from './TaConsole.js';
+import { renderStarpathPanel } from './StarpathPanel.js';
+import { ensureGrowth, syncUnlockedJobs } from '../core/growth.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -74,7 +76,9 @@ export class Spellbook {
     this.tabCodexBtn = document.getElementById('sb-tab-codex');
     this.tabMistakesBtn = document.getElementById('sb-tab-mistakes');
     this.tabCheatBtn = document.getElementById('sb-tab-cheatsheet');
+    this.tabStarpathBtn = document.getElementById('sb-tab-starpath');
     this.tabReportBtn = document.getElementById('sb-tab-report');
+    this.inspectJobId = null;
     this.searchInput = document.getElementById('sb-search');
     this.filtersEl = document.getElementById('sb-filters');
     this.bodyEl = document.getElementById('sb-body');
@@ -88,8 +92,8 @@ export class Spellbook {
       const tag = document.activeElement?.tagName;
       const inInput = tag === 'TEXTAREA' || tag === 'INPUT';
       if (this.isOpen && !inInput && !isConfirmOpen()) {
-        const tabs = ['codex', 'mistakes', 'cheatsheet', 'report'];
-        const tabBtns = [this.tabCodexBtn, this.tabMistakesBtn, this.tabCheatBtn, this.tabReportBtn];
+        const tabs = ['codex', 'mistakes', 'cheatsheet', 'starpath', 'report'];
+        const tabBtns = [this.tabCodexBtn, this.tabMistakesBtn, this.tabCheatBtn, this.tabStarpathBtn, this.tabReportBtn];
         const onTabBtn = tabBtns.includes(document.activeElement);
         if (e.key === ']' || (onTabBtn && e.key === 'ArrowRight')) {
           e.preventDefault();
@@ -129,6 +133,7 @@ export class Spellbook {
     this._onTabCodex = () => { this.tab = 'codex'; this.render(); };
     this._onTabMistakes = () => { this.tab = 'mistakes'; this.render(); };
     this._onTabCheat = () => { this.tab = 'cheatsheet'; this.render(); };
+    this._onTabStarpath = () => { this.tab = 'starpath'; this.render(); };
     this._onTabReport = () => { this.tab = 'report'; this.render(); };
     this._onSearch = (e) => { this.searchQuery = e.target.value || ''; this._renderBodyOnly(); };
     this._onSearchKey = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
@@ -144,6 +149,7 @@ export class Spellbook {
     this.tabCodexBtn?.addEventListener('click', this._onTabCodex);
     this.tabMistakesBtn?.addEventListener('click', this._onTabMistakes);
     this.tabCheatBtn?.addEventListener('click', this._onTabCheat);
+    this.tabStarpathBtn?.addEventListener('click', this._onTabStarpath);
     this.tabReportBtn?.addEventListener('click', this._onTabReport);
     this.searchInput?.addEventListener('input', this._onSearch);
     this.searchInput?.addEventListener('keydown', this._onSearchKey);
@@ -159,7 +165,7 @@ export class Spellbook {
     const s = this.scene;
     if (s.quiz?.isOpen || s.dialogue?.isOpen || s.worldmap?.isOpen || s.pauseMenu?.isOpen) return;
     if (isConfirmOpen() || s.transitioning || transitionRunning() || s.settling || s.player?.dying) return;
-    if (tab === 'codex' || tab === 'mistakes' || tab === 'cheatsheet' || tab === 'report') this.tab = tab;
+    if (tab === 'codex' || tab === 'mistakes' || tab === 'cheatsheet' || tab === 'starpath' || tab === 'report') this.tab = tab;
     else if (!this.isOpen) {
       // Auto-open to Mistakes tab if there are pending mistakes and user hasn't picked a tab yet
       const hasMistakes = Object.values(G.mistakes || {}).some((n) => n > 0);
@@ -181,7 +187,9 @@ export class Spellbook {
       ? this.tabMistakesBtn
       : (this.tab === 'cheatsheet'
         ? this.tabCheatBtn
-        : (this.tab === 'report' ? this.tabReportBtn : this.tabCodexBtn));
+        : (this.tab === 'starpath'
+          ? this.tabStarpathBtn
+          : (this.tab === 'report' ? this.tabReportBtn : this.tabCodexBtn)));
     activeTabBtn?.focus?.();
   }
 
@@ -506,6 +514,12 @@ export class Spellbook {
       this.tabCheatBtn.textContent = t('🔭 天文锦囊', '🔭 Astro Guide');
       this.tabCheatBtn.classList.toggle('active', this.tab === 'cheatsheet');
     }
+    if (this.tabStarpathBtn) {
+      const g = ensureGrowth(G);
+      syncUnlockedJobs(G);
+      this.tabStarpathBtn.textContent = t(`✦ 星途 (Lv.${g.level})`, `✦ Starpath (Lv.${g.level})`);
+      this.tabStarpathBtn.classList.toggle('active', this.tab === 'starpath');
+    }
     if (this.tabReportBtn) {
       this.tabReportBtn.textContent = t('📊 学习报告', '📊 Study Report');
       this.tabReportBtn.classList.toggle('active', this.tab === 'report');
@@ -533,6 +547,18 @@ export class Spellbook {
     if (this.tab === 'codex' || this.tab === 'cheatsheet') {
       this._renderFilters();
       this._renderBodyOnly();
+    } else if (this.tab === 'starpath') {
+      if (this.filtersEl) this.filtersEl.innerHTML = '';
+      renderStarpathPanel(this.bodyEl, {
+        inspectJobId: this.inspectJobId,
+        onInspectChange: (jid) => { this.inspectJobId = jid; },
+        onChanged: () => {
+          const g = ensureGrowth(G);
+          if (this.tabStarpathBtn) {
+            this.tabStarpathBtn.textContent = t(`✦ 星途 (Lv.${g.level})`, `✦ Starpath (Lv.${g.level})`);
+          }
+        },
+      });
     } else if (this.tab === 'report') {
       if (this.filtersEl) this.filtersEl.innerHTML = '';
       const rep = buildChapterReport(G, CHAPTERS, QUESTIONS);
@@ -826,6 +852,7 @@ export class Spellbook {
     this.tabCodexBtn?.removeEventListener('click', this._onTabCodex);
     this.tabMistakesBtn?.removeEventListener('click', this._onTabMistakes);
     this.tabCheatBtn?.removeEventListener('click', this._onTabCheat);
+    this.tabStarpathBtn?.removeEventListener('click', this._onTabStarpath);
     this.tabReportBtn?.removeEventListener('click', this._onTabReport);
     this.searchInput?.removeEventListener('input', this._onSearch);
     this.searchInput?.removeEventListener('keydown', this._onSearchKey);

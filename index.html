@@ -215,6 +215,158 @@
       font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.7);
     }
     .hud-coin-pill img { width: 16px; height: 16px; object-fit: contain; }
+    .hud-bp-pips {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 0 3px 0 6px; border-left: 1px solid rgba(214, 174, 108, .35);
+    }
+    .hud-bp-pips .bp-dot {
+      width: 8px; height: 8px; border-radius: 999px;
+      background: rgba(255, 232, 168, .18);
+      border: 1px solid rgba(214, 174, 108, .55);
+      transition: transform .14s ease, background .14s ease, box-shadow .14s ease;
+    }
+    .hud-bp-pips .bp-dot.lit {
+      background: #ffd257; border-color: #fff3b8;
+      box-shadow: 0 0 5px rgba(255, 210, 87, .65);
+    }
+    .hud-bp-pips .bp-dot.armed {
+      background: #fff9d6; border-color: #ffffff;
+      transform: scale(1.28);
+      box-shadow: 0 0 9px rgba(255, 224, 102, .95);
+    }
+    .hud-bp-pips .bp-key {
+      margin-left: 2px; padding: 0 3px; border-radius: 4px;
+      background: #261b34; border: 1px solid rgba(214, 174, 108, .7);
+      color: #ffe9a8; font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 8.5px; font-weight: 700; line-height: 12px;
+    }
+    .hud-bp-pips.armed .bp-key {
+      background: #ffd257; color: #261b34; border-color: #fff6cf;
+    }
+    .fb-growth {
+      margin-top: 4px; font-size: 12px; font-weight: 700;
+      color: #6b4512; background: rgba(255, 224, 102, .35);
+      border: 1px solid rgba(196, 146, 54, .45); border-radius: 8px;
+      padding: 2px 8px; display: inline-block;
+    }
+    .opt.opt--analyzed { opacity: .48; }
+    .opt-analyzed-tag { margin-left: 6px; font-size: 12px; opacity: .85; }
+    /* ---- Step 10A: Octopath Traveler Starpath Growth Board ---- */
+    .sp-root { display: flex; flex-direction: column; gap: 10px; }
+    .sp-hero-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 12px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(42, 30, 56, .94), rgba(28, 20, 40, .96));
+      border: 2px solid var(--job-col, #d6ae6c); color: #fff6e2;
+      box-shadow: 0 4px 14px rgba(0,0,0,.22);
+    }
+    .sp-hero-left { display: flex; align-items: center; gap: 10px; }
+    .sp-lv-badge {
+      min-width: 52px; height: 42px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #ffe27a, #d89b32);
+      color: #24170c; font-weight: 900; font-size: 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.55);
+    }
+    .sp-hero-job { font-size: 14.5px; margin-bottom: 3px; }
+    .sp-xp-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #e8dab8; }
+    .sp-xp-bar { width: 140px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; }
+    .sp-xp-fill { height: 100%; background: linear-gradient(90deg, #63d8ff, #ffe066); border-radius: 999px; }
+    .sp-milestone { font-size: 11px; color: #ffd98a; margin-top: 2px; }
+    .sp-hero-right { display: flex; align-items: center; gap: 8px; }
+    .sp-jp-pill {
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(255, 224, 102, .16); border: 1.5px solid #ffd257;
+      color: #ffe899; font-size: 13px;
+    }
+    .sp-bp-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 9px; border-radius: 999px;
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22);
+      font-size: 11.5px; font-weight: 700; color: #fff0c2;
+    }
+    .sp-bp-pip {
+      width: 9px; height: 9px; border-radius: 999px;
+      background: rgba(255,255,255,.18); border: 1px solid rgba(255,224,102,.45);
+    }
+    .sp-bp-pip.lit { background: #ffd257; box-shadow: 0 0 6px rgba(255, 210, 87, .75); }
+    .sp-sec-title {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 13px; font-weight: 700; color: #432e1a; margin-top: 2px;
+    }
+    .sp-sec-title small { font-weight: 500; font-size: 11.5px; color: #7b5d3c; }
+    .sp-jobs-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 760px) { .sp-jobs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .sp-job-card {
+      padding: 6px 7px; border-radius: 10px; cursor: pointer;
+      background: rgba(255, 249, 236, .92); border: 2px solid rgba(168, 134, 86, .38);
+      transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+    .sp-job-card.inspecting { border-color: var(--job-col, #8a6335); box-shadow: 0 0 0 2px rgba(214, 174, 108, .3); }
+    .sp-job-card.active { background: linear-gradient(180deg, #fffdf4, #f9edd0); border-color: var(--job-col, #c48e32); }
+    .sp-job-card.locked { opacity: .66; }
+    .sp-job-top { display: flex; align-items: center; gap: 6px; }
+    .sp-job-ic { font-size: 18px; line-height: 1; }
+    .sp-job-meta { flex: 1; min-width: 0; }
+    .sp-job-meta b { display: block; font-size: 12.5px; color: #362211; }
+    .sp-job-meta small { display: block; font-size: 10.5px; color: #7a5c3c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-job-prog { font-size: 11px; font-weight: 700; color: #6a4c28; }
+    .sp-job-foot { margin-top: 6px; display: flex; justify-content: flex-end; }
+    .sp-job-eq { font-size: 11px; font-weight: 800; color: #2b6b3e; background: rgba(76, 175, 112, .16); padding: 2px 7px; border-radius: 999px; }
+    .sp-job-lock { font-size: 10.5px; color: #8c6c4a; }
+    .sp-equip-job-btn { padding: 2px 8px !important; font-size: 11px !important; }
+    .sp-tree-box {
+      padding: 10px 11px; border-radius: 11px;
+      background: rgba(255, 251, 240, .95); border: 2px solid var(--job-col, #c49b56);
+    }
+    .sp-tree-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 13px; color: #362211; }
+    .sp-cost-note { font-size: 11.5px; font-weight: 700; color: #8a5614; }
+    .sp-skills-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    @media (max-width: 560px) { .sp-skills-grid { grid-template-columns: 1fr; } }
+    .sp-skill-card {
+      padding: 8px 9px; border-radius: 9px;
+      background: rgba(246, 236, 214, .7); border: 1.5px solid rgba(168, 134, 86, .35);
+    }
+    .sp-skill-card.learned { background: rgba(226, 248, 232, .72); border-color: rgba(64, 158, 96, .5); }
+    .sp-sk-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; font-size: 12.5px; color: #2f1f10; }
+    .sp-sk-desc { font-size: 11.5px; color: #5f472d; line-height: 1.35; }
+    .sp-sk-done { font-size: 11px; font-weight: 700; color: #226b3a; }
+    .sp-sk-lock { font-size: 11px; opacity: .65; }
+    .sp-learn-btn { padding: 2px 8px !important; font-size: 11px !important; }
+    .sp-tree-sups { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(168, 134, 86, .4); font-size: 11.5px; }
+    .sp-tree-sups-lbl { color: #6e5132; font-weight: 600; }
+    .sp-sup-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px;
+      background: rgba(168, 134, 86, .14); border: 1px solid rgba(168, 134, 86, .35); color: #6a4e2f;
+    }
+    .sp-sup-chip.unlocked { cursor: pointer; background: rgba(255, 224, 102, .24); border-color: #c89632; color: #3a240c; font-weight: 700; }
+    .sp-sup-chip.equipped { background: #36244b; color: #ffe694; border-color: #ffd257; }
+    .sp-slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 7px; }
+    .sp-slot {
+      min-height: 46px; padding: 6px 9px; border-radius: 9px; text-align: left;
+      display: flex; align-items: center; gap: 7px;
+      font-family: inherit;
+    }
+    .sp-slot.empty { border: 1.5px dashed rgba(168, 134, 86, .55); color: #8c6d4a; font-size: 11.5px; justify-content: center; background: rgba(255, 250, 238, .45); }
+    .sp-slot.filled { cursor: pointer; background: #2c1f3e; color: #fff6df; border: 1.5px solid var(--job-col, #ffd257); }
+    .sp-slot-ic { font-size: 16px; }
+    .sp-slot-txt { flex: 1; min-width: 0; }
+    .sp-slot-txt b { display: block; font-size: 12px; }
+    .sp-slot-txt small { display: block; font-size: 10px; color: #e2d5f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-slot-rm { font-size: 15px; opacity: .75; padding-left: 2px; }
+    .sp-pool-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sp-pool-btn {
+      cursor: pointer; text-align: left; padding: 5px 9px; border-radius: 9px;
+      background: rgba(255, 249, 236, .9); border: 1.5px solid var(--job-col, #b89254);
+      color: #352212; font-family: inherit; font-size: 11.5px;
+      display: flex; flex-direction: column; gap: 1px;
+    }
+    .sp-pool-btn small { font-size: 10px; color: #6c4f31; }
+    .sp-pool-btn.equipped { background: #36244b; color: #ffe89e; }
+    .sp-pool-btn.equipped small { color: #e2d5f5; }
+    .sp-pool-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .sp-empty-sup { font-size: 12px; color: #7a5c3c; padding: 4px 2px; }
     #hud-relic-pips {
       display: inline-flex; align-items: center; gap: 3px;
     }
@@ -2642,6 +2794,7 @@
               <span class="hud-eq-slot hud-eq-extra" id="hud-eq-feather-slot" title="Roc's Feather · Jump (U)"><img class="hud-eq-icon" src="./anim/sf_item_rocs_feather.webp" alt="" /><span class="hud-eq-key" id="eq-key-feather">U</span></span>
               <span class="hud-eq-slot hud-eq-extra" id="hud-eq-boots-slot" title="Pegasus Boots · Dash (Shift)"><img class="hud-eq-icon" src="./anim/sf_item_pegasus_boots.webp" alt="" /><span class="hud-eq-key" id="eq-key-boots">⇧</span></span>
               <span class="hud-coin-pill"><img src="./anim/sf_ui_coin.png" alt="" /><span id="hud-coin-count">0</span></span>
+              <span class="hud-bp-pips" id="hud-bp-pips" title="Boost Points (R)"></span>
               <span id="hud-relic-pips"></span>
             </div>
           </div>
@@ -2864,6 +3017,7 @@
             </div>
             <div class="pause-actions">
               <button class="btn primary" id="pause-resume" type="button" data-i18n="pause-resume">继续冒险</button>
+              <button class="btn" id="pause-starpath" type="button">✦ 星途 (Lv.1)</button>
               <button class="btn" id="pause-book" type="button" data-i18n="pause-book">Python 魔典</button>
               <button class="btn" id="pause-map" type="button" data-i18n="pause-map">世界地图</button>
               <button class="btn" id="pause-bossrush" type="button" data-i18n="pause-bossrush">⚔️ BOSS 车轮战</button>
@@ -2880,6 +3034,7 @@
               <button class="sb-tab active" id="sb-tab-codex" type="button">已掌握咒语 (0)</button>
               <button class="sb-tab" id="sb-tab-mistakes" type="button">错题复习 (0)</button>
               <button class="sb-tab" id="sb-tab-cheatsheet" type="button">🔭 天文锦囊</button>
+              <button class="sb-tab" id="sb-tab-starpath" type="button">✦ 星途成长</button>
               <button class="sb-tab" id="sb-tab-report" type="button">📊 学习报告</button>
             </div>
             <input id="sb-search" type="search" autocomplete="off" placeholder="🔍 搜索已学咒语…" />

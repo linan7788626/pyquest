@@ -28,6 +28,7 @@ export class PauseMenu {
     this.isOpen = false;
     this.backdrop = document.getElementById('pause-backdrop');
     this.resumeBtn = document.getElementById('pause-resume');
+    this.starpathBtn = document.getElementById('pause-starpath');
     this.bookBtn = document.getElementById('pause-book');
     this.mapBtn = document.getElementById('pause-map');
     this.rushBtn = document.getElementById('pause-bossrush');
@@ -90,6 +91,10 @@ export class PauseMenu {
       }
     };
     this._onResume = () => this.close();
+    this._onStarpath = () => {
+      this.close();
+      this.scene.spellbook?.open('starpath');
+    };
     this._onBook = () => {
       this.close();
       this.scene.spellbook?.open();
@@ -256,6 +261,7 @@ export class PauseMenu {
     document.addEventListener('pyquest:lang', this._onLang);
     document.addEventListener('pyquest:audio', this._onAudio);
     this.resumeBtn?.addEventListener('click', this._onResume);
+    this.starpathBtn?.addEventListener('click', this._onStarpath);
     this.bookBtn?.addEventListener('click', this._onBook);
     this.mapBtn?.addEventListener('click', this._onMap);
     this.rushBtn?.addEventListener('click', this._onBossRush);
@@ -302,7 +308,7 @@ export class PauseMenu {
       ['L / C', t('举盾格挡 / 弹幕盾反', 'Shield Guard & Parry'), ''],
       ['U/Z · I/X · O/V', t('跳跃 · 星辰弓 · 疾风回旋镖', 'Jump · Bow · Boomerang'), icFeather],
       ['Shift / K', t('闪避冲刺（无敌帧）', 'Dash / Dodge (i-frames)'), icBoots],
-      ['Q', t('Python 章节战技', 'Python Skill (Ch.2+)'), ''],
+      ['Q / R', t('Python 战技 / 切换 BP 增幅', 'Python Skill / Arm Boost (BP)'), ''],
       ['E / F', t('交互对话 / 举桶投掷', 'Interact / Lift & Throw'), kcE],
       ['B', t('Python 魔典 / 错题复习', 'Spellbook & Mistake Review'), ''],
       ['N / Tab', t('小地图 / 世界地图', 'Minimap / World Map'), ''],
@@ -315,6 +321,10 @@ export class PauseMenu {
     this.controlsEl.innerHTML = rows.map(([k, desc, iconHtml]) => (
       `<div class="ctrl-row"><span class="ctrl-key-wrap">${iconHtml}<kbd>${k}</kbd></span><span>${desc}</span></div>`
     )).join('') + gpBadge;
+    if (this.starpathBtn) {
+      const lv = G.growth?.level || 1;
+      this.starpathBtn.textContent = t(`✦ 星途 (Lv.${lv})`, `✦ Starpath (Lv.${lv})`);
+    }
     if (this.rushBtn) {
       this.rushBtn.textContent = this.scene?.isBossRush
         ? t('退出车轮战', 'Exit Boss Rush')
@@ -439,6 +449,7 @@ export class PauseMenu {
     document.removeEventListener('pyquest:lang', this._onLang);
     document.removeEventListener('pyquest:audio', this._onAudio);
     this.resumeBtn?.removeEventListener('click', this._onResume);
+    this.starpathBtn?.removeEventListener('click', this._onStarpath);
     this.bookBtn?.removeEventListener('click', this._onBook);
     this.mapBtn?.removeEventListener('click', this._onMap);
     this.rushBtn?.removeEventListener('click', this._onBossRush);

@@ -56,12 +56,13 @@ export function evaluateShieldGuard({
   heroY = 0,
   sourceX,
   sourceY,
+  perfectWindowBonusMs = 0,
 }) {
   if (!shielding || !isWithinShieldArc(facing, heroX, heroY, sourceX, sourceY)) {
     return { blocked: false, perfect: false };
   }
   const heldFor = now - shieldRaisedAt;
-  if (heldFor >= 0 && heldFor <= PERFECT_GUARD_WINDOW_MS) {
+  if (heldFor >= 0 && heldFor <= PERFECT_GUARD_WINDOW_MS + Math.max(0, perfectWindowBonusMs || 0)) {
     return { blocked: true, perfect: true, nextGuardCdUntil: guardCdUntil };
   }
   if (now >= guardCdUntil) {

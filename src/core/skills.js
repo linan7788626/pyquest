@@ -120,23 +120,32 @@ function spawnCardinalSkillBursts(scene, player, fx, { texKey, dist = 110, size 
 /**
  * Execute an unlocked Python skill inside a live Phaser WorldScene.
  */
-export function castSkill(scene, player, skillId, fx) {
+export function castSkill(scene, player, skillId, fx = {}) {
   if (!scene || !player) return false;
+  const bonusDmg = Math.max(0, Number(fx.bonusDmg) || 0);
+  const rMult = Math.max(1, Number(fx.radiusMult) || 1);
+  const auraTint = fx.auraTint ?? null;
   if (skillId === 'bayes_insight') {
     spawnNovaRing(scene, player, fx, {
-      radius: 420, tint: 0xa8f5ff, size: 540, damage: SKILLS.bayes_insight.damage,
+      radius: Math.round(420 * rMult),
+      tint: auraTint || 0xa8f5ff,
+      size: Math.round(540 * rMult),
+      damage: SKILLS.bayes_insight.damage + bonusDmg,
     });
     spawnCardinalSkillBursts(scene, player, fx, {
-      texKey: 'vfx_gold_sweep', dist: 190, size: 176, tint: 0xffe999, duration: 420, rotateOut: true,
+      texKey: 'vfx_gold_sweep', dist: Math.round(190 * rMult), size: 176, tint: auraTint || 0xffe999, duration: 420, rotateOut: true,
     });
-    if (fx.healPlayer) fx.healPlayer(SKILLS.bayes_insight.heals);
+    if (fx.healPlayer) fx.healPlayer(SKILLS.bayes_insight.heals + (fx.healBonus || 0));
     scene.cameras?.main?.flash(140, 170, 240, 255);
     return true;
   }
 
   if (skillId === 'starfall_nova') {
     spawnNovaRing(scene, player, fx, {
-      radius: 380, tint: 0xd0a8ff, size: 500, damage: SKILLS.starfall_nova.damage,
+      radius: Math.round(380 * rMult),
+      tint: auraTint || 0xd0a8ff,
+      size: Math.round(500 * rMult),
+      damage: SKILLS.starfall_nova.damage + bonusDmg,
     });
     if (scene.textures?.exists('sf_vfx_rock_impact')) {
       const crater = scene.add.image(player.x, player.y + 8, 'sf_vfx_rock_impact')
@@ -179,10 +188,13 @@ export function castSkill(scene, player, skillId, fx) {
 
   if (skillId === 'vector_spin') {
     spawnNovaRing(scene, player, fx, {
-      radius: 320, tint: 0xffe066, size: 460, damage: SKILLS.vector_spin.damage,
+      radius: Math.round(320 * rMult),
+      tint: auraTint || 0xffe066,
+      size: Math.round(460 * rMult),
+      damage: SKILLS.vector_spin.damage + bonusDmg,
     });
     spawnCardinalSkillBursts(scene, player, fx, {
-      texKey: 'sf_vfx_ice_burst', dist: 155, size: 138, tint: 0xaefcf0, duration: 380,
+      texKey: 'sf_vfx_ice_burst', dist: Math.round(155 * rMult), size: 138, tint: auraTint || 0xaefcf0, duration: 380,
     });
     return true;
   }
@@ -191,14 +203,16 @@ export function castSkill(scene, player, skillId, fx) {
     const dirs = { right: [1, 0, 0], left: [-1, 0, Math.PI], down: [0, 1, Math.PI / 2], up: [0, -1, -Math.PI / 2] };
     const [dx, dy, angle] = dirs[player.facing] || dirs.right;
     const tex = scene.textures?.exists('vfx_gold_sweep') ? 'vfx_gold_sweep' : 'shard';
+    const waveSize = Math.round(220 * rMult);
     const wave = scene.add.image(player.x + dx * 90, player.y + dy * 90 - 30, tex)
-      .setDisplaySize(220, 220)
+      .setDisplaySize(waveSize, waveSize)
       .setRotation(angle)
       .setDepth(fx.fxDepth(scene, 1840))
       .setAlpha(0.95);
+    if (auraTint) wave.setTint(auraTint);
     const trail = scene.textures?.exists('vfx_blue_sweep')
       ? scene.add.image(player.x + dx * 56, player.y + dy * 56 - 30, 'vfx_blue_sweep')
-        .setDisplaySize(196, 196)
+        .setDisplaySize(Math.round(196 * rMult), Math.round(196 * rMult))
         .setRotation(angle)
         .setDepth(fx.fxDepth(scene, 1838))
         .setAlpha(0.76)
@@ -207,6 +221,7 @@ export function castSkill(scene, player, skillId, fx) {
     const speed = 1750;
     const totalMs = 460;
     const startAt = scene.time.now;
+    const boxHalf = Math.round(95 * rMult);
 
     const timer = scene.time.addEvent({
       delay: 16,
@@ -223,7 +238,7 @@ export function castSkill(scene, player, skillId, fx) {
           trail.x = wave.x - dx * 34;
           trail.y = wave.y - dy * 34;
         }
-        scene.applyAttackBox(wave.x - 95, wave.y - 95, 190, 190, SKILLS.slice_wave.damage, hitSet);
+        scene.applyAttackBox(wave.x - boxHalf, wave.y - boxHalf, boxHalf * 2, boxHalf * 2, SKILLS.slice_wave.damage + bonusDmg, hitSet);
         if (scene.time.now - startAt >= totalMs) {
           timer.remove(false);
           wave.destroy();
