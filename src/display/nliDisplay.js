@@ -49,7 +49,18 @@ export function registerDoorOcclusion(scene, image) {
 }
 
 function landmarkShadow(scene, x, y, width, height) {
-  scene.add.image(x, y, 'ts_shadow').setDisplaySize(width, height).setAlpha(0.18).setDepth(-9)
+  scene.add.image(x + Math.round(width * 0.06), y + Math.round(height * 0.22), 'ts_shadow')
+    .setDisplaySize(Math.round(width * 1.12), Math.round(height * 1.24))
+    .setAngle(-10)
+    .setTint(0x1b2b46)
+    .setAlpha(0.26)
+    .setDepth(-9.2)
+    .setData('nliDisplayRole', 'landmark-shadow');
+  scene.add.image(x, y, 'ts_shadow')
+    .setDisplaySize(width, height)
+    .setTint(0x141826)
+    .setAlpha(0.42)
+    .setDepth(-9)
     .setData('nliDisplayRole', 'landmark-shadow');
 }
 

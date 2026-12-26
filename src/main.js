@@ -90,34 +90,55 @@ const uiScaleEl = document.getElementById('ui-scale');
 const UI_W = 960;
 const UI_H = 640;
 function fitStage() {
-  const s = Math.min(window.innerWidth / GAME_W, window.innerHeight / GAME_H);
-  const w = Math.round(GAME_W * s);
+  const vw = Math.max(320, window.innerWidth || 1280);
+  const vh = Math.max(240, window.innerHeight || 800);
+  const portrait = vh > vw;
+  document.body.classList.toggle('portrait', portrait);
+  if (portrait) {
+    const s = Math.min(vw / GAME_W, vh / GAME_H);
+    const w = Math.round(GAME_W * s);
+    const h = Math.round(GAME_H * s);
+    stage.style.width = `${w}px`;
+    stage.style.height = `${h}px`;
+    const k = w / UI_W;
+    document.documentElement.style.setProperty('--quiz-height', `${Math.max(100, (vh - 32) / k)}px`);
+    const bar = Math.max(0, (vh - h) / 2);
+    const pad = bar / k;
+    uiScaleEl.style.width = `${UI_W}px`;
+    uiScaleEl.style.top = `${-bar}px`;
+    uiScaleEl.style.height = `${UI_H + pad * 2}px`;
+    document.documentElement.style.setProperty('--cam-pad', `${pad}px`);
+    uiScaleEl.style.transform = `scale(${k})`;
+    if (game.scale) {
+      if (game.scale.width !== GAME_W || game.scale.height !== GAME_H) {
+        game.scale.setGameSize(GAME_W, GAME_H);
+      }
+      game.scale.getParentBounds();
+      if (game.scale.canvas) game.scale.refresh();
+    }
+    return;
+  }
+
+  // Landscape full-bleed framing (zero dark side pillarboxes on 16:10 / 16:9 / ultrawide laptops!)
+  const aspect = Math.min(2.35, Math.max(GAME_W / GAME_H, vw / vh));
+  const gameW = Math.round(GAME_H * aspect);
+  const uiW = Math.round(UI_H * aspect);
+  const s = Math.min(vw / gameW, vh / GAME_H);
+  const w = Math.round(gameW * s);
   const h = Math.round(GAME_H * s);
   stage.style.width = `${w}px`;
   stage.style.height = `${h}px`;
-  document.documentElement.style.setProperty('--quiz-height', `${Math.max(100, (window.innerHeight - 32) / (w / UI_W))}px`);
-  const k = w / UI_W; // 与画布同系数：画布 1920 设计宽 → stage 宽 w
-  const portrait = window.innerHeight > window.innerWidth;
-  document.body.classList.toggle('portrait', portrait);
-  if (portrait) {
-    // 画布上下的黑边：bar 是视口像素（用于定位 #ui-scale 的原点），
-    // pad 是换算回设计坐标的等价值（用于 #ui 内部的 calc 锚定与设计画布扩高）
-    const bar = Math.max(0, (window.innerHeight - h) / 2);
-    const pad = bar / k;
-    uiScaleEl.style.top = `${-bar}px`; // top/left 定位在父容器（stage）坐标系，不被 scale 缩放
-    uiScaleEl.style.height = `${UI_H + pad * 2}px`; // height 是自身设计坐标，会被 scale
-    document.documentElement.style.setProperty('--cam-pad', `${pad}px`);
-  } else {
-    uiScaleEl.style.top = '0px';
-    uiScaleEl.style.height = `${UI_H}px`;
-    document.documentElement.style.setProperty('--cam-pad', '0px');
-  }
+  const k = h / UI_H;
+  document.documentElement.style.setProperty('--quiz-height', `${Math.max(100, (vh - 32) / k)}px`);
+  uiScaleEl.style.width = `${uiW}px`;
+  uiScaleEl.style.top = '0px';
+  uiScaleEl.style.height = `${UI_H}px`;
+  document.documentElement.style.setProperty('--cam-pad', '0px');
   uiScaleEl.style.transform = `scale(${k})`;
-  // Phaser 在 Game 构造时就读过一次父容器尺寸（那时 stage 还是 CSS 默认 960×640，
-  // fitStage 尚未执行），之后步进轮询只按「尺寸变化」触发、不保证补读——
-  // 桌面端画布会卡在 960×640 居中、与 stage 错位。这里显式重读父容器并刷新，
-  // 保证 canvas 与 stage（从而与 #ui-scale）严格重合、同系数同原点。
   if (game.scale) {
+    if (game.scale.width !== gameW || game.scale.height !== GAME_H) {
+      game.scale.setGameSize(gameW, GAME_H);
+    }
     game.scale.getParentBounds();
     if (game.scale.canvas) game.scale.refresh();
   }

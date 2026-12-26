@@ -122,17 +122,17 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
       .setDisplaySize(spec.shadow, spec.shadow / 2)
-      .setAlpha(spec.flying ? 0.34 : 0.5)
+      .setAlpha(spec.flying ? 0.38 : 0.54)
       .setDepth(this.y - 0.5);
-    this.shadow.setTint?.(0x1f160e);
-    this._sunShadowOx = Math.round(spec.shadow * 0.16);
+    this.shadow.setTint?.(0x151824);
+    this._sunShadowOx = Math.round(spec.shadow * 0.18);
     this.sunShadow = null;
     if (!scene.def?.ambient && !spec.flying && scene.textures?.exists?.('ts_shadow')) {
-      this.sunShadow = scene.add.image(x + this._sunShadowOx, y + 9, 'ts_shadow')
-        .setDisplaySize(Math.round(spec.shadow * 1.18), Math.round(spec.shadow * 0.46))
-        .setAlpha(0.21)
+      this.sunShadow = scene.add.image(x + this._sunShadowOx, y + 11, 'ts_shadow')
+        .setDisplaySize(Math.round(spec.shadow * 1.22), Math.round(spec.shadow * 0.48))
+        .setAlpha(0.30)
         .setDepth(this.y - 0.8);
-      this.sunShadow.setTint?.(0x28301e);
+      this.sunShadow.setTint?.(0x1b2b46);
       this.sunShadow.setAngle?.(-14);
     }
     scene.events?.once('shutdown', () => {

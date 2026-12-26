@@ -989,28 +989,69 @@ export function applyWorldSpinAttack(scene, cx, cy, radius = 236, dmg = 2) {
   if (unlockBounty(G, 'hurricane_spin')) saveGame();
 }
 
-/** Non-blocking celebratory overhead treasure / quest-key hoist (uses v1.2 2f Hero Item-Get when loaded) */
+/** Switch Link's Awakening "ITEM GET!" Spotlight Theatre (non-blocking golden beam, subtle zoom & confetti stars) */
 export function triggerWorldHeroHoist(scene, texKey = 'sf_quest_key', tint = null) {
   const p = scene?.player;
   if (!p || p.dying) return;
   const now = scene.time?.now || 0;
-  p.celebrateUntil = now + 700;
+  p.celebrateUntil = now + 780;
   if (!p.carryingProp && p.use4Dir) {
     if (scene.anims?.exists('sf_hero_item_get')) p.anims.play('sf_hero_item_get', true);
     else if (scene.anims?.exists('sf_hero_lift_south')) p.anims.play('sf_hero_lift_south', true);
   }
+  // Gentle Nintendo "ITEM GET!" camera zoom & bloom swell (auto-returns cleanly to baseZoom)
+  pulseCameraImpact(scene, { zoomBump: 0.055, bloomBump: 0.22, durationMs: 580 });
+
+  // Soft theatrical room dim + golden overhead spotlight shaft centered on the hero
+  if (typeof scene.add?.rectangle === 'function') {
+    const cam = scene.cameras?.main;
+    const vw = (cam?.worldView?.width || 2400) + 600;
+    const vh = (cam?.worldView?.height || 1600) + 600;
+    const dim = scene.add.rectangle(p.x, p.y, vw, vh, 0x0d091d, 0.34)
+      .setDepth(fixedFxDepth(scene, 1940));
+    scene.tweens?.add({
+      targets: dim,
+      alpha: 0,
+      delay: 320,
+      duration: 420,
+      ease: 'Quad.easeOut',
+      onComplete: () => { if (dim.active) dim.destroy(); },
+    });
+  }
+  if (scene.textures?.exists('fx_light_pool')) {
+    const spot = scene.add.image(p.x, p.y - 120, 'fx_light_pool')
+      .setDisplaySize(340, 440)
+      .setTint(tint || 0xffe484)
+      .setAlpha(0.46)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(fixedFxDepth(scene, 1948));
+    scene.tweens?.add({
+      targets: spot,
+      scaleX: spot.scaleX * 1.18,
+      alpha: 0,
+      delay: 260,
+      duration: 480,
+      ease: 'Cubic.easeOut',
+      onComplete: () => { if (spot.active) spot.destroy(); },
+    });
+  }
+
   const key = scene.textures?.exists(texKey) ? texKey : 'particle';
   const icon = scene.add.image(p.x, p.y - 186, key)
     .setOrigin(0.5, 0.5)
-    .setDisplaySize(86, 92)
+    .setDisplaySize(94, 100)
     .setDepth(fixedFxDepth(scene, 1960));
   if (tint) icon.setTint(tint);
-  spawnPickupFlipbook(scene, p.x, p.y - 186, { tint: tint || 0xffe066, size: 190 });
+  spawnPickupFlipbook(scene, p.x, p.y - 186, { tint: tint || 0xffe066, size: 220 });
+  spawnHitSparks(scene, p.x, p.y - 186, { tint: tint || 0xffe888, size: 240, duration: 520 });
   scene.tweens?.add({
     targets: icon,
-    y: p.y - 232,
+    y: p.y - 238,
+    scaleX: icon.scaleX * 1.12,
+    scaleY: icon.scaleY * 1.12,
     alpha: 0,
-    duration: 680,
+    delay: 180,
+    duration: 580,
     ease: 'Cubic.easeOut',
     onComplete: () => { if (icon.active) icon.destroy(); },
   });

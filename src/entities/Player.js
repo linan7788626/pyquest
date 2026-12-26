@@ -104,15 +104,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(this.y);
     this.play(use4Dir ? 'sf_hero_idle_south' : 'ts_warrior_idle');
 
-    // Grounded dual-layer Link's Awakening diorama shadow (warm contact AO + outdoor morning sun cast)
+    // Grounded dual-layer Link's Awakening diorama shadow (tight contact AO + cool sky-bounce SE cast)
     this.shadow = scene.add.image(x, y + 4, 'ts_shadow')
-      .setDisplaySize(124, 58).setAlpha(0.50).setDepth(this.y - 0.5);
-    this.shadow.setTint?.(0x1f160e);
+      .setDisplaySize(128, 60).setAlpha(0.54).setDepth(this.y - 0.5);
+    this.shadow.setTint?.(0x151824);
     this.sunShadow = null;
     if (!scene.def?.ambient && scene.textures?.exists?.('ts_shadow')) {
-      this.sunShadow = scene.add.image(x + 18, y + 10, 'ts_shadow')
-        .setDisplaySize(144, 54).setAlpha(0.22).setDepth(this.y - 0.8);
-      this.sunShadow.setTint?.(0x28301e);
+      this.sunShadow = scene.add.image(x + 20, y + 12, 'ts_shadow')
+        .setDisplaySize(150, 58).setAlpha(0.32).setDepth(this.y - 0.8);
+      this.sunShadow.setTint?.(0x1b2b46);
       this.sunShadow.setAngle?.(-14);
     }
     this.applyBaseTint();

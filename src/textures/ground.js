@@ -499,9 +499,9 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
       ctx.fillStyle = grad;
       ctx.fillRect(gx, gy, gw, gh);
     };
-    const aoNorth = [[0, 'rgba(16, 10, 22, 0.48)'], [0.42, 'rgba(16, 10, 22, 0.18)'], [1, 'rgba(16, 10, 22, 0)']];
-    const aoSide = [[0, 'rgba(16, 10, 22, 0.36)'], [0.48, 'rgba(16, 10, 22, 0.13)'], [1, 'rgba(16, 10, 22, 0)']];
-    const aoSouth = [[0, 'rgba(16, 10, 22, 0.28)'], [1, 'rgba(16, 10, 22, 0)']];
+    const aoNorth = [[0, 'rgba(14, 10, 26, 0.58)'], [0.38, 'rgba(14, 10, 26, 0.24)'], [1, 'rgba(14, 10, 26, 0)']];
+    const aoSide = [[0, 'rgba(14, 10, 26, 0.44)'], [0.46, 'rgba(14, 10, 26, 0.16)'], [1, 'rgba(14, 10, 26, 0)']];
+    const aoSouth = [[0, 'rgba(14, 10, 26, 0.36)'], [0.5, 'rgba(14, 10, 26, 0.12)'], [1, 'rgba(14, 10, 26, 0)']];
 
     for (let y = 0; y < def.h; y++) {
       for (let x = 0; x < def.w; x++) {
@@ -509,10 +509,10 @@ function drawIndoor(ctx, def, patterns, profile, diorama) {
         const dx = x * TILE, dy = y * TILE;
         const wN = isWall(x, y - 1), wS = isWall(x, y + 1);
         const wW = isWall(x - 1, y), wE = isWall(x + 1, y);
-        if (wN) fillGrad(dx, dy, TILE, 58, 0, dy, 0, dy + 58, aoNorth);
-        if (wW) fillGrad(dx, dy, 38, TILE, dx, 0, dx + 38, 0, aoSide);
-        if (wE) fillGrad(dx + TILE - 38, dy, 38, TILE, dx + TILE, 0, dx + TILE - 38, 0, aoSide);
-        if (wS) fillGrad(dx, dy + TILE - 28, TILE, 28, 0, dy + TILE, 0, dy + TILE - 28, aoSouth);
+        if (wN) fillGrad(dx, dy, TILE, 72, 0, dy, 0, dy + 72, aoNorth);
+        if (wW) fillGrad(dx, dy, 48, TILE, dx, 0, dx + 48, 0, aoSide);
+        if (wE) fillGrad(dx + TILE - 48, dy, 48, TILE, dx + TILE, 0, dx + TILE - 48, 0, aoSide);
+        if (wS) fillGrad(dx, dy + TILE - 36, TILE, 36, 0, dy + TILE, 0, dy + TILE - 36, aoSouth);
         // Arched partition doorway threshold shadow (passage tile flanked east or west by partition wall)
         if (!wN && !wS && (wW || wE) && (isWall(x - 1, y) || isWall(x + 1, y))) {
           ctx.fillStyle = 'rgba(20, 14, 28, 0.14)';
@@ -870,6 +870,42 @@ export function makeIndoorForegroundTexture(scene, def) {
     ctx.strokeStyle = 'rgba(24, 18, 30, 0.50)';
     ctx.lineWidth = 2;
     ctx.strokeRect(midX - 18, ly + 4, 36, lh - 10);
+  }
+
+  // 2b. Walk-under vertical doorway stone arch lintels (West <-> Center <-> East partition arches!)
+  for (let x = 2; x < def.w - 2; x++) {
+    let y = 2;
+    while (y < def.h - 2) {
+      if (isFloor(x, y) && isWall(x, y - 1) && isFloor(x - 1, y) && isFloor(x + 1, y)) {
+        let yEnd = y;
+        while (yEnd + 1 < def.h - 2 && isFloor(x, yEnd + 1) && isFloor(x - 1, yEnd + 1) && isFloor(x + 1, yEnd + 1)) {
+          yEnd++;
+        }
+        if (yEnd - y + 1 <= 4 && isWall(x, yEnd + 1)) {
+          const lx = x * TILE + 8;
+          const ly = y * TILE - 10;
+          const lw = TILE - 16;
+          const lh = 34;
+          ctx.save();
+          roundPath(lx, ly, lw, lh, 6, 6, 8, 8);
+          ctx.clip();
+          ctx.fillStyle = capPat;
+          ctx.fillRect(lx, ly, lw, lh);
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.globalAlpha = isSanctum ? mood.wallAlpha * 0.35 : mood.wallAlpha + 0.06;
+          ctx.fillStyle = mood.wall;
+          ctx.fillRect(lx, ly, lw, lh);
+          ctx.restore();
+          ctx.fillStyle = isSanctum ? 'rgba(255, 244, 204, 0.62)' : 'rgba(255, 248, 226, 0.44)';
+          ctx.fillRect(lx + 4, ly, lw - 8, 3);
+          ctx.fillStyle = 'rgba(14, 10, 26, 0.56)';
+          ctx.fillRect(lx + 2, ly + lh - 5, lw - 4, 5);
+        }
+        y = yEnd + 1;
+      } else {
+        y++;
+      }
+    }
   }
 
   scene.textures.addCanvas(key, canvas);

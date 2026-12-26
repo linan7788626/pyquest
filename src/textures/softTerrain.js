@@ -603,7 +603,17 @@ export function shouldPlaceOutdoorMoss(grid, treeCells, tx, ty, { isWoodland = f
       if (nv === T.PATH || isWater(nv)) return false;
     }
   }
-  if (isWoodland) return v !== T.FLOWER;
+  if (isWoodland) {
+    // Organic Mysterious-Woods moss glades hugging tree canopies & woodland clearings (avoids flat bumpy wallpaper!)
+    if (v === T.FLOWER) return false;
+    if (v === T.GRASS3 || v === T.GRASS2 || treeCells?.has?.(`${tx},${ty}`)) return true;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (treeCells?.has?.(`${tx + dx},${ty + dy}`)) return true;
+      }
+    }
+    return false;
+  }
   return Boolean(treeCells?.has?.(`${tx},${ty}`)) || v === T.GRASS3;
 }
 
@@ -678,6 +688,43 @@ function drawStorybookPathDetails(ctx, def, isPlaza, seedBase) {
   paintThroughMask(ctx, fullW, fullH, 'rgba(146, 102, 58, 0.085)', trackMask, 1.0);
   const crownMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, 44, 24, 16, 12);
   paintThroughMask(ctx, fullW, fullH, 'rgba(255, 246, 218, 0.12)', crownMask, 1.0);
+
+  // 1b. Switch Link's Awakening recessed road lip shadow (north/west grass overhang) + warm SE bevel
+  ctx.save();
+  for (let ty = 0; ty < def.h; ty++) {
+    for (let tx = 0; tx < def.w; tx++) {
+      if (def.grid[ty][tx] !== T.PATH) continue;
+      const x0 = tx * TILE;
+      const y0 = ty * TILE;
+      const nGrass = ty > 0 && def.grid[ty - 1][tx] !== T.PATH && !isWater(def.grid[ty - 1][tx]);
+      const wGrass = tx > 0 && def.grid[ty][tx - 1] !== T.PATH && !isWater(def.grid[ty][tx - 1]);
+      const sGrass = ty + 1 < def.h && def.grid[ty + 1][tx] !== T.PATH && !isWater(def.grid[ty + 1][tx]);
+      const eGrass = tx + 1 < def.w && def.grid[ty][tx + 1] !== T.PATH && !isWater(def.grid[ty][tx + 1]);
+      if (nGrass) {
+        const g = ctx.createLinearGradient(0, y0 + 10, 0, y0 + 28);
+        g.addColorStop(0, 'rgba(42, 36, 24, 0.24)');
+        g.addColorStop(1, 'rgba(42, 36, 24, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x0 + (wGrass ? 18 : 0), y0 + 10, TILE - (wGrass ? 18 : 0) - (eGrass ? 18 : 0), 18);
+      }
+      if (wGrass) {
+        const g = ctx.createLinearGradient(x0 + 10, 0, x0 + 26, 0);
+        g.addColorStop(0, 'rgba(42, 36, 24, 0.20)');
+        g.addColorStop(1, 'rgba(42, 36, 24, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x0 + 10, y0 + (nGrass ? 18 : 0), 16, TILE - (nGrass ? 18 : 0) - (sGrass ? 18 : 0));
+      }
+      if (sGrass) {
+        ctx.fillStyle = 'rgba(255, 248, 224, 0.16)';
+        ctx.fillRect(x0 + (wGrass ? 18 : 0), y0 + TILE - 18, TILE - (wGrass ? 18 : 0) - (eGrass ? 18 : 0), 5);
+      }
+      if (eGrass) {
+        ctx.fillStyle = 'rgba(255, 248, 224, 0.12)';
+        ctx.fillRect(x0 + TILE - 18, y0 + (nGrass ? 18 : 0), 5, TILE - (nGrass ? 18 : 0) - (sGrass ? 18 : 0));
+      }
+    }
+  }
+  ctx.restore();
 
   // 2. Spacious, hand-crafted rounded sandstone stepping flagstones strictly inside safe road interior
   const safeRoadMask = buildUnionCanvasMask(def.w, def.h, def.grid, (v) => v === T.PATH, 30, 22, 14);
@@ -805,10 +852,18 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   const useWangOverworld = Boolean(soft.wangGrassDirt && soft.wangGrassWater);
 
   if (useWangOverworld) {
-    // 1a. Continuous 512px Seamless Meadow Base (zero 128px repeating tile seams or right-edge jumps!)
-    const meadowPat = makeScaledPattern(ctx, isWoodland ? soft.forest : soft.meadow, 512);
+    // 1a. Continuous 512px Seamless Velvety Meadow Base (calms noisy Forest bump grid into Switch LA woodland turf!)
+    const meadowPat = makeScaledPattern(ctx, soft.meadow, 512);
     ctx.fillStyle = meadowPat;
     ctx.fillRect(0, 0, fullW, fullH);
+    if (isWoodland && soft.forest) {
+      const forestPat = makeScaledPattern(ctx, soft.forest, 512);
+      ctx.save();
+      ctx.globalAlpha = 0.44;
+      ctx.fillStyle = forestPat;
+      ctx.fillRect(0, 0, fullW, fullH);
+      ctx.restore();
+    }
 
     // Feathered P2.6 Woodland Moss Glades blended organically atop the seamless 512px meadow
     const treeCells = new Set();
@@ -910,15 +965,21 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       }
     }
 
-    // 1c-plaza. Official v1.5.0 Path- & Moss-Aware Sculpted Cobblestone Plazas (Pass 53 / M73: zero 90° road cutoffs!)
+    // 1c-plaza. Official v1.5.0 Path- & Moss-Aware Sculpted Cobblestone Plazas + Soft Courtyard Curb Rim
     if (soft.wangGrassCobble) {
+      const isCobbleCell = (tx, ty) => shouldPlaceCobblePlaza(def, tx, ty);
+      const hasCobble = def.grid.some((row, ty) => row.some((_, tx) => isCobbleCell(tx, ty)));
+      if (hasCobble) {
+        const curbOuter = buildUnionCanvasMask(def.w, def.h, def.grid, (_v, tx, ty) => isCobbleCell(tx, ty), 2, 26, 16);
+        paintThroughMask(ctx, fullW, fullH, 'rgba(32, 36, 46, 0.22)', curbOuter, 1.0);
+      }
       drawPathAwareCobbleWangLayer(
         ctx,
         def.w,
         def.h,
         soft.wangGrassCobble,
         def.grid,
-        (tx, ty) => shouldPlaceCobblePlaza(def, tx, ty),
+        isCobbleCell,
         isMoss,
       );
     }
@@ -1164,11 +1225,17 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
   const isClearOfProps = (wx, wy) => !keepClear.some((k) => Math.hypot(wx - k.x, wy - k.y) < k.r);
 
   if (soft.flowers.length) {
+    const stairTileSet = new Set();
+    for (const st of (elevation?.stairs || [])) {
+      stairTileSet.add(`${st.tx},${st.ty}`);
+      stairTileSet.add(`${st.tx},${st.ty + 1}`);
+      stairTileSet.add(`${st.tx},${st.ty - 1}`);
+    }
     for (let ty = 1; ty < def.h - 1; ty++) {
       for (let tx = 1; tx < def.w - 1; tx++) {
         const v = def.grid[ty][tx];
         if (isWater(v) || v === T.PATH || def.colliding.includes(v)) continue;
-        if (elevation?.cliffEdgeTileSet?.has?.(`${tx},${ty}`)) continue;
+        if (elevation?.cliffEdgeTileSet?.has?.(`${tx},${ty}`) || stairTileSet.has(`${tx},${ty}`)) continue;
         // Skip cells immediately hugging a path/water edge so curb daisies stay clean & uncluttered
         const adjRoadOrWater =
           def.grid[ty - 1]?.[tx] === T.PATH || def.grid[ty + 1]?.[tx] === T.PATH ||

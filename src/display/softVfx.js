@@ -163,15 +163,28 @@ export function spawnSwordSlash(scene, x, y, facing, depth, { step = 1, tint = n
   else { baseRot = Math.PI / 2; }
   const flipY = step === 2;
   const fb = playOneShotFlipbook(scene, x, y, 'sf_vfx_slash_arc', 'sf_fx_slash_arc', {
-    size: 296 * arcMult,
+    size: 312 * arcMult,
     depth: depth + 12,
     tint: step === 3 ? (tint || 0xffe985) : tint,
     rotation: baseRot,
     flipX,
     flipY,
-    alpha: step === 3 ? 1 : 0.96,
+    alpha: step === 3 ? 1 : 0.98,
   });
-  if (fb) return;
+  if (fb) {
+    // Switch Link's Awakening crisp porcelain-white additive gleam core along the blade arc
+    const gleam = playOneShotFlipbook(scene, x, y, 'sf_vfx_slash_arc', 'sf_fx_slash_arc', {
+      size: 274 * arcMult,
+      depth: depth + 13,
+      tint: step === 3 ? 0xfff8c8 : 0xffffff,
+      rotation: baseRot,
+      flipX,
+      flipY,
+      alpha: step === 3 ? 0.85 : 0.62,
+    });
+    gleam?.setBlendMode?.(BLEND_ADD);
+    return;
+  }
 
   if (!has(scene, 'vfx_gold_sweep')) return;
   const img = scene.add.image(x, y, 'vfx_gold_sweep')
@@ -229,9 +242,27 @@ export function spawnRunDust(scene, x, y, depth, size = 132) {
   });
 }
 
-/** Crisp painterly hit / pickup / rune-solve star sparks */
+/** Crisp painterly hit / pickup / rune-solve star sparks + snappy cartoon impact flash ring */
 export function spawnHitSparks(scene, x, y, { tint = 0xffffff, size = 180, duration = 380 } = {}) {
-  burstPooledSparks(scene, x, y, { count: 4, tint });
+  burstPooledSparks(scene, x, y, { count: 6, tint });
+  if (typeof scene?.add?.circle === 'function') {
+    const flash = scene.add.circle(x, y, Math.round(size * 0.14), 0xfffdf2, 0.90)
+      .setDepth(fixedFxDepth(scene, 1852))
+      .setBlendMode?.(BLEND_ADD);
+    if (flash && scene.tweens) {
+      scene.tweens.add({
+        targets: flash,
+        scaleX: 2.35,
+        scaleY: 2.35,
+        alpha: 0,
+        duration: 155,
+        ease: 'Cubic.easeOut',
+        onComplete: () => { if (flash.active) flash.destroy(); },
+      });
+    } else if (flash?.destroy) {
+      flash.destroy();
+    }
+  }
   if (!has(scene, 'vfx_star_sparks')) return;
   const img = scene.add.image(x, y, 'vfx_star_sparks')
     .setDisplaySize(size * 0.6, size * 0.6)
@@ -253,25 +284,52 @@ export function spawnHitSparks(scene, x, y, { tint = 0xffffff, size = 180, durat
   });
 }
 
-/** Soft painterly defeat smoke puff when regular slimes pop */
+/** Switch Link's Awakening stylized glossy cartoon defeat smoke puff bouquet */
 export function spawnSmokePoof(scene, x, y, size = 210) {
   if (has(scene, 'vfx_smoke_small')) {
     const img = scene.add.image(x, y - 18, 'vfx_smoke_small')
-      .setDisplaySize(size * 0.65, size * 0.65)
+      .setDisplaySize(size * 0.72, size * 0.72)
       .setDepth(fixedFxDepth(scene, 1820))
-      .setAlpha(0.92);
+      .setAlpha(0.95);
     scene.tweens.add({
       targets: img,
-      y: y - 76,
-      scaleX: img.scaleX * 1.65,
-      scaleY: img.scaleY * 1.65,
+      y: y - 78,
+      scaleX: img.scaleX * 1.7,
+      scaleY: img.scaleY * 1.7,
       alpha: 0,
-      duration: 520,
+      duration: 500,
       ease: 'Quad.easeOut',
       onComplete: () => img.destroy(),
     });
   }
-  spawnHitSparks(scene, x, y - 24, { tint: 0xffe49e, size: 170, duration: 420 });
+  // 5 billowing toy-porcelain cartoon cloud puffs expanding outward (iconic LA pop!)
+  if (typeof scene?.add?.circle === 'function' && scene.tweens) {
+    const puffColors = [0xfffbf0, 0xfff1f6, 0xffffff, 0xf6ecff, 0xfff8e2];
+    const baseR = Math.max(18, Math.round(size * 0.13));
+    for (let i = 0; i < 5; i++) {
+      const ang = (i / 5) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const dist = baseR * (1.8 + Math.random() * 0.9);
+      const puff = scene.add.circle(
+        x + Math.cos(ang) * 8,
+        y - 18 + Math.sin(ang) * 6,
+        baseR * (0.88 + (i % 2) * 0.22),
+        puffColors[i % puffColors.length],
+        0.92,
+      ).setDepth(fixedFxDepth(scene, 1824));
+      scene.tweens.add({
+        targets: puff,
+        x: x + Math.cos(ang) * dist,
+        y: y - 34 + Math.sin(ang) * dist * 0.78,
+        scaleX: 1.55,
+        scaleY: 1.55,
+        alpha: 0,
+        duration: 390 + (i % 3) * 55,
+        ease: 'Cubic.easeOut',
+        onComplete: () => { if (puff.active) puff.destroy(); },
+      });
+    }
+  }
+  spawnHitSparks(scene, x, y - 24, { tint: 0xffe49e, size: 190, duration: 420 });
 }
 
 /** Expanding painted magic ring + vertical shockwave burst (gate unlock / rune solved / boss lunge) */

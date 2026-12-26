@@ -461,6 +461,12 @@ export class WorldScene extends Phaser.Scene {
     if (!def.ambient) {
       attachSunbeams(this, def);
       attachLivingWater(this, def);
+      this.time.delayedCall(180, () => {
+        if (this.sys?.isActive?.() && this.cameras?.main?.worldView) {
+          spawnOutdoorLife(this, this.cameras.main.worldView, this.ch?.theme?.layout || 'crossroad');
+          spawnOutdoorLife(this, this.cameras.main.worldView, this.ch?.theme?.layout || 'crossroad');
+        }
+      });
       // Village/Forest: soft multiplicative cloud & canopy dapple shadows drifting over turf & actors
       const cloudKey = this.textures?.exists('fx_cloud_dapple') ? 'fx_cloud_dapple' : 'cloud1';
       for (let i = 0; i < 3; i++) {

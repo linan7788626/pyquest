@@ -304,28 +304,28 @@ export function drawHeightTierCliffsAndShadows(ctx, def, tierData, assets = {}) 
   const stairKeys = new Set(tierData.stairs.map((s) => `${s.tx},${s.ty}`));
   const runs = groupCliffRuns(tierData.southEdges);
 
-  // 1. Unified upper-left -> lower-right (-14°) soft cast shadows onto the lower tier
+  // 1. Unified upper-left -> lower-right (-14°) cool sky-bounce cast shadows onto the lower tier
   ctx.save();
   for (const e of tierData.eastDropEdges) {
     const x0 = (e.tx + 1) * TILE;
     const y0 = e.ty * TILE;
-    const grad = ctx.createLinearGradient(x0, y0, x0 + 24, y0 + 8);
-    grad.addColorStop(0, 'rgba(18, 28, 34, 0.18)');
-    grad.addColorStop(0.55, 'rgba(18, 28, 34, 0.07)');
-    grad.addColorStop(1, 'rgba(18, 28, 34, 0)');
+    const grad = ctx.createLinearGradient(x0, y0, x0 + 36, y0 + 12);
+    grad.addColorStop(0, 'rgba(18, 28, 52, 0.28)');
+    grad.addColorStop(0.55, 'rgba(18, 28, 52, 0.12)');
+    grad.addColorStop(1, 'rgba(18, 28, 52, 0)');
     ctx.fillStyle = grad;
-    ctx.fillRect(x0, y0 + 12, 24, TILE - 12);
+    ctx.fillRect(x0, y0 + 10, 36, TILE - 10);
   }
   for (const run of runs) {
     const xStart = run[0].tx * TILE;
     const runW = run.length * TILE;
-    const baseY = (run[0].ty + 1) * TILE + 5;
-    const shGrad = ctx.createLinearGradient(xStart, baseY, xStart + 10, baseY + 36);
-    shGrad.addColorStop(0, 'rgba(16, 22, 32, 0.34)');
-    shGrad.addColorStop(0.48, 'rgba(16, 22, 32, 0.14)');
-    shGrad.addColorStop(1, 'rgba(16, 22, 32, 0)');
+    const baseY = (run[0].ty + 1) * TILE + 4;
+    const shGrad = ctx.createLinearGradient(xStart, baseY, xStart + 14, baseY + 54);
+    shGrad.addColorStop(0, 'rgba(16, 24, 48, 0.44)');
+    shGrad.addColorStop(0.42, 'rgba(16, 24, 48, 0.20)');
+    shGrad.addColorStop(1, 'rgba(16, 24, 48, 0)');
     ctx.fillStyle = shGrad;
-    ctx.fillRect(xStart + 4, baseY, runW + 4, 38);
+    ctx.fillRect(xStart + 4, baseY, runW + 8, 56);
   }
   ctx.restore();
 

@@ -13,20 +13,22 @@ export function attachSunbeams(scene, def) {
   if (!scene?.textures?.exists('fx_sunbeam') || !def) return [];
   const worldW = def.w * 128;
   const worldH = def.h * 128;
+  const isWoodland = def.key === 'Forest';
+  const baseAlpha = isWoodland ? 0.115 : 0.075;
   const beams = [];
-  for (let i = 0; i < 3; i++) {
-    const bx = worldW * (0.2 + i * 0.3);
-    const by = worldH * (0.32 + (i % 2) * 0.28);
+  for (let i = 0; i < (isWoodland ? 4 : 3); i++) {
+    const bx = worldW * (0.16 + i * (isWoodland ? 0.23 : 0.3));
+    const by = worldH * (0.30 + (i % 2) * 0.28);
     const beam = scene.add.image(bx, by, 'fx_sunbeam')
-      .setDisplaySize(540 + i * 90, 1750)
+      .setDisplaySize(540 + i * 80, 1780)
       .setAngle(-26)
-      .setAlpha(0.065 + (i % 2) * 0.02)
+      .setAlpha(baseAlpha + (i % 2) * 0.025)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(fixedFxDepth(scene, 1420));
     scene.tweens.add({
       targets: beam,
       x: bx + (i % 2 === 0 ? 220 : -220),
-      alpha: 0.032,
+      alpha: baseAlpha * 0.45,
       duration: 9500 + i * 2400,
       yoyo: true,
       repeat: -1,
@@ -266,18 +268,18 @@ export function attachDioramaShadow(scene, x, y, width, height, { depth = y - 1,
   if (!scene?.textures?.exists('ts_shadow')) return [];
   const out = [];
   if (!indoor) {
-    const cast = scene.add.image(x + Math.round(width * 0.14), y + Math.round(height * 0.16), 'ts_shadow')
-      .setDisplaySize(Math.round(width * 1.18), Math.round(height * 0.92))
+    const cast = scene.add.image(x + Math.round(width * 0.18), y + Math.round(height * 0.22), 'ts_shadow')
+      .setDisplaySize(Math.round(width * 1.24), Math.round(height * 0.98))
       .setAngle(-14)
-      .setTint(0x28301e)
-      .setAlpha(0.22)
+      .setTint(0x1b2b46)
+      .setAlpha(0.34)
       .setDepth(Math.min(depth - 0.6, -6.5));
     out.push(cast);
   }
   const contact = scene.add.image(x, y, 'ts_shadow')
     .setDisplaySize(width, height)
-    .setTint(0x1f160e)
-    .setAlpha(indoor ? 0.48 : 0.42)
+    .setTint(0x151824)
+    .setAlpha(indoor ? 0.54 : 0.50)
     .setDepth(depth);
   out.push(contact);
   return out;
@@ -420,6 +422,65 @@ export function attachLivingWater(scene, def) {
         });
         handles.push(lap);
       }
+    }
+    // Switch Link's Awakening pond ecosystem: gently bobbing lily pads & underwater fish silhouettes
+    if (typeof scene.add?.graphics === 'function' && pw >= 384 && ph >= 256) {
+      const padSpots = [
+        [pond.minX * 128 + 116, pond.minY * 128 + 132, true],
+        [(pond.maxX + 1) * 128 - 118, (pond.maxY + 1) * 128 - 112, false],
+      ];
+      for (let pi = 0; pi < padSpots.length; pi++) {
+        const [px, py, hasLotus] = padSpots[pi];
+        const ptx = Math.floor(px / 128);
+        const pty = Math.floor(py / 128);
+        if (!tileSet.has(`${ptx},${pty}`)) continue;
+        const pad = scene.add.graphics({ x: px, y: py }).setDepth(-5.7);
+        // Subtle water contact shadow under lily pad
+        pad.fillStyle(0x0b4b6b, 0.32);
+        pad.fillEllipse(3, 5, 42, 32);
+        // Glossy notched emerald lily pad
+        pad.fillStyle(0x4cb85b, 0.94);
+        pad.slice(0, 0, 19, Phaser.Math.DegToRad(26 + pi * 140), Phaser.Math.DegToRad(342 + pi * 140), false);
+        pad.fillPath();
+        pad.fillStyle(0x88e070, 0.55);
+        pad.fillEllipse(-4, -4, 18, 12);
+        if (hasLotus) {
+          pad.fillStyle(0xffb7ce, 0.96);
+          pad.fillCircle(2, -2, 6);
+          pad.fillStyle(0xfff4c2, 0.98);
+          pad.fillCircle(2, -2, 2.6);
+        }
+        scene.tweens?.add({
+          targets: pad,
+          y: py + 4,
+          angle: pi === 0 ? 7 : -7,
+          duration: 2400 + pi * 500,
+          yoyo: true,
+          repeat: -1,
+          ease: 'sine.inout',
+        });
+        handles.push(pad);
+      }
+
+      // Lazy darting underwater fish silhouette below caustic layer
+      const fish = scene.add.graphics({ x: cx - pw * 0.18, y: (pond.minY + pond.maxY + 1) * 64 + 18 }).setDepth(-6.4);
+      fish.fillStyle(0x0b4c6e, 0.34);
+      fish.fillEllipse(0, 0, 24, 10);
+      fish.fillTriangle(-12, 0, -20, -6, -20, 6);
+      fish.fillStyle(0x58d4e8, 0.22);
+      fish.fillEllipse(2, -1, 14, 5);
+      scene.tweens?.add({
+        targets: fish,
+        x: cx + pw * 0.18,
+        y: fish.y - 24,
+        duration: 4600,
+        yoyo: true,
+        repeat: -1,
+        ease: 'sine.inout',
+        onYoyo: () => { if (fish.active) fish.setScale(-1, 1); },
+        onRepeat: () => { if (fish.active) fish.setScale(1, 1); },
+      });
+      handles.push(fish);
     }
   }
   return handles;

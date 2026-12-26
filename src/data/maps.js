@@ -244,6 +244,8 @@ export function buildVillage(ch) {
       { type: 'bench', x: pc(21.5), y: pc(21.1) },
       { type: 'fence', x: pc(18.5), y: pc(21.3) },
       { type: 'fence', x: pc(24.0), y: pc(15.1) },
+      // Mabe-style cozy garden rail framing the village Well plaza (clear of Market Stall awning & paths)
+      { type: 'fence', x: pc(10.0), y: pc(14.5) },
       // M13/M14 2.5D sculptural elevation & lakeside wooden dock (zero rand/grid/spawn/rune changes)
       { type: 'wood_bridge', x: pc(8.2), y: pc(18.92), w: 196, h: 98 },
       { type: 'cliff_plateau', x: pc(2.4), y: pc(8.5), w: 280, h: 224, stairs: true },
@@ -254,7 +256,8 @@ export function buildVillage(ch) {
     slimes: [
       { x: pc(21), y: pc(8) },
       { x: pc(29), y: pc(16) },
-      { x: pc(8), y: pc(14) },
+      // Keep Castle front courtyard cozy & safe (Mabe Village feel); patrol wild western meadow instead
+      { x: pc(3.5), y: pc(13.5) },
     ],
     portals: [
       { rect: { x: px(12), y: 0, w: 256, h: 160 }, to: ch.lairKey, spawn: 'fromField', label: ch.lairName },

@@ -3,6 +3,21 @@
 All notable changes to **PyQuest** (*Python for Astronomy*, P4A@UCAS) are documented here.
 Earlier milestone history (v0.1 – v1.1.0 pre-diorama passes) is archived in [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md).
 
+## v1.2.1 — Switch *Link's Awakening* Toy-Box Optics, Living Water & Combat Juice (Pass A–C) (2026-12)
+
+### Pass A — Toy-Box Optics, Cohesive Grounding & Full-Bleed Canvas
+- **Full-Bleed Landscape Viewport (`src/main.js`):** Responsive landscape sizing (`1.50–2.35` aspect ratio) removes dark side pillarboxes on 16:10 / 16:9 / ultrawide laptops (`sideGapPx: 0`) while keeping portrait mobile and `#ui-scale` pixel-aligned.
+- **13-Tap Optical Tilt-Shift Bokeh & Porcelain Grade (`src/display/phaser4Fx.js`):** Upgraded `FilterDioramaGrade` to a 2-ring 13-tap macro bokeh with warm sunlit porcelain highlights and cool sky-bounce indigo shadows.
+- **Cohesive Cool-Indigo Grounding & Carved-Box Dungeons (`src/display/nliDisplay.js`, `src/display/dioramaVfx.js`, `src/entities/Player.js`, `src/entities/Slime.js`, `src/textures/elevationTiers.js`, `src/textures/ground.js`):** Unified SE cast shadows and contact AO across Castle, props, cliffs, hero, and foes; deepened dungeon inner-wall AO and added walk-under West/East doorway stone arch lintels.
+
+### Pass B — Living Water, Quiet Velvet Ground & Cozy Mabe-Style Village
+- **3-Layer Glossy Water Shader & Pond Life (`src/display/phaser4Fx.js`, `src/display/dioramaVfx.js`):** Dual scrolling caustic light web + diagonal sky-reflection sheen + breathing shoreline foam, plus bobbing notched emerald lily pads with lotus buds and gliding underwater fish silhouettes.
+- **Velvety Woodland Ground, Recessed Roads & Clean Stairs (`src/textures/softTerrain.js`, `src/data/maps.js`):** Switched Forest moss from full-map tiling to organic tree-canopy moss glades over velvety meadow turf, added recessed NW road overhang shadows and cobblestone plaza curb rims, excluded stair tiles from wildflower spawns, and kept Nova Village's Castle courtyard cozy and clear of patrolling slimes.
+
+### Pass C — Nintendo Combat Juice, "ITEM GET!" Theatre & Floating Ruby-Heart HUD
+- **Porcelain Sword Smear, Impact Flash & 5-Puff Cartoon Defeat Clouds (`src/display/softVfx.js`):** Added an additive porcelain-white core crescent along sword arcs, radial impact flash rings, and 5-puff billowing toy-cloud defeat pops.
+- **"ITEM GET!" Golden Spotlight Theatre & Floating HUD (`src/scenes/worldInteractions.js`, `src/styles/main.css`):** Opening gear/relic chests dims the chamber briefly with a warm golden spotlight cone and camera micro-zoom; stripped heavy dark boxes from `.hearts` so glossy ruby hearts float cleanly over the world alongside frosted glass HUD pills (`306/306` unit tests).
+
 ## v1.2.0 — Room-Locked Dungeons, Biome Polish & Student-Ready Release (2026-12)
 
 ### Zelda Room-Locked Dungeons & Visual Polish

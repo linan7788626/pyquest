@@ -249,14 +249,14 @@ export function resolveOutdoorTimeOfDay(defKey = '', mode = 'auto') {
 export function cameraPostFxPreset(def, { todMode = null } = {}) {
   if (!def?.ambient) {
     const base = {
-      bloomThreshold: 0.80,
-      bloomRadius: 2.2,
+      bloomThreshold: 0.78,
+      bloomRadius: 2.5,
       bloomAmount: 0.20,
-      saturation: 0.08,
-      vignetteRadius: 0.76,
-      vignetteStrength: 0.13,
-      vignetteColor: 0x1c140c,
-      tiltShift: 0.72,
+      saturation: 0.11,
+      vignetteRadius: 0.78,
+      vignetteStrength: 0.14,
+      vignetteColor: 0x161a2a,
+      tiltShift: 0.84,
       warmth: 1.0,
       coolShadow: 0.85,
     };
@@ -323,9 +323,9 @@ export function cameraPostFxPreset(def, { todMode = null } = {}) {
     vignetteRadius: 0.71,
     vignetteStrength: 0.20,
     vignetteColor: 0x120e1c,
-    tiltShift: 0.58,
-    warmth: 0.85,
-    coolShadow: 0.85,
+    tiltShift: 0.68,
+    warmth: 0.88,
+    coolShadow: 0.95,
   };
 }
 
@@ -349,41 +349,46 @@ vec3 extractBright(vec3 c, float thresh) {
 void main () {
   vec4 base = texture2D(uMainSampler, outTexCoord);
 
-  // 1. Hero-row-driven concentric 9-tap circular Gaussian tilt-shift DOF (ZERO 4-tap ghosting!)
-  // Center ~48% band around hero screen row stays 100.0% razor-sharp.
-  float distFromHero = abs(outTexCoord.y - clamp(uFocusY, 0.25, 0.75));
-  float edgeDof = smoothstep(0.24, 0.49, distFromHero) * clamp(uTilt.x, 0.0, 1.0);
+  // 1. Switch Link's Awakening 13-tap 2-ring creamy optical tilt-shift miniature bokeh
+  // Center ~42% band around hero screen row stays 100.0% razor-sharp; top & bottom bloom smoothly.
+  float distFromHero = abs(outTexCoord.y - clamp(uFocusY, 0.28, 0.72));
+  float edgeDof = smoothstep(0.20, 0.47, distFromHero) * clamp(uTilt.x, 0.0, 1.0);
   vec3 rgb = base.rgb;
   if (edgeDof > 0.004) {
-    vec2 px = (1.0 / uResolution) * (edgeDof * 2.5);
-    vec2 pxIn = px * 0.55;
-    vec3 g = base.rgb * 0.24;
-    g += texture2D(uMainSampler, clamp(outTexCoord + vec2( pxIn.x,    0.0), 0.0, 1.0)).rgb * 0.11;
-    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(-pxIn.x,    0.0), 0.0, 1.0)).rgb * 0.11;
-    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(    0.0, pxIn.y), 0.0, 1.0)).rgb * 0.11;
-    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(    0.0,-pxIn.y), 0.0, 1.0)).rgb * 0.11;
-    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(   px.x,   px.y), 0.0, 1.0)).rgb * 0.08;
-    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(  -px.x,   px.y), 0.0, 1.0)).rgb * 0.08;
-    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(   px.x,  -px.y), 0.0, 1.0)).rgb * 0.08;
-    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(  -px.x,  -px.y), 0.0, 1.0)).rgb * 0.08;
-    rgb = mix(base.rgb, g, smoothstep(0.0, 1.0, edgeDof));
+    vec2 px = (1.0 / uResolution) * (edgeDof * 6.8);
+    vec2 pxIn = px * 0.48;
+    vec2 pxDiag = px * 0.78;
+    vec3 g = base.rgb * 0.16;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(  pxIn.x,      0.0), 0.0, 1.0)).rgb * 0.09;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2( -pxIn.x,      0.0), 0.0, 1.0)).rgb * 0.09;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(     0.0,   pxIn.y), 0.0, 1.0)).rgb * 0.09;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(     0.0,  -pxIn.y), 0.0, 1.0)).rgb * 0.09;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(    px.x,      0.0), 0.0, 1.0)).rgb * 0.06;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(   -px.x,      0.0), 0.0, 1.0)).rgb * 0.06;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(     0.0,     px.y), 0.0, 1.0)).rgb * 0.06;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(     0.0,    -px.y), 0.0, 1.0)).rgb * 0.06;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2( pxDiag.x,  pxDiag.y), 0.0, 1.0)).rgb * 0.06;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(-pxDiag.x,  pxDiag.y), 0.0, 1.0)).rgb * 0.06;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2( pxDiag.x, -pxDiag.y), 0.0, 1.0)).rgb * 0.06;
+    g += texture2D(uMainSampler, clamp(outTexCoord + vec2(-pxDiag.x, -pxDiag.y), 0.0, 1.0)).rgb * 0.06;
+    rgb = mix(base.rgb, g, smoothstep(0.0, 0.92, edgeDof));
   }
 
-  // 2. Crisp porcelain highlight lift (local gleam, zero diagonal ghost taps)
-  rgb += extractBright(rgb, uBloom.x) * (uBloom.z * 0.36);
+  // 2. Glossy porcelain highlight bloom (creamy sunlit gleam on roofs, helmets, water & gems)
+  rgb += extractBright(rgb, uBloom.x) * (uBloom.z * 0.65);
 
-  // 3. Luminance-preserving saturation + single warm-key / cool-shadow diorama grade
+  // 3. Luminance-preserving saturation + warm sunlight key / cool sky-bounce indigo shadows
   float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
   rgb = mix(vec3(luma), rgb, 1.0 + uSaturation);
-  float hiMask = smoothstep(0.45, 0.94, luma);
-  float loMask = smoothstep(0.50, 0.05, luma);
-  rgb += vec3(0.018, 0.011, -0.009) * (hiMask * uTilt.y);
-  rgb += vec3(-0.008, -0.002, 0.014) * (loMask * uTilt.z);
-  rgb = mix(rgb, smoothstep(0.0, 1.0, rgb), 0.035);
+  float hiMask = smoothstep(0.42, 0.92, luma);
+  float loMask = smoothstep(0.52, 0.04, luma);
+  rgb += vec3(0.024, 0.015, -0.010) * (hiMask * uTilt.y);
+  rgb += vec3(-0.011, -0.002, 0.022) * (loMask * uTilt.z);
+  rgb = mix(rgb, smoothstep(0.0, 1.0, rgb), 0.06);
 
   // 4. Smooth subtle circular vignette
   float d = length(outTexCoord - vec2(0.5, 0.5));
-  float vig = smoothstep(uVignette.x * 0.52, uVignette.x * 1.14, d) * uVignette.y;
+  float vig = smoothstep(uVignette.x * 0.54, uVignette.x * 1.15, d) * uVignette.y;
   rgb = mix(rgb, uVigColor, clamp(vig, 0.0, 1.0));
 
   gl_FragColor = vec4(clamp(rgb, 0.0, 1.0), base.a);
@@ -703,25 +708,35 @@ uniform vec2 uSize;
 varying vec2 outTexCoord;
 
 float causticLayer(vec2 uv, float t) {
-  vec2 p = uv * 3.1;
-  float a = sin(p.x * 1.7 + t * 0.9 + cos(p.y * 1.4 - t * 0.65));
-  float b = cos(p.y * 1.9 - t * 0.8 + sin(p.x * 1.5 + t * 0.55));
+  vec2 p = uv * 2.85;
+  float a = sin(p.x * 1.7 + t * 0.95 + cos(p.y * 1.4 - t * 0.65));
+  float b = cos(p.y * 1.9 - t * 0.85 + sin(p.x * 1.5 + t * 0.55));
   float ridge = 1.0 - abs(a + b) * 0.5;
-  return pow(clamp(ridge, 0.0, 1.0), 4.0);
+  return pow(clamp(ridge, 0.0, 1.0), 3.6);
 }
 
 void main () {
   vec2 uv = outTexCoord * (uSize / 128.0);
+  // 1. Crisp scrolling caustic light web
   float c1 = causticLayer(uv, uTime);
-  float c2 = causticLayer(uv * 1.28 + vec2(1.7, -0.9), -uTime * 0.82);
+  float c2 = causticLayer(uv * 1.24 + vec2(1.7, -0.9), -uTime * 0.78);
   float caustic = clamp((c1 * 0.65 + c2 * 0.55), 0.0, 1.0);
 
-  float edgeX = smoothstep(0.0, 0.12, outTexCoord.x) * smoothstep(0.0, 0.12, 1.0 - outTexCoord.x);
-  float edgeY = smoothstep(0.0, 0.14, outTexCoord.y) * smoothstep(0.0, 0.14, 1.0 - outTexCoord.y);
+  // 2. Switch Link's Awakening glossy diagonal sky-reflection sheen bands
+  float diag = uv.x * 0.62 + uv.y * 0.85 - uTime * 0.24;
+  float sheen = pow(clamp(0.5 + 0.5 * sin(diag * 2.4 + sin(uv.x * 1.3 + uTime * 0.4) * 0.6), 0.0, 1.0), 8.0);
+
+  // 3. Soft breathing shoreline foam band near pond perimeter
+  float distEdge = min(min(outTexCoord.x, 1.0 - outTexCoord.x), min(outTexCoord.y, 1.0 - outTexCoord.y));
+  float breath = 0.055 + 0.018 * sin(uTime * 2.1 + uv.x * 1.5);
+  float shoreFoam = smoothstep(breath + 0.055, breath, distEdge) * smoothstep(0.0, 0.025, distEdge);
+
+  float edgeX = smoothstep(0.0, 0.08, outTexCoord.x) * smoothstep(0.0, 0.08, 1.0 - outTexCoord.x);
+  float edgeY = smoothstep(0.0, 0.10, outTexCoord.y) * smoothstep(0.0, 0.10, 1.0 - outTexCoord.y);
   float mask = edgeX * edgeY;
 
-  float alpha = caustic * mask * 0.14;
-  vec3 col = mix(vec3(0.42, 0.88, 0.98), vec3(0.95, 0.99, 0.86), caustic * 0.55);
+  float alpha = clamp((caustic * 0.28 + sheen * 0.22 + shoreFoam * 0.30) * mask, 0.0, 0.52);
+  vec3 col = mix(vec3(0.52, 0.94, 1.0), vec3(1.0, 1.0, 0.94), clamp(caustic * 0.5 + sheen * 0.75 + shoreFoam * 0.85, 0.0, 1.0));
   gl_FragColor = vec4(col * alpha, alpha);
 }
 `;
