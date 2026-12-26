@@ -840,7 +840,8 @@ export function buildField(ch) {
       }
     }
     if (ch.final || ch.fieldKey === 'C11F') {
-      props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(5) });
+      // Place Boss Rush Arena Portal on dry meadow south of the NE coastal pond (y=3..6 is water)
+      props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(9) });
     }
   } else if (ch.fieldKey === 'C6F') {
     // Pass 59 (M79): Starlight Plaza Fountain centerpiece in Ch. 6 Optimization Temple Courtyard (post-rand())

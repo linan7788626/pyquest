@@ -12,6 +12,15 @@
 // ============================================================
 import { T } from '../data/maps.js';
 import { createTraumaShaker, loadScreenShakeEnabled } from '../core/gameFeel.js';
+import {
+  DUNGEON_ROOM_PAN_MS,
+  computeChamberVeilRects,
+  computeRoomCameraBounds,
+  easeOutCubic,
+  lerpRect,
+  resolveDungeonChamber,
+} from '../core/dungeonCamera.js';
+import { fixedFxDepth } from './nliDisplay.js';
 
 const WEBGL_TYPE = 2; // Phaser.WEBGL === 2 (verified in Phaser 4.3.0)
 const BLEND_ADD = 1;  // Phaser.BlendModes.ADD === 1 (verified in Phaser 4.3.0)
@@ -931,14 +940,57 @@ export function resolveSceneCameraZoom({ isCottageInterior = false, isLair = fal
   return 1.05;
 }
 
-/** Configure Phaser 4 tabletop comfort deadzone + initial diorama follow headroom + trauma shaker */
+function syncChamberVeilSprites(veil, chamberRect, worldW, worldH) {
+  if (!veil || !chamberRect) return;
+  const rects = computeChamberVeilRects(chamberRect, worldW, worldH, 1024);
+  if (!rects) return;
+  for (const side of ['top', 'bottom', 'left', 'right']) {
+    const r = rects[side];
+    const obj = veil[side];
+    if (!obj) continue;
+    const visible = r.w > 0.5 && r.h > 0.5;
+    obj.setVisible?.(visible);
+    if (visible) {
+      obj.setPosition?.(r.x, r.y);
+      if (typeof obj.setSize === 'function') obj.setSize(r.w, r.h);
+      else obj.setDisplaySize?.(r.w, r.h);
+    }
+  }
+}
+
+function createChamberVeil(scene, def) {
+  if (!def?.multiRoom || typeof scene?.add?.rectangle !== 'function') return null;
+  const veilColor = typeof def.ambient === 'number' ? def.ambient : 0x0c0916;
+  const veilDepth = fixedFxDepth(scene, 4200);
+  const makeSide = () => scene.add.rectangle(0, 0, 1, 1, veilColor, 1.0)
+    .setOrigin(0, 0)
+    .setDepth(veilDepth);
+  const veil = {
+    top: makeSide(),
+    bottom: makeSide(),
+    left: makeSide(),
+    right: makeSide(),
+    destroy() {
+      this.top?.destroy?.();
+      this.bottom?.destroy?.();
+      this.left?.destroy?.();
+      this.right?.destroy?.();
+    },
+  };
+  scene.events?.once?.('shutdown', () => veil.destroy());
+  return veil;
+}
+
+/** Configure Phaser 4 tabletop comfort deadzone + initial diorama follow headroom + trauma shaker + multi-room dungeon camera lock */
 export function initAdventureCamera(scene) {
   const cam = scene?.cameras?.main;
   if (!cam) return null;
   cam.setDeadzone?.(96, 64);
   // Phaser 4 Camera.js subtracts followOffset from target position => offset = (-dx, -dy)
   cam.setFollowOffset?.(0, 18);
-  scene._advCam = {
+  const def = scene?.def;
+  const pl = scene?.player;
+  const adv = {
     dx: 0,
     dy: -18,
     impX: 0,
@@ -947,8 +999,32 @@ export function initAdventureCamera(scene) {
     impUntil: 0,
     shaker: createTraumaShaker(),
     lastWallMs: typeof performance !== 'undefined' ? performance.now() : 0,
+    roomId: null,
+    curChamber: null,
+    curBounds: null,
+    roomPan: null,
+    roomVeil: null,
+    lastPlX: pl?.x ?? 0,
+    lastPlY: pl?.y ?? 0,
   };
-  return scene._advCam;
+  if (def?.multiRoom && pl) {
+    const chamber = resolveDungeonChamber(pl.x, pl.y, def, null);
+    if (chamber) {
+      const zoom = cam.zoom || 1;
+      const viewW = (cam.width || 1280) / zoom;
+      const viewH = (cam.height || 800) / zoom;
+      const bounds = computeRoomCameraBounds(chamber, viewW, viewH);
+      adv.roomId = chamber.id;
+      adv.curChamber = { ...chamber };
+      adv.curBounds = { ...bounds };
+      cam.setBounds?.(bounds.x, bounds.y, bounds.w, bounds.h);
+      cam.centerOn?.(pl.x, pl.y);
+      adv.roomVeil = createChamberVeil(scene, def);
+      syncChamberVeilSprites(adv.roomVeil, adv.curChamber, def.w * 128, def.h * 128);
+    }
+  }
+  scene._advCam = adv;
+  return adv;
 }
 
 /** Add decaying quadratic camera trauma (`small` | `medium` | `large` | 0..1), honoring comfort toggle */
@@ -990,13 +1066,79 @@ export function updateAdventureCamera(scene, deltaMs = 16.6, { modalOpen = false
   if (modalOpen) return;
 
   const now = scene.time?.now || 0;
+  const def = scene.def;
+
+  // Zelda Link's Awakening Room-Locked Chamber Transitions & Veil (multi-room dungeons)
+  if (def?.multiRoom) {
+    const nextChamber = resolveDungeonChamber(pl.x, pl.y, def, adv.roomId);
+    if (nextChamber) {
+      const zoom = cam.zoom || 1;
+      const viewW = (cam.width || 1280) / zoom;
+      const viewH = (cam.height || 800) / zoom;
+      const targetBounds = computeRoomCameraBounds(nextChamber, viewW, viewH);
+      const worldW = def.w * 128;
+      const worldH = def.h * 128;
+
+      if (!adv.roomId || nextChamber.id !== adv.roomId) {
+        const jumped = !adv.roomId || Math.hypot(pl.x - adv.lastPlX, pl.y - adv.lastPlY) > 480;
+        adv.roomId = nextChamber.id;
+        if (jumped || !adv.curBounds || !adv.curChamber) {
+          adv.roomPan = null;
+          adv.curChamber = { ...nextChamber };
+          adv.curBounds = { ...targetBounds };
+          cam.setBounds?.(targetBounds.x, targetBounds.y, targetBounds.w, targetBounds.h);
+          cam.centerOn?.(pl.x, pl.y);
+          syncChamberVeilSprites(adv.roomVeil, adv.curChamber, worldW, worldH);
+        } else {
+          adv.roomPan = {
+            elapsedMs: 0,
+            durationMs: DUNGEON_ROOM_PAN_MS,
+            fromBounds: { ...adv.curBounds },
+            toBounds: { ...targetBounds },
+            fromChamber: { ...adv.curChamber },
+            toChamber: { ...nextChamber },
+          };
+        }
+      } else if (adv.roomPan) {
+        adv.roomPan.toBounds = targetBounds;
+        adv.roomPan.elapsedMs += Math.max(4, Math.min(50, deltaMs || 16.6));
+        const rawT = Math.min(1, adv.roomPan.elapsedMs / Math.max(1, adv.roomPan.durationMs));
+        const k = easeOutCubic(rawT);
+        const curB = lerpRect(adv.roomPan.fromBounds, adv.roomPan.toBounds, k);
+        const curC = lerpRect(adv.roomPan.fromChamber, adv.roomPan.toChamber, k);
+        adv.curBounds = curB;
+        adv.curChamber = curC;
+        cam.setBounds?.(curB.x, curB.y, Math.max(viewW, curB.w), Math.max(viewH, curB.h));
+        syncChamberVeilSprites(adv.roomVeil, curC, worldW, worldH);
+        if (rawT >= 1) {
+          adv.roomPan = null;
+          adv.curBounds = { ...targetBounds };
+          adv.curChamber = { ...nextChamber };
+          cam.setBounds?.(targetBounds.x, targetBounds.y, targetBounds.w, targetBounds.h);
+          syncChamberVeilSprites(adv.roomVeil, adv.curChamber, worldW, worldH);
+        }
+      } else if (
+        !adv.curBounds ||
+        Math.abs(adv.curBounds.w - targetBounds.w) > 1 ||
+        Math.abs(adv.curBounds.h - targetBounds.h) > 1 ||
+        Math.abs(adv.curBounds.x - targetBounds.x) > 1 ||
+        Math.abs(adv.curBounds.y - targetBounds.y) > 1
+      ) {
+        adv.curBounds = { ...targetBounds };
+        cam.setBounds?.(targetBounds.x, targetBounds.y, targetBounds.w, targetBounds.h);
+      }
+    }
+    adv.lastPlX = pl.x;
+    adv.lastPlY = pl.y;
+  }
+
   let poiX = null;
   let poiY = null;
   let poiWeight = 0;
 
-  // Priority 1: Live Boss within arena engagement radius (820 world px)
+  // Priority 1: Live Boss within arena engagement radius (820 world px; gated to Boss chamber in multi-room dungeons)
   const boss = scene.boss;
-  if (boss?.active && !boss.dead) {
+  if (boss?.active && !boss.dead && (!def?.multiRoom || adv.roomId === 'boss')) {
     const d = Math.hypot(boss.x - pl.x, boss.y - pl.y);
     if (d < 820) {
       poiX = boss.x;

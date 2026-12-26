@@ -551,8 +551,17 @@ export function attachTorchHalo(scene, x, y, depth) {
   return glow;
 }
 
+/** Only Royal Sanctum / Shrine / Cottage interiors receive the cobalt astronomical carpet. */
+export function shouldPlaceRoyalRug(def) {
+  if (!def) return false;
+  if (def.interiorStyle === 'cottage') return true;
+  if (def.floorTexture === 'sf_tile_sanctum_marble') return true;
+  const key = def.key || '';
+  return key === 'VillageSanctum' || key === 'C11L' || key === 'MasterTrial' || key === 'BossRush';
+}
+
 /**
- * Decorate indoor dungeon lairs with royal cobalt-gold crescent carpet (wall-safe)
+ * Decorate indoor dungeon lairs with royal cobalt-gold crescent carpet (Royal Sanctum / Shrine / Cottage only)
  * and twin symmetrical north-wall crescent banners.
  */
 export function decorateDioramaDungeon(scene, def) {
@@ -574,8 +583,8 @@ export function decorateDioramaDungeon(scene, def) {
   const roomH = Math.max(0, maxFy - minFy + 1);
   if (roomW < 6 || roomH < 6) return;
 
-  // 1. Royal crescent carpet under the boss throne (only placed where all tiles are T.DFLOOR)
-  if (has(scene, 'diorama_rug')) {
+  // 1. Royal crescent carpet under the boss throne (Royal Sanctum / Shrine / Cottage interiors only)
+  if (shouldPlaceRoyalRug(def) && has(scene, 'diorama_rug')) {
     const cx = def.boss ? def.boss.x : ((minFx + maxFx + 1) / 2) * 128;
     const cy = def.boss ? def.boss.y + 42 : ((minFy + maxFy + 1) / 2) * 128;
     const clearOfWalls = (wTiles, hTiles) => {

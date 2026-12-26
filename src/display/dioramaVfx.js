@@ -394,14 +394,32 @@ export function attachLivingWater(scene, def) {
       fall.play('sf_waterfall');
       handles.push(fall);
     }
-    if ((def.key === 'C9F' || def.key === 'C11F') && scene.textures?.exists('sf_vfx_beach_shore') && scene.anims?.exists('sf_beach_shore')) {
-      const surf = scene.add.sprite(cx, (pond.maxY + 1) * 128 - 46, 'sf_vfx_beach_shore')
-        .setOrigin(0.5, 0.5)
-        .setDisplaySize(156, 140)
-        .setAlpha(0.84)
-        .setDepth(-5.4);
-      surf.play('sf_beach_shore');
-      handles.push(surf);
+    if ((def.key === 'C9F' || def.key === 'C11F') && hasRipple) {
+      // Subtle translucent seafoam shoreline shimmer along curved Wang sand beach (zero opaque square tile stamp)
+      const shoreY = (pond.maxY + 1) * 128 - 44;
+      for (const offsetX of [-112, 112]) {
+        const sx = cx + offsetX;
+        const stx = Math.floor(sx / 128);
+        if (!tileSet.has(`${stx},${pond.maxY}`)) continue;
+        const lap = scene.add.image(sx, shoreY, 'sf_water_ripple')
+          .setDisplaySize(96, 36)
+          .setTint(0xeefdff)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setAlpha(0.24)
+          .setDepth(-5.4);
+        scene.tweens.add({
+          targets: lap,
+          y: shoreY + 10,
+          scaleX: lap.scaleX * 1.18,
+          alpha: 0.48,
+          duration: 1850,
+          delay: offsetX > 0 ? 700 : 0,
+          yoyo: true,
+          repeat: -1,
+          ease: 'sine.inout',
+        });
+        handles.push(lap);
+      }
     }
   }
   return handles;

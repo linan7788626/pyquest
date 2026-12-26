@@ -182,13 +182,13 @@ describe('Pass 71 (M91) — Free-Form Python & NumPy Astronomy Playground', () =
   });
 });
 
-describe('Pass 72 (M92) — v1.1.0 release hygiene & structural budgets', () => {
-  it('matches v1.1.0 metadata across package.json, betaDiagnostics.js, and index.html', () => {
+describe('Pass 72 (M92) — release metadata hygiene & structural budgets', () => {
+  it('matches v1.2.0 metadata across package.json, betaDiagnostics.js, and index.html', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.equal(PYQUEST_VERSION, '1.1.0');
-    assert.equal(pkg.version, '1.1.0');
-    assert.match(html, /v1\.1\.0/);
+    assert.equal(PYQUEST_VERSION, '1.2.0');
+    assert.equal(pkg.version, '1.2.0');
+    assert.match(html, /v1\.2\.0/);
     assert.ok(fs.existsSync(path.join(ROOT, 'public/og-banner.png')));
   });
 

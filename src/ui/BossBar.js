@@ -75,6 +75,7 @@ export class BossBar {
   }
 
   destroy() {
+    this.root?.classList.remove('show');
     if (typeof document !== 'undefined') {
       document.removeEventListener('pyquest:boss-hp', this._onUpdate);
       document.removeEventListener('pyquest:hud', this._onUpdate);

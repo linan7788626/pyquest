@@ -159,10 +159,10 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush, onMasterT
   if (btnBetaNotes) {
     btnBetaNotes.addEventListener('click', () => {
       showConfirm({
-        title: t(`PyQuest v${PYQUEST_VERSION} · 正式版`, `PyQuest v${PYQUEST_VERSION} · Official Release`),
+        title: t(`PyQuest v${PYQUEST_VERSION} · 织梦盒景正式版`, `PyQuest v${PYQUEST_VERSION} · Diorama Edition`),
         message: t(
-          '11 章天文 Python 冒险（276 题 + 实操沙盒 + 7 连 BOSS 车轮战 + 期末智能备考规划），支持键鼠 / 手柄 / 绘风触屏手柄自动适配。全部存档仅保存在浏览器本地（零追踪、免后端），游玩中可随时按 Esc →「🐞 问题反馈」或答题界面「🐞 题目反馈」一键复制诊断信息。',
-          '11-chapter Python for Astronomy ARPG (276 quizzes + live Python sandbox + 7-Stage Boss Rush + Smart Exam Study Planner) with keyboard, gamepad, and painted auto-detecting touch controls. All progress is stored locally in your browser (zero tracking). Use Esc → "🐞 Feedback" or "🐞 Flag Question" anytime to copy diagnostics.',
+          '7 座手工多室迷宫（织梦岛式分室镜锁 + 7 位零复用首领），完整覆盖 P4A@UCAS 十一周（276 题 + 星途副职业/BP 增幅 + 实操沙盒 + 7 曲管弦芯片配乐 + 极限观星/大师试炼殿 + 自定义键位与字号）。存档仅存于浏览器本地，按 Esc 可随时调整性能、键位、字号或复制诊断信息。',
+          '7 hand-built multi-room Zelda dungeons (room-locked camera transitions + 7 zero-reuse bosses) spanning all 11 P4A@UCAS weeks (276 quizzes + Octopath Starpath Sub-Jobs/BP Boost + live Python sandbox + 7-track music suite + Hardcore/Master Trial + key remapping & text scale). Saves stay local; press Esc anytime for settings or diagnostics.',
         ),
         confirmLabel: t('知道了', 'Got it'),
         cancelLabel: t('关闭', 'Close'),

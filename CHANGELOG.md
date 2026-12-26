@@ -3,6 +3,17 @@
 All notable changes to **PyQuest** (*Python for Astronomy*, P4A@UCAS) are documented here.
 Earlier milestone history (v0.1 – v1.1.0 pre-diorama passes) is archived in [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md).
 
+## v1.2.0 — Room-Locked Dungeons, Biome Polish & Student-Ready Release (2026-12)
+
+### Zelda Room-Locked Dungeons & Visual Polish
+- **Room-Locked Multi-Chamber Camera (`src/core/dungeonCamera.js`, `src/display/phaser4Fx.js`):** All 6-room Zelda dungeons (`SciLair`, `C4L`, `C6L`, `C8L`, `C11L`, `MasterTrial`) now lock the viewport cleanly to each chamber's 4 enclosing stone walls, veil adjacent rooms in 100% opaque architectural shadow, and smoothly glide across doorways over `280ms` (`Cubic.easeOut`) with doorway hysteresis and Boss POI gating.
+- **Full 7-Biome Visual Audit Fixes:**
+  - Moved Ch. 7 (`C11F`) `arena_portal` onto sunlit dry meadow south of the NE coastal pond (`src/data/maps.js`).
+  - Replaced the opaque rectangular coastal shoreline sprite stamp on `C9F`/`C11F` with translucent animated seafoam ripples so curved Wang sand beaches stay silky clean (`src/display/dioramaVfx.js`).
+  - Restricted the cobalt astronomical `diorama_rug` strictly to Royal Sanctum / Shrine / Cottage interiors so Forge Titan (`C4L`), Moss Guardian (`C6L`), and Cosmic Dragon (`C8L`) showcase their bespoke volcanic basalt, mossy travertine, and dark obsidian floors (`src/display/softVfx.js`).
+  - Docked `#fps-comfort-toast` cleanly below `#objective-pill` (`top: 108px; right: 14px`) so it never overlaps `#hero-callout`, `#objective-pill`, or `#minimap-wrap`, and ensured `BossBar.destroy()` clears `#boss-bar` immediately on dungeon exit.
+- **Documentation & Classroom Handoff:** Synced `README.md`, `package.json`, `index.html`, `betaDiagnostics.js`, and refreshed `docs/playtest-guide.md` for immediate 5–10 student UCAS classroom playtests (`302/302` unit tests).
+
 ## v1.1.0 — HD 2.5D Diorama & Nintendo-Grade Polish Release (2026-12)
 
 ### Atmosphere, Visuals & Audio

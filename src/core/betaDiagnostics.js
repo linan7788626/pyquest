@@ -3,7 +3,7 @@
 // Pure, Node-testable helpers with zero PII / zero backend.
 // ============================================================
 
-export const PYQUEST_VERSION = '1.1.0';
+export const PYQUEST_VERSION = '1.2.0';
 export const PYQUEST_REPO_ISSUES_URL = 'https://github.com/linan7788626/pyquest/issues/new';
 
 /**
