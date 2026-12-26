@@ -83,7 +83,7 @@ describe('Phase 0.1 — Quiz option shuffling & re-roll on wrong answer', () => 
 });
 
 describe('Phase 0.2 & 0.3 — Lighter lazy boot (< 8 MB), image cap (<= 500 KB) & Service Worker', () => {
-  it('keeps initial Boot image payload strictly under 8 MB and defers Ch. 2–11 assets', () => {
+  it('keeps initial Boot image payload strictly under 8 MB and defers Ch. 2–7 assets', () => {
     const bootUrls = [];
     const mockBoot = {
       load: {
@@ -116,7 +116,7 @@ describe('Phase 0.2 & 0.3 — Lighter lazy boot (< 8 MB), image cap (<= 500 KB) 
     };
     const queued = loadDeferredAnimSheets(mockLazy);
     assert.equal(queued, DEFERRED_ANIM_KEYS.size);
-    assert.ok(queued >= 100, `Expected substantial deferred Ch. 2–11 asset pool, got ${queued}`);
+    assert.ok(queued >= 100, `Expected substantial deferred Ch. 2–7 asset pool, got ${queued}`);
   });
 
   it('enforces <= 500 KB max single shipped image across public/{anim,nli-preview,vfx}', () => {

@@ -103,13 +103,17 @@ export function jitter(val, pct = 0.05) {
   return val * (1 + (Math.random() * 2 - 1) * pct);
 }
 
-/** Distinct speaker timbre profiles for expressive dialogue blips */
+/** 8 Distinct Nintendo/Octopath speaker voice timbre profiles with harmonic overtones */
 export const SPEAKER_VOICES = Object.freeze({
-  default:  Object.freeze({ freq: 540, type: 'sine',     vol: 0.065, cutoff: 1900, dur: 0.045, slide: 45 }),
-  elder:    Object.freeze({ freq: 390, type: 'triangle', vol: 0.072, cutoff: 1450, dur: 0.055, slide: 35 }),
-  villager: Object.freeze({ freq: 635, type: 'sine',     vol: 0.064, cutoff: 2300, dur: 0.042, slide: 60 }),
-  boss:     Object.freeze({ freq: 235, type: 'sawtooth', vol: 0.055, cutoff: 820,  dur: 0.065, slide: -35 }),
-  tablet:   Object.freeze({ freq: 810, type: 'sine',     vol: 0.058, cutoff: 3100, dur: 0.048, slide: 95 }),
+  default:    Object.freeze({ freq: 540, type: 'sine',     vol: 0.064, cutoff: 1950, dur: 0.045, slide: 42,  overtone: 1.5 }),
+  elder:      Object.freeze({ freq: 345, type: 'triangle', vol: 0.072, cutoff: 1350, dur: 0.062, slide: 28,  overtone: 2.0 }),
+  villager:   Object.freeze({ freq: 660, type: 'sine',     vol: 0.064, cutoff: 2400, dur: 0.040, slide: 68,  overtone: 1.5 }),
+  shopkeeper: Object.freeze({ freq: 720, type: 'triangle', vol: 0.062, cutoff: 2650, dur: 0.042, slide: 80,  overtone: 2.0 }),
+  blacksmith: Object.freeze({ freq: 290, type: 'triangle', vol: 0.075, cutoff: 1180, dur: 0.056, slide: -18, overtone: 1.5 }),
+  guard:      Object.freeze({ freq: 440, type: 'triangle', vol: 0.068, cutoff: 1750, dur: 0.048, slide: 22,  overtone: 1.5 }),
+  hero:       Object.freeze({ freq: 585, type: 'sine',     vol: 0.066, cutoff: 2200, dur: 0.042, slide: 54,  overtone: 2.0 }),
+  boss:       Object.freeze({ freq: 210, type: 'sawtooth', vol: 0.056, cutoff: 780,  dur: 0.072, slide: -42, overtone: 0.5 }),
+  tablet:     Object.freeze({ freq: 840, type: 'sine',     vol: 0.058, cutoff: 3300, dur: 0.052, slide: 110, overtone: 2.0 }),
 });
 
 export const sfx = {
@@ -209,15 +213,26 @@ export const sfx = {
     softTone(233, 0.16, { type: 'triangle', vol: 0.14, slide: -25, cutoff: 900 });
     softTone(185, 0.28, { type: 'triangle', vol: 0.14, slide: -30, delay: 0.14, cutoff: 760 });
   },
-  talk: (profile = 'default') => {
+  talk: (profile = 'default', syllableIdx = 0) => {
     const spec = SPEAKER_VOICES[profile] || SPEAKER_VOICES.default;
-    softTone(Math.round(jitter(spec.freq, 0.045)), spec.dur, {
+    // Expressive melodic syllable inflection contour (avoids robotic flat monotone!)
+    const contour = [1.0, 1.05, 0.97, 1.08, 1.01, 0.95][Math.abs(syllableIdx | 0) % 6];
+    const baseFreq = Math.round(jitter(spec.freq * contour, 0.038));
+    softTone(baseFreq, spec.dur, {
       type: spec.type,
       vol: spec.vol,
       slide: spec.slide,
       cutoff: spec.cutoff,
       attack: 0.004,
     });
+    if (spec.overtone) {
+      softTone(Math.round(baseFreq * spec.overtone), spec.dur * 0.72, {
+        type: 'sine',
+        vol: spec.vol * 0.28,
+        cutoff: Math.min(4200, spec.cutoff * 1.4),
+        attack: 0.004,
+      });
+    }
   },
   doorStep: () => {
     if (!foley.play('door', { vol: 0.44, rateJitter: 0.03 })) {

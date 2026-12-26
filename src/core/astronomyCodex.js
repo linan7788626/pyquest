@@ -1,8 +1,10 @@
 // ============================================================
-// P4A@UCAS 11-Chapter Python for Astronomy Reference Codex (Pass 14 / M34)
+// P4A@UCAS 11-Week Python for Astronomy Reference Codex (Pass 14 / M34)
 // Pure ESM module (zero Phaser / DOM dependencies) powering the Spellbook
 // "🔭 Astro Guide" tab so students can look up formulas & pitfalls anytime.
 // ============================================================
+
+import { CHAPTERS } from '../data/chapters.js';
 
 export const CHAPTER_CHEAT_SHEETS = Object.freeze([
   Object.freeze({
@@ -119,8 +121,9 @@ export const CHAPTER_CHEAT_SHEETS = Object.freeze([
 
 export function filterCheatSheets(query = '', chapterId = 0) {
   const q = String(query || '').trim().toLowerCase();
+  const weeks = chapterId ? CHAPTERS.find(ch => ch.id === chapterId)?.weeks : null;
   return CHAPTER_CHEAT_SHEETS.filter((card) => {
-    if (chapterId > 0 && card.id !== chapterId) return false;
+    if (chapterId && !weeks?.includes(card.id)) return false;
     if (!q) return true;
     const blob = `${card.titleZh} ${card.titleEn} ${card.code} ${card.formulaZh} ${card.formulaEn} ${card.tipZh} ${card.tipEn}`.toLowerCase();
     return blob.includes(q);
@@ -129,16 +132,16 @@ export function filterCheatSheets(query = '', chapterId = 0) {
 
 /**
  * Link's Awakening–style Owl-Knight Statue inscriptions for observatory & sanctum lairs (Pass 45 / M65).
- * Each entry pairs a tactical boss counterplay cue with a P4A@UCAS astronomy pearl.
+ * Keys are teaching weeks. Each dungeon uses its chapter's opening week.
  */
 export const OWL_STATUE_INSCRIPTIONS = Object.freeze({
   4: Object.freeze({
     zh: [
-      '「当星辰大法师高举法杖吟唱预警光束时，立刻拉响【I / X】星辰弓——一箭即可触发『⚡ 破咏暴击』并打断弹幕！」',
+      '「黑曜熔炉巨像重击地面时，看准时机用飞羽跃过熔岩震荡环！」',
       '「星图箴言：用 Astropy Quantity 携带物理单位并调用 SkyCoord.separation()，切莫把球面天区当作平面直角坐标。」',
     ],
     en: [
-      '"When the Astral Archmage raises its staff overhead to channel warning beams, loose an Astral Arrow with [I / X] for an instant Interrupt Crit!"',
+      '"When the Forge Titan slams the ground, time a Feather jump to clear the expanding lava ring!"',
       '"Star-Chart Lore: Keep physical units attached with Astropy Quantity and measure spherical angles via SkyCoord.separation()."',
     ],
   }),
@@ -164,11 +167,11 @@ export const OWL_STATUE_INSCRIPTIONS = Object.freeze({
   }),
   8: Object.freeze({
     zh: [
-      '「暗物质泰坦掀动引力井与震地环时，善用【Shift / K】幻影冲刺挣脱吸力，再以【U / Z】飞羽跳跃跨过冲击波！」',
+      '「星穹引力幻龙掀动引力井与震地环时，善用【Shift / K】幻影冲刺挣脱吸力，再以【U / Z】飞羽跳跃跨过冲击波！」',
       '「晕环箴言：可见星盘与 NFW 暗物质晕的速度贡献按平方和开根号叠加（v² = v_disk² + v_nfw²），而非线性相加。」',
     ],
     en: [
-      '"Break free of the NFW Titan’s gravity pull with Phantom Dash [Shift / K], and vault its ground shockwaves with [U / Z]!"',
+      '"Break free of the Gravity Dragon’s pull with Phantom Dash [Shift / K], and vault its ground shockwaves with [U / Z]!"',
       '"Halo Lore: Add stellar disk and NFW dark-matter circular velocities in quadrature (v² = v_disk² + v_nfw²), never linearly."',
     ],
   }),
@@ -184,11 +187,11 @@ export const OWL_STATUE_INSCRIPTIONS = Object.freeze({
   }),
   10: Object.freeze({
     zh: [
-      '「幻言魔像分化三道身影时切勿盲目挥剑——仔细观察脚下泛起金色验证光环的那一尊，才是真正能扣血的本体！」',
+      '「日食幻影镜主分化三道身影时切勿盲目挥剑——仔细观察脚下泛起金色验证光环的那一尊，才是真正能扣血的本体！」',
       '「验证箴言：面对 AI 生成的优雅代码，先用已知解析解与边界条件写 assert np.isclose 单元测试，通过验证再接入管线。」',
     ],
     en: [
-      '"When the Hallucination Golem splits into three, inspect their feet — only the real boss bears the glowing golden verification ring!"',
+      '"When the Mirror Sovereign splits into three, inspect their feet — only the real boss bears the glowing golden verification ring!"',
       '"Verification Lore: Never trust plausible AI code by eye alone; lock down analytic cases and edge bounds with assert np.isclose tests."',
     ],
   }),
@@ -215,7 +218,8 @@ export const OWL_STATUE_INSCRIPTIONS = Object.freeze({
 });
 
 export function getOwlStatueLines(chapterId, lang = 'zh') {
-  const entry = OWL_STATUE_INSCRIPTIONS[Number(chapterId)] || OWL_STATUE_INSCRIPTIONS.default;
+  const week = CHAPTERS.find(ch => ch.id === Number(chapterId))?.week;
+  const entry = OWL_STATUE_INSCRIPTIONS[week] || OWL_STATUE_INSCRIPTIONS.default;
   return lang === 'en' ? entry.en : entry.zh;
 }
 

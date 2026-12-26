@@ -2,6 +2,7 @@
 // 用法: node scripts/e2e.mjs（需要先 npm run dev）
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
+import { bossMaxHpFor } from '../src/core/bossGrammar.js';
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173/';
 mkdirSync('scripts/shots', { recursive: true });
@@ -170,7 +171,7 @@ const bossHpAfterHit = await page.evaluate(() => {
   const s = window.__PYQUEST__.scene('Dungeon');
   return s.boss ? s.boss.hp : -1;
 });
-check(bossHpAfterHit === 9, `破盾后挥剑可命中 BOSS（hp=${bossHpAfterHit}）`);
+check(bossHpAfterHit === bossMaxHpFor('slime') - 1, `破盾后挥剑可命中 BOSS（hp=${bossHpAfterHit}）`);
 
 await page.evaluate(() => {
   const s = window.__PYQUEST__.scene('Dungeon');

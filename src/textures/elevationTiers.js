@@ -71,7 +71,7 @@ export function buildOutdoorElevation(def) {
     ledgeSet.add('20,15');
     ledgeSet.add('21,15');
   } else {
-    // Outdoor fields (Ch. 2–11): Northern Lair Approach Terrace (Tier 1) + optional NE Highland Ridge (Tier 2)
+    // Outdoor fields (Ch. 2–7): Northern Lair Approach Terrace (Tier 1) + optional NE Highland Ridge (Tier 2)
     const cx = Math.floor(w / 2) - 1;
     const northCut = Math.min(5, Math.floor(h * 0.24));
     for (let y = 0; y <= northCut; y++) {

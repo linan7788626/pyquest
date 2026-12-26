@@ -54,7 +54,7 @@ export function buildSeam(
   const scene = (key) => game.scene.getScene(key);
   const active = () => sceneKeys
     .map((k) => game.scene.getScene(k))
-    .find((s) => s && (s.scene.isActive() || s.scene.isPaused()));
+    .find((s) => s && !s.titlePreview && (s.scene.isActive() || s.scene.isPaused()));
 
   /** 全局状态快照（纯 JSON 数据，evaluate 返回值可序列化） */
   function state() {

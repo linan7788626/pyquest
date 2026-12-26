@@ -1,5 +1,5 @@
 // ============================================================
-// BossMossGuardian (Ancient Moss & Waterfall Guardian — Ch. 6 C6L & Boss Rush Stage 3)
+// BossMossGuardian (Ancient Moss & Waterfall Guardian — Ch. 5 C6L & Boss Rush)
 // - Full 8-frame 256×256 animated boss (sf_boss_moss_guardian)
 // - Alternates Verdant Root-Slam Shockwave (vaultable via Roc's Feather Jump U/Z)
 //   and Waterfall Spore Volley (3 / 5 parryable turquoise spore orbs)

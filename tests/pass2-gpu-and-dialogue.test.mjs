@@ -116,7 +116,8 @@ test('DialogueBox infers speaker voices and applies natural punctuation cadence 
   assert.equal(inferSpeakerVoice('NFW Dark Matter Dragon'), 'boss');
   assert.equal(inferSpeakerVoice('封印石门'), 'tablet');
   assert.equal(inferSpeakerVoice('🎯 Village Training Post'), 'tablet');
-  assert.equal(inferSpeakerVoice('铁匠大叔'), 'villager');
+  assert.equal(inferSpeakerVoice('铁匠大叔'), 'blacksmith');
+  assert.equal(inferSpeakerVoice('村民阿星'), 'villager');
   assert.equal(inferSpeakerVoice('Unknown'), 'default');
 
   const normal = charCadenceDelayMs([{ key: false, s: '星' }]);

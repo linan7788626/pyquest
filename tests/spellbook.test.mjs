@@ -175,6 +175,15 @@ test('formatProgressSummary produces readable bilingual classroom report', () =>
   assert.equal(medals.find((m) => m.id === 's_rank').unlocked, true);
   assert.equal(medals.find((m) => m.id === 'ucas_grad').unlocked, false);
 
+  const unlocked = (id) => computeAchievements(G).find((m) => m.id === id).unlocked;
+  assert.equal(unlocked('part1_clear'), false);
+  G.progress[6].done = true;
+  assert.equal(unlocked('part1_clear'), true);
+  G.progress[7].done = true;
+  assert.equal(unlocked('ucas_grad'), false, 'Skipping earlier chapters is not graduation');
+  for (const { id } of CHAPTERS) G.progress[id].done = true;
+  assert.equal(unlocked('ucas_grad'), true);
+
   // Streak awards bonus heal every 3 consecutive first-try solves
   resetState();
   assert.equal(recordQuizSolve(G, 'v1', 1, { hadMiss: false }).bonusHeal, false);

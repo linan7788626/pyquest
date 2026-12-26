@@ -356,10 +356,10 @@ export const ANIM_KEYS = Object.freeze([
 /**
  * Keys not needed on the Title Screen or Ch. 1 Nova Village overworld.
  * Lazy-loaded on demand in WorldScene.preload() when entering cottages, dungeons,
- * Chapters 2–11, or Boss Rush — cutting initial campus boot payload under 8 MB.
+ * Chapters 2–7, or Boss Rush — cutting initial campus boot payload under 8 MB.
  */
 export const DEFERRED_ANIM_KEYS = Object.freeze(new Set([
-  // Ch. 2–11 Bosses & Boss Rush
+  // Ch. 2–7 Bosses & Boss Rush
   'sf_boss_moss_guardian',
   'sf_boss_golem',
   'sf_boss_archmage',
@@ -369,7 +369,7 @@ export const DEFERRED_ANIM_KEYS = Object.freeze(new Set([
   'sf_boss_serpent_head',
   'sf_boss_serpent_seg',
   'sf_boss_slime_king',
-  // Ch. 2–11 Enemies & Field Scholars
+  // Ch. 2–7 Enemies & Field Scholars
   'sf_enemy_mimic',
   'sf_enemy_bat',
   'sf_enemy_goblin',
@@ -393,7 +393,7 @@ export const DEFERRED_ANIM_KEYS = Object.freeze(new Set([
   'sf_hero_swim_4dir',
   'sf_hero_push_4dir',
   'sf_hero_item_get',
-  // Ch. 2–11 & Indoor Animated Props/FX
+  // Ch. 2–7 & Indoor Animated Props/FX
   'sf_plaza_fountain_3f',
   'sf_campfire_lit_4f',
   'sf_vfx_beach_shore',
@@ -403,7 +403,7 @@ export const DEFERRED_ANIM_KEYS = Object.freeze(new Set([
   'sf_vfx_pot_shards',
   'sf_chest_open_seq_3f',
   'sf_vfx_bomb_explosion',
-  // Ch. 2–11 & Interior Wang / Biome Tiles
+  // Ch. 2–7 & Interior Wang / Biome Tiles
   'sf_wang_grass_slate',
   'sf_wang_dirt_slate',
   'sf_wang_floor_basalt',
@@ -471,7 +471,7 @@ export const DEFERRED_ANIM_KEYS = Object.freeze(new Set([
   'sf_lamp_wall',
   'sf_item_armor_white',
   'sf_item_armor_dark',
-  // Ch. 2–11 Outdoor Biome Props & Elevation (note: cliff_face/corner/ledge/stairs stay in Boot for Village 2.5D tiers!)
+  // Ch. 2–7 Outdoor Biome Props & Elevation (note: cliff_face/corner/ledge/stairs stay in Boot for Village 2.5D tiers!)
   'sf_cliff_waterfall',
   'sf_bridge_rope_h',
   'sf_bridge_rope_v',

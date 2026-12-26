@@ -1053,7 +1053,7 @@ kbd {
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ================= 世界地图（Tab 呼出） =================
-   一张羊皮纸大地图：八章地形色块 + landmark 小图标 + 弯曲小径。
+   一张羊皮纸大地图：七章地形色块 + landmark 小图标 + 弯曲小径。
    地标三态：done 已通关 = 亮金 / 可进入 = 深紫 / locked = 墨紫。 */
 #map-backdrop {
   position: absolute; inset: 0;
@@ -1707,6 +1707,18 @@ kbd {
     linear-gradient(180deg, #1b213e 0%, #2c2446 54%, #3f2d45 100%);
   gap: 10px;
   padding: 14px 20px;
+}
+/* AAA Track 1: Live sunlit Nova Village diorama shines right behind the floating golden Title emblem */
+#title.title-live-diorama {
+  background:
+    radial-gradient(66% 58% at 50% 42%, rgba(16, 14, 28, .26) 0%, rgba(14, 12, 26, .46) 56%, rgba(12, 10, 22, .72) 100%);
+}
+#title.title-live-diorama .stars { opacity: .26; }
+#title.title-live-diorama .keys,
+#title.title-live-diorama .title-sub-actions button,
+#title.title-live-diorama .title-classroom-bar button {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 .title-emblem {
   position: relative;
@@ -2484,13 +2496,19 @@ kbd {
 }
 #boss-intro.show { opacity: 1; }
 #boss-intro .bi-bar {
-  position: absolute; left: 0; right: 0; height: 32px;
-  background: linear-gradient(180deg, rgba(16, 10, 26, .84), rgba(16, 10, 26, .55));
-  transform: scaleY(0); transition: transform .24s ease-out;
+  position: absolute; left: 0; right: 0; height: 54px;
+  background: linear-gradient(180deg, rgba(10, 8, 20, .96) 0%, rgba(14, 10, 26, .88) 100%);
+  border-bottom: 1.5px solid rgba(255, 214, 112, .52);
+  transform: scaleY(0); transition: transform .30s cubic-bezier(.22, 1, .36, 1);
 }
 #boss-intro .bi-bar-top { top: 0; transform-origin: top; }
-#boss-intro .bi-bar-bot { bottom: 0; transform-origin: bottom; background: linear-gradient(0deg, rgba(16, 10, 26, .84), rgba(16, 10, 26, .55)); }
+#boss-intro .bi-bar-bot {
+  bottom: 0; transform-origin: bottom;
+  background: linear-gradient(0deg, rgba(10, 8, 20, .96) 0%, rgba(14, 10, 26, .88) 100%);
+  border-bottom: none; border-top: 1.5px solid rgba(255, 214, 112, .52);
+}
 #boss-intro.show .bi-bar { transform: scaleY(1); }
+#boss-intro.bars-only .bi-plate { opacity: 0; transform: scale(.92); }
 .bi-plate {
   padding: 12px 38px; border-radius: 14px; text-align: center;
   background: linear-gradient(90deg, rgba(24, 14, 38, 0) 0%, rgba(28, 16, 46, .9) 18%, rgba(28, 16, 46, .9) 82%, rgba(24, 14, 38, 0) 100%);

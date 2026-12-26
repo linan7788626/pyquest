@@ -191,7 +191,7 @@ export function runVerify() {
     const rankStr = r.source === 'bossrush'
       ? `<span class="mn-rank mn-rank--${esc(r.rank || 'B')}">⚔️ ${esc(r.timeLabel || '')} · ${esc(r.rank || 'B')} (${r.hits ?? 0} hits)</span>`
       : ((r.ranks || []).map((rk, i) => (
-        rk ? `<span class="mn-rank mn-rank--${rk}">W${i + 1}:${rk}</span>` : ''
+        rk ? `<span class="mn-rank mn-rank--${rk}">Ch.${i + 1}:${rk}</span>` : ''
       )).filter(Boolean).join(' ') || '<span class="ta-muted">—</span>');
     const hcBadge = r.hardcore ? `<span class="ta-hc-tag">★ HC</span>` : '';
     const codeHtml = r.status === 'tampered'

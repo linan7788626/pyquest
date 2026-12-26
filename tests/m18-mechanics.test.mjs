@@ -161,7 +161,7 @@ test('Diorama FX preference persists cleanly in independent pyquest:fx key', () 
   assert.equal(store.has('pyquest:save:v2'), false, 'must never touch pyquest:save:v2');
 });
 
-test('Dungeon, Cave, and all Ch. 3-11 Lairs include clear Push-Crate, Pressure-Plate & Cracked-Wall puzzles', () => {
+test('Dungeon, Cave, and all Ch. 3–7 Lairs include clear Push-Crate, Pressure-Plate & Cracked-Wall puzzles', () => {
   const lairs = [
     buildDungeon(CHAPTERS[0]),
     buildCave(CHAPTERS[1]),
@@ -251,7 +251,7 @@ test('findNearestLiftableBarrel & computeThrownArc locate unbroken barrels and c
   }
 });
 
-test('All 11 chapter lairs place rhythmic floor_spikes and liftable barrels on walkable DFLOOR with safe clearance', () => {
+test('All campaign lairs place rhythmic floor_spikes and liftable barrels on walkable DFLOOR with safe clearance', () => {
   const lairs = [
     buildDungeon(CHAPTERS[0]),
     buildCave(CHAPTERS[1]),

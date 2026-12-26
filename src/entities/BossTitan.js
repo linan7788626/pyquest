@@ -1,8 +1,8 @@
 // ============================================================
-// BossTitan (Shockwave Golem / Gravity Halo — Ch. 5 Lag Troll,
-// Ch. 8 NFW Dragon, Ch. 11 Tri-Path Gatekeeper)
+// BossTitan (Shockwave Golem / Gravity Halo — Ch. 4 Forge Titan,
+// Ch. 6 NFW Dragon)
 // - Telegraphs expanding ground shockwave slam rings
-// - On Ch. 8 (NFW Dark Matter Halo), adds a visible Gravity Well pull!
+// - On Ch. 6 (NFW Dark Matter Halo), adds a visible Gravity Well pull!
 // - Honors knockUntil for deterministic E2E pinBoss()
 // ============================================================
 import Phaser from 'phaser';

@@ -1,8 +1,8 @@
 // ============================================================
-// BossCaster (Arcane Projectile Caster — Ch. 4 Unit Warlock,
-// Ch. 7 Fourier Phantom, Ch. 9 Bayesian Priest)
+// BossCaster (Arcane Projectile Caster — Unit Warlock,
+// Fourier Phantom, Bayesian Priest)
 // - Teleports between arena anchors & casts dodgeable projectile volleys
-//   (Ch. 7 Fourier Phantom fires sinusoidal wave orbs; Ch. 4/9 cast radial bursts)
+//   (Fourier Phantom fires sinusoidal wave orbs; others cast radial bursts)
 // - Honors knockUntil for deterministic E2E pinBoss()
 // ============================================================
 import Phaser from 'phaser';

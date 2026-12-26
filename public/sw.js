@@ -4,7 +4,7 @@
 // - Network-first for HTML documents (never traps stale releases)
 // - Cache-first for hashed JS/CSS chunks and static game art/audio
 // ============================================================
-const CACHE_NAME = 'pyquest-cache-v1.1.0-p0';
+const CACHE_NAME = 'pyquest-cache-v1.2.1';
 const SHELL_FILES = [
   './',
   './index.html',

@@ -1,14 +1,14 @@
 // ============================================================
-// Python 题库（P4A@UCAS 八周课程对齐）
+// Python 题库（P4A@UCAS 十一周课程对齐）
 // 每题包含：章节 chapter（周次标签）、难度 tier、说明、代码块（支持高亮）、
 // 选项、正确项、讲解；fill: true 表示代码填空题
 //
-// 题池按章组织（池内同难度，符文石随机抽题，难度一致）：
+// 题池按周组织（池内同难度，符文石随机抽题，难度一致）：
 //   第一章 W1：w1field(变量/字符串/运算符) w1lair(列表/元组/输出) w1boss
 //   第二章 W2：w2field(函数) w2heal(字典) w2lair(条件/循环) w2boss
 //   第三章 W3：w3shard(NumPy) w3heal(绘图/科学计算/蒙特卡洛) w3boss
-//   第四章 W4-W8：每章三池 {w}shard/{w}lair/{w}boss（天文包/加速/数值方法/
-//   信号/暗物质；heal 与 lair 共用池），tier 每章递进 3 档（w4=11/12/13 → w8=23/24/25）
+//   W4–W11：每周三池 w{周次}shard / lair / boss，难度按周递进，
+//   每周三档（w4=11/12/13 → w11=32/33/34）。
 // 第三章起地图符文槽位由通用生成器铺设（c{章}s{n}/h{n}/l{n}/boss），
 // 槽位→题池映射从 chapters.js 注册表自动生成。
 // ============================================================
@@ -18,7 +18,7 @@ import { CHAPTERS } from './chapters.js';
 export const QUESTIONS = {
   // ============ W1 · 变量 / 字符串 / 运算符（w1field · 难度 1）============
   v1: {
-    chapter: '第一章 · 变量',
+    chapter: '第一周 · 变量',
     tier: 1,
     prompt: '旅人啊，"变量"就像魔法口袋：给名字，装东西。想用口袋「sword」装下攻击力 5，该念哪句咒语？',
     code: '___  = 5\nprint(sword)',
@@ -28,7 +28,7 @@ export const QUESTIONS = {
     explain: '变量用「名字 = 值」来创建。sword = 5 表示把 5 装进 sword 这个口袋，之后 print(sword) 就会显示 5。',
   },
   v2: {
-    chapter: '第一章 · 变量',
+    chapter: '第一周 · 变量',
     tier: 1,
     prompt: '变量可以互相传递！金币 gold 是 10，把它交给背包 bag，再花掉 4。最后 bag 里剩多少？',
     code: 'gold = 10\nbag = gold\ngold = gold - 4\nprint(bag)',
@@ -37,7 +37,7 @@ export const QUESTIONS = {
     explain: 'bag = gold 是把 10 复制了一份装进去。之后修改 gold 并不会影响 bag，所以 bag 仍然是 10。',
   },
   v3: {
-    chapter: '第一章 · 变量',
+    chapter: '第一周 · 变量',
     tier: 1,
     prompt: '字符串要用「成对的引号」包裹。想正确打印出 PyQuest，空格里该填什么？',
     code: 'name = PyQuest   ← 报错！名字没加引号\n\nname = ___\nprint(name)',
@@ -47,7 +47,7 @@ export const QUESTIONS = {
     explain: '文字内容（字符串）必须用成对的引号包住："PyQuest" 或 \'PyQuest\' 都可以，但左引号和右引号要匹配。',
   },
   v4: {
-    chapter: '第一章 · 数据类型',
+    chapter: '第一周 · 数据类型',
     tier: 1,
     prompt: '数字和文字是两种不同的「材料」！字符串 "7" 和数字 3 直接相加，会发生什么？',
     code: 'print("7" + 3)',
@@ -56,7 +56,7 @@ export const QUESTIONS = {
     explain: '字符串和数字不能直接相加，Python 会抛出 TypeError。想先转成数字再相加，要写 int("7") + 3，结果才是 10。',
   },
   v5: {
-    chapter: '第一章 · 运算符',
+    chapter: '第一周 · 运算符',
     tier: 1,
     prompt: '除了 + - * /，Python 还有两个「分割宝物」的运算符。这条咒语会打印什么？',
     code: 'print(17 // 5, 17 % 5)',
@@ -65,7 +65,7 @@ export const QUESTIONS = {
     explain: '// 是整除（向下取整），17 // 5 = 3；% 是取余数，17 % 5 = 2。print 用逗号连打两项时中间以空格分隔。',
   },
   v6: {
-    chapter: '第一章 · 变量',
+    chapter: '第一周 · 变量',
     tier: 1,
     prompt: '口袋里的东西可以随时更换！口袋 x 先装 1，再装「原来的 x 加 1」。最后打印出什么？',
     code: 'x = 1\nx = x + 1\nprint(x)',
@@ -74,7 +74,7 @@ export const QUESTIONS = {
     explain: 'x = x + 1 的意思是：取出 x 现在的值（1），加 1 得到 2，再装回 x。变量可以被反复重新赋值，新值会覆盖旧值。',
   },
   v7: {
-    chapter: '第一章 · 数据类型',
+    chapter: '第一周 · 数据类型',
     tier: 1,
     prompt: 'type 是「鉴定魔法」：看看口袋里装的是什么材料。x 装着整数 42，鉴定结果是什么？',
     code: 'x = 42\nprint(type(x))',
@@ -83,7 +83,7 @@ export const QUESTIONS = {
     explain: '整数是 int、字符串是 str、小数是 float、真假值是 bool。type(42) 显示 <class \'int\'>。',
   },
   v8: {
-    chapter: '第一章 · 字符串',
+    chapter: '第一周 · 字符串',
     tier: 1,
     prompt: '字符串也可以做「加法」！两条咒语拼在一起，最后打印什么？',
     code: 'a = "星"\nb = "图"\nprint(a + b)',
@@ -92,7 +92,7 @@ export const QUESTIONS = {
     explain: '字符串 + 字符串 是拼接：首尾相连变成 "星图"。注意拼接不会自动加空格（print 的逗号才会）。',
   },
   v9: {
-    chapter: '第一章 · 字符串',
+    chapter: '第一周 · 字符串',
     tier: 1,
     prompt: '字符串还能「自我复制」！print 会显示出什么？',
     code: 'print("=" * 3)',
@@ -101,7 +101,7 @@ export const QUESTIONS = {
     explain: '字符串 * 整数 表示重复拼接："=" * 3 得到 "==="。这个手法常用来打印分隔线。',
   },
   v10: {
-    chapter: '第一章 · 运算符',
+    chapter: '第一周 · 运算符',
     tier: 1,
     prompt: '乘方有自己的专属运算符！这条咒语打印什么？',
     code: 'print(2 ** 3)',
@@ -110,7 +110,7 @@ export const QUESTIONS = {
     explain: '** 是乘方运算符：2 ** 3 = 2×2×2 = 8。注意和 *（乘法）区分，也和 ^（别的语言的乘方，Python 里是位异或）区分。',
   },
   v11: {
-    chapter: '第一章 · 运算符',
+    chapter: '第一周 · 运算符',
     tier: 1,
     prompt: '先乘除后加减！这条咒语打印什么？',
     code: 'print(2 + 3 * 4)',
@@ -119,7 +119,7 @@ export const QUESTIONS = {
     explain: '和数学一样，* 优先于 +：先算 3 * 4 = 12，再加 2 得 14。想先算加法要加括号：(2 + 3) * 4 = 20。',
   },
   v12: {
-    chapter: '第一章 · 数据类型',
+    chapter: '第一周 · 数据类型',
     tier: 1,
     prompt: '除法永远返回小数（float）！这条咒语打印什么？',
     code: 'print(6 / 2)',
@@ -128,7 +128,7 @@ export const QUESTIONS = {
     explain: 'Python 3 的 / 是真除法，结果总是 float：6 / 2 = 3.0（带小数点）。想要整数结果用 //：6 // 2 = 3。',
   },
   v13: {
-    chapter: '第一章 · 变量',
+    chapter: '第一周 · 变量',
     tier: 1,
     prompt: '给口袋起名字有规矩：只能用字母、数字和下划线，而且不能用数字开头。下面哪个名字是合法的？',
     code: '___ = 100   ← 哪个名字能通过？',
@@ -140,7 +140,7 @@ export const QUESTIONS = {
 
   // ============ W1 · 列表 / 元组 / 输出（w1lair · 难度 2）============
   d1: {
-    chapter: '第一章 · 输出',
+    chapter: '第一周 · 输出',
     tier: 2,
     prompt: 'print 是「公告魔法」，f 字符串能把变量嵌进文字里。这条咒语会说出什么？',
     code: 'hp = 3\nprint(f"生命值: {hp}")',
@@ -149,7 +149,7 @@ export const QUESTIONS = {
     explain: 'f 字符串（f"..."）里的大括号 {hp} 会被替换成变量的值 3，其余文字原样显示。',
   },
   d6: {
-    chapter: '第一章 · 输出',
+    chapter: '第一周 · 输出',
     tier: 2,
     prompt: 'print 可以一次显示多组内容，用逗号隔开。这条咒语会打印什么？',
     code: 'name = "皮皮"\nhp = 3\nprint(name, hp)',
@@ -158,7 +158,7 @@ export const QUESTIONS = {
     explain: 'print 用逗号连接多项时，输出中间会自动加一个空格：皮皮 3。注意这和字符串拼接不同：+ 拼接不会自动加空格。',
   },
   f6: {
-    chapter: '第一章 · 元组',
+    chapter: '第一周 · 元组',
     tier: 2,
     prompt: '元组 tuple 是「封蜡的卷轴」——写好就不能改！尝试修改会怎样？',
     code: 'point = (3, 5)\npoint[0] = 10',
@@ -167,7 +167,7 @@ export const QUESTIONS = {
     explain: '元组是不可变序列：创建之后不能修改元素，赋值会抛出 TypeError。需要随时修改的数据就用列表 [ ]。',
   },
   f13: {
-    chapter: '第一章 · 元组',
+    chapter: '第一周 · 元组',
     tier: 2,
     prompt: '元组也像一排有编号的宝箱，同样从 0 开始数！point[1] 取出的是哪个？',
     code: 'point = (3, 5)\nprint(point[1])',
@@ -176,7 +176,7 @@ export const QUESTIONS = {
     explain: '元组的索引规则和列表一样：point[0] 是 3，point[1] 是 5。区别只在于元组创建后不能修改。',
   },
   f14: {
-    chapter: '第一章 · 元组',
+    chapter: '第一周 · 元组',
     tier: 2,
     prompt: '元组可以「一口气拆开」装进多个变量！这段咒语打印什么？',
     code: 'x, y = (10, 20)\nprint(y)',
@@ -185,7 +185,7 @@ export const QUESTIONS = {
     explain: 'x, y = (10, 20) 会按位置拆开：10 装进 x，20 装进 y。所以 print(y) 打印 20。这个手法叫「解包」，交换两个变量也常用它。',
   },
   f15: {
-    chapter: '第一章 · 元组',
+    chapter: '第一周 · 元组',
     tier: 2,
     prompt: '只装一件宝物的元组，要多加一个逗号才算元组！len(t) 的结果是？',
     code: 't = (5,)\nprint(len(t))',
@@ -194,7 +194,7 @@ export const QUESTIONS = {
     explain: '(5,) 带着逗号，是货真价实的「单元素元组」，长度为 1。写成 (5) 只是一个普通数字 5 多套了层括号，根本不是元组！',
   },
   l1: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: '列表是「一排有编号的宝箱」，编号（索引）从 0 开始数！想拿出「剑」，方框里该填几？',
     code: 'bag = ["药水", "剑", "盾"]\nprint(bag[___])',
@@ -204,7 +204,7 @@ export const QUESTIONS = {
     explain: '列表索引从 0 开始：bag[0] 是 "药水"，bag[1] 是 "剑"，bag[2] 是 "盾"。数编号时要从 0 数起！',
   },
   l2: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: 'append 是「往队伍末尾加入新成员」。执行这段咒语后，len 数出来的队伍有几人？',
     code: 'team = ["勇者", "史莱姆"]\nteam.append("长老")\nprint(len(team))',
@@ -213,7 +213,7 @@ export const QUESTIONS = {
     explain: 'append 把 "长老" 加到列表末尾，列表变成 3 个元素，len(team) 返回长度 3。',
   },
   l3: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: '列表里的宝物可以直接替换！执行后 bag[1] 变成了什么？',
     code: 'bag = ["药水", "剑", "盾"]\nbag[1] = "圣剑"\nprint(bag[1])',
@@ -222,7 +222,7 @@ export const QUESTIONS = {
     explain: '用 索引 = 新值 可以直接替换元素：bag[1] = "圣剑" 把原来的 "剑" 覆盖成了 "圣剑"。',
   },
   l4: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: '切片 [:] 是「从宝箱排里截取一段」！nums[1:4] 取出的是哪些？',
     code: 'nums = [0, 1, 2, 3, 4]\nprint(nums[1:4])',
@@ -231,7 +231,7 @@ export const QUESTIONS = {
     explain: '切片 nums[起:止] 取索引从「起」到「止-1」的元素（含头不含尾）：[1:4] 取索引 1、2、3，即 [1, 2, 3]。',
   },
   l5: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: 'in 是「搜查魔法」：物品在不在背包里，一查便知。这条咒语打印什么？',
     code: 'bag = ["药水", "剑", "盾"]\nprint("剑" in bag, "弓" in bag)',
@@ -240,7 +240,7 @@ export const QUESTIONS = {
     explain: 'in 判断元素是否存在于列表中，返回布尔值："剑" 在 bag 里 → True；"弓" 不在 → False。',
   },
   l7: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: '索引还能倒着数！-1 永远指向最后一个成员。这条咒语打印什么？',
     code: 'bag = ["药水", "剑", "盾"]\nprint(bag[-1])',
@@ -249,7 +249,7 @@ export const QUESTIONS = {
     explain: '负索引从末尾往前数：bag[-1] 是最后一个 "盾"，bag[-2] 是 "剑"，bag[-3] 是 "药水"。想拿队伍末尾的东西用 -1 最方便。',
   },
   l8: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: '切片的起点和终点都可以偷懒省略！nums[:2] 取出的是哪些？',
     code: 'nums = [0, 1, 2, 3, 4]\nprint(nums[:2])',
@@ -258,7 +258,7 @@ export const QUESTIONS = {
     explain: '省略起点表示「从头开始」：nums[:2] 等价于 nums[0:2]，取索引 0、1（含头不含尾），即 [0, 1]。省略终点 nums[2:] 则是取到末尾。',
   },
   l9: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: 'append 的反义词是 pop：把队尾的成员「请出去」，还会告诉你请的是谁。打印什么？',
     code: 'team = ["勇者", "法师", "盗贼"]\nlast = team.pop()\nprint(last)',
@@ -267,7 +267,7 @@ export const QUESTIONS = {
     explain: 'pop() 移除并返回列表最后一个元素："盗贼" 被请出队伍，last 装着他。之后 team 只剩 ["勇者", "法师"]。',
   },
   l10: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: '宝箱只有 1 个，却伸手拿 2 号箱？编号从 0 数起，bag[1] 拿得到吗？',
     code: 'bag = ["药水"]\nprint(bag[1])',
@@ -276,7 +276,7 @@ export const QUESTIONS = {
     explain: 'bag 只有 1 个元素，合法索引只有 bag[0]。bag[1] 超出范围，会抛出 IndexError。列表长度可用 len(bag) 先查清楚。',
   },
   l13: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: '两个列表也能用 + 拼成长队！这条咒语打印什么？',
     code: 'a = [1, 2]\nb = [3]\nprint(a + b)',
@@ -285,7 +285,7 @@ export const QUESTIONS = {
     explain: '列表 + 列表 会把两个队伍首尾接起来，得到 [1, 2, 3]。注意这不会修改原来的 a 和 b，而是产生一个新列表。',
   },
   l14: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     tier: 2,
     prompt: 'Python 自带许多「成品魔法」！sum 可以把一队数字全部加起来。打印什么？',
     code: 'nums = [1, 2, 3]\nprint(sum(nums))',
@@ -296,7 +296,7 @@ export const QUESTIONS = {
 
   // ============ W1 · 数据史莱姆王 破盾符文（w1boss · 难度 3）============
   boss2: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     chapterBoss: true,
     tier: 3,
     prompt: '数据史莱姆王的身体就是一团会动的列表！这段咒语会打印出什么？',
@@ -306,7 +306,7 @@ export const QUESTIONS = {
     explain: 'append 把 "膜2" 接到末尾（索引 3），slime[0] 是 "核"。print 用逗号连打两项时中间以空格分隔，所以是「膜2 核」。',
   },
   boss2_b: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     chapterBoss: true,
     tier: 3,
     prompt: '史莱姆王的凝胶又厚了一层！这段咒语会打印出什么？',
@@ -316,7 +316,7 @@ export const QUESTIONS = {
     explain: 'append 后列表变成 [1, 2, 3]：len 数出 3 个成员，stack[-1] 是最后刚加进来的 3。print 用逗号连打两项中间加空格 → 「3 3」。',
   },
   boss2_c: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     chapterBoss: true,
     tier: 3,
     prompt: '史莱姆王正在用循环生长新的凝胶体节！这段咒语最后打印什么？',
@@ -326,7 +326,7 @@ export const QUESTIONS = {
     explain: 'range(2) 循环 2 次，每次 append 一块 "胶"：列表从 ["核"] 长成 ["核", "胶", "胶"]。len 数出 3 个成员。',
   },
   boss2_d: {
-    chapter: '第一章 · 列表',
+    chapter: '第一周 · 列表',
     chapterBoss: true,
     tier: 3,
     prompt: '史莱姆王把凝胶的力量汇聚到核心！这段咒语会打印出什么？',
@@ -338,7 +338,7 @@ export const QUESTIONS = {
 
   // ============ W2 · 函数（w2field · 难度 4）============
   f1: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '函数是「可以反复念的魔法卷轴」：定义一次，随时调用。想定义这个卷轴，空格里该填哪个关键字？',
     code: '___ greet():\n    print("你好!")\n\ngreet()',
@@ -348,7 +348,7 @@ export const QUESTIONS = {
     explain: 'Python 用 def 定义函数：def 函数名():。注意不是 function（那是别的语言的写法），定义后用 greet() 就能随时调用。',
   },
   f2: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '函数可以像魔法阵一样「传递材料」——材料叫参数。调用 greet("皮皮") 会打印出什么？',
     code: 'def greet(name):\n    print("你好, " + name)\n\ngreet("皮皮")',
@@ -357,7 +357,7 @@ export const QUESTIONS = {
     explain: '调用 greet("皮皮") 时，"皮皮" 被装进参数 name 里，函数体内 print("你好, " + name) 就会打印「你好, 皮皮」。',
   },
   f3: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: 'return 是「回传宝物」：函数把算好的结果交还给外面。最后 print 出的是什么？',
     code: 'def double(x):\n    return x * 2\n\nhp = double(4)\nprint(hp)',
@@ -366,7 +366,7 @@ export const QUESTIONS = {
     explain: 'double(4) 在函数里算出 4 * 2 = 8，用 return 把 8 交出去，hp 就装着 8。没有 return 的函数交回来的是 None。',
   },
   f4: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '参数可以有「备用材料」——默认值！不传材料直接调用 greet()，会打印什么？',
     code: 'def greet(name="旅人"):\n    print("你好, " + name)\n\ngreet()',
@@ -375,7 +375,7 @@ export const QUESTIONS = {
     explain: '定义函数时写 参数=默认值，调用时不传参数就自动用默认值 "旅人"。传了参数（如 greet("皮皮")）则用传入的。',
   },
   f5: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '函数内部的变量是「卷轴里的私人笔记」。调用 change() 之后，外面的 x 变了吗？',
     code: 'x = 5\ndef change():\n    x = 99\nchange()\nprint(x)',
@@ -384,7 +384,7 @@ export const QUESTIONS = {
     explain: '函数内给名字赋值会创建「局部变量」，只存在于函数内部，不影响外面的同名变量。想让外面拿到新值，要用 return 把结果交回去再赋值。',
   },
   f7: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '魔法卷轴定义一次，可以反复使用！连续调用两次 heal()，「回血」会被打印几次？',
     code: 'def heal():\n    print("回血")\n\nheal()\nheal()',
@@ -393,7 +393,7 @@ export const QUESTIONS = {
     explain: '调用几次就执行几次：heal() 写了两行，函数体就执行两遍。这就是函数的意义——不用重复写同样的代码。',
   },
   f8: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '函数可以有多个参数，按顺序一一对应。attack(5, 3) 会打印什么？',
     code: 'def attack(atk, bonus):\n    print(atk + bonus)\n\nattack(5, 3)',
@@ -402,7 +402,7 @@ export const QUESTIONS = {
     explain: '调用时按位置对应：5 装进第一个参数 atk，3 装进第二个参数 bonus。atk + bonus = 5 + 3 = 8。',
   },
   f9: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: 'return 一执行，函数就立刻结束回家！这段咒语会打印出什么？',
     code: 'def cast():\n    print("起手")\n    return "火球"\n    print("收尾")\n\nprint(cast())',
@@ -411,7 +411,7 @@ export const QUESTIONS = {
     explain: '先打印「起手」，接着 return "火球" 让函数立刻结束并把 "火球" 交出去——后面的 print("收尾") 永远不会执行。最后外层 print(cast()) 打印「火球」。',
   },
   f10: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '默认参数是「备用材料」，但传了新材料就会用新的！greet("皮皮") 会打印什么？',
     code: 'def greet(name="旅人"):\n    print("你好, " + name)\n\ngreet("皮皮")',
@@ -420,7 +420,7 @@ export const QUESTIONS = {
     explain: '调用时传了 "皮皮"，就会覆盖默认值 "旅人"。只有在括号里什么都不传时（greet()），才会使用默认值。',
   },
   f11: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '参数是「按约定交材料」：卷轴要两个，只交一个会怎样？',
     code: 'def add(a, b):\n    return a + b\n\nprint(add(1))',
@@ -429,7 +429,7 @@ export const QUESTIONS = {
     explain: 'add 需要两个参数（a 和 b），只传一个会抛出 TypeError，提示缺少参数。除非参数有默认值，否则数量必须对上。',
   },
   f12: {
-    chapter: '第二章 · 函数',
+    chapter: '第二周 · 函数',
     tier: 4,
     prompt: '函数改不了外面的变量，但可以「把结果交回来」！这段咒语最后打印什么？',
     code: 'hp = 10\ndef damage(hp):\n    return hp - 3\n\nhp = damage(hp)\nprint(hp)',
@@ -440,7 +440,7 @@ export const QUESTIONS = {
 
   // ============ W2 · 字典（w2heal · 难度 5）============
   l6: {
-    chapter: '第二章 · 字典',
+    chapter: '第二周 · 字典',
     tier: 5,
     prompt: '字典是「贴着标签的宝箱格」：用键查值！hero["hp"] 会取出什么？',
     code: 'hero = {"name": "皮皮", "hp": 6}\nprint(hero["hp"])',
@@ -449,7 +449,7 @@ export const QUESTIONS = {
     explain: '字典用大括号 {} 存储「键: 值」对，hero["hp"] 按键 "hp" 取出值 6。每个键都是唯一的，像宝箱格上的名字标签。',
   },
   l11: {
-    chapter: '第二章 · 字典',
+    chapter: '第二周 · 字典',
     tier: 5,
     prompt: '字典的格子可以随时放东西、换东西！这段咒语打印什么？',
     code: 'hero = {}\nhero["hp"] = 3\nhero["hp"] = hero["hp"] + 1\nprint(hero["hp"])',
@@ -458,7 +458,7 @@ export const QUESTIONS = {
     explain: 'hero["hp"] = 3 新建格子装入 3；接着取出 3 加 1 再存回，hero["hp"] 变成 4。字典用「键 = 值」就能新建或覆盖，非常灵活。',
   },
   l12: {
-    chapter: '第二章 · 字典',
+    chapter: '第二周 · 字典',
     tier: 5,
     prompt: 'in 也能搜查字典，但它只翻「标签」（键），不翻「内容」（值）！打印什么？',
     code: 'hero = {"name": "皮皮", "hp": 6}\nprint("hp" in hero, "皮皮" in hero)',
@@ -467,7 +467,7 @@ export const QUESTIONS = {
     explain: '"hp" 是键 → True；"皮皮" 只是值，不是键 → False。想按值查找，得用 hero.values() 或直接遍历。',
   },
   dd1: {
-    chapter: '第二章 · 字典',
+    chapter: '第二周 · 字典',
     tier: 5,
     prompt: '字典的 keys() 会交出所有「标签」。这串咒语打印什么？',
     code: 'hero = {"name": "皮皮", "hp": 6}\nprint(len(hero.keys()))',
@@ -476,7 +476,7 @@ export const QUESTIONS = {
     explain: 'hero 有两个键："name" 和 "hp"，所以 len(hero.keys()) 是 2。直接写 len(hero) 结果也一样。',
   },
   dd2: {
-    chapter: '第二章 · 字典',
+    chapter: '第二周 · 字典',
     tier: 5,
     prompt: '往字典里放新东西只需「贴新标签」。这段咒语打印什么？',
     code: 'bag = {"剑": 1}\nbag["盾"] = 2\nprint(len(bag))',
@@ -487,7 +487,7 @@ export const QUESTIONS = {
 
   // ============ W2 · 条件 / 循环（w2lair · 难度 6）============
   d2: {
-    chapter: '第二章 · 条件',
+    chapter: '第二周 · 条件',
     tier: 6,
     prompt: 'if 是「分岔路口」：条件为 True 走左边，否则走右边。护甲 8 小于 10，屏幕会打印什么？',
     code: 'armor = 8\nif armor >= 10:\n    print("坚固")\nelse:\n    print("脆弱")',
@@ -496,7 +496,7 @@ export const QUESTIONS = {
     explain: 'armor >= 10 是 8 >= 10，结果为 False，所以走 else 分支，打印「脆弱」。',
   },
   d3: {
-    chapter: '第二章 · 条件',
+    chapter: '第二周 · 条件',
     tier: 6,
     prompt: 'elif 能把多个路口串起来。分数 85，会打印哪个评价？',
     code: 'score = 85\nif score >= 90:\n    print("S")\nelif score >= 80:\n    print("A")\nelse:\n    print("B")',
@@ -505,7 +505,7 @@ export const QUESTIONS = {
     explain: '条件从上到下检查：85 >= 90 不成立，接着 85 >= 80 成立，打印 A 后就结束，不再检查后面的分支。',
   },
   d4: {
-    chapter: '第二章 · 循环',
+    chapter: '第二周 · 循环',
     tier: 6,
     prompt: 'while True 是「永远重复的魔法」，但 break 可以随时打破它。最后打印的 n 是多少？',
     code: 'n = 0\nwhile True:\n    n += 1\n    if n == 3:\n        break\nprint(n)',
@@ -514,7 +514,7 @@ export const QUESTIONS = {
     explain: 'n 依次变成 1、2、3，当 n == 3 成立时执行 break，立刻跳出循环，所以打印 3。没有 break 的话 while True 会永远转下去。',
   },
   d5: {
-    chapter: '第二章 · 条件',
+    chapter: '第二周 · 条件',
     tier: 6,
     prompt: 'and / or 是「组合条件」的魔法。生命充足又有钥匙，这扇门能过吗？',
     code: 'hp = 30\nhave_key = True\nprint(hp > 0 and have_key)',
@@ -523,7 +523,7 @@ export const QUESTIONS = {
     explain: 'and 要求两边都为 True：hp > 0 是 True，have_key 也是 True，结果就是 True。or 是有一边为 True 即可，not 则把 True / False 反过来。',
   },
   d7: {
-    chapter: '第二章 · 条件',
+    chapter: '第二周 · 条件',
     tier: 6,
     prompt: '!= 是「不等于」判断。生命值刚好是 0，这段咒语会打印什么？',
     code: 'hp = 0\nif hp != 0:\n    print("还能战斗")\nelse:\n    print("倒下了")',
@@ -532,7 +532,7 @@ export const QUESTIONS = {
     explain: 'hp != 0 即 0 != 0，不成立（False），所以走 else 分支，打印「倒下了」。!= 用来判断两边是否不相等。',
   },
   d8: {
-    chapter: '第二章 · 循环',
+    chapter: '第二周 · 循环',
     tier: 6,
     prompt: 'while 会在条件成立时一直重复。倒数魔法发动！最后会依次打印出什么？',
     code: 'n = 3\nwhile n > 0:\n    print(n)\n    n -= 1',
@@ -541,7 +541,7 @@ export const QUESTIONS = {
     explain: 'n 从 3 开始：打印 3 后减到 2，打印 2 后减到 1，打印 1 后减到 0。此时 n > 0 不成立，循环结束。所以依次是 3 2 1，不会打印 0。',
   },
   d9: {
-    chapter: '第二章 · 循环',
+    chapter: '第二周 · 循环',
     tier: 6,
     prompt: 'for 不只能配 range，还能直接遍历列表，把每个成员轮流取出来。这段咒语打印什么？',
     code: 'for x in [1, 2, 3]:\n    print(x * 2)',
@@ -550,7 +550,7 @@ export const QUESTIONS = {
     explain: 'for 会依次把 1、2、3 取出来装进 x，每次都执行 print(x * 2)：1*2=2、2*2=4、3*2=6，所以打印 2 4 6。',
   },
   d10: {
-    chapter: '第二章 · 条件',
+    chapter: '第二周 · 条件',
     tier: 6,
     prompt: 'not 是「反转魔法」：把 True 变 False、False 变 True。这条咒语打印什么？',
     code: 'print(not (3 > 5))',
@@ -559,7 +559,7 @@ export const QUESTIONS = {
     explain: '3 > 5 不成立，结果是 False；not False 反转成 True。not 常用来表达「不满足某条件」的情况。',
   },
   d11: {
-    chapter: '第二章 · 循环',
+    chapter: '第二周 · 循环',
     tier: 6,
     prompt: 'range 还可以指定起点！range(1, 4) 会让下面的咒语依次打印出什么？',
     code: 'for i in range(1, 4):\n    print(i)',
@@ -570,7 +570,7 @@ export const QUESTIONS = {
 
   // ============ W2 · 巨蟒毕森 破盾符文（w2boss · 难度 7）============
   boss: {
-    chapter: '第二章 · 循环',
+    chapter: '第二周 · 循环',
     chapterBoss: true,
     tier: 7,
     prompt: '巨蟒毕森的护盾由「重复魔法」构成！range(3) 会让下面的咒语念几次？',
@@ -580,7 +580,7 @@ export const QUESTIONS = {
     explain: 'range(3) 会生成 0、1、2 三个数，for 循环每个数执行一次，所以 print("攻击!") 一共执行 3 次。',
   },
   boss_b: {
-    chapter: '第二章 · 循环',
+    chapter: '第二周 · 循环',
     chapterBoss: true,
     tier: 7,
     prompt: '巨蟒毕森的护盾在积蓄能量！这段咒语最后打印的 total 是多少？',
@@ -590,7 +590,7 @@ export const QUESTIONS = {
     explain: 'range(4) 生成 0、1、2、3。total += i 依次累加：0、1、3、6。所以最后打印 6。',
   },
   boss_c: {
-    chapter: '第二章 · 循环',
+    chapter: '第二周 · 循环',
     chapterBoss: true,
     tier: 7,
     prompt: '护盾咒语还能指定起点！range(2, 5) 会让下面的咒语念几次？',
@@ -600,7 +600,7 @@ export const QUESTIONS = {
     explain: 'range(2, 5) 含头不含尾：生成 2、3、4 三个数，循环体执行 3 次。次数 = 5 - 2 = 3。',
   },
   boss_d: {
-    chapter: '第二章 · 循环',
+    chapter: '第二周 · 循环',
     chapterBoss: true,
     tier: 7,
     prompt: '巨蟒把护盾碎片一点点缝起来！这段咒语最后打印什么？',
@@ -612,7 +612,7 @@ export const QUESTIONS = {
 
   // ============ W3 · NumPy（w3shard · 难度 8）============
   np1: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: 'NumPy 的 ndarray（数组）是科学计算的基本咒语材料。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([1, 2, 3])\nprint(a[0] + a[2])',
@@ -621,7 +621,7 @@ export const QUESTIONS = {
     explain: 'np.array 把列表变成数组，索引规则与列表一致（从 0 开始）：a[0] 是 1，a[2] 是 3，相加得 4。',
   },
   np2: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: '数组运算会「同时对每个元素」施法（向量化）！这条咒语打印什么？',
     code: 'import numpy as np\na = np.array([1, 2, 3])\nprint(a * 2)',
@@ -630,7 +630,7 @@ export const QUESTIONS = {
     explain: '数组 * 标量会对每个元素分别乘：得到 [2 4 6]。注意 NumPy 数组打印时不带逗号、用空格分隔——这是它和列表外观的区别。',
   },
   np3: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: '二维数组（矩阵）的 shape 会说出它的「排 × 列」。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([[1, 2, 3], [4, 5, 6]])\nprint(a.shape)',
@@ -639,7 +639,7 @@ export const QUESTIONS = {
     explain: '数组有 2 行、每行 3 列，shape 是 (2, 3)。shape 是元组：行数在前，列数在后。',
   },
   np4: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: '二维数组用「逗号索引」一次定位：a[行, 列]。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([[1, 2, 3], [4, 5, 6]])\nprint(a[1, 2])',
@@ -648,7 +648,7 @@ export const QUESTIONS = {
     explain: 'a[1, 2] 是第 1 行（第二行）、第 2 列（第三列）的元素：第 1 行是 [4, 5, 6]，其中索引 2 是 6。',
   },
   np5: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: '冒号 : 表示「整行/整列」。想取出第 0 列（所有行的第一个数），这条咒语打印什么？',
     code: 'import numpy as np\na = np.array([[1, 2, 3], [4, 5, 6]])\nprint(a[:, 0])',
@@ -657,7 +657,7 @@ export const QUESTIONS = {
     explain: 'a[:, 0] 的 : 代表所有行，0 代表第 0 列：取出每行第一个数 1 和 4，得到 [1 4]。这在提取星表某一列数据时非常常用。',
   },
   np6: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: '「广播」让数组和单个数字直接运算。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([10, 20, 30])\nprint(a + 5)',
@@ -666,7 +666,7 @@ export const QUESTIONS = {
     explain: '广播（broadcasting）把 5「广播」到每个元素上：10+5、20+5、30+5，得到 [15 25 35]。例如把整列波长从 nm 换算成 Å 就用 a * 10。',
   },
   np7: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: 'np.arange 是 range 的数组版。这段咒语打印什么？',
     code: 'import numpy as np\na = np.arange(5)\nprint(a)',
@@ -675,7 +675,7 @@ export const QUESTIONS = {
     explain: 'np.arange(5) 生成 0 到 4 的整数数组（含头不含尾，和 range 一样）。它还支持小数步长，如 np.arange(0, 1, 0.1)。',
   },
   np8: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: 'np.zeros 能一次召唤一排「空宝箱」。z 的 shape 是？',
     code: 'import numpy as np\nz = np.zeros((2, 3))\nprint(z.shape)',
@@ -684,7 +684,7 @@ export const QUESTIONS = {
     explain: 'np.zeros((2, 3)) 生成 2 行 3 列、全部为 0.0 的数组，shape 是 (2, 3)。注意参数是一个元组 (2, 3)——两层括号！',
   },
   np9: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: '数组自带统计咒语。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([1, 2, 3, 4])\nprint(a.mean())',
@@ -693,7 +693,7 @@ export const QUESTIONS = {
     explain: 'mean() 求平均值：(1+2+3+4)/4 = 2.5。类似还有 a.sum()、a.max()、a.min()、a.std()——一次施法统计整列数据。',
   },
   np10: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: '布尔掩膜是「筛子」：条件成立的元素被留下。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([1, 5, 10, 3])\nm = a[a > 4]\nprint(len(m))',
@@ -702,7 +702,7 @@ export const QUESTIONS = {
     explain: 'a > 4 得到掩膜 [False, True, True, False]，用掩膜筛数组只留下 5 和 10，所以 len 是 2。筛选亮于阈值的恒星就是这么做的。',
   },
   np11: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: 'np.linspace 生成「等间距」数值——画图时的 x 轴常客。len(x) 是多少？',
     code: 'import numpy as np\nx = np.linspace(0, 10, 5)\nprint(len(x))',
@@ -711,7 +711,7 @@ export const QUESTIONS = {
     explain: 'linspace(起点, 终点, 个数) 生成指定个数的等间距数值（含头也含尾！）：0, 2.5, 5, 7.5, 10 共 5 个。这一点和 arange 的「不含尾」不同。',
   },
   np12: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: '两个同形状数组相乘是「对应元素相乘」。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([1, 2, 3])\nb = np.array([2, 2, 2])\nprint(a * b)',
@@ -720,7 +720,7 @@ export const QUESTIONS = {
     explain: '数组的 * 是逐元素相乘：1×2、2×2、3×2 得 [2 4 6]。想要数学上的矩阵乘法要用 a @ b 或 np.dot(a, b)。',
   },
   np13: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: 'argmax 交出「最强者站的位置」而不是它的值。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([3, 9, 5])\nprint(a.argmax())',
@@ -729,7 +729,7 @@ export const QUESTIONS = {
     explain: '最大值 9 在索引 1 的位置，所以 argmax() 返回 1（max() 才返回 9）。找光谱最强谱线的位置就用 argmax。',
   },
   np14: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     tier: 8,
     prompt: 'ndim 说出数组的「维度数」。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([[1, 2], [3, 4]])\nprint(a.ndim)',
@@ -740,7 +740,7 @@ export const QUESTIONS = {
 
   // ============ W3 · 绘图 / 科学计算 / 蒙特卡洛（w3heal · 难度 9）============
   mp1: {
-    chapter: '第三章 · 绘图',
+    chapter: '第三周 · 绘图',
     tier: 9,
     prompt: 'matplotlib 是「绘图魔法」。plt.plot(x, y) 会画出什么？',
     code: 'import matplotlib.pyplot as plt\nx = [1, 2, 3]\ny = [2, 4, 6]\nplt.plot(x, y)',
@@ -749,7 +749,7 @@ export const QUESTIONS = {
     explain: 'plot 依次把数据点连成折线（线图）。想只画点不连线用 scatter，想画分布用 hist。',
   },
   mp2: {
-    chapter: '第三章 · 绘图',
+    chapter: '第三周 · 绘图',
     tier: 9,
     prompt: '想把每颗恒星画成一个点（不连线），空格里该填哪个咒语？',
     code: 'import matplotlib.pyplot as plt\nplt.___(ra, dec)   ← 画散点图',
@@ -759,7 +759,7 @@ export const QUESTIONS = {
     explain: 'scatter 画散点图——天文里画恒星的（赤经, 赤纬）、（色, 星等）图都靠它。plot 会把点连成线。',
   },
   mp3: {
-    chapter: '第三章 · 绘图',
+    chapter: '第三周 · 绘图',
     tier: 9,
     prompt: '好的图表要有坐标轴说明。给 x 轴加上文字标签用哪个咒语？',
     code: 'import matplotlib.pyplot as plt\nplt.___("Radius (kpc)")',
@@ -769,7 +769,7 @@ export const QUESTIONS = {
     explain: 'plt.xlabel(...) 给 x 轴加文字，plt.ylabel(...) 给 y 轴加。别忘写上单位——这是科学绘图的好习惯！',
   },
   mp4: {
-    chapter: '第三章 · 绘图',
+    chapter: '第三周 · 绘图',
     tier: 9,
     prompt: '统计 1000 颗恒星的亮度分布（比如看星等集中在哪一段），该用哪个咒语？',
     code: 'import matplotlib.pyplot as plt\nplt.___(mags, bins=30)',
@@ -779,7 +779,7 @@ export const QUESTIONS = {
     explain: 'hist 画直方图：把数据按 bins 个区间分桶，显示每桶的数量——观察分布（亮度、红移、质量）的第一步。',
   },
   mp5: {
-    chapter: '第三章 · 科学计算',
+    chapter: '第三周 · 科学计算',
     tier: 9,
     prompt: '蒙特卡洛估 π：在单位正方形撒 N 个随机点，M 个落进四分之一圆。π 的估计式是？',
     code: 'N = 10000\nM = 7850\npi_hat = ___',
@@ -789,7 +789,7 @@ export const QUESTIONS = {
     explain: '四分之一圆面积/正方形面积 = π/4 ≈ M/N，所以 π ≈ 4M/N = 4×7850/10000 ≈ 3.14。撒的点越多，估计越准——这就是蒙特卡洛方法。',
   },
   mp6: {
-    chapter: '第三章 · 科学计算',
+    chapter: '第三周 · 科学计算',
     tier: 9,
     prompt: '想生成 10 个 0~1 之间的均匀随机数（蒙特卡洛的骰子），该用哪个咒语？',
     code: 'import numpy as np\nr = ___   ← 10 个 [0, 1) 均匀随机数',
@@ -799,7 +799,7 @@ export const QUESTIONS = {
     explain: 'rand(n) 生成 n 个 [0,1) 的均匀随机小数；randint 是随机整数；linspace 是等间距数列（不随机）。',
   },
   mp7: {
-    chapter: '第三章 · 科学计算',
+    chapter: '第三周 · 科学计算',
     tier: 9,
     prompt: 'SciPy 的 quad 是「积分魔法」。这串咒语算出了什么？',
     code: 'import numpy as np\nfrom scipy import integrate\narea, err = integrate.quad(np.sin, 0, np.pi)\nprint(round(area, 2))',
@@ -808,7 +808,7 @@ export const QUESTIONS = {
     explain: 'quad(f, a, b) 计算 f 在 [a, b] 上的定积分：∫sin 从 0 到 π = 2。返回 (积分值, 误差估计)。把暗物质密度积分成质量就靠它。',
   },
   mp8: {
-    chapter: '第三章 · 绘图',
+    chapter: '第三周 · 绘图',
     tier: 9,
     prompt: '画好的图要能带走！把图保存成文件用哪个咒语？',
     code: 'import matplotlib.pyplot as plt\nplt.___("lightcurve.png")',
@@ -818,7 +818,7 @@ export const QUESTIONS = {
     explain: 'plt.savefig("文件名") 把当前图保存为图片。论文和报告里的图都是这样导出的（建议用 pdf/svg 矢量格式）。',
   },
   mp9: {
-    chapter: '第三章 · 绘图',
+    chapter: '第三周 · 绘图',
     tier: 9,
     prompt: '时间序列数据（比如恒星光变曲线）最适合用什么图看趋势？',
     code: 'plt.plot(time, flux)',
@@ -829,7 +829,7 @@ export const QUESTIONS = {
 
   // ============ W3 · 混沌曲线魔君 破盾符文（w3boss · 难度 10）============
   nb1: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     chapterBoss: true,
     tier: 10,
     prompt: '混沌曲线魔君的护盾由数组构成！这段咒语打印什么？',
@@ -839,7 +839,7 @@ export const QUESTIONS = {
     explain: 'arange(1, 5) 生成 [1 2 3 4]，sum() 把它们全部相加：1+2+3+4 = 10。',
   },
   nb2: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     chapterBoss: true,
     tier: 10,
     prompt: '魔君的曲线在变形！这段咒语打印什么？',
@@ -849,7 +849,7 @@ export const QUESTIONS = {
     explain: 'a * a 逐元素平方得 [1 4 9 16]，再求和 = 30。这正是「平方和」，最小二乘拟合的损失函数就长这样。',
   },
   nb3: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     chapterBoss: true,
     tier: 10,
     prompt: '魔君召唤了噪声矩阵！reshape 之后 shape 变成什么？',
@@ -859,7 +859,7 @@ export const QUESTIONS = {
     explain: 'reshape(2, 3) 把 6 个元素重排成 2 行 3 列，shape 为 (2, 3)。总元素个数必须保持 6 不变，否则报错。',
   },
   nb4: {
-    chapter: '第三章 · NumPy',
+    chapter: '第三周 · NumPy',
     chapterBoss: true,
     tier: 10,
     prompt: '最后一击！用布尔掩膜挑出魔君的弱点，这段咒语打印什么？',
@@ -871,7 +871,7 @@ export const QUESTIONS = {
 
   // ============ W4 · 天文包 · 星图碎片（w4shard · 难度 11）============
   ap1: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: 'FITS 文件里记录观测信息（望远镜、坐标、时间）的部分叫什么？',
     code: 'from astropy.io import fits\nhdul = fits.open("image.fits")\nhdul[0].___   ← 元数据在这里',
@@ -881,7 +881,7 @@ export const QUESTIONS = {
     explain: 'FITS = header（键值对元数据）+ data（N 维数组）。读图先看 header： exposure、滤波片、世界坐标参数全在里面。',
   },
   ap4: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: 'emcee 是天文学里大名鼎鼎的工具。它是做什么的？',
     code: 'import emcee\nsampler = emcee.EnsembleSampler(32, 3, log_prob)',
@@ -890,7 +890,7 @@ export const QUESTIONS = {
     explain: 'emcee 用仿射不变的 MCMC 算法对后验分布采样：32 个 walker 在 3 维参数空间里漫步，最终画出参数的置信区间。',
   },
   ap5: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: 'healpy 把全天球切分成等面积像素。它的地图是什么？',
     code: 'import healpy as hp\nhp.mollview(map_)',
@@ -899,7 +899,7 @@ export const QUESTIONS = {
     explain: 'HEALPix 把球面切成 12×NSIDE² 个等面积像素——WMAP/Planck 的全天 CMB 图都用它存（课程 Week4 的示例数据就是 WMAP 地图！）。',
   },
   ap6: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: '星图守卫用 healpy 检视 WMAP 全天图：hp.ma() 给地图蒙上面纱后，想取出所有「未被掩膜」的有效像素值，该念哪个咒语？',
     code: 'import healpy as hp\nimport numpy as np\nm = hp.read_map("wmap_map.fits")\nmasked = hp.ma(m)                    # 蒙上可擦写的面纱\nmasked.mask = np.logical_not(m > 0)  # 遮住 m<=0 的像素\nvalid = masked.___()                 # 只取没被遮住的像素',
@@ -909,7 +909,7 @@ export const QUESTIONS = {
     explain: 'hp.ma() 把地图变成掩膜数组：mask 为 True 的像素被遮住；np.logical_not 把「想保留」反转成「想遮住」；.filled() 会把被遮像素填成固定值，而 .compressed() 直接交出所有未遮罩的有效像素——统计 CMB 温度分布前必做的一步。',
   },
   ap7: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: 'HDF5 书库像一棵倒挂的树，数据按层级存放。从 HDF5 文件里读取 lensCats 组下的星表时，Table.read 用哪个参数指明文件内部的层级？',
     code: 'from astropy.table import Table\ncat = Table.read("lens_results.hdf5", ___="/lensCats")',
@@ -919,7 +919,7 @@ export const QUESTIONS = {
     explain: 'HDF5 内部像文件系统一样分层：path="/lensCats" 指向文件内部那个「目录」里的数据组，与磁盘上的文件路径无关——文件本身的位置已经写在第一个参数里了。',
   },
   ap13: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: '星图塔的卷轴（FITS 文件）由三种 HDU 组成。星图守卫考你：它们各自装什么？',
     code: 'from astropy.io import fits\nimport numpy as np\nhdu0 = fits.PrimaryHDU(image)                  # 卷轴之首\nhdu1 = fits.BinTableHDU.from_columns([col])    # 星表\nhdu2 = fits.ImageHDU(np.ones((10, 10, 10)))    # 扩展',
@@ -933,7 +933,7 @@ export const QUESTIONS = {
     explain: 'FITS 文件 = HDUList 队列：第 0 个永远是 PrimaryHDU（主图像数据）；BinTableHDU 用 from_columns 铸造，装星表的列（列名+格式+数组）；ImageHDU 装后续的扩展图像（如多个波段的巡天图）。',
   },
   ap14: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: '单位术士铸造星表列时念出 format="D"。这个咒文 "D" 表示什么？',
     code: 'from astropy.io import fits\ncol = fits.Column(name="ZLENS", format="D", array=z)',
@@ -942,7 +942,7 @@ export const QUESTIONS = {
     explain: 'FITS 二进制表的列用单字母声明类型：D=双精度浮点（天体坐标/红移的标配）、E=单精度浮点、J=32 位整数、A=字符串。红移这类精密量当然要 D。',
   },
   ap15: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: '想把星图卷轴存成 star.fits，可同名文件已经躺在塔里。writeto 不加 overwrite=True 会发生什么？',
     code: 'hdul.writeto("star.fits")                    # star.fits 已存在\nhdul.writeto("star.fits", overwrite=True)    # 明令覆盖',
@@ -956,7 +956,7 @@ export const QUESTIONS = {
     explain: 'writeto 出于数据安全默认不覆盖：目标文件已存在就抛 OSError，除非你明说 overwrite=True。星图守卫绝不允许一次手滑抹掉整晚的观测。',
   },
   ap16: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: '星图塔地窖要囤 500 GB 的仿真数值数据，之后还要频繁随机读取其中一小块一小块。按讲义的选型清单，该用哪种格式？',
     code: '# 讲义数据格式清单：FITS / Pandas CSV / HDF5 / Pickle / JSON / YAML\n# 需求：大体积数值数据 + 频繁随机读取小块',
@@ -970,7 +970,7 @@ export const QUESTIONS = {
     explain: 'HDF5 按层级分组（path 指路）且分块存放：读一小块只需碰那一块磁盘，不必扫全文件——500 GB 级数值数据的不二之选。FITS 是天文观测的通用货币，CSV/JSON 适合小表与配置，Pickle 则不跨语言。',
   },
   ap17: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: '星图守卫奉讲义之命安装 healpy，却先 conda create -n 再 activate，多出两步。为什么要这么做？',
     code: 'conda create -n astro python=3.11   # 造一间独立工坊\nconda activate astro                # 走进工坊\npip install healpy                  # 工具只装进这间工坊',
@@ -986,7 +986,7 @@ export const QUESTIONS = {
 
   // ============ W4 · 天文包 · 神殿符文（w4lair · 难度 12）============
   ap8: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: 'FITS 神殿的星表刻在二进制表 HDU 里。想一眼看清这张表有哪些列（列名列表），数据部分的哪个属性一念即中？',
     code: 'from astropy.io import fits\nhdul = fits.open("qso_mock.fits")\ntable_data = hdul[1].data\ncols = table_data.___',
@@ -996,7 +996,7 @@ export const QUESTIONS = {
     explain: '.names 交出列名列表（如 ["ZLENS", "IMSEP", "NIMG"]）。.columns 是完整的列对象（含 format 等元数据）；keys 是字典的咒语——别串了门。',
   },
   ap9: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: '神殿档案里混着各式透镜系统，守卫只放行 NIMG 列等于 2 的行。空格里该填什么？',
     code: "rows = table_data[table_data[___] == 2]",
@@ -1006,7 +1006,7 @@ export const QUESTIONS = {
     explain: "FITS 表取列用中括号 + 列名字符串：table_data['NIMG'] 交出整列；== 2 得到布尔掩膜；再用掩膜索引只留下 True 的行——和 Week3 的 NumPy 布尔筛选一脉相承。",
   },
   ap18: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: '召唤 MCMC 采样器：emcee.EnsembleSampler(nwalkers, ndim, log_probability, args=(x, y, yerr))。第四个参数 args 装的是什么？',
     code: 'import emcee\nsampler = emcee.EnsembleSampler(nwalkers, ndim, log_probability, args=(x, y, yerr))',
@@ -1020,7 +1020,7 @@ export const QUESTIONS = {
     explain: '前三个参数是三要素：walker 数、参数维数、后验函数；args 是给后验函数捎的数据行李——log_probability(theta) 只管算概率，x、y、yerr 由 args 送进考场。初始位置另用 pos 传给 run_mcmc。',
   },
   ap19: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: '采样归来，术士要整理链上的样本：sampler.get_chain(discard=100, thin=15, flat=True)。三个咒文各做什么？',
     code: 'flat_samples = sampler.get_chain(discard=100, thin=15, flat=True)',
@@ -1034,7 +1034,7 @@ export const QUESTIONS = {
     explain: '链的前段是「热身」——walker 还没聚到后验峰附近，discard 整段烧掉；相邻步高度相关，thin 隔 15 取 1 换取近似独立；flat 把 (steps, walkers, ndim) 拍平成 (steps×walkers, ndim)，方便 percentile 一把统计。',
   },
   ap20: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: '单位术士布下均匀先验结界：参数 m 限 (-5, 5)、b 限 (-10, 10)。这段咒语打印什么？',
     code: 'import numpy as np\ndef log_prior(theta):\n    m, b = theta\n    if -5.0 < m < 5.0 and -10.0 < b < 10.0:\n        return 0.0\n    return -np.inf\nprint(log_prior((2.0, 4.0)), log_prior((-6.0, 4.0)))',
@@ -1043,7 +1043,7 @@ export const QUESTIONS = {
     explain: '均匀先验：界内概率密度处处相同，log 后是常数 0.0；界外概率为零，log(0) = -inf——MCMC 一见 -inf 就把该位置直接排除。这里 (2.0, 4.0) 双双在界内得 0.0，(-6.0, 4.0) 的 m 越界得 -inf。',
   },
   ap21: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: 'MCMC 收官报告！讲义用 np.percentile(flat_samples[:, 0], [16, 50, 84]) 汇报参数 m 的拟合结果。三个分位数各对应什么？',
     code: '# flat_samples：拍平后的样本，每行一次采样\nq16, q50, q84 = np.percentile(flat_samples[:, 0], [16, 50, 84])\nprint("m = {:.3f} +{:.3f} -{:.3f}".format(q50, q84 - q50, q50 - q16))',
@@ -1057,7 +1057,7 @@ export const QUESTIONS = {
     explain: '[16, 50, 84] 恰好横跨 ±1σ：正态分布约 16% 落在下 1σ 之外、84% 落在上 1σ 之下。中位数 q50 当最佳估计，q84−q50 与 q50−q16 分别是上下 1σ——MCMC 的标准汇报格式。',
   },
   ap22: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: '星图塔顶的占卜机（sklearn）：10 条样本交给 train_test_split(test_size=0.2, random_state=0)。这段咒语打印什么？',
     code: 'from sklearn.model_selection import train_test_split\nX = [[i] for i in range(10)]\ny = list(range(10))\nX_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=0)\nprint(len(X_tr), len(X_te))',
@@ -1068,7 +1068,7 @@ export const QUESTIONS = {
 
   // ============ W4 · 单位术士 破盾符文（w4boss · 难度 13）============
   ap10: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     chapterBoss: true,
     tier: 13,
     prompt: '单位术士的卷轴是 HDUList 队伍！先放入 PrimaryHDU，再 append 一张 ImageHDU，又往索引 1 处 insert 一张。这段咒语打印什么？',
@@ -1078,7 +1078,7 @@ export const QUESTIONS = {
     explain: 'append 把 ones 接到队尾（索引 1）；insert(1, ...) 把 zeros 插到索引 1，ones 被挤到索引 2。队伍共 3 人，hdul[2] 是 ones，shape 为 (2, 2)。FITS 文件就是 HDUList：第 0 个永远是 PrimaryHDU。',
   },
   ap11: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     chapterBoss: true,
     tier: 13,
     prompt: '术士挥杖！透镜星表里 IMSEP（两像角距）与 ZLENS（透镜红移）先过布尔掩膜，再做列运算。这段咒语打印什么？',
@@ -1088,7 +1088,7 @@ export const QUESTIONS = {
     explain: '掩膜的两个条件都成立；像被引力放大 (ZLENS+1) 倍：IMSEP×(ZLENS+1) = 2.0×2.0 = 4.0（讲义透镜几何的 deltaTheta）。先掩膜选行、再对列做代数——星表处理的黄金连招。',
   },
   ap12: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     chapterBoss: true,
     tier: 13,
     prompt: '术士的最终审判！MCMC 采样器踩进先验禁区（log_prior 返回 -inf）时，log_probability 会宣判什么？',
@@ -1100,7 +1100,7 @@ export const QUESTIONS = {
 
   // ============ W5 · 加速 · 引擎碎片（w5shard · 难度 14）============
   sp1: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '把 Python for 循环改成 NumPy 数组运算（向量化），通常能快多少？',
     code: 'for x in data:        # 慢\n    out.append(x**2)\nout = data ** 2      # 快',
@@ -1109,7 +1109,7 @@ export const QUESTIONS = {
     explain: '向量化把解释型的 Python 循环换成 C 层的批量运算，通常快 1~2 个数量级。加速的第一步永远是「能向量化就向量化」。',
   },
   sp2: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: 'numba 的 @jit 装饰器做了什么？',
     code: 'from numba import jit\n\n@jit(nopython=True)\ndef step(body): ...',
@@ -1118,7 +1118,7 @@ export const QUESTIONS = {
     explain: '@jit 在第一次调用时把函数编译成机器码，数值密集的循环可以获得接近 C 的速度——课程 Week5 的 N-body 实验就是例子。',
   },
   sp5: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '课程里反复强调的 KISS 法则提醒我们？',
     code: '"Keep it simple, stupid"',
@@ -1128,7 +1128,7 @@ export const QUESTIONS = {
   },
 
   sp9: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '讲义结尾的彩蛋：作者演示完八种加速方案之后，放出一行 spi.quad(np.sin, 0, np.pi/2)，便胜过了之前所有的优化。这个彩蛋想传达的 RULE NO.2 是什么？',
     code: 'from scipy import integrate as spi\nimport numpy as np\n# 讲义输出：(1.0, ~1e-16)\nval, err = spi.quad(np.sin, 0, np.pi / 2)',
@@ -1142,7 +1142,7 @@ export const QUESTIONS = {
     explain: 'RULE NO.2：减少工作最好的方式，是让别人的优秀代码替你干活。quad 自适应高斯求积，一行就给出积分值 1.0 和 1e-16 量级的误差估计——你折腾八种方案算的还是它。先翻文档再动手，这是所有优化法则的第一条。',
   },
   sp10: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '熔炉石壁上刻着奥卡姆剃刀的英文原文 "Entities should not be multiplied beyond necessity"。这把剃刀对写代码的启示是？',
     code: "# 奥卡姆剃刀（Occam's Razor）\n# Entities should not be multiplied beyond necessity",
@@ -1156,7 +1156,7 @@ export const QUESTIONS = {
     explain: '「如无必要，勿增实体」：每多一个抽象层、一个依赖包、一个分支，就多一分出错与维护的成本。它与 KISS 一体两面——KISS 说「保持简单」，奥卡姆剃刀说「砍掉多余」；简单不是简陋，而是刚好够用。',
   },
   sp11: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '迟缓巨魔提问：Python 的多线程为什么啃不动 CPU 密集任务？multiprocessing 又是怎么绕开的？',
     code: '# Python 多线程：全局解释器锁 GIL\n# 同一时刻只允许一个线程执行 Python 字节码\n#\n# multiprocessing：每个进程一个独立解释器',
@@ -1170,7 +1170,7 @@ export const QUESTIONS = {
     explain: 'CPython 的 GIL（全局解释器锁）保证同一进程里同一时刻只有一个线程执行字节码——线程再多，CPU 密集任务也只能轮流用一颗核。multiprocessing 的每个子进程都有独立解释器、独立 GIL，才能真正铺满多核。线程等 I/O 时会释放 GIL，所以多线程仍适合 I/O 密集任务。',
   },
   sp12: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '巨魔摆出两堆矿石，问哪堆适合扔进并行熔炉。判断「能否并行」的标准是什么？',
     code: 'A. 蒙特卡洛估 π：独立随机抽样 n 次，每次互不相干\nB. 递推数列：第 k 项依赖第 k-1 项的结果',
@@ -1184,7 +1184,7 @@ export const QUESTIONS = {
     explain: '并行的前提是任务之间没有依赖：蒙特卡洛每次抽样互不相干，扔给 4 个进程就有约 4 倍吞吐——这类问题人称 embarrassingly parallel（「尴尬地可并行」）。而递推数列每步都要等上一步，拆开也没用，只能靠向量化或编译器在单核内提速。',
   },
   sp13: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '启动 MPI 程序的咒语是 mpirun -np 4 python pi.py。这行命令到底做了什么？',
     code: 'mpirun -np 4 python pi.py    # 在 Shell 里敲，不是 Python 代码',
@@ -1198,7 +1198,7 @@ export const QUESTIONS = {
     explain: 'mpirun（mpiexec 的别名）是 MPI 程序的启动器：-np 4 指定进程数，它拉起 4 个独立的 Python 解释器执行同一份 pi.py。每个进程用 comm.Get_rank() 领到编号 rank（0~3）、comm.Get_size() 得到总数 4——之后才谈得上任务分摊与进程间通信。',
   },
   sp14: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '讲义对 JAX 的结论是「当前最快且最易」。它凭什么把速度和易用一肩挑？',
     code: 'import jax.numpy as jnp\n# jax.numpy 语法与 numpy 几乎一致\n# 底层由 XLA 编译成优化机器码，可跑 GPU',
@@ -1212,7 +1212,7 @@ export const QUESTIONS = {
     explain: 'JAX 的两大法宝：jax.numpy 与 numpy 的 API 几乎一致（换个 import 名就能上手）；代码经 XLA 编译成高度优化的机器码，还能自动跑到 GPU/TPU 上。讲义的 Simpson 基准里 JAX 版速度最接近 C，又保住了 numpy 的易写——速度与易用兼得。',
   },
   sp15: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '加速法则第 4 条警告：函数调用昂贵。下面哪个是热点循环里的典型反模式？',
     code: 'def f(x): return x * x\n\n# 写法一：循环里每步调一次函数\nfor i in range(n):\n    s += f(a[i])\n\n# 写法二：把循环搬进函数体内\ndef sum_sq(a):\n    s = 0\n    for x in a:\n        s += x * x\n    return s',
@@ -1228,7 +1228,7 @@ export const QUESTIONS = {
 
   // ============ W5 · 加速 · 深渊符文（w5lair · 难度 15）============
   sp3: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: 'multiprocessing 的 Pool.map 适合什么场景？',
     code: 'from multiprocessing import Pool\nwith Pool(4) as p:\n    results = p.map(work, tasks)',
@@ -1237,7 +1237,7 @@ export const QUESTIONS = {
     explain: '多进程各自有独立解释器，绕开 GIL，适合「任务彼此独立」的批量计算（比如分别拟合 1000 条光变曲线）。',
   },
   sp4: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: 'mpi4py 的 comm.Bcast([data, MPI.DOUBLE], root=0) 做什么？',
     code: 'from mpi4py import MPI\nimport numpy as np\ncomm = MPI.COMM_WORLD\ndata = np.zeros(4)\ncomm.Bcast([data, MPI.DOUBLE], root=0)',
@@ -1247,7 +1247,7 @@ export const QUESTIONS = {
   },
 
   sp16: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: '熔炉核心咒文：复合 Simpson 以 Δx/3·[y0 + 4y1 + y2 + …] 加权求和，权重交替 1-4-1。用 N=2 个子区间在 [0,1] 上积分 f(x)=1，这段咒语打印什么？',
     code: 'import numpy as np\nN = 2\ndx = (1.0 - 0.0) / N\nw = np.array([1.0, 4.0, 1.0])      # 端点权重 1，中间 4\ny = np.ones(N + 1)                 # f(x) = 1\nprint(dx / 3 * np.sum(w * y))',
@@ -1256,7 +1256,7 @@ export const QUESTIONS = {
     explain: 'N=2 时节点共 3 个，权重正是 1-4-1：Δx/3 × (1×1 + 4×1 + 1×1) = (0.5/3)×6 = 1.0——恰是 ∫₀¹1dx 的精确值。复合 Simpson 两两分组：端点权重恒为 1，组内中点（奇节点）权重 4，相邻组衔接的偶节点权重 1+1=2。',
   },
   sp17: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: 'numba 版 Simpson 的循环为什么用 range(1, N, 2)？巨魔的淬火间里，这条循环藏着什么门道？',
     code: 'from numba import jit\nimport numpy as np\n\n@jit(nopython=True)\ndef simpson(y, a, b, N):\n    dx = (b - a) / N\n    s = 0.0\n    for i in range(1, N, 2):              # 步长 2\n        s += y[i-1] + 4 * y[i] + y[i+1]    # 权重 1-4-1\n    return dx / 3 * s',
@@ -1270,7 +1270,7 @@ export const QUESTIONS = {
     explain: '复合 Simpson 两格一组：每组子区间 [x_{i-1}, x_i, x_{i+1}] 的权重恰是 1-4-1。range(1, N, 2) 从第一个奇节点出发、步长 2 跳到下一个奇节点——每步完整吞下一组，互不重叠也互不遗漏。@jit(nopython=True) 把这条循环编译成机器码，速度直逼 C。',
   },
   sp18: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: 'ctypes 五步铸剑：写 C → gcc -O2 --shared 编译 .so → ct.CDLL 加载 → argtypes/restype 声明 → Python 包装。其中 argtypes 用 np.ctypeslib.ndpointer 声明数组参数，作用是什么？',
     code: 'import ctypes as ct\nimport numpy as np\n\nlib = ct.CDLL("./simpson.so")\nlib.simpson.argtypes = [\n    np.ctypeslib.ndpointer(dtype=np.float64),   # ← 问这行\n    ct.c_int, ct.c_double, ct.c_double, ct.c_int,\n]',
@@ -1284,7 +1284,7 @@ export const QUESTIONS = {
     explain: 'ndpointer 把 numpy 数组的身份翻译成 C 认识的「指向 double 的指针」：调用时数组缓冲区原地直传、零拷贝——这正是 ctypes 路线快的关键之一。再配上 restype 声明返回类型，C 函数用起来就像原生 Python 函数；剩余五步缺一不可。',
   },
   sp19: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: 'OpenMP 版 Simpson：各线程先把局部和攒进私有的 partial_S，最后归并进总和我们看到 #pragma omp critical。这行 pragma 为什么不能省？',
     code: '#pragma omp parallel\n{\n    double partial_S = 0;\n    #pragma omp for\n    for (/* ... */) partial_S += w * f(x[i]);\n    #pragma omp critical       // ← 归并：一次只放一个线程进门\n    S += partial_S;\n}',
@@ -1298,7 +1298,7 @@ export const QUESTIONS = {
     explain: '共享变量 S 的「读-加-写」若被两个线程交错执行，一次加法可能被另一次覆盖——结果随机偏小。critical 划出临界区，同一时刻只放进一个线程，归并虽然串行但安全。各线程先攒私有 partial_S、最后进门一次，是 OpenMP 的标准归并套路（对应 mpi4py 的 Reduce）。',
   },
   sp20: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: 'mpi4py 集合通信 Scatterv 之前，要先用 divmod 把 N=100000001 个元素分给 4 个进程。这段分块咒语打印什么？',
     code: 'ave, res = divmod(100000001, 4)\nprint(ave, res)\n# counts = [ave + (r < res) for r in range(4)]   # 各进程分到的个数',
@@ -1314,7 +1314,7 @@ export const QUESTIONS = {
 
   // ============ W5 · 迟缓巨魔 破盾符文（w5boss · 难度 16）============
   sp6: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     chapterBoss: true,
     tier: 16,
     prompt: '巨魔的熔炉卷轴上刻着 Simpson 积分的 N=100000001——复合 Simpson 以「1-4-1」两格一组加权，子区间数必须是偶数。这条咒语打印什么？',
@@ -1324,7 +1324,7 @@ export const QUESTIONS = {
     explain: '复合 Simpson 把子区间两两成对加权 1-4-1，因此 N 必须为偶数。100000001 % 2 = 1 暴露了它是奇数——讲义特意两次提醒这个陷阱：N 加 1 或减 1 即可。',
   },
   sp7: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     chapterBoss: true,
     tier: 16,
     prompt: 'mpi4py 用 range(rank, nruns, size) 把任务摊给各进程：nruns=15 个任务、size=4 个进程时，Task 7 会落进哪个 rank 的口袋？',
@@ -1334,7 +1334,7 @@ export const QUESTIONS = {
     explain: 'range(rank, 15, 4) 让每个 rank 领走编号 ≡ rank (mod 4) 的任务：rank 0 得 0, 4, 8, 12；rank 3 得 3, 7, 11。Task 7 = 4×1+3 → 7 % 4 = 3，归 rank 3。',
   },
   sp8: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     chapterBoss: true,
     tier: 16,
     prompt: '巨魔的终极试炼：讲义用八种方法（朴素 for / NumPy 切片 / scipy.simpson / numba / JAX / ctypes / OpenMP / mpi4py）算同一个积分 ∫₀^(π/2) sin(x) dx。它们的结果是？',
@@ -1346,7 +1346,7 @@ export const QUESTIONS = {
 
   // ============ W6 · 数值方法 · 数值碎片（w6shard · 难度 17）============
   nm1: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: 'scipy.integrate.quad(f, a, b) 计算什么？',
     code: 'from scipy import integrate\nval, err = integrate.quad(np.sin, 0, np.pi)',
@@ -1355,7 +1355,7 @@ export const QUESTIONS = {
     explain: 'quad 数值计算定积分 ∫f dx（返回值和误差）。把密度 ρ(r) 积分成质量 M(r) 是天文里的经典用法。',
   },
   nm2: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: '想数值求解常微分方程初值问题 dy/dt = f(t, y)，该用哪个咒语？',
     code: 'from scipy.integrate import ___\nsol = ___(f, t_span, y0)',
@@ -1365,7 +1365,7 @@ export const QUESTIONS = {
     explain: 'solve_ivp 是 SciPy 推荐的 ODE 求解器：给它导函数、时间范围和初值，它把轨迹一步步积分出来（轨道演化就靠它）。',
   },
   nm3: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: 'curve_fit(model, x, y) 做什么？',
     code: 'from scipy.optimize import curve_fit\npopt, pcov = curve_fit(model, x, y)',
@@ -1374,7 +1374,7 @@ export const QUESTIONS = {
     explain: 'curve_fit 用最小二乘调整模型参数，让模型曲线尽量贴合数据。popt 是最优参数，pcov 的对角线开方是参数的不确定度。',
   },
   nm5: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: 'interp1d(x, y)(x_new) 返回什么？',
     code: 'from scipy.interpolate import interp1d\nf = interp1d(x, y)\ny_new = f(x_new)',
@@ -1383,7 +1383,7 @@ export const QUESTIONS = {
     explain: '插值回答「数据点之间是什么」：给定新 x，用线段（或三次样条）估算对应的 y。把两条不同采样的光谱对齐全靠它。',
   },
   nm9: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: '神殿的积分祭坛上，quad 咒语念完掉落的不是一件宝物，而是一个「两件套」：val, err = quad(np.sin, 0, π/2)。quad 的返回值是什么结构？',
     code: 'from scipy import integrate\nimport numpy as np\nval, err = integrate.quad(np.sin, 0, np.pi/2)   # 元组解包\nprint(round(val, 4), err < 1e-10)',
@@ -1392,7 +1392,7 @@ export const QUESTIONS = {
     explain: 'quad 返回 (val, err)：val 是积分结果，err 是 QUADPACK 给出的绝对误差估计——本例约 1e-14，说明 ∫₀^(π/2) sin dx = 1.0 它算得极稳。写成 val, err = quad(...) 直接解包。把密度 ρ(r) 积成质量 M(r) 时顺手检查 err，是神殿祭司的好习惯。',
   },
   nm10: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: '老咒语 odeint 的 model 函数签名藏着一个反直觉陷阱（讲义原版写法）。下面哪个签名是正确的？',
     code: 'from scipy.integrate import odeint\ndef model(y, x):        # ← 陷阱在这两个参数的顺序上\n    return -y           # dy/dx = -y\nys = odeint(model, y0, xs)',
@@ -1401,7 +1401,7 @@ export const QUESTIONS = {
     explain: 'odeint 是老牌 ODE 求解器，讲义示例的签名是 model(y, x)：状态 y 是第一个参数、自变量 x 是第二个——和数学里 f(x, y) 的书写习惯正好相反，极易踩坑。新一代 solve_ivp 则是标准的 fun(t, y)。两套咒语切换时，参数顺序必须记得换！',
   },
   nm11: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: '求根咒语分两派：解单个标量方程 f(x) = 0，和解多未知数的向量方程组，该各用哪个？',
     code: "from scipy.optimize import root_scalar, root\n# 标量方程：sol = root_scalar(f, x0=..., x1=..., method='secant')\n# 向量方程组：sol = root(F_vec, x0_guess)   # F_vec(x) 返回数组",
@@ -1410,7 +1410,7 @@ export const QUESTIONS = {
     explain: 'root_scalar 专攻一维：根从 sol.root 属性里取。root 面向方程组：传入返回向量的函数和初值猜测，解装在 sol.x 数组里（默认 hybr 混合算法）。用错对象轻则报错，重则悄悄给错答案——迷宫里两条岔路别走混。',
   },
   nm12: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: 'scipy.misc.derivative(f, x0, dx) 用有限差分对「有表达式的标量函数」求数值导数。对 f(x) = x³ + x² 在 x = 1.0 处（dx = 1e-6），结果约为多少？',
     code: 'from scipy.misc import derivative   # 讲义时代的老 API\nf = lambda x: x**3 + x**2\nval = derivative(f, 1.0, dx=1e-6)\nprint(round(val, 4))',
@@ -1419,7 +1419,7 @@ export const QUESTIONS = {
     explain: 'derivative 默认用中心差分 (f(x+h) − f(x−h)) / 2h，误差 O(h²)——h=1e-6 时误差仅 ~1e-12，四舍五入就是精确值 f′(1) = 3+2 = 5.0。注意：scipy ≥1.12 已移除 scipy.misc.derivative，新代码对采样数组请改用 np.gradient。',
   },
   nm13: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: '手里只有一串离散采样值（数组，没有函数表达式），想估每个采样点的导数——讲义用 np.gradient。对 [0, 1, 4, 9, 16]（等距采样），它返回什么？',
     code: 'import numpy as np\ny = np.array([0., 1., 4., 9., 16.])   # x = 0,1,2,3,4 处的采样\nprint(list(np.gradient(y)))',
@@ -1428,7 +1428,7 @@ export const QUESTIONS = {
     explain: 'np.gradient 不需要函数表达式，直接吃数据数组：内部点用中心差分 (y[i+1]−y[i−1])/2（如 i=1 处 (4−0)/2 = 2），两端缺一侧邻居就退化为单侧差分（首端 1−0 = 1、尾端 16−9 = 7）。它是讲义里给 ODE 数值解验导数的标准工具；二维数组则会一次返回两个方向各一个梯度数组。',
   },
   nm14: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: '极大似然估计（MLE）在数值上是怎么实现的？为什么要先取对数？',
     code: 'import numpy as np\nfrom scipy.optimize import minimize\n# 似然 L(params) = ∏ p(data_i | params)  →  取对数加负号\nneg_log_like = lambda p: -np.sum(np.log(model_pdf(data, p)))\nbest = minimize(neg_log_like, x0=p0)',
@@ -1439,7 +1439,7 @@ export const QUESTIONS = {
 
   // ============ W6 · 数值方法 · 迷宫符文（w6lair · 难度 18）============
   nm4: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: '求方程 f(x) = 0 在区间 [a, b] 内的根，用哪个咒语？',
     code: 'from scipy.optimize import brentq\nx0 = brentq(f, a, b)',
@@ -1448,7 +1448,7 @@ export const QUESTIONS = {
     explain: 'brentq 要求 f(a) 与 f(b) 异号，然后稳健地收敛到根。求透镜方程、找轨道交点都用它。',
   },
   nm15: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: '被积函数除了 x 还带额外参数（f(x, a, b) = a·x + b）时，quad 怎么把 a、b 送进迷宫深处？这段咒语打印什么？',
     code: 'from scipy import integrate\nf = lambda x, a, b: a*x + b\nval, err = integrate.quad(f, 0, 1, args=(2, 1))\nprint(round(val, 6))',
@@ -1457,7 +1457,7 @@ export const QUESTIONS = {
     explain: 'quad(f, a, b, args=(2, 1)) 在内部每个求积点都调用 f(x, 2, 1)：args 元组按位置接在 x 后面。∫₀¹ (2x+1) dx = 2.0。天文里 ρ(r, M₀, Rₛ) 这种带物理参数的密度函数，配 args= 就能一个 quad 扫遍参数空间。',
   },
   nm16: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: '割线法（secant）是 root_scalar 的利器，但它的起手式和别的求根咒语不同——要两个初值。这段咒语打印什么？',
     code: "from scipy.optimize import root_scalar\nf = lambda x: x**3 - 1\nsol = root_scalar(f, x0=0.2, x1=1.5, method='secant')\nprint(round(sol.root, 6))",
@@ -1466,7 +1466,7 @@ export const QUESTIONS = {
     explain: 'secant 割线法用两个初值 x0、x1 连一条割线外推下一个猜测点：不需要导数（对比 Newton 法），也不要求区间端点异号（对比 brentq）。结果装在 RootResults 对象里，根要从 sol.root 属性取——直接 print(sol) 只能看到迭代流水账。x³−1 的根当然是 1.0。',
   },
   nm17: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: 'curve_fit 拟合 y = a·x + b，但先验知识告诉你斜率 a 必须落在 0 到 10 之间。用 bounds= 约束后，这段咒语打印什么？',
     code: 'import numpy as np\nfrom scipy.optimize import curve_fit\nrng = np.random.default_rng(42)\nx = np.linspace(0, 10, 20)\ny = 3.0*x + 2.0 + rng.normal(0, 0.5, 20)\npopt, _ = curve_fit(lambda x, a, b: a*x + b, x, y,\n                   bounds=([0, -np.inf], [10, np.inf]))\nprint(list(np.round(popt, 2)))',
@@ -1475,7 +1475,7 @@ export const QUESTIONS = {
     explain: 'bounds= 接收 (下界数组, 上界数组)，每个参数一格：([0, -inf], [10, inf]) 表示 a∈[0, 10]、b 不设限。本例真值 a=3 本来就在界内，拟合得 ≈(3.02, 1.86)；若最优解越界，会被压在边界上。物理量非负（质量、振幅、计数率）时这招最常用。',
   },
   nm18: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: '二阶 ODE（如弹簧振子 y″ = −y）不能直接喂给 odeint/solve_ivp——它们只吃一阶方程。讲义的标准拆法（降阶打包）是？',
     code: '# 讲义技巧：二阶降一阶，再打包\n# 令 z ≡ y′  →  状态向量 u = [y, z]\n# u′ = [z, −y]   ← 两条一阶方程\n# odeint(model, [y0, z0], xs) 一次解整个方程组',
@@ -1484,7 +1484,7 @@ export const QUESTIONS = {
     explain: 'odeint/solve_ivp 只认一阶 ODE，但任何 n 阶方程都能降成 n 条一阶：引入 z = y′，则 y″ = z′，原方程变成 z′ = −y。把 y 和 z 打包进状态向量 u = [y, z]，右端函数返回 [z, −y]，初值给 [y₀, y′₀]。弹簧、单摆、轨道演化全是这么解的——这是通往 N-body 大示例的最后一级台阶。',
   },
   nm19: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: '迷宫里三个守卫站成一排，成对势能要对所有 i < j 求和——讲义用 np.triu 取上三角避免重复计数。这段咒语打印什么？',
     code: 'import numpy as np\nx = np.array([0., 1., 3.])\nr = np.abs(x[:, None] - x)            # 3×3 成对距离矩阵\niu = np.triu(np.ones_like(r, dtype=bool), k=1)\nprint(sorted(r[iu].tolist()))',
@@ -1493,7 +1493,7 @@ export const QUESTIONS = {
     explain: '成对距离矩阵是对称的：r[i,j] = r[j,i]，直接 sum 会把每对算两遍。np.triu(..., k=1) 生成上三角布尔掩码（k=1 跳过对角线），只留 i<j 的格子：(0,1)=1、(1,2)=2、(0,2)=3。N-body 势能求和正是这两步：广播算全矩阵，triu 收一半。',
   },
   nm20: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: 'N-body 引力 F ∝ 1/r² 有个隐患：两粒子几乎重合（r→0）时力发散，仿真步长会被拖到崩盘。讲义的解法是 softening（软化长度 ε）——分母加 ε²。软化后 g(r) = 1/(r² + ε²)，取 ε = 0.5，这段咒语打印什么？',
     code: 'import numpy as np\neps = 0.5                     # 软化长度\ng = lambda r: 1.0 / (r**2 + eps**2)\nprint(round(g(0.0), 4), round(g(1.0), 4))',
@@ -1504,7 +1504,7 @@ export const QUESTIONS = {
 
   // ============ W6 · 优化牛头怪 破盾符文（w6boss · 难度 19）============
   nm6: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     chapterBoss: true,
     tier: 19,
     prompt: '牛头怪的迷宫里，六头守卫站成一排。N-body 大示例的核心一步：一行广播算出所有粒子的两两位置差，再 @ 质量向量。这段咒语打印什么？',
@@ -1514,7 +1514,7 @@ export const QUESTIONS = {
     explain: 'x - x[:, None] 一次广播出 6×6 的两两差（对角线为 0）；@ 质量向量把每行加权求和：第 i 行 = 0.2×(Σx_j − 6x_i) = 0.2×(21 − 6x_i)，得 [3.0, 1.8, 0.6, -0.6, -1.8, -3.0]。两行向量化顶掉双重循环——这就是 Week6 N-body 示例的魔法。',
   },
   nm7: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     chapterBoss: true,
     tier: 19,
     prompt: '牛头怪的双斧劈开二重积分的迷宫！手算 ∫₀²∫₀¹ x·y² dy dx，这段咒语打印什么？',
@@ -1524,7 +1524,7 @@ export const QUESTIONS = {
     explain: '内层 ∫₀¹ y² dy = 1/3，外层 ∫₀² x/3 dx = 2/3 ≈ 0.6667。注意 dblquad 的被积函数签名是 f(y, x)——y 在前！外层区间 [a, b] = [0, 2] 属于 x，gfun/hfun 给出 y 的范围。',
   },
   nm8: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     chapterBoss: true,
     tier: 19,
     prompt: '迷宫地面高度沿两轴线性抬升。np.gradient 一次交出两个方向的梯度，采样间距 0.1。这段咒语打印什么？',
@@ -1536,7 +1536,7 @@ export const QUESTIONS = {
 
   // ============ W7 · 线性代数与信号 · 频谱碎片（w7shard · 难度 20）============
   sg1: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: 'np.linalg.eig(A) 返回什么？',
     code: 'import numpy as np\nw, v = np.linalg.eig(A)',
@@ -1545,7 +1545,7 @@ export const QUESTIONS = {
     explain: 'eig 是特征值分解咒语：Aw = λw。主成分分析（PCA）的本质就是协方差矩阵的特征分解——w 从大到小排就是主成分。',
   },
   sg2: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: 'np.cov(data) 计算什么？',
     code: 'import numpy as np\nC = np.cov(data)',
@@ -1554,7 +1554,7 @@ export const QUESTIONS = {
     explain: 'cov 得到对称的协方差矩阵：对角线是各变量的方差，非对角元衡量两两间的联动。星系形状分析、PCA 都从它出发。',
   },
   sg3: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: 'np.fft.fft(signal) 把信号变换到哪里？',
     code: 'import numpy as np\nspec = np.fft.fft(signal)',
@@ -1563,7 +1563,7 @@ export const QUESTIONS = {
     explain: 'FFT 把信号拆解成不同频率正弦波的叠加——周期信号的脉动周期、仪器噪声的频谱特征都藏在这里。',
   },
   sg9: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '圣殿的双子兵器架：scipy.linalg 和 numpy.linalg 都能求逆、分解、解方程。讲义为什么推荐 scipy.linalg？',
     code: 'from scipy import linalg\n# linalg.inv(A) / linalg.svd(A) / linalg.solve(A, b) ...',
@@ -1577,7 +1577,7 @@ export const QUESTIONS = {
     explain: 'numpy.linalg 编译时 BLAS/LAPACK 只是可选依赖（可能退回朴素实现），scipy.linalg 保证捆绑优化版，而且是 numpy.linalg 的超集——同样的活儿，可能快一个量级。讲义的选型结论：线性代数优先用 scipy.linalg。',
   },
   sg10: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '魅影的本命矩阵 A 藏着它的「固有频率」。特征值 λ 是哪个方程的根？',
     code: 'import numpy as np\nw, v = np.linalg.eig(A)   # A · v = w * v',
@@ -1591,7 +1591,7 @@ export const QUESTIONS = {
     explain: 'det(A−λI) 是 λ 的多项式（特征多项式），置零求根就是特征值；再对每个 λ 解 (A−λI)v=0 得特征向量。np.linalg.eig 一步交出 (w, v)——PCA 的主成分就是这么从协方差矩阵里挖出来的。',
   },
   sg11: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '魅影的频域圣殿之门可以双向推开。这段往返咒语打印什么？',
     code: 'import numpy as np\nsig = np.sin(2 * np.pi * 3 * np.arange(8) / 8)\nprint(np.allclose(np.fft.ifft(np.fft.fft(sig)), sig))',
@@ -1605,7 +1605,7 @@ export const QUESTIONS = {
     explain: 'fft 把时域信号变到频域，ifft 是它的逆变换：频域→时域。来回一圈 allclose 还原出原信号，一个比特都不差——想滤掉某个频率成分，就在频域里动手，再 ifft 送回来。',
   },
   sg12: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '圣殿石壁上刻着 σ 置信表：1σ=68%、2σ=95%、3σ=99.87%……粒子物理要宣布一项「发现」得攒够几σ、对应多少置信水平？',
     code: '# 1σ: 68% | 2σ: 95% | 3σ: 99.87% | 4σ: 99.99% | 5σ: ?',
@@ -1619,7 +1619,7 @@ export const QUESTIONS = {
     explain: '讲义的 σ 表：1σ=68%、2σ=95%、3σ=99.87%、4σ=99.99%、5σ=99.99994%。希格斯玻色子的「发现」正是踩在 5σ 线上宣布的——巡天报新源、计时信号找脉冲也用同一把尺子。',
   },
   sg13: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '圣殿封印 Ax=b 有两种解法：inv(A).dot(b) 与 np.linalg.solve(A, b)。讲义推荐哪个、为什么？',
     code: 'import numpy as np\nx = np.linalg.solve(A, b)   # 讲义推荐写法',
@@ -1633,7 +1633,7 @@ export const QUESTIONS = {
     explain: '显式求逆本身工作量更大，还会放大舍入误差；solve 针对解方程组专门优化（LU 分解后直接回代）。经验法则：永远不要为了解方程而求逆——病态矩阵上两种写法的差距会被放大。',
   },
   sg14: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '两道守护符文：np.linalg.matrix_rank(A) 数的是什么？det(A)=0 又宣告什么？',
     code: 'import numpy as np\nr = np.linalg.matrix_rank(A)\nd = np.linalg.det(A)',
@@ -1647,7 +1647,7 @@ export const QUESTIONS = {
     explain: '秩衡量矩阵里「真正独立的信息维度」——满秩才可逆；det=0 说明行/列线性相关，矩阵奇异，Ax=b 没有唯一解。巡天数据的相关矩阵常在奇异边缘试探，秩和行列式就是两张体检报告。',
   },
   sg15: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '圣殿的分类守卫是一片随机森林：RandomForestClassifier(n_estimators=100, criterion="gini")。两个超参各控制什么？',
     code: 'from sklearn.ensemble import RandomForestClassifier\nclf = RandomForestClassifier(n_estimators=100, criterion="gini")',
@@ -1663,7 +1663,7 @@ export const QUESTIONS = {
 
   // ============ W7 · 线性代数与信号 · 回廊符文（w7lair · 难度 21）============
   sg4: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: '望远镜把星光「涂抹」成斑（PSF），这个物理过程最像哪种数学运算？',
     code: 'convolved = np.convolve(image, psf, mode="same")',
@@ -1672,7 +1672,7 @@ export const QUESTIONS = {
     explain: '观测图像 = 真实图像 ⊛ PSF（卷积）。想去掉模糊（deconvolution）或模拟观测，都得和卷积打交道。',
   },
   sg5: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: 'scikit-learn 的标准使用流程是？',
     code: 'from sklearn.ensemble import RandomForestClassifier\nclf = RandomForestClassifier()\nclf.fit(X_train, y_train)\ny_pred = clf.predict(X_test)',
@@ -1681,7 +1681,7 @@ export const QUESTIONS = {
     explain: 'sklearn 的所有模型都遵循同一咒语：fit(X, y) 学习 → predict(X) 预测 → score 评估。分类星系形态、光谱就用它。',
   },
   sg16: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: 'FFT 谱图的横轴不是白给的——讲义用 freq = np.arange(N)/T（T = N/sr）造频率轴。采样率 2000、采样 1 秒，峰分别落在索引 1/4/7 处。这段咒语打印什么？',
     code: 'import numpy as np\nsr, T = 2000, 1.0\nN = int(sr * T)\nfreq = np.arange(N) / T\nprint(freq[1], freq[4], freq[7], freq[N // 2])',
@@ -1695,7 +1695,7 @@ export const QUESTIONS = {
     explain: 'T = N/sr = 2000/2000 = 1 s，第 k 个 bin 的频率 = k/T = k Hz——频率轴就是 0,1,2,…Hz，三根峰自然落在 1/4/7 Hz。最后一项是 Nyquist 上限 sr/2 = 1000 Hz（索引 N/2 处），再往上就是负频率的镜像。sg6 考峰的高度（A·N/2），这题考横轴怎么读。',
   },
   sg17: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: '圣殿壁画上刻着一条亮带：7×7 石板中第 2-4 列是亮的，两侧全暗，构成两条竖直棱线。convolve2d 让 Scharr 核（左负右正，检测横向亮度跳变）在图像上滑动加权求和。中间一行在 c=1（左棱）、c=3（亮带中心）、c=4（右棱）三处的响应是？',
     code: 'import numpy as np\nfrom scipy import signal\nimg = np.zeros((7, 7))\nimg[:, 2:5] = 1.0   # 第 2-4 列是亮带，两侧是暗 → 两条竖直棱线\nscharr = np.array([[-3, 0, 3], [-10, 0, 10], [-3, 0, 3]])\nedge = signal.convolve2d(img, scharr, mode="same")\nprint(int(edge[3, 1]), int(edge[3, 3]), int(edge[3, 4]))',
@@ -1709,7 +1709,7 @@ export const QUESTIONS = {
     explain: 'Scharr 核 [−3 0 3; −10 0 10; −3 0 3] 左右异号，只在亮度横向跳变处才有响应：暗→亮 −16、亮→暗 +16，亮带内部平坦处为 0。二维卷积 = 核在图像上逐位置滑动作加权求和——讲义用它在 ascent 图上找边缘；sg4 讲的是一维 PSF 概念，这题是二维实操版。',
   },
   sg18: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: '魅影审判庭：ConfusionMatrixDisplay.from_predictions(y_true, y_pred) 画出的是什么？',
     code: 'from sklearn.metrics import ConfusionMatrixDisplay\nConfusionMatrixDisplay.from_predictions(y_true, y_pred)',
@@ -1723,7 +1723,7 @@ export const QUESTIONS = {
     explain: '混淆矩阵一眼看清「谁被误认成了谁」：第 (i, j) 格 = 真实 i 类被预测成 j 类的个数，对角线越亮分类越准。accuracy_score 只报一个总分（讲义 MNIST ≈ 0.97），混淆矩阵给出全景——这题考评估，与 W4 的 train_test_split 切分题分工不重样。',
   },
   sg19: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: '回廊里，向量 a 想把自己投影到向量 b 的方向上：proj = np.inner(a,b)/np.inner(b,b) · b。接着验证残差 a−proj 是否垂直于影子。这段咒语打印什么？',
     code: 'import numpy as np\na = np.arange(5)\nb = np.arange(5, 10)\nproj = np.inner(a, b) / np.inner(b, b) * b\nprint(np.round(proj, 3))\nprint(np.allclose(np.inner(a - proj, proj), 0))',
@@ -1737,7 +1737,7 @@ export const QUESTIONS = {
     explain: 'sg8 已算过 inner(a,b)=80；再算 ‖b‖²=25+36+49+64+81=255，投影系数 = 80/255 ≈ 0.314，proj = 0.314·b。残差 a−proj 与 proj 的内积为 0——投影的几何本质：影子方向上再也榨不出残差的分量。',
   },
   sg20: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: '讲义解线性方程组 Ax=B 时先写下一行 np.dot(B, inv(A))，下一行又自行修正。用这对咒语对照——它们分别打印什么？',
     code: 'import numpy as np\nA = np.array([[1, 2], [3, 4]])\nB = np.array([10, 14])\nprint(np.dot(B, np.linalg.inv(A)))      # 讲义写错的一行\nprint(np.linalg.inv(A).dot(B))         # 讲义下一行的修正',
@@ -1753,7 +1753,7 @@ export const QUESTIONS = {
 
   // ============ W7 · 傅里叶魅影 破盾符文（w7boss · 难度 22）============
   sg6: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     chapterBoss: true,
     tier: 22,
     prompt: '魅影的咆哮是三个纯音的叠加：1/4/7 Hz、幅度 3/1/0.5，采样率 2000、共 1 秒。FFT 频谱上这三根尖峰的幅度分别是多少？',
@@ -1763,7 +1763,7 @@ export const QUESTIONS = {
     explain: 'FFT 把每个频率成分摊到谱峰上：峰值幅度 = A·N/2。N=2000：3×2000/2=3000、1×2000/2=1000、0.5×2000/2=500——幅度信息全藏在 A·N/2 里。',
   },
   sg7: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     chapterBoss: true,
     tier: 22,
     prompt: '魅影设下三行三列的封印矩阵。解开这个线性方程组，咒语打印什么？',
@@ -1773,7 +1773,7 @@ export const QUESTIONS = {
     explain: 'solve(A, b) 解 Ax=b，得 x=[5, 3, -2]。验算：4×5+3×3+2×(-2)=25 ✓、-2×5+2×3+3×(-2)=-10 ✓、3×5-5×3+2×(-2)=-4 ✓。讲义推荐 solve 而不是 inv(A)@b——更快更稳。',
   },
   sg8: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     chapterBoss: true,
     tier: 22,
     prompt: '圣殿的三座乘法祭坛！np.inner(a, b) 与 a * b 分别打印什么？',
@@ -1785,7 +1785,7 @@ export const QUESTIONS = {
 
   // ============ W8 · 暗物质 · 暗物质碎片（w8shard · 难度 23）============
   dm1: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: 'NFW 轮廓描述暗物质晕的什么量随半径的分布？',
     code: 'rho(r) = rho_0 / (x * (1 + x)**2),  x = r / r_s',
@@ -1794,7 +1794,7 @@ export const QUESTIONS = {
     explain: 'NFW 轮廓是暗物质晕的密度分布：中心发散（cuspy），外围按 r³ 衰减。r_s 是特征半径，rho_0 是特征密度。',
   },
   dm4: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '宇宙学 N-body 模拟中，暗物质粒子之间主要是什么相互作用？',
     code: 'F = G * m1 * m2 / r**2',
@@ -1803,7 +1803,7 @@ export const QUESTIONS = {
     explain: '暗物质只有引力相互作用（外加宇宙膨胀背景）。上万亿粒子在引力下成团、并合、形成暗物质晕——这就是 Week8 的宇宙学模拟。',
   },
   dm8: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '幻龙鳞片的密度刻度：NFW 轮廓 ρ(r)=ρ₀/[x(1+x)²]（x=r/Rₛ）在特征半径 r=Rₛ 处的密度是多少？讲义数字：ρ₀=5、Rₛ=0.3。',
     code: 'import numpy as np\nrho_0, R_s = 5.0, 0.3\nx = R_s / R_s   # 在 r = R_s 处\nrho = rho_0 / (x * (1 + x)**2)\nprint(rho)',
@@ -1812,7 +1812,7 @@ export const QUESTIONS = {
     explain: '代入 x=1：ρ(Rₛ)=ρ₀/(1×2²)=ρ₀/4=5/4=1.25。NFW 在特征半径处的值永远恰为 ρ₀/4——与 ρ₀、Rₛ 的具体取值无关，这是幻龙鳞片上的天然刻度。',
   },
   dm9: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '幻龙外翼的衰减咒：NFW 轮廓在 r≫Rₛ 的外区近似按 r 的几次幂衰减？半径从 3 扩大到 30（Rₛ=0.3），密度掉到原来的几分之一？',
     code: 'import numpy as np\nrho_0, R_s = 5.0, 0.3\ndef rho(r):\n    x = r / R_s\n    return rho_0 / (x * (1 + x)**2)\nprint(round(rho(30.0) / rho(3.0), 4))',
@@ -1821,7 +1821,7 @@ export const QUESTIONS = {
     explain: 'r≫Rₛ 时 x≫1，ρ≈ρ₀/x³∝r⁻³：半径×10 → 密度×10⁻³。代码算出 0.0012≈1/1000（x=10 处 (1+x)² 尚未完全≈x²，故略偏离）。对照内核 r≪Rₛ 时 ρ∝r⁻¹（中心尖峰 cuspy）——内 r⁻¹、外 r⁻³，NFW 的两副面孔。',
   },
   dm10: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '幻龙的一体两面：暗物质晕的密度轮廓 ρ(r) 与累积质量 M(r) 之间是什么关系？',
     code: "M(r) = ∫ 4π r'² ρ(r') dr'   ⟷   dM/dr = 4π r² ρ(r)",
@@ -1835,7 +1835,7 @@ export const QUESTIONS = {
     explain: 'M(r)=∫4πr\'²ρdr\'（质量积分的解析解正是 dm6 的公式）；对它求导立刻回到密度：dM/dr=4πr²ρ。密度与质量是同一头幻龙的两副面孔——讲义才能分别用「拟密度」和「拟质量」两条路逼近它。',
   },
   dm11: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '讲义的 MCMC 四条 Take-Home 要点，哪一组概括得最准？',
     code: '# Monte Carlo + Markov Chain + Accept/Reject + Convergence',
@@ -1849,7 +1849,7 @@ export const QUESTIONS = {
     explain: '四要点缺一不可：Monte Carlo（随机数模拟）+ Markov Chain（当前步决定下一步、样本相互关联不独立）+ 接受-拒绝（Metropolis 准则试探着往高后验区走）+ 收敛检查（trace/corner 确认烧入后再取样本）——收敛前的链只是「在路上」，收敛后的样本才是后验分布本身。',
   },
   dm12: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '深空铸造术「逆变换采样」：想从目标分布生成样本，做法是把均匀随机数 U~UNIF[0,1] 喂给什么？',
     code: 'X = F_inverse(U),   U ~ UNIF[0, 1]',
@@ -1863,7 +1863,7 @@ export const QUESTIONS = {
     explain: '逆变换采样（inverse transform sampling）：先写出目标分布的累积分布函数 CDF，再把均匀随机数 U∈[0,1] 喂给它的反函数 X=F⁻¹(U)——任何分布的样本都能这样铸造。Week8 正是用这一招把均匀随机数变成服从 NFW 半径分布的暗物质粒子。',
   },
   dm13: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '贝叶斯占卜盘 corner 角图：对角线上的单参数分布、以及图中的 truth 虚线，各代表什么？',
     code: 'corner.corner(flat_samples, labels=["rho_0", "R_s"], truths=[5.0, 0.3])',
@@ -1877,7 +1877,7 @@ export const QUESTIONS = {
     explain: '角图把多维后验两两配对：非对角格子是二维联合后验（看参数相关与简并方向），对角线是把其他参数积分掉后的边缘化一维后验；truths=[5.0, 0.3] 标出真值虚线——后验峰是否压住虚线，一眼判断这次「占卜」灵不灵。',
   },
   dm14: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: 'Project-4 的衔接招式：先用 scipy.optimize.minimize 找到最大似然（ML）解，再让 32 个 walkers 从哪里出发跑 emcee？',
     code: 'pos = ml_sol + 0.01 * np.random.randn(nwalkers, ndim)\nsampler.run_mcmc(pos, 5000)',
@@ -1891,7 +1891,7 @@ export const QUESTIONS = {
     explain: '频率派先探路：ML 解几乎就是后验峰的位置。以它为球心、0.01 量级的高斯小扰动散开 walkers，链一开始就在高概率区——烧入期（burn-in）大幅缩短。若从远处或同一个点出发，walkers 要浪费大量步数爬坡，甚至全军覆没在同一个错误峰上。',
   },
   dm15: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: 'NFW 轮廓的来历：ρ(r)=ρ₀/[x(1+x)²] 这条普适的暗物质晕密度形状，最初是怎么被发现的？',
     code: '# Navarro, Frenk & White (1996)\n# rho(r) = rho_0 / (x * (1+x)**2)',
@@ -1907,7 +1907,7 @@ export const QUESTIONS = {
 
   // ============ W8 · 暗物质 · 核心符文（w8lair · 难度 24）============
   dm3: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '用 N-body 模拟粒子测出 ρ(r) 后，怎么得到 NFW 参数 r_s 和 ρ₀？',
     code: 'popt, _ = curve_fit(nfw_rho, r, rho)',
@@ -1916,7 +1916,7 @@ export const QUESTIONS = {
     explain: '把 NFW 公式当作模型、模拟数据当作观测，curve_fit 找出最贴的 (rho_0, r_s)——这正是课程 Week8 的作业流程。',
   },
   dm16: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '反转 CDF 的巧匠咒：讲义已有「累积质量→半径」表 mm/rr。怎么用 interp1d 把它变成一台「均匀随机数→NFW 半径」的采样器？',
     code: 'from scipy.interpolate import interp1d\ndef invert_CDF_NFW(u):\n    return interp1d(mm, rr)(u)   # u ~ UNIF[0,1]',
@@ -1930,7 +1930,7 @@ export const QUESTIONS = {
     explain: '累积质量 M(<r) 归一化后正是半径的 CDF。interp1d(mm, rr) 相当于反函数 F⁻¹：喂进 U~[0,1]，吐出服从 NFW 半径分布的 r——「反转 CDF + 线性插值」就是逆变换采样的工程实现。注意自变量是 mm（质量分位），不是半径。',
   },
   dm17: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '往球面上均匀撒暗物质粒子时，极角 θ 和方位角 ψ 的正确抽法是哪个？',
     code: 'theta = np.arccos(2*u1 - 1)   # u1 ~ UNIF[0,1]\npsi   = 2*np.pi*u2              # u2 ~ UNIF[0,1]',
@@ -1944,7 +1944,7 @@ export const QUESTIONS = {
     explain: '等面积才等粒子数：球面上纬度带的面积 ∝ d(cosθ)，所以 cos θ 均匀 ↔ 球面均匀；若 θ 直接均匀，极区单位面积会被多撒粒子（两极堆积）。经度 ψ 天然均匀，2πu 即可。这正是立体角 dΩ=sinθ dθ dψ 的直接推论。',
   },
   dm18: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '拟合 NFW 密度轮廓时，讲义为什么对 log₁₀ρ vs log₁₀r 拟合，而不是直接拟合 ρ vs r？',
     code: 'popt, _ = curve_fit(nfw_rho, np.log10(r), np.log10(rho))',
@@ -1958,7 +1958,7 @@ export const QUESTIONS = {
     explain: 'NFW 密度从中心到外围掉好几个数量级：直接 ρ vs r 拟合时，χ² 被最大的几个点垄断，低密度外区的偏差完全不可见。换到 log₁₀ρ–log₁₀r 空间，各数据点的相对残差被拉平（等价于按密度做了重加权），外翼斜率也能参与约束参数。',
   },
   dm19: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '取对数后数组里混进了 -inf（r=0 处 log₁₀(0)），curve_fit 一喂就当场爆炸。讲义的除魔手法是？',
     code: 'arr = arr[~np.isinf(arr)]   # 剔除 ±inf 后再拟合',
@@ -1972,7 +1972,7 @@ export const QUESTIONS = {
     explain: 'log₁₀(0) = -inf 是数学事实而非 bug：正解是布尔掩码剔除——~np.isinf(arr) 生成 True/False 数组，索引后只留有限值。若硬替换成 0，等于凭空造出一个假数据点，把拟合拉向错误方向。Week8 对数分箱后 r=0（或空箱）处就是这么处理的。',
   },
   dm20: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '幻龙记忆链的「记忆长度」：sampler.get_autocorr_time() 量的是什么？它与 thin 的取法有什么关系？',
     code: 'tau = sampler.get_autocorr_time()\nflat = sampler.get_chain(discard=1000, thin=15, flat=True)',
@@ -1986,7 +1986,7 @@ export const QUESTIONS = {
     explain: 'Markov 链的样本相互关联：相邻步高度相似，隔着足够多步才「失忆」。自相关时间 τ 就是这段记忆的长度——thin=τ 量级（讲义 τ≈15，故 thin=15）每 15 步取 1 步，留下的样本近似独立，后续 percentile 统计才站得住。（W4 ap19 考 get_chain 三个参数各自的语义，本题考 τ 的含义与 thin 的定量关系。）',
   },
   dm21: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '同一头幻龙的两种拟合：直接拟密度轮廓 ρ(r)（球壳粒子数÷壳体积），或拟累积质量 M(<r)（球内粒子数×单粒子质量）。讲义认为哪种参数估计更稳、为什么？',
     code: '# 密度：N*m / (4*pi*r**2*dr)   —— 逐壳估计，noisy\n# 质量：M(<r) = N(<r) * m       —— 一路累加，平滑',
@@ -2002,7 +2002,7 @@ export const QUESTIONS = {
 
   // ============ W8 · NFW 幻龙 破盾符文（w8boss · 难度 25）============
   dm5: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     chapterBoss: true,
     tier: 25,
     prompt: '把 NFW 密度 ρ(r) 从 0 积分到 r，得到什么？',
@@ -2012,7 +2012,7 @@ export const QUESTIONS = {
     explain: '质量 = 密度 × 体积的积分形式：M(r) 随 r 单调上升，到 r₂₀₀ 处的值就是晕质量。密度轮廓与质量轮廓可以互相换算。',
   },
   dm6: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     chapterBoss: true,
     tier: 25,
     prompt: '幻龙的真身是密度 ρ(r)=ρ₀/[x(1+x)²]（x=r/Rₛ）。把密度从 0 积分到 R_max 得到质量 M，正确的公式形式是哪个？（代码代入讲义数字：ρ₀=5、Rₛ=0.3、R_max=3）',
@@ -2027,7 +2027,7 @@ export const QUESTIONS = {
     explain: '逐项积分 ∫₀^{R_max} 4πr²ρ(r)dr，换元 x=r/Rₛ 后得解析式 M = 4πρ₀Rₛ³[ln(1+x) + 1/(1+x) − 1]。代入讲义数字 → M ≈ 2.5257。密度与质量互为积分/微分——这是幻龙的一体两面。',
   },
   dm7: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     chapterBoss: true,
     tier: 25,
     prompt: '幻龙吐出 MCMC 记忆之链：32 个 walkers 在 2 维参数空间走了 5000 步。烧掉前 1000 步（discard）、每 15 步取 1 步（thin）再摊平（flat），还剩几个样本？',
@@ -2040,7 +2040,7 @@ export const QUESTIONS = {
   // ============ W4-W8 扩充题库（第二阶段 · 每章 +5 题：+2 shard / +2 lair / +1 boss）============
   // ---- W4 · 天文包 扩充 ----
   ap23: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: 'HEALPix 把全天球切成 12 × NSIDE² 个等面积像素（NSIDE 必为 2 的幂）。当 NSIDE = 64 时，全天图共有多少个像素？',
     code: 'nside = 64\nnpix = 12 * nside ** 2\nprint(npix)',
@@ -2049,7 +2049,7 @@ export const QUESTIONS = {
     explain: 'HEALPix 基础 12 个菱形面各自再细分为 NSIDE × NSIDE 格，总像素数 N_pix = 12 × NSIDE²。NSIDE=64 → 12 × 4096 = 49152（healpy.nside2npix(64) 返回同值）。',
   },
   ap24: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 11,
     prompt: '读 FITS 卷轴时，用上下文管理器可以保证退出代码块后自动关闭文件句柄、不泄漏资源。空格处该填什么关键字？',
     code: 'from astropy.io import fits\n___ fits.open("HorseHead.fits") as hdul:\n    img = hdul[0].data.copy()',
@@ -2059,7 +2059,7 @@ export const QUESTIONS = {
     explain: 'with fits.open(...) as hdul: 是标准上下文管理器写法：离开缩进块后自动执行 hdul.close()，哪怕中间抛异常也不会把文件句柄挂在半空。',
   },
   ap25: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: '神殿守卫用 BinTableHDU.from_columns 铸造一张迷你透镜星表，再筛出四像系统（NIMG == 4）求平均透镜红移。这段咒语打印什么？',
     code: 'from astropy.io import fits\nimport numpy as np\nc1 = fits.Column(name="ZLENS", format="D", array=[0.5, 1.0, 1.5])\nc2 = fits.Column(name="NIMG", format="J", array=[2, 4, 4])\nd = fits.BinTableHDU.from_columns([c1, c2]).data\nprint(round(float(d["ZLENS"][d["NIMG"] == 4].mean()), 2))',
@@ -2068,7 +2068,7 @@ export const QUESTIONS = {
     explain: 'd["NIMG"] == 4 选中后两行（红移 1.0 与 1.5），平均值为 (1.0 + 1.5) / 2 = 1.25。from_columns 造表、列名索引、布尔掩膜筛选——一套 FITS 星表基本功。',
   },
   ap26: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     tier: 12,
     prompt: 'emcee 直线拟合练习中，高斯误差下的对数似然（略去常数项）写成 −0.5 × Σ[(y − y_model) / yerr]²。这段咒语打印什么？',
     code: 'import numpy as np\ny = np.array([2.0, 4.0])\ny_model = np.array([2.0, 5.0])\nyerr = np.array([0.5, 0.5])\nlog_like = -0.5 * np.sum(((y - y_model) / yerr) ** 2)\nprint(log_like)',
@@ -2077,7 +2077,7 @@ export const QUESTIONS = {
     explain: '第 1 点残差为 0；第 2 点 (4−5)/0.5 = −2，平方得 4，再乘 −0.5 得 −2.0。对数似然越大（越接近 0）说明模型与观测越吻合。',
   },
   ap27: {
-    chapter: '第四章 · 天文包',
+    chapter: '第四周 · 天文包',
     chapterBoss: true,
     tier: 13,
     prompt: '单位术士展开三维 MCMC 采样链，shape 为 (200 步, 16 walkers, 2 参数)。丢弃前 50 步、每 5 步取 1 步，再摊平成二维样本矩阵，最终 shape 是多少？',
@@ -2089,7 +2089,7 @@ export const QUESTIONS = {
 
   // ---- W5 · 加速 扩充 ----
   sp21: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '用 NumPy 切片向量化写复合 Simpson（跳过 Python 循环）：在 [0, 4] 上取 dx=1 积分 y = x²。这段咒语打印什么？',
     code: 'import numpy as np\nx = np.arange(5, dtype=float)\ny = x ** 2\ndx = 1.0\ns = dx / 3 * (y[0] + y[-1] + 4 * np.sum(y[1:-1:2]) + 2 * np.sum(y[2:-2:2]))\nprint(round(s, 4))',
@@ -2098,7 +2098,7 @@ export const QUESTIONS = {
     explain: 'y=[0,1,4,9,16]：端点 0+16=16，奇节点 4×(1+9)=40，偶内节点 2×4=8，合计 64，乘 dx/3 得 64/3 ≈ 21.3333——恰好是 ∫₀⁴ x² dx 的精确值（Simpson 对 ≤3 次多项式零截断误差）。',
   },
   sp22: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 14,
     prompt: '基准测试 numba @jit(nopython=True) 函数时，为什么要先「热身」调用一次再正式计时？',
     code: '@jit(nopython=True)\ndef fast_sum(a): ...\nfast_sum(arr)   # 热身：先触发一次 JIT 编译\n# 再用 time.perf_counter() 测正式耗时',
@@ -2112,7 +2112,7 @@ export const QUESTIONS = {
     explain: 'JIT（Just-In-Time）在首次调用时把 Python 函数编译成机器码，编译本身可能花几百毫秒；之后调用直接跑缓存好的机器码。测算真实加速比时必须先把首次编译排除在外。',
   },
   sp23: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: 'mpi4py 用 Scatterv 分发变长分块时，除了每进程分到的个数 counts，还要提供各块的起始偏移 displ。这段咒语打印什么？',
     code: 'import numpy as np\ncounts = [26, 25, 25, 25]\ndispl = np.cumsum([0] + counts[:-1])\nprint(displ.tolist())',
@@ -2121,7 +2121,7 @@ export const QUESTIONS = {
     explain: 'rank 0 从 0 开始取 26 个，rank 1 紧接着从 26 开始取 25 个，rank 2 从 51 开始，rank 3 从 76 开始——前一项的累加和正是每块起点 displ。',
   },
   sp24: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     tier: 15,
     prompt: '在 mpi4py 中，每个进程算出了自己那一段的局部积分 partial_s，最后只需要在 0 号进程汇总它们的总和。最对路的集合通信是哪个？',
     code: 'comm.Reduce(sendbuf, recvbuf, op=MPI.SUM, root=0)',
@@ -2135,7 +2135,7 @@ export const QUESTIONS = {
     explain: 'Reduce（归约）在汇总时直接做指定的运算（如 MPI.SUM / MPI.MAX），把各进程局部结果合成为单一总和交到 root=0，比把所有数组先 Gather 回 0 号再加省带宽得多。',
   },
   sp25: {
-    chapter: '第五章 · 加速',
+    chapter: '第五周 · 加速',
     chapterBoss: true,
     tier: 16,
     prompt: '迟缓巨魔祭出阿姆达尔定律（Amdahl）：一段天文流水线有 80% 可完美并行，剩下 20% 只能串行。扔给 4 颗核，理论最大加速比是多少？',
@@ -2147,7 +2147,7 @@ export const QUESTIONS = {
 
   // ---- W6 · 数值方法 扩充 ----
   nm21: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: '对抛物线采样点 y = x²（x = 0, 1, 2, 3），分别用默认线性插值和 kind="cubic" 三次样条求 x = 1.5 处的值。这段咒语打印什么？',
     code: 'import numpy as np\nfrom scipy.interpolate import interp1d\nx = np.array([0., 1., 2., 3.])\ny = x ** 2\nfl = interp1d(x, y)\nfc = interp1d(x, y, kind="cubic")\nprint(round(float(fl(1.5)), 4), round(float(fc(1.5)), 4))',
@@ -2156,7 +2156,7 @@ export const QUESTIONS = {
     explain: '线性插值把 (1,1) 与 (2,4) 连直线，中点得 (1+4)/2 = 2.5；三次样条对二次多项式完全精确，给出 1.5² = 2.25。曲率大的平滑曲线上，三次插值精度远高于折线。',
   },
   nm22: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 17,
     prompt: 'curve_fit 返回协方差矩阵 pcov，主对角线元素是各参数的方差。已知 pcov = diag(0.04, 0.25)，两个参数的 1σ 不确定度分别是多少？',
     code: 'import numpy as np\npcov = np.diag([0.04, 0.25])\nperr = np.sqrt(np.diag(pcov))\nprint(perr.tolist())',
@@ -2165,7 +2165,7 @@ export const QUESTIONS = {
     explain: '协方差矩阵的对角元是方差 σ²，取平方根 np.sqrt(np.diag(pcov)) 才得到 1σ 标准误差：√0.04 = 0.2、√0.25 = 0.5。',
   },
   nm23: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: 'scipy.integrate.quad 不仅能算有限区间，还能直接传入 np.inf 算无穷区间积分！计算 ∫₀^∞ e⁻ˣ dx，这段咒语打印什么？',
     code: 'import numpy as np\nfrom scipy import integrate\nval, err = integrate.quad(lambda x: np.exp(-x), 0, np.inf)\nprint(round(val, 4))',
@@ -2174,7 +2174,7 @@ export const QUESTIONS = {
     explain: 'quad 内部会自动做变量代换把无穷区间映射到有限区间：∫₀^∞ e⁻ˣ dx = [−e⁻ˣ]₀^∞ = 1.0。天文里对星系亮度或势能积到无穷远时，直接写 np.inf 即可。',
   },
   nm24: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     tier: 18,
     prompt: '用 solve_ivp 数值求解指数衰减 dy/dt = −y（y(0) = 1），在 t = 1 处取终点值 sol.y[0, -1]。这段咒语打印什么？',
     code: 'import numpy as np\nfrom scipy.integrate import solve_ivp\nsol = solve_ivp(lambda t, y: -y, [0, 1], [1.0], rtol=1e-9, atol=1e-12)\nprint(round(float(sol.y[0, -1]), 4))',
@@ -2183,7 +2183,7 @@ export const QUESTIONS = {
     explain: '解析解为 y(t) = e⁻ᵗ，在 t = 1 处 y(1) = e⁻¹ ≈ 0.3679。注意 solve_ivp 的返回形状 sol.y 是 (变量数, 时间点数)，因此取第 0 个变量的末时刻写作 sol.y[0, -1]。',
   },
   nm25: {
-    chapter: '第六章 · 数值方法',
+    chapter: '第六周 · 数值方法',
     chapterBoss: true,
     tier: 19,
     prompt: '牛头怪的振子试炼：把二阶方程 y″ = −y 降阶打包成 u = [y, v]，从初值 [1, 0] 用 solve_ivp 积分半个周期到 t = π。终点位置 y(π) 与速度是否归零？',
@@ -2195,7 +2195,7 @@ export const QUESTIONS = {
 
   // ---- W7 · 线性代数与信号 扩充 ----
   sg21: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '两组完全同步的测量 x = [0, 2, 4] 与 y = x，送进 np.cov(x, y) 求样本协方差矩阵（默认 ddof=1）。这段咒语打印什么？',
     code: 'import numpy as np\nx = np.array([0., 2., 4.])\nprint(np.cov(x, x).tolist())',
@@ -2209,7 +2209,7 @@ export const QUESTIONS = {
     explain: '均值 = 2，偏差为 [−2, 0, 2]，平方和 = 8，除以 N−1 = 2 得样本方差 4.0；x 与自身完全正相关，非对角协方差同样是 4.0。',
   },
   sg22: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 20,
     prompt: '对实对称矩阵 A = [[2, 1], [1, 2]] 用 scipy.linalg.eigvalsh 求特征值。这段咒语打印什么？',
     code: 'import numpy as np\nfrom scipy import linalg\nA = np.array([[2., 1.], [1., 2.]])\nprint(np.round(linalg.eigvalsh(A), 4).tolist())',
@@ -2218,7 +2218,7 @@ export const QUESTIONS = {
     explain: '特征方程 (2−λ)² − 1 = 0 解得 λ = 1 与 λ = 3（快速验算：迹 2+2 = 1+3 = 4，行列式 4−1 = 1×3 = 3）。eigvalsh 专攻对称/厄米矩阵，自动按升序返回实数特征值。',
   },
   sg23: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: '2 Hz 的星光周期信号里混入了 50 Hz 仪器噪声。在频域把 |freq| > 10 Hz 的分量清零再 ifft 回时域，能否还原干净信号？',
     code: 'import numpy as np\nN = 1000\nt = np.linspace(0, 1, N, endpoint=False)\nclean = np.sin(2 * np.pi * 2 * t)\nnoisy = clean + 0.5 * np.sin(2 * np.pi * 50 * t)\nspec = np.fft.fft(noisy)\nfreq = np.fft.fftfreq(N, 1 / N)\nspec[np.abs(freq) > 10] = 0\nfilt = np.fft.ifft(spec).real\nprint(np.allclose(filt, clean))',
@@ -2227,7 +2227,7 @@ export const QUESTIONS = {
     explain: '这就是频域低通滤波：fftfreq 给出正负频率轴，|freq| > 10 同时清零 ±50 Hz 的噪声峰，2 Hz 完好无损，ifft 送回时域后与 clean 逐点一致（allclose 为 True）。',
   },
   sg24: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     tier: 21,
     prompt: '一维平滑滤波：用等权滑动平均核 [0.5, 0.5] 对序列 [1, 2, 3, 4, 5] 做 np.convolve(..., mode="valid")。这段咒语打印什么？',
     code: 'import numpy as np\na = np.array([1., 2., 3., 4., 5.])\nprint(np.convolve(a, [0.5, 0.5], mode="valid").tolist())',
@@ -2236,7 +2236,7 @@ export const QUESTIONS = {
     explain: 'mode="valid" 只保留核完全落在数组内的位置：相邻两数取平均 (1+2)/2=1.5、(2+3)/2=2.5、(3+4)/2=3.5、(4+5)/2=4.5，长度由 5 变为 5−2+1 = 4。',
   },
   sg25: {
-    chapter: '第七章 · 线性代数与信号',
+    chapter: '第七周 · 线性代数与信号',
     chapterBoss: true,
     tier: 22,
     prompt: '傅里叶魅影的卷积定理试炼：时域卷积等价于频域逐点相乘！对补零后的 a=[1,2,0,0] 与 b=[1,1,0,0] 做 ifft(fft(a)*fft(b))，打印什么？',
@@ -2248,7 +2248,7 @@ export const QUESTIONS = {
 
   // ---- W8 · 暗物质 扩充 ----
   dm22: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '幻龙内核尖峰（cusp）：NFW 轮廓在极靠近中心（r ≪ Rₛ）时近似按 r⁻¹ 发散。取 Rₛ=0.3，把半径从 0.003 缩到 1/10（0.0003），密度暴涨约多少倍？',
     code: 'rho_0, R_s = 5.0, 0.3\nrho = lambda r: rho_0 / ((r / R_s) * (1 + r / R_s) ** 2)\nprint(round(rho(0.0003) / rho(0.003), 2))',
@@ -2257,7 +2257,7 @@ export const QUESTIONS = {
     explain: '当 x = r/Rₛ ≪ 1 时 (1+x)² ≈ 1，所以 ρ(r) ≈ ρ₀/x ∝ r⁻¹：半径缩 10 倍，密度约涨 10 倍（精确比值 10.18，略大于 10 是 (1.01/1.001)² 的微弱修正）。内 r⁻¹、外 r⁻³，合称 NFW 双幂律。',
   },
   dm23: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 23,
     prompt: '暗物质晕半径横跨好几个数量级，分箱测密度轮廓时讲义用 np.logspace 而不是 linspace。np.logspace(-2, 0, 3) 生成哪三个边界？',
     code: 'import numpy as np\nprint(np.logspace(-2, 0, 3).tolist())',
@@ -2266,7 +2266,7 @@ export const QUESTIONS = {
     explain: 'np.logspace(start, stop, num) 默认以 10 为底，在指数 [-2, -1, 0] 上等距取值 → [10⁻², 10⁻¹, 10⁰] = [0.01, 0.1, 1.0]，在 log-log 图上恰好等宽分箱。',
   },
   dm24: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '从模拟粒子数反推球壳密度：球壳 [r1, r2] = [1.0, 2.0] 里落了 100 颗质量为 1.0 的粒子，除以球壳体积 (4/3)π(r2³ − r1³) 得到密度多少？',
     code: 'import numpy as np\nN_p, m, r1, r2 = 100, 1.0, 1.0, 2.0\nV = (4.0 / 3.0) * np.pi * (r2 ** 3 - r1 ** 3)\nprint(round(N_p * m / V, 4))',
@@ -2275,7 +2275,7 @@ export const QUESTIONS = {
     explain: '球壳体积 V = (4/3)π(8 − 1) = 28π/3 ≈ 29.3215，密度 ρ = 100 / 29.3215 ≈ 3.4105。切记不能直接用外球体积 r2³，必须减去内球体积 r1³。',
   },
   dm25: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     tier: 24,
     prompt: '采出暗物质粒子的球坐标 (r, θ, ψ) 后，转回三维直角坐标 (x, y, z) 落入模拟盒子。对 r=2、θ=π/3、ψ=π/2，这段咒语打印什么？',
     code: 'import numpy as np\nr, theta, psi = 2.0, np.pi / 3, np.pi / 2\nx = r * np.sin(theta) * np.cos(psi)\ny = r * np.sin(theta) * np.sin(psi)\nz = r * np.cos(theta)\nprint(round(float(z), 4), np.allclose(x**2 + y**2 + z**2, r**2))',
@@ -2284,7 +2284,7 @@ export const QUESTIONS = {
     explain: 'z = r cos(π/3) = 2 × 0.5 = 1.0；球坐标转直角坐标保长度，x² + y² + z² 恒等于 r²（allclose 为 True）。配齐 dm16 半径采样与 dm17 角度采样，一颗三维 NFW 粒子就铸好了。',
   },
   dm26: {
-    chapter: '第八章 · 暗物质',
+    chapter: '第八周 · 暗物质',
     chapterBoss: true,
     tier: 25,
     prompt: 'NFW 累积质量 M(<x·Rₛ) = 4πρ₀Rₛ³·f(x)，其中无量纲函数 f(x) = ln(1+x) + 1/(1+x) − 1。因此比值 M(<2Rₛ)/M(<Rₛ) 与 ρ₀、Rₛ 无关！它等于多少？',
@@ -2296,7 +2296,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W9 · 天文统计基础（w9shard · 难度 26 ×11）============
   st1: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '天体光度/流量常呈向右拖长尾的偏态分布。在这种正偏分布中，众数、中位数、均值的大小顺序通常是？',
     code: '# 正偏（右长尾）分布：少量极亮源把均值向右拉',
@@ -2305,7 +2305,7 @@ export const QUESTIONS = {
     explain: '右长尾中的少量极端大值会显著拉高均值，而中位数只看排序中点、众数在主峰处，因此典型顺序为 众数 < 中位数 < 均值。汇报偏态样本典型值时常优先看中位数。',
   },
   st2: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: 'CCD 测光计数服从泊松分布：若观测到期望 N 个光子，其固有的计数涨落（标准差 σ）与信噪比 SNR 分别是？',
     code: '# Poisson counting noise: N photons collected',
@@ -2314,7 +2314,7 @@ export const QUESTIONS = {
     explain: '泊松分布的方差等于均值（Var = N），所以标准差 σ = √N，理想计数信噪比 SNR = N / √N = √N——想把信噪比翻倍，曝光光子数必须变成 4 倍。',
   },
   st3: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '正态（高斯）分布的经验法则中，落在均值 ±1σ、±2σ、±3σ 区间内的概率大约分别是？',
     code: '# Gaussian 1σ / 2σ / 3σ enclosed probabilities',
@@ -2323,7 +2323,7 @@ export const QUESTIONS = {
     explain: '68-95-99.7 法则是高斯误差棒的直觉刻度：±1σ 覆盖约 68.3%、±2σ 覆盖约 95.4%、±3σ 覆盖约 99.7%。',
   },
   st4: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '独立测量量 a（误差 σₐ）与 b（误差 σ_b）相加或相减 c = a ± b，c 的不确定度 σ_c 满足什么规律？',
     code: '# Independent measurements: c = a + b or c = a - b',
@@ -2332,7 +2332,7 @@ export const QUESTIONS = {
     explain: '独立随机误差不会总是同向叠加，而是方差相加：σ_c = √(σₐ² + σ_b²)。特别注意：a − b 的误差同样是方差相加，减法不会把噪声减掉！',
   },
   st5: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '中心极限定理（CLT）告诉我们：从方差有限的任意分布独立抽取大样本 N，样本均值的分布会趋近于？',
     code: '# Central Limit Theorem: mean of N i.i.d. samples (N >> 1)',
@@ -2341,7 +2341,7 @@ export const QUESTIONS = {
     explain: '无论原分布是均匀还是偏态（只要方差有限），大样本均值都会趋近正态分布，且宽度按 1/√N 收窄——这就是天文里多次重复观测叠加降噪的理论基石。',
   },
   st6: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '统计圣所的经典辨析：给定观测数据 D，似然函数 L(θ) = P(D|θ) 与概率分布的根本区别是？',
     code: '# Likelihood L(theta) = P(data | theta), with data fixed',
@@ -2355,7 +2355,7 @@ export const QUESTIONS = {
     explain: '概率把参数固定、看不同数据的可能性；似然把观测数据固定、衡量不同参数 θ 解释这批数据的吻合度。只有乘上先验并归一化后，才得到参数的后验概率分布。',
   },
   st7: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '用含 k 个自由参数的模型拟合 N 个独立高斯误差数据点，χ² 统计量与自由度 dof 分别定义为？',
     code: '# chi2 = sum(((y_obs - y_model) / sigma) ** 2)',
@@ -2369,7 +2369,7 @@ export const QUESTIONS = {
     explain: '每个残差除以误差 σ 后平方求和即 χ²；每拟合一个自由参数就消耗 1 个自由度，因此 dof = N − k。模型正确且误差估计合理时，期望 χ² ≈ dof（即 χ²/dof ≈ 1）。',
   },
   st8: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '贝叶斯定理把已有知识与新观测结合起来。略去归一化常数（证据），参数 θ 的后验分布正比于？',
     code: '# Bayes theorem: P(theta | D) = P(D | theta) * P(theta) / P(D)',
@@ -2378,7 +2378,7 @@ export const QUESTIONS = {
     explain: 'P(θ|D) ∝ P(θ) × P(D|θ)：后验正比于先验与似然的乘积。取对数后恰变为 log_posterior = log_prior + log_likelihood——正是 emcee 里 log_probability 的写法。',
   },
   st9: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '贝叶斯建模中选择「信息先验（informative prior）」与「无信息先验（uninformative prior）」的原则是？',
     code: '# Informative prior (from previous surveys) vs Weakly/Uninformative prior',
@@ -2392,7 +2392,7 @@ export const QUESTIONS = {
     explain: '信息先验浓缩了先前的独立实验或物理定律（如质量非负、CMB 宇宙学先验）；无可靠依据时应选宽/弱信息先验，避免主观偏见盖过观测数据。数据少时先验影响尤其显著，需做敏感性检查。',
   },
   st10: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '假设检验中，p 值的严格含义是什么？（最常见的误解陷阱！）',
     code: '# Null hypothesis H0, observed test statistic T_obs',
@@ -2406,7 +2406,7 @@ export const QUESTIONS = {
     explain: 'p 值是条件在 H₀ 为真下的数据概率 P(D|H₀)，绝不是 P(H₀|D)！混淆二者是「转置条件概率谬误」——要算假设为真的概率必须用贝叶斯定理结合先验。',
   },
   st11: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 26,
     prompt: '频率派 95% 置信区间（Confidence Interval）的标准解读是？',
     code: '# Frequentist 95% confidence interval [low, high]',
@@ -2422,7 +2422,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W9 · 后验神殿（w9lair · 难度 27 ×7，全部可执行）============
   st12: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 27,
     prompt: '望远镜在一颗暗弱星系上累积了 N = 1000 个光子计数，它的 1σ 泊松涨落是多少？',
     code: 'import numpy as np\nN = 1000\nprint(round(float(np.sqrt(N)), 1))',
@@ -2431,7 +2431,7 @@ export const QUESTIONS = {
     explain: '泊松标准差 σ = √N = √1000 ≈ 31.6，相对误差为 31.6/1000 ≈ 3.2%。',
   },
   st13: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 27,
     prompt: '两个独立测量的流量 a、b，误差分别为 σₐ = 3.0、σ_b = 4.0。总流量 c = a + b 的误差 σ_c 是多少？',
     code: 'import numpy as np\nsa, sb = 3.0, 4.0\nprint(round(float(np.hypot(sa, sb)), 2))',
@@ -2440,7 +2440,7 @@ export const QUESTIONS = {
     explain: '独立误差正交合成：σ_c = √(3² + 4²) = √25 = 5.0（勾股数 3-4-5！），小于直接相加的 7.0。',
   },
   st14: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 27,
     prompt: '单次测量的随机误差 σ = 10.0，独立重复测 N = 25 次取均值，均值的标准误（standard error of the mean）是多少？',
     code: 'import numpy as np\nsigma, N = 10.0, 25\nprint(round(float(sigma / np.sqrt(N)), 2))',
@@ -2449,7 +2449,7 @@ export const QUESTIONS = {
     explain: '均值标准误 SEM = σ / √N = 10 / √25 = 10 / 5 = 2.0。把噪声压到 1/5 需要 25 倍观测次数。',
   },
   st15: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 27,
     prompt: '标准正态分布的双侧 95% 区间对应上侧分位点 0.975（两端各留 2.5% 尾巴）。scipy.stats.norm.ppf(0.975) 约为？',
     code: 'from scipy import stats\nprint(round(float(stats.norm.ppf(0.975)), 2))',
@@ -2458,7 +2458,7 @@ export const QUESTIONS = {
     explain: 'ppf 是 CDF 的反函数（分位函数）：双侧 95% 置信区间对应 ±1.96σ（单侧 95% 为 1.64σ，双侧 99% 为 2.58σ）。',
   },
   st16: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 27,
     prompt: '拟合 53 个光谱数据点用了 3 个自由参数（dof = 50），算得总 χ² = 52.0。约化卡方 χ²/dof 是多少、说明什么？',
     code: 'chi2, dof = 52.0, 50\nprint(round(chi2 / dof, 2))',
@@ -2467,7 +2467,7 @@ export const QUESTIONS = {
     explain: '约化卡方 χ²/dof = 52/50 = 1.04 ≈ 1，表明残差大小与观测误差 σ 相符（若 ≫ 1 说明模型欠拟合或误差低估；若 ≪ 1 说明误差高估或过拟合）。',
   },
   st17: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 27,
     prompt: '第八章用 np.percentile(chain, [16, 50, 84]) 汇报 MCMC 误差棒。为什么恰恰选 16 与 84 分位来代表 ±1σ？',
     code: 'from scipy import stats\nprint(round(float(stats.norm.cdf(1) - stats.norm.cdf(-1)), 4))',
@@ -2481,7 +2481,7 @@ export const QUESTIONS = {
     explain: 'norm.cdf(1) − norm.cdf(−1) ≈ 0.6827，两侧各留 (1−0.6827)/2 ≈ 15.87% ≈ 16%，因此第 16 与第 84 百分位自然对应高斯 ±1σ，且面对偏态后验还能给出不对称上下误差。',
   },
   st18: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     tier: 27,
     prompt: '均匀先验下抛一枚硬币得到 3 正 2 反，二项似然 L(p) ∝ p³(1−p)²。在 [0, 1] 网格上求后验众数（MAP 估计），这段咒语打印什么？',
     code: 'import numpy as np\np = np.linspace(0, 1, 1001)\npost = (p ** 3) * ((1 - p) ** 2)\nprint(round(float(p[np.argmax(post)]), 2))',
@@ -2492,7 +2492,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W9 · 贝叶斯祭司 破盾符文（w9boss · 难度 28 ×3）============
   st19: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     chapterBoss: true,
     tier: 28,
     prompt: '贝叶斯祭司展开多条 MCMC 轨迹图：为什么要检查链是否混匀成「毛毛虫」以及对比多条独立链，而不是拿完 5000 步就直接算误差？',
@@ -2507,7 +2507,7 @@ export const QUESTIONS = {
     explain: '马尔可夫采样非独立同分布：自相关越强，有效独立样本 N_eff ≈ N/τ 越少；若多条链没混到同一高后验区，说明仍在烧入期或卡在局部峰，绝不能直接当后验汇报。',
   },
   st20: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     chapterBoss: true,
     tier: 28,
     prompt: '模型比较的奥卡姆之秤：模型 A（k=2 参数）得 χ²=40，模型 B（k=5 参数）得 χ²=37。用赤池信息准则 AIC = χ² + 2k（越小越优），谁胜出？',
@@ -2517,7 +2517,7 @@ export const QUESTIONS = {
     explain: '加参数总能让 χ² 下降（甚至拟合噪声）；AIC = χ² + 2k 每多 1 个参数罚 2 分。模型 A 得 44 < 模型 B 的 47，更简约的 A 胜出。',
   },
   st21: {
-    chapter: '第九章 · 天文统计',
+    chapter: '第九周 · 天文统计',
     chapterBoss: true,
     tier: 28,
     prompt: '祭司的终极拷问：双侧 5σ 对应的单次误报概率仅 ~5.7×10⁻⁷，为什么巡天搜寻新天体/粒子物理仍要求如此高的发现门槛？',
@@ -2534,7 +2534,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W10 · 灵思验证（w10shard · 难度 29 ×10）============
   vc1: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '在科研项目里践行 Vibe Coding，最可靠的标准四步工作流是？',
     code: '# Vibe Coding workflow for scientific Python',
@@ -2548,7 +2548,7 @@ export const QUESTIONS = {
     explain: '高质量 Vibe Coding 是结构化工程流程：先把科学问题写清，拆成可验证的小任务，逐段生成并运行测试，最后做整体集成验证。',
   },
   vc2: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '让 AI 写一段星系拟合函数时，下面哪条 prompt 最可能一次产出正确、可用的代码？',
     code: '# Writing high-signal prompts for scientific code',
@@ -2562,7 +2562,7 @@ export const QUESTIONS = {
     explain: '高信噪比 prompt 明确四件事：指定库/算法、输入输出形状与单位、边界过滤规则、返回值契约；模糊提示只会迫使模型靠猜补全。',
   },
   vc3: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '大语言模型生成代码的本质决定了什么安全底线？',
     code: '# LLM code generation boundary',
@@ -2576,7 +2576,7 @@ export const QUESTIONS = {
     explain: 'LLM 是概率生成模型，极易写出语法完美、运行无错但公式漏因子或单位搞反的「静默错误」。科研代码必须由独立测试与物理验算把关。',
   },
   vc4: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: 'AI 写出了 `scipy.integrate.fast_simpson_3d(f, bounds, magic=True)`，运行时却报 AttributeError。这属于哪类典型问题？',
     code: '# AttributeError: module "scipy.integrate" has no attribute ...',
@@ -2590,7 +2590,7 @@ export const QUESTIONS = {
     explain: '编造似是而非的库函数名或关键字参数是最常见的代码幻觉。面对不熟悉的 API，用官方文档、`help()` 或最小实跑脚本验证最快最稳。',
   },
   vc5: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '为什么科研场景中对 AI 生成代码的验证绝对不能省？',
     code: '# Scientific accountability in AI-assisted research',
@@ -2604,7 +2604,7 @@ export const QUESTIONS = {
     explain: 'AI 不是论文署名作者也不会替你答辩。把每一步数值逻辑都落到可复现的检查脚本上，是对科研结论最基本的负责。',
   },
   vc6: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '对比「小步迭代（每次只改一个函数并立刻跑测试）」和「一次性生成 500 行完整脚本」，前者的核心优势是？',
     code: '# Small steps + immediate verification vs big-bang generation',
@@ -2618,7 +2618,7 @@ export const QUESTIONS = {
     explain: '500 行同时出错时，你根本分不清是数据读取、单位换算还是拟合公式出了问题；小步迭代把搜索空间锁死在当前变更内，整体反而更快。',
   },
   vc7: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '「测试用例先行（Test-First）」在人机协作编程中的做法是？',
     code: '# Write expected input -> output assertions BEFORE asking AI to implement',
@@ -2632,7 +2632,7 @@ export const QUESTIONS = {
     explain: '先用解析解、极限情况或手算锚点立下「标尺」，再让 AI 写实现去过标尺——绝不能把 AI 自己的运行输出直接抄成期望值，那只是在验证 bug 与自己一致。',
   },
   vc8: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '给 AI 提供上下文（Context）时，下面哪类信息对减少数值与接口 bug 最关键？',
     code: '# High-leverage context for astronomy Python tasks',
@@ -2646,7 +2646,7 @@ export const QUESTIONS = {
     explain: '告诉模型「数组 shape=(N, 3)、半径单位 Mpc、scipy 1.15、下游期望返回 dict」，就能从源头堵住 80% 的维度错位、单位错配和过期 API 坑。',
   },
   vc9: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '在科研编程中，下面哪类代码最需要人类逐行独立验算、绝不能轻信 AI？',
     code: '# High-risk scientific logic vs low-risk boilerplate',
@@ -2660,7 +2660,7 @@ export const QUESTIONS = {
     explain: '绘图样板画歪了一眼就能看出来；而归一化因子漏了 √(2π)、红移 (1+z) 少乘一次方、弧度当角度，程序照常静默跑完却产出彻底错误的物理数字，必须独立验算。',
   },
   vc10: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 29,
     prompt: '在健康的人机协作（Vibe Coding）中，人与 AI 的职责分工应当是？',
     code: '# Human-in-the-loop engineering discipline',
@@ -2676,7 +2676,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W10 · 幻言迷宫（w10lair · 难度 30 ×7，6 题可执行）============
   vc11: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 30,
     prompt: '挑错验算！AI 写的高斯 PDF 漏掉了归一化因子 1/(σ√(2π))。补齐后在 x = μ = 0、σ = 2 处，正确的峰值密度是多少？',
     code: 'import numpy as np\nx, mu, sigma = 0.0, 0.0, 2.0\npdf = np.exp(-((x - mu) ** 2) / (2 * sigma ** 2)) / (sigma * np.sqrt(2 * np.pi))\nprint(round(float(pdf), 4))',
@@ -2685,7 +2685,7 @@ export const QUESTIONS = {
     explain: '漏掉归一化因子会得到 exp(0) = 1.0（积分变成 σ√(2π) 而非 1）；补齐后峰值 = 1 / (2√(2π)) ≈ 0.1995。写完 PDF 函数用 quad 积一遍看是否等于 1 是绝佳自检。',
   },
   vc12: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 30,
     prompt: '经典角度/弧度陷阱！AI 想算 sin(30°) 却写了 np.sin(30)（得到 −0.988）。用 np.radians 修正后，这段咒语打印什么？',
     code: 'import numpy as np\nprint(round(float(np.sin(np.radians(30))), 4))',
@@ -2694,7 +2694,7 @@ export const QUESTIONS = {
     explain: 'NumPy 三角函数一律吃弧度！np.radians(30) 把 30° 转为 π/6，sin(π/6) = 0.5。天文坐标计算（RA/Dec/视差）中度与弧度混用是头号静默杀手。',
   },
   vc13: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 30,
     prompt: '直方图边界 off-by-one！想把 [0, 10] 切成 10 个等宽 bin，AI 写了 np.linspace(0, 10, 10)（其实只有 9 个 bin）。改成 11 个边界后，np.histogram 返回几个 bin？',
     code: 'import numpy as np\nedges = np.linspace(0, 10, 11)\ncounts, _ = np.histogram([1.2, 5.5], bins=edges)\nprint(len(counts))',
@@ -2703,7 +2703,7 @@ export const QUESTIONS = {
     explain: 'K 个 bin 需要 K + 1 个边界点！10 个边界只围出 9 个区间，11 个边界才围出 10 个区间。这是数组边界最容易被 AI 写偏 1 的地方。',
   },
   vc14: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 30,
     prompt: '为星等转流量函数 mag2flux(m) = 10**(-0.4*(m - 25)) 设计测试用例：哪个锚点输入最能一眼暴露零点（25）写错？',
     code: 'def mag2flux(m):\n    return 10 ** (-0.4 * (m - 25))\nprint(mag2flux(25))',
@@ -2712,7 +2712,7 @@ export const QUESTIONS = {
     explain: '零点锚点 m = 25 → 10⁰ = 1.0，再配一个 m = 20 → 10² = 100.0（亮 5 等流量 ×100），两条心算就能核对的锚点立刻钉死零点与 -0.4 系数。',
   },
   vc15: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 30,
     prompt: '边缘情况测试！信噪比均值 np.mean(flux / err) 遇到某条坏像素的误差 err = 0.0 时，np.isinf 结果会打印什么？',
     code: 'import numpy as np\nflux = np.array([10.0, 20.0, 15.0])\nerr  = np.array([1.0,  0.0,  1.5])\nwith np.errstate(divide="ignore"):\n    snr_mean = np.mean(flux / err)\nprint(bool(np.isinf(snr_mean)))',
@@ -2721,7 +2721,7 @@ export const QUESTIONS = {
     explain: '浮点数组除以 0 不会自动跳过，而是产生 inf（或 0/0 得 nan），一颗老鼠屎污染整锅均值！必须先用掩膜 err > 0 过滤或显式校验边缘输入。',
   },
   vc16: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 30,
     prompt: 'AI 混用了标准库 math 和 NumPy：把 ndarray 喂给 math.sin 时，会抛出哪种异常（应改用 np.sin）？',
     code: 'import math, numpy as np\ntry:\n    math.sin(np.array([0.0, 1.0]))\nexcept Exception as e:\n    print(type(e).__name__)',
@@ -2730,7 +2730,7 @@ export const QUESTIONS = {
     explain: 'math.sin 只接受单个标量，传入长度 > 1 的 ndarray 会抛 TypeError（only length-1 arrays can be converted to Python scalars）；数组运算一律用 np.sin。',
   },
   vc17: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     tier: 30,
     prompt: '让 AI 给已有模块加完新功能后，立刻把之前所有的旧测试重新跑一遍——这一步「回归检查（regression check）」的目的是？',
     code: '# After AI edits existing code -> re-run full existing test suite',
@@ -2746,7 +2746,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W10 · 幻言魔像 破盾符文（w10boss · 难度 31 ×3）============
   vc18: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     chapterBoss: true,
     tier: 31,
     prompt: '幻言魔像打乱了科研 Vibe Coding 的五步法！下面哪条顺序才是真正可靠的工作流？',
@@ -2761,7 +2761,7 @@ export const QUESTIONS = {
     explain: '正确顺序：①明确需求 → ②拆解为小 prompt → ③先定测试用例/验收标尺 → ④逐段生成并立刻跑测试 → ⑤整体集成与回归检查。',
   },
   vc19: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     chapterBoss: true,
     tier: 31,
     prompt: '同一任务两个 prompt：版 A「写个算星系半径的函数」；版 B「输入 2D 图像和像素尺度 arcsec/px，过滤负值后算半光半径 R50，给出单位与单测」。版 B 的核心改进是？',
@@ -2776,7 +2776,7 @@ export const QUESTIONS = {
     explain: '把模糊意图翻译成「输入/输出类型 + 单位 + 边界规则 + 验收标准」，就是把隐含假设摊在桌面，让生成与验证对齐同一份契约。',
   },
   vc20: {
-    chapter: '第十章 · 灵思验证',
+    chapter: '第十周 · 灵思验证',
     chapterBoss: true,
     tier: 31,
     prompt: '魔像的最终陷阱！v1 全部测试通过；你让 AI 加新功能得到 v2，结果一条旧测试突然变红。正确的工程处置是？',
@@ -2793,7 +2793,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W11 · 毕业试炼（w11shard · 难度 32 ×10）============
   pj1: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '毕业课题第一步「选题」：下面哪个科学问题足够具体、可计算、可检验？',
     code: '# Research question quality: vague topic vs testable question',
@@ -2807,7 +2807,7 @@ export const QUESTIONS = {
     explain: '好选题包含明确对象、可测物理量、所用数据/方法与可检验判据——「研究星系」太大无法落地，具体到样本、观测量和偏差量化才能开工。',
   },
   pj2: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '拿到一个新课题（如强引力透镜建模），文献调研最高效的起点通常是？',
     code: '# Literature survey starting strategy',
@@ -2821,7 +2821,7 @@ export const QUESTIONS = {
     explain: '综述论文和关键文献的引用链能帮你快速建起领域地图，避免重复造轮子或沿用已被淘汰的假设，之后再把方法落到代码里。',
   },
   pj3: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '课程八个 Project 对应不同数据来源：物理模拟数据、公开观测巡天星表、以及带标签的图像/光谱数据集。它们分别最常支撑哪类工作流？',
     code: '# Project-1..7 data sources across three workflows',
@@ -2835,7 +2835,7 @@ export const QUESTIONS = {
     explain: '明确数据形态与研究目标的匹配：Project-1/3 聚焦模拟与观测化，Project-2/4 聚焦参数拟合与误差，Project-5/6/7 聚焦监督分类/回归。',
   },
   pj4: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '数据拟合类课题（对齐 Project-2 透镜建模、Project-4 NFW 拟合）的完整核心流程链是？',
     code: '# Data-fitting workflow (Project-2 / Project-4)',
@@ -2849,7 +2849,7 @@ export const QUESTIONS = {
     explain: '没有不确定度与残差检验的拟合数字在科研中几乎没有意义——建模、拟合、参数、不确定度与诊断四环缺一不可。',
   },
   pj5: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '物理模拟类课题（对齐 Project-1 双爱因斯坦环模拟）中，为什么不能算完理想理论图像就结束，还必须加入「观测效应」？',
     code: '# Simulation workflow: Physics model -> Ideal image -> Observational effects -> Analysis',
@@ -2863,7 +2863,7 @@ export const QUESTIONS = {
     explain: '从理想理论像到模拟观测像（卷积 PSF + 采样 + 噪声）是「正向模拟」的灵魂，唯有如此才能检验测量管线在真实巡天条件下是否可靠。',
   },
   pj6: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '机器学习类课题（对齐 Project-5/6/7 星系形态、椭率与光谱分析）的标准链「数据 → 特征/表征 → 训练 → 评估 → 泛化」中，「泛化」衡量的是？',
     code: '# ML workflow: Data -> Features -> Train -> Evaluate -> Generalization',
@@ -2877,7 +2877,7 @@ export const QUESTIONS = {
     explain: '训练精度高不代表学到了物理规律；真正决定模型科研价值的，是在未见数据上的泛化能力。',
   },
   pj7: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '把数据集划分成训练集（train）、验证集（validation）、测试集（test）三份时，调超参数和挑模型应该看哪一份？',
     code: '# Train / Validation / Test three-way split discipline',
@@ -2891,7 +2891,7 @@ export const QUESTIONS = {
     explain: '一旦你看着 test 分数反复调参，test 信息就泄漏进了模型选择里，最终报告的成绩会系统性虚高——必须严守 validation 调参、test 封存终评的纪律。',
   },
   pj8: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '训练深度网络分类星系形态（Project-5）时，观察到训练集准确率一路升到 99.8%，而验证集准确率从第 15 轮起持续下降。这表明出现了？',
     code: '# Train acc: 85% -> 95% -> 99.8% | Val acc: 84% -> 89% -> 81%',
@@ -2905,7 +2905,7 @@ export const QUESTIONS = {
     explain: '训练与验证曲线分叉（训练越走越好、验证开始变差）是过拟合的典型签名；应对手段包括早停（early stopping）、数据增强、正则化或简化模型。',
   },
   pj9: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '撰写课程 Project 科研报告时，「引言—方法—结果—讨论/结论」各部分的分工中，哪项说法最准确？',
     code: '# Scientific report: Introduction -> Methods -> Results -> Discussion/Conclusions',
@@ -2919,7 +2919,7 @@ export const QUESTIONS = {
     explain: '清晰区分「我测到了什么（结果）」与「这意味着什么、局限在哪（讨论）」是规范科研写作的核心素养。',
   },
   pj10: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 32,
     prompt: '课程 Project-8 是自选课题（Self-Designed Project）。挑选自选课题最务实的指引是？',
     code: '# Project-8: Self-Designed Project',
@@ -2935,7 +2935,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W11 · 毕业圣殿（w11lair · 难度 33 ×7，4 题可执行）============
   pj11: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 33,
     prompt: '【拟合类】curve_fit 拟合完星系参数后得到协方差矩阵 pcov，报告最终参数时必须附上 1σ 不确定度。这段咒语打印什么？',
     code: 'import numpy as np\npcov = np.array([[0.01, 0.002], [0.002, 0.09]])\nperr = np.round(np.sqrt(np.diag(pcov)), 3)\nprint(perr.tolist())',
@@ -2944,7 +2944,7 @@ export const QUESTIONS = {
     explain: '对角元 [0.01, 0.09] 是方差，开平方得 1σ 误差 [0.1, 0.3]（非对角元 0.002 是两参数的协方差）。完整报告格式：param = best ± 1σ。',
   },
   pj12: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 33,
     prompt: '【拟合类】两条拟合的 χ²/dof 差不多，但画残差图发现残差呈现明显的「先正、后负、再正」系统性拱形趋势（而非围绕 0 随机抖动）。这意味着？',
     code: '# Residuals show systematic U-shape trend: [+2, +1, -1, -2, -1, +1, +2]',
@@ -2958,7 +2958,7 @@ export const QUESTIONS = {
     explain: 'χ² 只看残差平方和，把正负号和空间顺序全丢了；系统性拱形残差暴露了物理模型缺项（例如用直线去拟合抛物线），必须检查模型本身。',
   },
   pj13: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 33,
     prompt: '【模拟类 · Project-1】把点源理想像与归一化高斯 PSF 做 fftconvolve 模拟 CSST 观测效应。卷积后图像总流量（sum）守恒吗？这段咒语打印什么？',
     code: 'import numpy as np\nfrom scipy.signal import fftconvolve\nimg = np.zeros((9, 9)); img[4, 4] = 1.0\ny, x = np.mgrid[-2:3, -2:3]\npsf = np.exp(-(x**2 + y**2) / 2.0); psf /= psf.sum()\nobs = fftconvolve(img, psf, mode="same")\nprint(round(float(obs.sum()), 4))',
@@ -2967,7 +2967,7 @@ export const QUESTIONS = {
     explain: 'PSF 满足 Σ PSF = 1 时，卷积只是把每个像素的光按 PSF 权重摊到邻域，总流量严格守恒（obs.sum() == 1.0）——模拟观测管线必查的流量守恒自检。',
   },
   pj14: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 33,
     prompt: '【模拟类 · Project-3】从大视场巡天图里截取单个星系的 cutout 图像做测参时，cutout 窗口尺寸如何权衡？',
     code: '# Galaxy image cutout sizing trade-off (Project-3)',
@@ -2981,7 +2981,7 @@ export const QUESTIONS = {
     explain: 'cutout 太小会截断星系外翼、把星光误当成天光背景；太大则容易把旁边恒星/星系拉进孔径干扰测参。合理做法是按目标半光半径倍数自适应定窗并做邻源掩膜。',
   },
   pj15: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 33,
     prompt: '【ML 类 · Project-7】光谱分类中用 train_test_split(X, y, test_size=0.2, random_state=42) 切分 20 条样本。设相同 random_state 跑两次，测试集完全一致吗？',
     code: 'from sklearn.model_selection import train_test_split\nX = [[i] for i in range(20)]; y = [i % 2 for i in range(20)]\n_, te1, _, _ = train_test_split(X, y, test_size=0.2, random_state=42)\n_, te2, _, _ = train_test_split(X, y, test_size=0.2, random_state=42)\nprint(len(te1), te1 == te2)',
@@ -2990,7 +2990,7 @@ export const QUESTIONS = {
     explain: '20 × 0.2 = 4 条测试样本；固定 random_state=42 锁定随机种子，保证不同模型/超参在同一套划分上公平对比、结果可复现。',
   },
   pj16: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 33,
     prompt: '【ML 类 · Project-7】光谱样本里 96% 是普通恒星、仅 4% 是稀有类星体。一个把所有样本全猜成「恒星」的傻瓜模型总准确率（accuracy）高达 96%！该如何正确评估？',
     code: '# Severe class imbalance: 96% Stars, 4% QSOs',
@@ -3004,7 +3004,7 @@ export const QUESTIONS = {
     explain: '全猜多数类的模型对稀有类星体的召回率（Recall）是 0%！面对天文常见的稀有天体分类，必须借助混淆矩阵与 per-class Precision/Recall/F1 评估，并考虑类别加权或重采样。',
   },
   pj17: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     tier: 33,
     prompt: '【通用验证】写完一套复杂的强引力透镜光线追迹模拟器后，最经典的第一步物理「合理性检验（sanity check）」是？',
     code: '# Sanity check: test simulation against a known analytical limit',
@@ -3020,7 +3020,7 @@ export const QUESTIONS = {
 
   // ============ 第二部 · W11 · 三途守门人 破盾符文（w11boss · 难度 34 ×3）============
   pj18: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     chapterBoss: true,
     tier: 34,
     prompt: '【拟合路终考 · Project-4】重建暗物质晕 NFW 轮廓时，Project-4 要求同时用「球壳密度 ρ(r)」和「累积质量 M(<r)」两条路径跑 emcee 拟合。双轨并行的科研价值是？',
@@ -3035,7 +3035,7 @@ export const QUESTIONS = {
     explain: '独立方法交叉验证是科研排错的黄金标准：若密度拟合与累积质量拟合的后验在 1σ 内相容，信心大增；若出现系统性偏移，往往揭示分箱边界、权重或先验设定有隐患。',
   },
   pj19: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     chapterBoss: true,
     tier: 34,
     prompt: '【模拟路终考 · Project-2】透镜建模跑完后发现「模型像 − 观测像」残差很大且呈明显结构。最合理的排查顺序是？',
@@ -3050,7 +3050,7 @@ export const QUESTIONS = {
     explain: '有结构的残差首要指向物理/观测模型不完整（缺椭率或外部剪切、PSF 宽度偏差、噪声估计不准），之后才是优化器陷入局部极小；盲目堆步数救不了错误的物理模型。',
   },
   pj20: {
-    chapter: '第十一章 · 毕业试炼',
+    chapter: '第十一周 · 毕业试炼',
     chapterBoss: true,
     tier: 34,
     prompt: '【ML 路终考 · Project-5/6】星系形态分类器在本地验证集准确率高达 95%，但部署到新巡天图像上准确率暴跌到 62%。最可能的原因与根本解法是？',
@@ -3072,48 +3072,48 @@ export const QUESTIONS = {
 // 但难度保持一致
 // ------------------------------------------------------------
 export const POOLS = {
-  // 第一章（Week 1：变量/运算符/字符串/列表/元组）
+  // 第一周（Week 1：变量/运算符/字符串/列表/元组）
   w1field: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v13'],
   w1lair: ['d1', 'd6', 'f6', 'f13', 'f14', 'f15', 'l1', 'l2', 'l3', 'l4', 'l5', 'l7', 'l8', 'l9', 'l10', 'l13', 'l14'],
   w1boss: ['boss2', 'boss2_b', 'boss2_c', 'boss2_d'],
-  // 第二章（Week 2：函数/字典/控制流）
+  // 第二周（Week 2：函数/字典/控制流）
   w2field: ['f1', 'f2', 'f3', 'f4', 'f5', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12'],
   w2heal: ['l6', 'l11', 'l12', 'dd1', 'dd2'],
   w2lair: ['d2', 'd3', 'd4', 'd5', 'd7', 'd8', 'd9', 'd10', 'd11'],
   w2boss: ['boss', 'boss_b', 'boss_c', 'boss_d'],
-  // 第三章（Week 3：NumPy/SciPy/Matplotlib/蒙特卡洛）
+  // 第三周（Week 3：NumPy/SciPy/Matplotlib/蒙特卡洛）
   w3shard: ['np1', 'np2', 'np3', 'np4', 'np5', 'np6', 'np7', 'np8', 'np9', 'np10', 'np11', 'np12', 'np13', 'np14'],
   w3heal: ['mp1', 'mp2', 'mp3', 'mp4', 'mp5', 'mp6', 'mp7', 'mp8', 'mp9'],
   w3boss: ['nb1', 'nb2', 'nb3', 'nb4'],
-  // 第四章（Week 4：FITS/Astropy/healpy/emcee/sklearn）—— 三池式（25 题）
+  // 第四周（Week 4：FITS/Astropy/healpy/emcee/sklearn）—— 三池式（25 题）
   w4shard: ['ap1', 'ap4', 'ap5', 'ap6', 'ap7', 'ap13', 'ap14', 'ap15', 'ap16', 'ap17', 'ap23', 'ap24'],
   w4lair: ['ap8', 'ap9', 'ap18', 'ap19', 'ap20', 'ap21', 'ap22', 'ap25', 'ap26'],
   w4boss: ['ap10', 'ap11', 'ap12', 'ap27'],
-  // 第五章（Week 5：向量化/numba/并行/KISS）—— 三池式（25 题）
+  // 第五周（Week 5：向量化/numba/并行/KISS）—— 三池式（25 题）
   w5shard: ['sp1', 'sp2', 'sp5', 'sp9', 'sp10', 'sp11', 'sp12', 'sp13', 'sp14', 'sp15', 'sp21', 'sp22'],
   w5lair: ['sp3', 'sp4', 'sp16', 'sp17', 'sp18', 'sp19', 'sp20', 'sp23', 'sp24'],
   w5boss: ['sp6', 'sp7', 'sp8', 'sp25'],
-  // 第六章（Week 6：积分/ODE/拟合/求根/插值）—— 三池式（25 题）
+  // 第六周（Week 6：积分/ODE/拟合/求根/插值）—— 三池式（25 题）
   w6shard: ['nm1', 'nm2', 'nm3', 'nm5', 'nm9', 'nm10', 'nm11', 'nm12', 'nm13', 'nm14', 'nm21', 'nm22'],
   w6lair: ['nm4', 'nm15', 'nm16', 'nm17', 'nm18', 'nm19', 'nm20', 'nm23', 'nm24'],
   w6boss: ['nm6', 'nm7', 'nm8', 'nm25'],
-  // 第七章（Week 7：线性代数/FFT/卷积/ML）—— 三池式（25 题）
+  // 第七周（Week 7：线性代数/FFT/卷积/ML）—— 三池式（25 题）
   w7shard: ['sg1', 'sg2', 'sg3', 'sg9', 'sg10', 'sg11', 'sg12', 'sg13', 'sg14', 'sg15', 'sg21', 'sg22'],
   w7lair: ['sg4', 'sg5', 'sg16', 'sg17', 'sg18', 'sg19', 'sg20', 'sg23', 'sg24'],
   w7boss: ['sg6', 'sg7', 'sg8', 'sg25'],
-  // 第八章（Week 8：NFW/暗物质晕/N-body）—— 三池式（25 题）
+  // 第八周（Week 8：NFW/暗物质晕/N-body）—— 三池式（25 题）
   w8shard: ['dm1', 'dm4', 'dm8', 'dm9', 'dm10', 'dm11', 'dm12', 'dm13', 'dm14', 'dm15', 'dm22', 'dm23'],
   w8lair: ['dm3', 'dm16', 'dm17', 'dm18', 'dm19', 'dm20', 'dm21', 'dm24', 'dm25'],
   w8boss: ['dm5', 'dm6', 'dm7', 'dm26'],
-  // 第九章（Part II Week 9：天文统计基础）—— 三池式（21 题：11/7/3）
+  // 第九周（Part II Week 9：天文统计基础）—— 三池式（21 题：11/7/3）
   w9shard: ['st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'st8', 'st9', 'st10', 'st11'],
   w9lair: ['st12', 'st13', 'st14', 'st15', 'st16', 'st17', 'st18'],
   w9boss: ['st19', 'st20', 'st21'],
-  // 第十章（Part II Week 10：Vibe Coding 与正确性验证）—— 三池式（20 题：10/7/3）
+  // 第十周（Part II Week 10：Vibe Coding 与正确性验证）—— 三池式（20 题：10/7/3）
   w10shard: ['vc1', 'vc2', 'vc3', 'vc4', 'vc5', 'vc6', 'vc7', 'vc8', 'vc9', 'vc10'],
   w10lair: ['vc11', 'vc12', 'vc13', 'vc14', 'vc15', 'vc16', 'vc17'],
   w10boss: ['vc18', 'vc19', 'vc20'],
-  // 第十一章（Part II Week 11：Project-Driven Study 毕业试炼）—— 三池式（20 题：10/7/3）
+  // 第十一周（Part II Week 11：Project-Driven Study 毕业试炼）—— 三池式（20 题：10/7/3）
   w11shard: ['pj1', 'pj2', 'pj3', 'pj4', 'pj5', 'pj6', 'pj7', 'pj8', 'pj9', 'pj10'],
   w11lair: ['pj11', 'pj12', 'pj13', 'pj14', 'pj15', 'pj16', 'pj17'],
   w11boss: ['pj18', 'pj19', 'pj20'],

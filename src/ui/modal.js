@@ -8,7 +8,7 @@ import { CHAPTERS } from '../data/chapters.js';
 import { QUESTIONS } from '../data/quizBank.js';
 import { hasSave, clearSave, saveChapter } from '../core/save.js';
 import { formatProgressSummary } from '../core/mastery.js';
-import { parseClassroomWeek, weekToChapterId } from '../core/classroom.js';
+import { COURSE_WEEKS, parseClassroomWeek, weekToChapterId } from '../core/classroom.js';
 import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
 import { loadMasterTrialBest } from '../core/masterTrial.js';
 import { computeSpeedrunMedal } from '../core/combat.js';
@@ -161,8 +161,8 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush, onMasterT
       showConfirm({
         title: t(`PyQuest v${PYQUEST_VERSION} · 织梦盒景正式版`, `PyQuest v${PYQUEST_VERSION} · Diorama Edition`),
         message: t(
-          '7 座手工多室迷宫（织梦岛式分室镜锁 + 7 位零复用首领），完整覆盖 P4A@UCAS 十一周（276 题 + 星途副职业/BP 增幅 + 实操沙盒 + 7 曲管弦芯片配乐 + 极限观星/大师试炼殿 + 自定义键位与字号）。存档仅存于浏览器本地，按 Esc 可随时调整性能、键位、字号或复制诊断信息。',
-          '7 hand-built multi-room Zelda dungeons (room-locked camera transitions + 7 zero-reuse bosses) spanning all 11 P4A@UCAS weeks (276 quizzes + Octopath Starpath Sub-Jobs/BP Boost + live Python sandbox + 7-track music suite + Hardcore/Master Trial + key remapping & text scale). Saves stay local; press Esc anytime for settings or diagnostics.',
+          '7 章地牢冒险（第 3–7 章共用多室布局，7 位独立首领），完整覆盖 P4A@UCAS 十一周（276 题 + 星途副职业/BP 增幅 + 实操沙盒 + 7 曲管弦芯片配乐 + 极限观星/大师试炼殿 + 自定义键位与字号）。存档仅存于浏览器本地，按 Esc 可随时调整性能、键位、字号或复制诊断信息。',
+          '7 chapters (shared multi-room layout in Chapters 3–7, 7 unique bosses) spanning all 11 P4A@UCAS weeks (276 quizzes + Octopath Starpath Sub-Jobs/BP Boost + live Python sandbox + 7-track music suite + Hardcore/Master Trial + key remapping & text scale). Saves stay local; press Esc anytime for settings or diagnostics.',
         ),
         confirmLabel: t('知道了', 'Got it'),
         cancelLabel: t('关闭', 'Close'),
@@ -178,7 +178,7 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush, onMasterT
   }
 
   if (btnClassToggle && classDrawer && onJumpWeek) {
-    const allWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const allWeeks = Array.from({ length: COURSE_WEEKS }, (_, i) => i + 1);
     classDrawer.innerHTML = allWeeks.map((w) => {
       const ch = CHAPTERS.find((c) => c.id === weekToChapterId(w)) || CHAPTERS[0];
       return `<button type="button" class="cw-pill${urlWeek === w ? ' highlight' : ''}" data-week="${w}" title="Week ${w} · ${L(ch).title}">W${w}</button>`;
@@ -192,8 +192,8 @@ export function initTitle({ onNew, onContinue, onJumpWeek, onBossRush, onMasterT
           const ok = await showConfirm({
             title: t(`课堂直达 · 第 ${w} 周`, `Classroom Jump · Week ${w}`),
             message: t(
-              `将以第 ${w} 周课堂模式开始（自动解锁前 ${w - 1} 章），覆盖当前本地存档。确定吗？`,
-              `Start in Week ${w} classroom mode (auto-unlocking Weeks 1–${w - 1}) and replace current local save?`,
+              `将以第 ${w} 周课堂模式开始（进入第 ${weekToChapterId(w)} 章并解锁此前章节），覆盖当前本地存档。确定吗？`,
+              `Start in Week ${w} classroom mode (enter Chapter ${weekToChapterId(w)} and unlock prior chapters) and replace current local save?`,
             ),
             confirmLabel: t(`进入第 ${w} 周`, `Enter Week ${w}`),
             cancelLabel: t('取消', 'Cancel'),
@@ -274,7 +274,7 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart, onBossRu
   document.querySelector('#victory .victory-stamp').innerHTML = ICON.stamp;
 
   // 统计印（#13 + M4 评级）：用时 / 解开谜题 / 章节进度 / 本章评级（终章追加孤岛全收集印）
-  // textContent 拼接后仍含「N / 11」，e2e 的章节进度断言不受影响
+  // textContent 拼接后仍含「N / 章节总数」，e2e 的章节进度断言不受影响
   const elapsedMs = Math.max(0, Date.now() - (G.startTime || Date.now()));
   const elapsed = Math.round(elapsedMs / 1000);
   const mm = Math.floor(elapsed / 60);

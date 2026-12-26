@@ -1,5 +1,5 @@
 // ============================================================
-// Chapter 11 Grand Graduation Finale, Smart Final-Exam Study Planner
+// Campaign Grand Graduation Finale, Smart Final-Exam Study Planner
 // & Post-Clear Nova Village Homecoming Salutes (Passes 66–67 / M86–87)
 // Pure domain module (zero Phaser / DOM dependency; Node unit-testable).
 // ============================================================
@@ -14,7 +14,7 @@ export function isCampaignGraduated(state = {}, chapters = CHAPTERS) {
 }
 
 /**
- * Build the Chapter 11 Grand Graduation Finale dossier for #victory.graduation-finale.
+ * Build the Campaign Grand Graduation Finale dossier for #victory.graduation-finale.
  */
 export function buildGraduationFinaleSummary(
   state = {},
@@ -24,7 +24,7 @@ export function buildGraduationFinaleSummary(
 ) {
   const isEn = lang === 'en';
   const comp = computeIslandCompletion(state, rushBest);
-  const totalChapters = chapters.length || 11;
+  const totalChapters = chapters.length;
   const sRankCount = chapters.filter((ch) => state?.chapterStats?.[ch.id]?.bestRank === 'S').length;
   const allSRank = sRankCount === totalChapters;
   const hundredPercent = comp.earned >= comp.total;
@@ -151,11 +151,11 @@ const GRADUATION_TOWN_SALUTES = Object.freeze({
   village_greeter: Object.freeze({
     zh: [
       '欢迎凯旋，星海毕业勇者！诺瓦村钟楼今早一直在为你敲响呢！',
-      '哇，你竟然打通了全部 11 章天文 Python 试炼！村里大家都在夸你太神奇、太厉害啦！',
+      '哇，你竟然打通了全部七章天文 Python 试炼！村里大家都在夸你太神奇、太厉害啦！',
     ],
     en: [
       'Welcome home, Astral Graduate! The Nova Village bells have been ringing for your triumph all morning!',
-      'Whoa, you cleared all 11 Python for Astronomy trials — everyone in town thinks you are amazing!',
+      'Whoa, you cleared all seven Python for Astronomy trials — everyone in town thinks you are amazing!',
     ],
   }),
   village_guard: Object.freeze({
@@ -164,7 +164,7 @@ const GRADUATION_TOWN_SALUTES = Object.freeze({
       '请继续保持警戒与精进！若还想磨砺极限反应，斗技场的 7 连首领殿堂随时向你敞开！',
     ],
     en: [
-      'Salute to our 11-chapter champion! Word of your graduation victory from Data Dungeon to the Capstone Sanctum has spread across the island.',
+      'Salute to our seven-chapter champion! Word of your graduation victory from Data Dungeon to the Capstone Sanctum has spread across the island.',
       'Stay sharp and alert! Whenever you crave another trial, the 7-Stage Pantheon Boss Rush awaits your blade!',
     ],
   }),
@@ -180,17 +180,17 @@ const GRADUATION_TOWN_SALUTES = Object.freeze({
   }),
   blacksmith_doran: Object.freeze({
     zh: [
-      '哈哈，三途守门人都倒在你的星铁剑下了！不愧是国科大天文学院走出来的勇者！',
+      '哈哈，日食幻影镜主都倒在你的星铁剑下了！不愧是国科大天文学院走出来的勇者！',
       '千锤百炼的利剑与盾牌果然不负所托——你就是我铁砧锻冶工坊最得意的传奇杰作！',
     ],
     en: [
-      'Hah! Even the Gatekeeper of Three Paths yielded to your Starforged blade — a true P4A@UCAS champion!',
+      'Hah! Even the Eclipse Arch-Mirror Sovereign yielded to your Starforged blade — a true P4A@UCAS champion!',
       'Forged in fire and proven in battle — seeing you graduate is my proudest masterpiece!',
     ],
   }),
   innkeeper_lyra: Object.freeze({
     zh: [
-      '星光旅店今晚全场的灯火都为你点亮！十一章长途跋涉辛苦啦！',
+      '星光旅店今晚全场的灯火都为你点亮！七章长途跋涉辛苦啦！',
       '欢迎光临，快坐下喝杯热腾腾的星光苹果饮庆祝毕业——要不要再听一曲关于星海孤岛的传说？',
     ],
     en: [
@@ -212,7 +212,7 @@ const GRADUATION_TOWN_SALUTES = Object.freeze({
 
 /**
  * Resolve Town NPC dialogue lines: returns celebratory Homecoming Champion Salutes
- * once all 11 chapters are cleared, while preserving base TOWN_DIALOGUES before graduation.
+ * once all chapters are cleared, while preserving base TOWN_DIALOGUES before graduation.
  */
 export function resolveTownNpcDialogueLines(dlg, dialogId, state = {}, lang = 'zh') {
   const isEn = lang === 'en';

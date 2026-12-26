@@ -24,20 +24,23 @@ import {
   createInputModeTracker,
 } from '../src/core/laptopUx.js';
 
-test('CHAPTER_CHEATSHEETS covers Ch. 2-11 bilingually and keeps Ch. 1 Elder linear', () => {
+test('Field scholars cover weeks 2–11 in both languages and keep the Village Elder linear', () => {
   assert.equal(CHAPTER_CHEATSHEETS[1], undefined);
   assert.equal(buildScholarChoices(1, 'zh'), null);
   for (let id = 2; id <= 11; id++) {
     const sheet = CHAPTER_CHEATSHEETS[id];
-    assert.ok(sheet, `Ch. ${id} cheat-sheet missing`);
-    assert.equal(sheet.zh.length, 2, `Ch. ${id} zh should have 2 lines`);
-    assert.equal(sheet.en.length, 2, `Ch. ${id} en should have 2 lines`);
+    assert.ok(sheet, `Week ${id} cheat-sheet missing`);
+    assert.equal(sheet.zh.length, 2, `Week ${id} zh should have 2 lines`);
+    assert.equal(sheet.en.length, 2, `Week ${id} en should have 2 lines`);
+  }
+  for (let id = 2; id <= 7; id++) {
     const zhChoices = buildScholarChoices(id, 'zh');
     const enChoices = buildScholarChoices(id, 'en');
     assert.equal(zhChoices.length, 2);
     assert.deepEqual(zhChoices[0].lines, [], 'Choice 0 must close immediately so E-tap flow stays crisp');
-    assert.equal(zhChoices[1].lines.length, 2);
-    assert.equal(enChoices[1].lines.length, 2);
+    const weeks = id <= 3 ? [id] : [[4, 5], [6, 7], [8, 9], [10, 11]][id - 4];
+    assert.deepEqual(zhChoices[1].lines, weeks.flatMap(w => CHAPTER_CHEATSHEETS[w].zh));
+    assert.deepEqual(enChoices[1].lines, weeks.flatMap(w => CHAPTER_CHEATSHEETS[w].en));
     assert.notEqual(zhChoices[1].label, enChoices[1].label);
   }
 });

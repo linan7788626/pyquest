@@ -1,7 +1,7 @@
 # PyQuest 课堂实测指南 · Classroom Playtest Guide (5–10 Students · 15 Minutes)
 
 > **Live URL:** https://linan7788626.github.io/pyquest/  
-> **Release:** `v1.2.0` (7 Hand-Built Multi-Room Chapters · 11 P4A@UCAS Weeks · 276 Bilingual Quizzes · Octopath Starpath · Room-Locked Dungeons)  
+> **Release:** `v1.2.1` (7 Hand-Built Multi-Room Chapters · 11 P4A@UCAS Weeks · 276 Bilingual Quizzes · Octopath Starpath · Room-Locked Dungeons)  
 > **Target:** 5–10 UCAS students on personal or lab laptops (Chrome / Edge / Safari), playing fresh in a normal or incognito browser window.
 
 ---

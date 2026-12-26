@@ -608,7 +608,7 @@ export function buildField(ch) {
       const ty = 2 + Math.floor(rand() * (h - 4));
       trees.push({ tx, ty, interior: true });
     }
-    // 道路与水景随 biome layout 变化（避免 Ch.3-11 野外千篇一律）
+    // 道路与水景随 biome layout 变化（避免 Ch.3–7 野外千篇一律）
     const layout = th.layout || 'crossroad';
     for (let y = 1; y < h - 1; y++) { grid[y][cx] = T.PATH; grid[y][cx + 1] = T.PATH; }
     for (let x = 2; x < w - 2; x++) { grid[midY][x] = T.PATH; }
@@ -847,7 +847,7 @@ export function buildField(ch) {
       props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(9) });
     }
   } else if (ch.fieldKey === 'C6F') {
-    // Pass 59 (M79): Starlight Plaza Fountain centerpiece in Ch. 6 Optimization Temple Courtyard (post-rand())
+    // Pass 59 (M79): Starlight Plaza Fountain centerpiece in Ch. 5 Numerical Courtyard (post-rand())
     const fnRand = lcg((th.seed || 1000 + ch.id * 77) + 5113);
     const fnForbidden = new Set(forbidden);
     for (const s of slimeSpots) fnForbidden.add(`${s.tx},${s.ty}`);
@@ -855,7 +855,7 @@ export function buildField(ch) {
     if (fnSpot) props.push({ type: 'plaza_fountain', x: pc(fnSpot.tx), y: pc(fnSpot.ty) });
   }
 
-  // Pass 52 (M72): 4 collectible Link's Awakening Pieces of Heart (Ch. 3, 5, 7, 9 — strictly post-rand())
+  // Pass 52 (M72): 4 collectible Link's Awakening Pieces of Heart (Ch. 3–6 — strictly post-rand())
   const hpSpec = heartPieceForChapter(ch.id);
   if (hpSpec) {
     const hpRand = lcg((th.seed || 1000 + ch.id * 77) + 4099);

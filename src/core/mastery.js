@@ -188,7 +188,7 @@ export function formatProgressSummary(G, chapters = CHAPTERS, lang = 'zh') {
   ].join('\n');
 }
 
-/** Build structured 11-chapter study report for Spellbook dashboard */
+/** Build the campaign study report for the Spellbook dashboard. */
 export function buildChapterReport(G, chapters = CHAPTERS, QUESTIONS = {}) {
   const totalQuestions = Object.keys(QUESTIONS).length;
   const solvedUnique = G.qAnswered ? G.qAnswered.size : 0;
@@ -271,14 +271,14 @@ export function computeAchievements(G) {
     {
       id: 'part1_clear', icon: '🌌',
       nameZh: '暗物质观测者', nameEn: 'Part I Champion',
-      descZh: '通关第八章 · 深空晕环', descEn: 'Clear Chapter 8 (Part I)',
-      unlocked: !!prog[8]?.done,
+      descZh: '通关第六章 · 深空晕环', descEn: 'Clear Chapter 6 (Dark Matter Halo)',
+      unlocked: !!prog[6]?.done,
     },
     {
       id: 'ucas_grad', icon: '🎓',
       nameZh: 'P4A 毕业勇者', nameEn: 'UCAS Astronomer',
-      descZh: '通关全部十一章课程', descEn: 'Clear all 11 chapters',
-      unlocked: !!prog[11]?.done,
+      descZh: '通关全部七章课程', descEn: 'Clear all seven chapters',
+      unlocked: CHAPTERS.every(({ id }) => prog[id]?.done),
     },
   ];
 }

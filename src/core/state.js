@@ -1,7 +1,7 @@
 // ============================================================
 // 全局游戏状态（单例，跨场景共享；进度通过 core/save.js 持久化）
 // 数据驱动的多章结构：G.progress[chapterId] 保存每一章的独立进度，
-// 章节配置见 data/chapters.js（八周课程 = 八章）。
+// 章节配置见 data/chapters.js（7 章覆盖 11 周课程）。
 // ============================================================
 
 import { CHAPTERS, getChapter } from '../data/chapters.js';
@@ -32,7 +32,7 @@ export const G = {
   hardcore: false,          // ★ 极限观星模式（4 血起步 / 敌人提速 / 封印祝福符文）
   answered: new Set(),      // 已答对的符文槽 id（符文石已破解）
   qAnswered: new Set(),     // 已答对的题目 id（随机抽题时避开）
-  runeRolls: {},            // 符文槽 → 已抽中尚未答对的题目 id（重开同符文不变题）
+  runeRolls: {},            // 符文槽 → 当前题目 id（重开沿用，答错后同难度重抽）
   mistakes: {},             // 题目 id → 错题次数（Spellbook 错题复习）
   firstTrySolved: new Set(),// 首次即答对的题目 id
   chapterStats: buildAllChapterStats(), // 每章学习统计与最佳评级 (S/A/B)

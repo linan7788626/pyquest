@@ -19,10 +19,14 @@ const esc = (s) => s
 /** Infer expressive voice timbre profile from speaker display name (ZH/EN) */
 export function inferSpeakerVoice(name = '') {
   const s = String(name || '');
-  if (/长老|学者|司祭|贤者|Elder|Scholar|Curate|Sage/i.test(s)) return 'elder';
-  if (/巨蟒|魔像|领主|牛头怪|暗物质|Boss|Dragon|Serpent|Titan|Golem|Phantom|Slime King/i.test(s)) return 'boss';
+  if (/长老|学者|司祭|贤者|导师|Elder|Scholar|Curate|Sage|Mentor/i.test(s)) return 'elder';
+  if (/铁匠|铁锤|多兰|Blacksmith|Doran|Smith/i.test(s)) return 'blacksmith';
+  if (/卫兵|守卫|罗万|铁卫|队长|Guard|Rowan|Warden|Captain/i.test(s)) return 'guard';
+  if (/掌柜|草药|波利|莱拉|店主|茶|Shopkeeper|Herbalist|Boli|Lyra|Innkeeper|Merchant/i.test(s)) return 'shopkeeper';
+  if (/勇者|英雄|Hero/i.test(s)) return 'hero';
+  if (/巨蟒|魔像|领主|牛头怪|暗物质|巨像|神卫|幻龙|骑士王|Boss|Dragon|Serpent|Titan|Golem|Phantom|Slime King/i.test(s)) return 'boss';
   if (/石碑|木牌|石门|封印|祭坛|女神像|雕像|炉|铁砧|书架|Tablet|Sign|Post|Gate|Seal|Anvil|Ledger|Altar|Statue/i.test(s)) return 'tablet';
-  if (/村|铁匠|草药|守卫|卫兵|店主|掌柜|茶|Villager|Smith|Herbalist|Guard|Shopkeeper|Innkeeper|Merchant/i.test(s)) return 'villager';
+  if (/村|阿星|顾辰|小葵|旅人|学徒|Villager|Traveler|Apprentice/i.test(s)) return 'villager';
   return 'default';
 }
 
@@ -379,7 +383,7 @@ export class DialogueBox {
       const stepTokens = steps[i - 1];
       this.textEl.innerHTML = renderTokens(steps.slice(0, i).flat());
       const ch = stepTokens?.[0]?.s || '';
-      if (i % 3 === 0 && ch.trim()) sfx.talk(this.voice);
+      if (i % 3 === 0 && ch.trim()) sfx.talk(this.voice, Math.floor(i / 3));
       if (i >= steps.length) {
         this.typing = false;
         this.timer = null;

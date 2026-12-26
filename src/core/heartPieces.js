@@ -1,8 +1,8 @@
 // ============================================================
 // Classic Link's Awakening 4 Pieces of Heart Progression (Pass 52 / M72)
 // Pure domain logic — zero Phaser/DOM imports (Node unit-testable).
-// - 4 collectible Pieces of Heart hidden across odd-numbered chapters
-//   that do not hold a Secret Chest (Ch. 3, 5, 7, 9).
+// - 4 collectible Pieces of Heart hidden across Chapters 3–6.
+//   Save IDs retain their original week numbers.
 // - Collecting 4/4 pieces fuses into a full Heart Container (+1 permanent
 //   maxHearts & full heal), persisted additively in Save v2 `heartPieces`.
 // ============================================================

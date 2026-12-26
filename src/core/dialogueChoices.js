@@ -9,105 +9,107 @@ import {
   canPurchaseFairyBottle,
 } from './fairyBottle.js';
 
-/** Bilingual 2-line Python for Astronomy cheat-sheets for Ch. 2-11 Field Scholars */
+import { CHAPTERS } from '../data/chapters.js';
+
+/** Bilingual Python for Astronomy cheat-sheets indexed by teaching week. */
 export const CHAPTER_CHEATSHEETS = Object.freeze({
   2: Object.freeze({
     zh: [
-      '📘 第2章锦囊：def 定义函数后记得 return 返回结果；列表切片 a[start:stop] 左闭右开，负索引 -1 取末尾。',
+      '📘 第2周锦囊：def 定义函数后记得 return 返回结果；列表切片 a[start:stop] 左闭右开，负索引 -1 取末尾。',
       '🔭 天文用法：用列表推导 [m for m in mags if m < 6] 一行筛出肉眼可见亮星！',
     ],
     en: [
-      '📘 Ch. 2 Cheat-Sheet: Always return values from def functions; list slices a[start:stop] are half-open and -1 grabs the last item.',
+      '📘 Week 2 Cheat-Sheet: Always return values from def functions; list slices a[start:stop] are half-open and -1 grabs the last item.',
       '🔭 Astro Tip: Filter naked-eye stars cleanly with [m for m in mags if m < 6]!',
     ],
   }),
   3: Object.freeze({
     zh: [
-      '📘 第3章锦囊：NumPy 数组支持矢量化运算与布尔掩码 flux[flux > 0]，shape 查看维度，axis=0 沿列聚合。',
+      '📘 第3周锦囊：NumPy 数组支持矢量化运算与布尔掩码 flux[flux > 0]，shape 查看维度，axis=0 沿列聚合。',
       '🔭 天文用法：np.median(img) 抗宇宙线异常像素干扰，比 np.mean 更适合测光天光背景！',
     ],
     en: [
-      '📘 Ch. 3 Cheat-Sheet: NumPy arrays support vectorized math & boolean masks flux[flux > 0]; axis=0 reduces down columns.',
+      '📘 Week 3 Cheat-Sheet: NumPy arrays support vectorized math & boolean masks flux[flux > 0]; axis=0 reduces down columns.',
       '🔭 Astro Tip: np.median(img) resists cosmic-ray outliers far better than np.mean for sky background!',
     ],
   }),
   4: Object.freeze({
     zh: [
-      '📘 第4章锦囊：Astropy Quantity 带物理单位（u.pc, u.km/u.s），.to() 安全换算；fits.open() 读取 HDU 头文件与图像数据。',
+      '📘 第4周锦囊：Astropy Quantity 带物理单位（u.pc, u.km/u.s），.to() 安全换算；fits.open() 读取 HDU 头文件与图像数据。',
       '🔭 天文用法：SkyCoord(ra, dec, unit="deg") 用 .separation() 精确求球面角距，绝不把赤经赤纬当平面直角坐标！',
     ],
     en: [
-      '📘 Ch. 4 Cheat-Sheet: Astropy Quantity carries physical units (.to() converts safely); fits.open() loads HDU headers & image arrays.',
+      '📘 Week 4 Cheat-Sheet: Astropy Quantity carries physical units (.to() converts safely); fits.open() loads HDU headers & image arrays.',
       '🔭 Astro Tip: Use SkyCoord.separation() for true spherical angular distance instead of Euclidean RA/Dec differences!',
     ],
   }),
   5: Object.freeze({
     zh: [
-      '📘 第5章锦囊：避免在百万星表上写纯 Python 双重循环，优先用 NumPy 广播向量化或 @numba.njit 编译加速。',
+      '📘 第5周锦囊：避免在百万星表上写纯 Python 双重循环，优先用 NumPy 广播向量化或 @numba.njit 编译加速。',
       '🔭 天文用法：用 %timeit 或 time.perf_counter() 先测热点再优化，向量化常带来 50–200× 提速！',
     ],
     en: [
-      '📘 Ch. 5 Cheat-Sheet: Replace nested Python loops over million-star catalogs with NumPy broadcasting or @numba.njit.',
+      '📘 Week 5 Cheat-Sheet: Replace nested Python loops over million-star catalogs with NumPy broadcasting or @numba.njit.',
       '🔭 Astro Tip: Measure first with time.perf_counter() — vectorizing distance matrices often yields 50–200× speedups!',
     ],
   }),
   6: Object.freeze({
     zh: [
-      '📘 第6章锦囊：SciPy scipy.optimize.curve_fit 拟合模型参数，scipy.integrate.quad / solve_ivp 解定积分与轨道微分方程。',
+      '📘 第6周锦囊：SciPy scipy.optimize.curve_fit 拟合模型参数，scipy.integrate.quad / solve_ivp 解定积分与轨道微分方程。',
       '🔭 天文用法：拟合光变曲线或光谱发射线时，给 p0 合理初值并传入 sigma 误差权重可避免陷入局部极小！',
     ],
     en: [
-      '📘 Ch. 6 Cheat-Sheet: Use scipy.optimize.curve_fit for model fitting and quad / solve_ivp for integrals & orbital ODEs.',
+      '📘 Week 6 Cheat-Sheet: Use scipy.optimize.curve_fit for model fitting and quad / solve_ivp for integrals & orbital ODEs.',
       '🔭 Astro Tip: Supply sensible p0 initial guesses and sigma error weights to avoid local minima in spectral fits!',
     ],
   }),
   7: Object.freeze({
     zh: [
-      '📘 第7章锦囊：均匀采样信号用 np.fft.rfft / rfftfreq 看功率谱；天文非均匀采样光变曲线则用 Lomb-Scargle 周期图！',
+      '📘 第7周锦囊：均匀采样信号用 np.fft.rfft / rfftfreq 看功率谱；天文非均匀采样光变曲线则用 Lomb-Scargle 周期图！',
       '🔭 天文用法：采样率至少要大于最高频率的 2 倍（奈奎斯特定理），否则高频信号会混叠成假周期。',
     ],
     en: [
-      '📘 Ch. 7 Cheat-Sheet: Use np.fft.rfft / rfftfreq for uniform time series, and Lomb-Scargle periodograms for unevenly sampled light curves!',
+      '📘 Week 7 Cheat-Sheet: Use np.fft.rfft / rfftfreq for uniform time series, and Lomb-Scargle periodograms for unevenly sampled light curves!',
       '🔭 Astro Tip: Sample faster than 2× the highest frequency (Nyquist theorem) to prevent aliasing artifacts.',
     ],
   }),
   8: Object.freeze({
     zh: [
-      '📘 第8章锦囊：旋转曲线平坦意味着外围质量 M(r) ∝ r 持续增长，仅靠可见恒星盘无法解释——这正是暗物质晕的证据。',
+      '📘 第8周锦囊：旋转曲线平坦意味着外围质量 M(r) ∝ r 持续增长，仅靠可见恒星盘无法解释——这正是暗物质晕的证据。',
       '🔭 天文用法：用 NFW 晕密度剖面与开普勒速度 v = sqrt(GM/r) 叠加建模，并在对数坐标下检验拟合残差！',
     ],
     en: [
-      '📘 Ch. 8 Cheat-Sheet: Flat galaxy rotation curves imply enclosed mass M(r) ∝ r well beyond the visible disk — key dark matter halo evidence.',
+      '📘 Week 8 Cheat-Sheet: Flat galaxy rotation curves imply enclosed mass M(r) ∝ r well beyond the visible disk — key dark matter halo evidence.',
       '🔭 Astro Tip: Combine stellar disk + NFW dark halo velocities in quadrature and inspect residuals!',
     ],
   }),
   9: Object.freeze({
     zh: [
-      '📘 第9章锦囊：贝叶斯公式 P(θ|D) ∝ P(D|θ)·P(θ) 将似然函数与先验结合；MCMC 采样后记得丢弃 burn-in 阶段并检查收敛。',
+      '📘 第9周锦囊：贝叶斯公式 P(θ|D) ∝ P(D|θ)·P(θ) 将似然函数与先验结合；MCMC 采样后记得丢弃 burn-in 阶段并检查收敛。',
       '🔭 天文用法：用后验分布的 16%/50%/84% 分位数报告中值与 1σ 不确定度，比单点估计更诚实！',
     ],
     en: [
-      '📘 Ch. 9 Cheat-Sheet: Bayes’ rule P(θ|D) ∝ P(D|θ)·P(θ) joins likelihood & prior; discard MCMC burn-in and check chain convergence.',
+      '📘 Week 9 Cheat-Sheet: Bayes’ rule P(θ|D) ∝ P(D|θ)·P(θ) joins likelihood & prior; discard MCMC burn-in and check chain convergence.',
       '🔭 Astro Tip: Report 16th/50th/84th posterior percentiles for robust median ± 1σ uncertainties!',
     ],
   }),
   10: Object.freeze({
     zh: [
-      '📘 第10章锦囊：AI 辅助编程（Vibe Coding）最怕「看起来很对的幻觉 bug」：边界条件、单位换算和索引偏移必须靠断言实测！',
+      '📘 第10周锦囊：AI 辅助编程（Vibe Coding）最怕「看起来很对的幻觉 bug」：边界条件、单位换算和索引偏移必须靠断言实测！',
       '🔭 天文用法：先写最小可复现单元测试（assert np.isclose），通过测试再把 AI 生成函数接入科研管线。',
     ],
     en: [
-      '📘 Ch. 10 Cheat-Sheet: AI Vibe Coding shines when paired with verification — always test edge cases, units, and off-by-one indices!',
+      '📘 Week 10 Cheat-Sheet: AI Vibe Coding shines when paired with verification — always test edge cases, units, and off-by-one indices!',
       '🔭 Astro Tip: Write minimal assert np.isclose unit tests before trusting any generated function in a science pipeline.',
     ],
   }),
   11: Object.freeze({
     zh: [
-      '📘 第11章锦囊：毕业综合试炼串联基础语法、NumPy/Astropy、数值优化、信号与贝叶斯统计——善用【B】魔典回顾全学期笔记！',
+      '📘 第11周锦囊：毕业综合试炼串联基础语法、NumPy/Astropy、数值优化、信号与贝叶斯统计——善用【B】魔典回顾全学期笔记！',
       '🔭 天文用法：清晰的可复现脚本 = 明确单位 + 矢量化运算 + 误差传递 + 自动化断言检验！',
     ],
     en: [
-      '📘 Ch. 11 Cheat-Sheet: The Capstone blends Python fundamentals, NumPy/Astropy, optimization, spectra & Bayesian stats — check [B] Spellbook anytime!',
+      '📘 Week 11 Cheat-Sheet: The Capstone blends Python fundamentals, NumPy/Astropy, optimization, spectra & Bayesian stats — check [B] Spellbook anytime!',
       '🔭 Astro Tip: Reproducible astronomy code = explicit units + vectorized math + error propagation + automated asserts!',
     ],
   }),
@@ -192,12 +194,12 @@ export const TOWN_DIALOGUE_CHOICES = Object.freeze({
       labelZh: '🗺️ 聆听 11 周《Python 天文应用》全卷路线',
       labelEn: '🗺️ Hear the 11-Week Python for Astronomy roadmap',
       linesZh: [
-        '「第一部（第 1–8 章）从基础语法、函数与 NumPy 出发，经 Astropy、加速、数值方法、FFT 信号一路抵达暗物质晕。」',
-        '「第二部（第 9–11 章）直击天文统计与 MCMC、Vibe Coding 验证工程，最终在毕业圣殿完成独立科研试炼！」',
+        '「第一部（第 1–8 周）从基础语法、函数与 NumPy 出发，经 Astropy、加速、数值方法、FFT 信号一路抵达暗物质晕。」',
+        '「第二部（第 9–11 周）直击天文统计与 MCMC、Vibe Coding 验证工程，最终在毕业圣殿完成独立科研试炼！」',
       ],
       linesEn: [
-        '"Part I (Ch. 1–8) travels from Python basics, functions, and NumPy through Astropy, optimization, FFT spectra, and dark matter halos."',
-        '"Part II (Ch. 9–11) masters Bayesian statistics & MCMC, Vibe Coding verification, and the final Capstone research trial!"',
+        '"Part I (Weeks 1–8) travels from Python basics, functions, and NumPy through Astropy, optimization, FFT spectra, and dark matter halos."',
+        '"Part II (Weeks 9–11) masters Bayesian statistics & MCMC, Vibe Coding verification, and the final Capstone research trial!"',
       ],
     }),
     Object.freeze({
@@ -223,10 +225,10 @@ export const TOWN_DIALOGUE_CHOICES = Object.freeze({
   ]),
 });
 
-/** Build localized choices for Ch. 2-11 Field Astral Scholars (choice 0 closes immediately for smooth E-tap flow) */
+/** Choice 0 closes immediately; the other covers every week taught in this chapter. */
 export function buildScholarChoices(chapterId, lang = 'zh') {
-  const sheet = CHAPTER_CHEATSHEETS[chapterId];
-  if (!sheet) return null;
+  const chapter = CHAPTERS.find(ch => ch.id === chapterId);
+  if (!chapter || chapterId === 1) return null;
   const isEn = lang === 'en';
   return [
     {
@@ -237,7 +239,7 @@ export function buildScholarChoices(chapterId, lang = 'zh') {
     {
       id: 'cheatsheet',
       label: isEn ? `📘 Review Ch. ${chapterId} Python Astronomy Cheat-Sheet` : `📘 温习第 ${chapterId} 章 Python 天文锦囊`,
-      lines: isEn ? sheet.en : sheet.zh,
+      lines: chapter.weeks.flatMap(week => CHAPTER_CHEATSHEETS[week][isEn ? 'en' : 'zh']),
     },
   ];
 }

@@ -82,7 +82,7 @@ export function createDoorlinkImage(scene, p) {
     scene.nliOccluders.push({ image, footY: image.y, faded: false });
     return image;
   }
-  // Ch. 2-11 Field North Lair Entrances: 100% perspective-matched frontal stone dungeon archway
+  // Ch. 2–7 Field North Lair Entrances: 100% perspective-matched frontal stone dungeon archway
   if (p.unlockOnShards && scene.textures?.exists('sf_stone_gate')) {
     const sz = p.y < 260 ? 284 : 308;
     const ay = Math.max(p.y + 38, 262);

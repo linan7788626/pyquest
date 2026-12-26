@@ -1,8 +1,8 @@
 // 无头冒烟测试：不需要浏览器
 // 1) 验证所有像素图行宽一致（pixelTexture 会 throw）
-// 2) 验证八章地图构建器输出（尺寸、越界、必需要素、传送门链）
+// 2) 验证各章地图构建器输出（尺寸、越界、必需要素、传送门链）
 // 3) 验证题库引用完整、题池同难度、槽位映射完整、随机抽题行为
-// 4) 验证 W4-W8 三池式结构（15 新池齐备 / tier 对齐 / 旧池不残留 / 章节映射）
+// 4) 验证 W4-W11 三池式结构（24 个池齐备 / tier 对齐 / 旧池不残留 / 章节映射）
 import { generateAllTextures } from '../src/textures/pixelArt.js';
 import { makeGroundTexture } from '../src/textures/ground.js';
 import { buildVillage, buildDungeon, buildForest, buildCave, buildField, buildLair } from '../src/data/maps.js';
@@ -53,8 +53,8 @@ try {
   for (const k of need) if (!textures[k]) fail(`缺少贴图 ${k}`);
 } catch (e) { fail(`贴图生成抛出异常: ${e.message}`); }
 
-// ---- 2. 八章地图 ----
-console.log('[2] 八章地图构建');
+// ---- 2. 各章地图 ----
+console.log(`[2] ${CHAPTERS.length} 章地图构建`);
 function checkMap(def, label) {
   if (def.grid.length !== def.h) fail(`${label} 行数不符`);
   def.grid.forEach((row, y) => {
@@ -126,7 +126,7 @@ for (const ch of CHAPTERS) {
     allLairs.push(lair);
   } catch (e) { fail(`第 ${ch.id} 章 ${ch.title} 构建异常: ${e.message}`); }
 }
-ok(`八章 ${allFields.length} 野外 + ${allLairs.length} 巢穴全部构建成功`);
+ok(`${CHAPTERS.length} 章 ${allFields.length} 野外 + ${allLairs.length} 巢穴全部构建成功`);
 
 // 地面画布（抽查四章：两手工图 + 两通用图）
 try {

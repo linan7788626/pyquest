@@ -3,8 +3,8 @@
 // Pure module (no import-time Phaser/DOM dependency for Node tests).
 // - Clear Ch. 2 (Functions)         -> `def` Slice Wave (ranged crescent, 1 dmg)
 // - Clear Ch. 3 (NumPy)             -> `ndarray` Vector Spin (360° AoE, 2 dmg)
-// - Clear Ch. 6 (Numerical Methods) -> `scipy` Starfall Nova (380px AoE, 3 dmg + brief guard)
-// - Clear Ch. 9 (Astro Statistics)  -> `Bayes` Insight Nova (420px AoE, 3 dmg + 1 heart heal)
+// - Clear Ch. 5 (Numerical Methods) -> `scipy` Starfall Nova (380px AoE, 3 dmg + brief guard)
+// - Clear Ch. 6 (Astro Statistics)  -> `Bayes` Insight Nova (420px AoE, 3 dmg + 1 heart heal)
 // ============================================================
 
 export const SKILLS = Object.freeze({

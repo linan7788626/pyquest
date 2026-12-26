@@ -295,7 +295,15 @@ export class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, def.w * 128, def.h * 128);
     cam.setZoom(resolveSceneCameraZoom({ isCottageInterior: !!this.isCottageInterior, isLair: !!this.isLair, isBossRush: !!this.isBossRush }));
-    cam.startFollow(this.player, true, 0.12, 0.12);
+    if (this.titlePreview) {
+      this.player.setVisible(false);
+      this.player.shadow?.setVisible(false);
+      this.player.sunShadow?.setVisible(false);
+      if (this.player.body) this.player.body.enable = false;
+      cam.centerOn(12.2 * 128, 11.4 * 128);
+    } else {
+      cam.startFollow(this.player, true, 0.12, 0.12);
+    }
     if (def.ambient) cam.setBackgroundColor(def.ambient);
     this.phaser4CameraFx = attachCameraPostFx(this, def, Phaser);
     this.foregroundParallax = attachForegroundParallax(this, def);
@@ -303,6 +311,12 @@ export class WorldScene extends Phaser.Scene {
     this.darknessMask = attachChamberDarknessMask(this, def, Phaser);
     initAdventureCamera(this);
     syncVisibleRuneGlows(this);
+
+    if (this.titlePreview) {
+      this._titlePanClock = 0;
+      this.startAmbient();
+      return;
+    }
 
     // ---------- UI ----------
     this.hud = new HUD();
@@ -1115,6 +1129,15 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------- 每帧 ----------
   update(_time, delta) {
+    if (this.titlePreview) {
+      this._titlePanClock = (this._titlePanClock || 0) + (delta || 16) * 0.00018;
+      const cx = 13.0 * 128 + Math.sin(this._titlePanClock) * 340;
+      const cy = 11.8 * 128 + Math.sin(this._titlePanClock * 0.65) * 180;
+      this.cameras?.main?.centerOn?.(cx, cy);
+      this._updateTownNpcs(delta);
+      this.pointLightRig?.update((this.time?.now || 0) * 0.001, this.cameras?.main?.worldView);
+      return;
+    }
     const modalOpen = !!(this.quiz?.isOpen || this.dialogue?.isOpen || this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen);
     const nowPerf = typeof performance !== 'undefined' ? performance.now() : Date.now();
     // Optional HTML5 Gamepad + auto-detecting Touch Virtual Gamepad polling

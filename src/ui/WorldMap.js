@@ -4,7 +4,7 @@
 //   island coastline, Tal-Tal snowpeaks, mountain river & lake, golden lagoon,
 //   10×6 coordinate grid, 22 painted diorama landmarks (preserving exact 7 map_*
 //   + castle_medium baseline), interactive pin filters & live Chapter Dossier.
-// - Preserves all 11 chapter nodes, keyboard navigation, and instant click travel.
+// - Shows all campaign nodes, keyboard navigation, and instant click travel.
 // ============================================================
 import { G, cp } from '../core/state.js';
 import { phaseOf, PHASE } from '../core/phase.js';

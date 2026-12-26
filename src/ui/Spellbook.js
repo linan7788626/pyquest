@@ -41,7 +41,8 @@ import {
   getPlaygroundTemplate,
 } from '../core/pythonPlayground.js';
 import { runPythonInWorker } from '../core/pyodideRunner.js';
-import { getBossChallenge } from '../data/bossCodingChallenges.js';
+import { getBossChallenge, getBossChallengeForChapter } from '../data/bossCodingChallenges.js';
+import { weekToChapterId } from '../core/classroom.js';
 import { assetUrl } from '../assets/urls.js';
 import { getLang, L, localizeQuestion, t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
@@ -243,14 +244,12 @@ export class Spellbook {
     });
   }
 
-  _startLiveCodePractice(chapterId) {
-    const chId = Number(chapterId) || 1;
-    const challenge = getBossChallenge(chId);
+  _startLiveCodePractice(week) {
+    const challenge = getBossChallenge(week);
     if (!challenge) return;
-    const chObj = L(CHAPTERS.find((c) => c.id === chId) || CHAPTERS[0]);
     const fallbackQ = {
-      id: `livecode_ch${chId}`,
-      chapter: chObj?.title || `Chapter ${chId}`,
+      id: `livecode_w${week}`,
+      chapter: t(challenge.titleZh, challenge.titleEn),
       chapterBoss: true,
       prompt: t(challenge.promptZh, challenge.promptEn),
       code: challenge.starter,
@@ -262,7 +261,8 @@ export class Spellbook {
     this.scene.quiz.open(fallbackQ, {
       practice: true,
       liveCodePractice: true,
-      chapterId: chId,
+      labWeek: week,
+      chapterId: weekToChapterId(week),
       onCorrect: () => this.open('cheatsheet'),
       onCancel: () => this.open('cheatsheet'),
     });
@@ -587,7 +587,7 @@ export class Spellbook {
           : `<span class="sb-rep-prog">${r.shards}/${r.shardsNeeded}</span>`;
         return `
           <div class="sb-rep-row${r.done ? ' done' : ''}">
-            <span class="sb-rep-wk">W${r.week}</span>
+            <span class="sb-rep-wk">W${ch.weeks.join('–')}</span>
             <span class="sb-rep-title">${esc(ch.title)}</span>
             <span class="sb-rep-q">${r.solvedInChapter}/${r.totalInChapter}</span>
             ${status}
@@ -603,13 +603,13 @@ export class Spellbook {
         ? `<div class="sb-plan-done">✨ ${t('十一周题库与评级全部圆满！可随时随机刷题保持手感。', 'All 11 weeks mastered at S rank! Run Quick Drills anytime to stay sharp.')}</div>`
         : `<div class="sb-plan-chips">${plan.focusChapters.map((fc) => {
           const fch = L(CHAPTERS.find((c) => c.id === fc.id));
-          return `<span class="sb-plan-chip"><b>W${fc.week}</b> ${esc(fch?.title || '')} · <em>${esc(fc.reason)}</em></span>`;
+          return `<span class="sb-plan-chip"><b>W${fch.weeks.join('–')}</b> ${esc(fch.title)} · <em>${esc(fc.reason)}</em></span>`;
         }).join('')}</div>`;
       const planActionsHtml = plan.recommendedQid
         ? `<div class="sb-plan-actions">`
-          + `<button class="btn primary" id="sb-focus-drill" type="button">🎯 ${t(`特训第 ${plan.primaryChapterId} 周薄弱题`, `Focus Drill (W${plan.primaryChapterId})`)}</button>`
-          + (getBossChallenge(plan.primaryChapterId)
-            ? `<button class="btn" id="sb-focus-livecode" type="button">💻 ${t(`第 ${plan.primaryChapterId} 周实操演练`, `W${plan.primaryChapterId} Live Code`)}</button>`
+          + `<button class="btn primary" id="sb-focus-drill" type="button">🎯 ${t(`特训第 ${plan.primaryChapterId} 章薄弱题`, `Focus Drill (Ch.${plan.primaryChapterId})`)}</button>`
+          + (getBossChallengeForChapter(plan.primaryChapterId)
+            ? `<button class="btn" id="sb-focus-livecode" type="button">💻 ${t(`第 ${plan.primaryChapterId} 章实操演练`, `Ch.${plan.primaryChapterId} Live Code`)}</button>`
             : '')
           + `</div>`
         : '';

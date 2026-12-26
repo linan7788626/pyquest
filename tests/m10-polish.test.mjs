@@ -11,6 +11,7 @@ import {
 import { bgm } from '../src/audio/bgm.js';
 import { sfx } from '../src/audio/sfx.js';
 import { BOSS_EPITHETS, showBossIntro, hideBossIntro } from '../src/ui/BossIntro.js';
+import { CHAPTERS } from '../src/data/chapters.js';
 
 test('nextComboStep advances 1->2->3->1 within window and guards against timeout and frozen clocks', () => {
   assert.equal(nextComboStep(0, 0, 1000), 1);
@@ -87,8 +88,9 @@ test('audio polish methods (bgm intensity/fanfare, combo swing, footsteps) fail-
   });
 });
 
-test('BOSS_EPITHETS covers all 11 chapters bilingually and BossIntro fails safe without DOM', () => {
-  for (let ch = 1; ch <= 11; ch++) {
+test('Each campaign boss has a bilingual epithet and BossIntro works without DOM', () => {
+  assert.deepEqual(Object.keys(BOSS_EPITHETS).map(Number), CHAPTERS.map(ch => ch.id));
+  for (const { id: ch } of CHAPTERS) {
     assert.ok(BOSS_EPITHETS[ch]?.zh?.length > 2, `Missing ZH epithet for Ch.${ch}`);
     assert.ok(BOSS_EPITHETS[ch]?.en?.length > 2, `Missing EN epithet for Ch.${ch}`);
   }

@@ -29,6 +29,21 @@ assert(cliff.overlay&&cliff.overlay.key==='nli02-cliff-v4:Village'&&cliff.overla
  await page.keyboard.press('KeyE');assert(await page.locator('#dialogue.show').count());
  for(let i=0;i<24 && await page.locator('#dialogue.show').count();i++) { await page.keyboard.press('KeyE');await page.waitForTimeout(50); }
  assert.equal(await page.locator('#dialogue.show').count(),0);checks.push('new elder retains real E dialogue');
+ // The final chapter combines two teaching weeks. Its week 11 lab must not open chapter 1 or the week 10 boss challenge.
+ await page.keyboard.press('KeyB');
+ await page.locator('#sb-tab-cheatsheet').click();
+ await page.locator('#sb-filters').getByText('Ch.7', { exact: true }).click();
+ assert.deepEqual(await page.locator('.sb-livecode-btn').evaluateAll(buttons => buttons.map(b => b.dataset.livecodeCh)), ['10', '11']);
+ await page.locator('[data-livecode-ch="11"]').click();
+ assert.match(await page.locator('#quiz-code-editor').inputValue(), /def mean_and_std/);
+ assert.equal(await page.evaluate(() => window.__PYQUEST__.active().quiz.chapterId), 7);
+ await page.locator('#quiz-cancel').click();
+ await page.locator('#sb-tab-report').click();
+ assert.equal(await page.locator('.sb-rep-wk').last().textContent(), 'W10–11');
+ await page.screenshot({path:'test-results/chapter-report.png'});
+ await page.locator('#sb-close').click();
+ await page.waitForFunction(() => !window.__PYQUEST__.active().spellbook.isOpen);
+ checks.push('chapter 7 shows both weeks and opens the week 11 lab');
  // Real keyboard movement rather than teleporting the behavior under test.
  const start=await page.evaluate(()=>{const s=window.__PYQUEST__.active();s.player.invulUntil=1e12;return s.player.x;});
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(100);await page.keyboard.up('ArrowRight');

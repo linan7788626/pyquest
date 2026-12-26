@@ -1,8 +1,8 @@
 // ============================================================
-// Full 11-Chapter Boss Coding Challenges (Optional Pyodide Mode)
-// - Ch. 1, 2, 4, 5, 6, 10, 11: pure Python + math (instant run)
-// - Ch. 3, 7, 8, 9: real NumPy scientific challenges (`packages: ['numpy']`)
-// - Ch. 10: Interactive Vibe-Coding Bug-Hunt Workbench (`mode: 'vibecoding'`)
+// Full 11-Week Boss Coding Challenges (Optional Pyodide Mode)
+// - Week 1, 2, 4, 5, 6, 10, 11: pure Python + math (instant run)
+// - Week 3, 7, 8, 9: real NumPy scientific challenges (`packages: ['numpy']`)
+// - Week 10: Interactive Vibe-Coding Bug-Hunt Workbench (`mode: 'vibecoding'`)
 //   with AI-generated buggy code containing 3 realistic hallucinations and a
 //   4-case live regression checklist!
 // ============================================================
@@ -10,8 +10,8 @@
 export const BOSS_CODING_CHALLENGES = {
   1: {
     chapterId: 1,
-    titleZh: '第一章实操 · 筛选亮星',
-    titleEn: 'Ch. 1 Live Code · Bright Star Filter',
+    titleZh: '第一周实操 · 筛选亮星',
+    titleEn: 'Week 1 Live Code · Bright Star Filter',
     promptZh: '编写函数 bright_count(mags, limit=6.0)，返回列表中星等严格小于 limit 的亮星颗数。',
     promptEn: 'Write bright_count(mags, limit=6.0) returning how many magnitudes in mags are strictly less than limit.',
     hintZh: '遍历 mags，用计数器或生成器表达式 sum(1 for m in mags if m < limit) 统计满足 m < limit 的个数。',
@@ -26,8 +26,8 @@ export const BOSS_CODING_CHALLENGES = {
   },
   2: {
     chapterId: 2,
-    titleZh: '第二章实操 · 赤经转角度',
-    titleEn: 'Ch. 2 Live Code · RA HMS to Degrees',
+    titleZh: '第二周实操 · 赤经转角度',
+    titleEn: 'Week 2 Live Code · RA HMS to Degrees',
     promptZh: '编写函数 ra_to_deg(h, m, s)，将赤经（时、分、秒）换算成度数：15 × (h + m/60 + s/3600)。',
     promptEn: 'Write ra_to_deg(h, m, s) converting Right Ascension (hours, min, sec) to degrees: 15 * (h + m/60 + s/3600).',
     hintZh: '先把 (h, m, s) 合并为总小时数 h + m / 60 + s / 3600，再乘以 15（24 小时 = 360°）。',
@@ -43,8 +43,8 @@ export const BOSS_CODING_CHALLENGES = {
   3: {
     chapterId: 3,
     packages: ['numpy'],
-    titleZh: '第三章实操 · NumPy 向量化信噪比筛选',
-    titleEn: 'Ch. 3 Live Code · NumPy Vectorized SNR Mask',
+    titleZh: '第三周实操 · NumPy 向量化信噪比筛选',
+    titleEn: 'Week 3 Live Code · NumPy Vectorized SNR Mask',
     promptZh: '使用 NumPy 编写 high_snr_flux(signal, noise, thresh=3.0)：计算向量化信噪比 snr = signal / noise，返回满足 snr >= thresh 的 signal 子数组（ndarray）。',
     promptEn: 'Using NumPy, write high_snr_flux(signal, noise, thresh=3.0): compute vectorized snr = signal / noise and return the subset of signal where snr >= thresh.',
     hintZh: '先用 np.asarray 转数组，再做布尔掩膜筛选：s[s / n >= thresh]。',
@@ -60,8 +60,8 @@ export const BOSS_CODING_CHALLENGES = {
   },
   4: {
     chapterId: 4,
-    titleZh: '第四章实操 · 望远镜像元比例尺',
-    titleEn: 'Ch. 4 Live Code · Telescope Plate Scale',
+    titleZh: '第四周实操 · 望远镜像元比例尺',
+    titleEn: 'Week 4 Live Code · Telescope Plate Scale',
     promptZh: '编写函数 plate_scale(focal_mm, pixel_um)，按天文公式 206.265 × pixel_um / focal_mm 计算像元比例尺（角秒/像素）。',
     promptEn: 'Write plate_scale(focal_mm, pixel_um) computing angular scale in arcsec/pixel via 206.265 * pixel_um / focal_mm.',
     hintZh: '1 弧度 ≈ 206265 角秒，微米与毫米相差 10⁻³，因此直接返回 206.265 * pixel_um / focal_mm。',
@@ -75,8 +75,8 @@ export const BOSS_CODING_CHALLENGES = {
   },
   5: {
     chapterId: 5,
-    titleZh: '第五章实操 · 阿姆达尔加速比',
-    titleEn: "Ch. 5 Live Code · Amdahl's Speedup",
+    titleZh: '第五周实操 · 阿姆达尔加速比',
+    titleEn: "Week 5 Live Code · Amdahl's Speedup",
     promptZh: '编写函数 amdahl_speedup(p, n)，计算可并行比例为 p（0≤p≤1）、使用 n 个核心时的理论加速比 1 / ((1 - p) + p / n)。',
     promptEn: 'Write amdahl_speedup(p, n) returning theoretical speedup 1 / ((1 - p) + p / n) for parallel fraction p and n cores.',
     hintZh: '串行部分耗时 (1 - p)，并行部分耗时 p / n，总加速比为其倒数。',
@@ -91,8 +91,8 @@ export const BOSS_CODING_CHALLENGES = {
   },
   6: {
     chapterId: 6,
-    titleZh: '第六章实操 · 梯形数值积分',
-    titleEn: 'Ch. 6 Live Code · Trapezoidal Integral',
+    titleZh: '第六周实操 · 梯形数值积分',
+    titleEn: 'Week 6 Live Code · Trapezoidal Integral',
     promptZh: '编写函数 trapz_area(xs, ys)，用梯形法则计算离散点 (xs, ys) 曲线下的积分面积。',
     promptEn: 'Write trapz_area(xs, ys) computing the integral under discrete points (xs, ys) via the trapezoidal rule.',
     hintZh: '对每个相邻区间 i → i+1，梯形面积是 0.5 * (ys[i] + ys[i+1]) * (xs[i+1] - xs[i])，把全部区间求和。',
@@ -107,8 +107,8 @@ export const BOSS_CODING_CHALLENGES = {
   7: {
     chapterId: 7,
     packages: ['numpy'],
-    titleZh: '第七章实操 · NumPy FFT 主频检测',
-    titleEn: 'Ch. 7 Live Code · NumPy FFT Dominant Frequency',
+    titleZh: '第七周实操 · NumPy FFT 主频检测',
+    titleEn: 'Week 7 Live Code · NumPy FFT Dominant Frequency',
     promptZh: '使用 np.fft.rfft 和 np.fft.rfftfreq 编写 peak_freq(signal, dt)，返回时域信号正频谱幅值最大的频率（Hz）。',
     promptEn: 'Using np.fft.rfft and np.fft.rfftfreq, write peak_freq(signal, dt) returning the dominant frequency (Hz) of signal.',
     hintZh: 'spec = np.abs(np.fft.rfft(signal))，freqs = np.fft.rfftfreq(len(signal), d=dt)，返回 float(freqs[np.argmax(spec)])。',
@@ -125,8 +125,8 @@ export const BOSS_CODING_CHALLENGES = {
   8: {
     chapterId: 8,
     packages: ['numpy'],
-    titleZh: '第八章实操 · NumPy 向量化 NFW 暗物质轮廓',
-    titleEn: 'Ch. 8 Live Code · Vectorized NFW Halo Profile',
+    titleZh: '第八周实操 · NumPy 向量化 NFW 暗物质轮廓',
+    titleEn: 'Week 8 Live Code · Vectorized NFW Halo Profile',
     promptZh: '使用 NumPy 编写向量化函数 nfw_rho(r, rho0, rs)，同时支持标量或半径数组 r，返回 ρ(r) = rho0 / ((r/rs) * (1 + r/rs)**2)。',
     promptEn: 'Write a vectorized NumPy function nfw_rho(r, rho0, rs) accepting a scalar or ndarray r and returning rho0 / ((r/rs) * (1 + r/rs)**2).',
     hintZh: '令 x = np.asarray(r, dtype=float) / rs，直接用向量化算术返回 rho0 / (x * (1.0 + x) ** 2)。',
@@ -142,8 +142,8 @@ export const BOSS_CODING_CHALLENGES = {
   9: {
     chapterId: 9,
     packages: ['numpy'],
-    titleZh: '第九章实操 · NumPy 约化卡方 χ²/dof',
-    titleEn: 'Ch. 9 Live Code · NumPy Reduced Chi-Squared',
+    titleZh: '第九周实操 · NumPy 约化卡方 χ²/dof',
+    titleEn: 'Week 9 Live Code · NumPy Reduced Chi-Squared',
     promptZh: '使用 NumPy 编写 reduced_chi2(obs, model, sigma, dof)，返回向量化计算的约化卡方 float(np.sum(((obs - model) / sigma)**2) / dof)。',
     promptEn: 'Using NumPy, write reduced_chi2(obs, model, sigma, dof) returning float(np.sum(((obs - model) / sigma)**2) / dof).',
     hintZh: '先将 obs, model, sigma 转为浮点 ndarray，再计算 np.sum(((o - m) / s) ** 2) / dof。',
@@ -158,8 +158,8 @@ export const BOSS_CODING_CHALLENGES = {
   10: {
     chapterId: 10,
     mode: 'vibecoding',
-    titleZh: '第十章 · Vibe Coding 幻觉审查工作台',
-    titleEn: 'Ch. 10 · Vibe Coding Hallucination Audit',
+    titleZh: '第十周 · Vibe Coding 幻觉审查工作台',
+    titleEn: 'Week 10 · Vibe Coding Hallucination Audit',
     aiPromptZh: '科研需求：编写 mag_to_flux(m, zp=25.0)，按普格森公式 F = 10^(-0.4*(m - zp)) 换算流量；支持自定义零点 zp，且遇到 NaN / Inf 时抛出 ValueError。',
     aiPromptEn: 'Spec Prompt: Write mag_to_flux(m, zp=25.0) using F = 10^(-0.4*(m - zp)), honoring custom zp, and raising ValueError on NaN or Inf.',
     promptZh: '🤖 AI 助手生成了下方看似能跑的代码，但隐藏着 3 处典型幻觉（正负号、硬编码零点、缺失边界校验）。请审查修复并通过全部 4 项回归测试！',
@@ -203,8 +203,8 @@ export const BOSS_CODING_CHALLENGES = {
   },
   11: {
     chapterId: 11,
-    titleZh: '第十一章实操 · 均值与不确定度报告',
-    titleEn: 'Ch. 11 Live Code · Mean & Uncertainty Report',
+    titleZh: '第十一周实操 · 均值与不确定度报告',
+    titleEn: 'Week 11 Live Code · Mean & Uncertainty Report',
     promptZh: '编写函数 mean_and_std(xs)，返回非空观测列表的 (均值, 总体标准差) 二元组；若列表为空须 raise ValueError。',
     promptEn: 'Write mean_and_std(xs) returning (mean, population_std) for a non-empty list, or raising ValueError if empty.',
     hintZh: '先判空 if not xs: raise ValueError(...)；mu = sum(xs)/len(xs)，var = sum((x-mu)**2 for x in xs)/len(xs)，返回 (mu, math.sqrt(var))。',

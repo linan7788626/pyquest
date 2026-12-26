@@ -1,5 +1,5 @@
 // ============================================================
-// BossMirror (Ch. 10 Hallucination Golem — Vibe Coding & Verification)
+// BossMirror (Ch. 7 Eclipse Arch-Mirror Sovereign — Vibe Coding & Verification)
 // - Spawns 2 shimmering "hallucinated" clones that shatter on 1 hit;
 //   only the real boss (marked by a subtle golden verification sigil at its feet)
 //   takes real HP damage!

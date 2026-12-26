@@ -33,7 +33,7 @@ export function computeMockExamGrade(correctCount, total) {
 
 /**
  * Build a balanced, duplicate-free 10-question mock exam deck.
- * - chapterId === 0: stratified across all 11 P4A@UCAS chapters (mistakes -> unseen -> review)
+ * - chapterId === 0: stratified across all campaign chapters (mistakes -> unseen -> review)
  * - chapterId >= 1: scoped strictly to that chapter
  */
 export function buildMockExamDeck(
@@ -67,7 +67,7 @@ export function buildMockExamDeck(
       .map(({ id, chapterId: cid, question }) => ({ id, chapterId: cid, question }));
   }
 
-  // Full 11-chapter mock exam: stratify 1 question per chapter first for broad syllabus coverage
+  // Full campaign mock exam: stratify 1 question per chapter first for broad syllabus coverage
   const byCh = new Map();
   for (const item of candidates) {
     if (!byCh.has(item.chapterId)) byCh.set(item.chapterId, { 0: [], 1: [], 2: [] });

@@ -15,16 +15,11 @@ export const BOSS_EPITHETS = Object.freeze({
   5: { zh: '第五章 · 古苔频域瀑灵神卫', en: 'Chapter 5 · Ancient Mossfall Sentinel' },
   6: { zh: '第六章 · 暗物质后验引力龙', en: 'Chapter 6 · Gravity Halo Leviathan' },
   7: { zh: '终章 · 王立日食幻影镜主', en: 'Finale · Eclipse Arch-Mirror Sovereign' },
-  // Legacy 8-11 aliases retained for backwards compatibility with older callers/tests
-  8: { zh: '暗物质核心引力龙', en: 'Gravity Halo Leviathan' },
-  9: { zh: '后验神殿大祭司', en: 'High Priest of Inference' },
-  10: { zh: '幻言迷宫验证魔像', en: 'Golem of Hallucinations' },
-  11: { zh: '毕业圣殿日食镜主', en: 'Eclipse Arch-Mirror Sovereign' },
 });
 
 let hideTimer = 0;
 
-export function showBossIntro({ nameZh, nameEn, subZh = '', subEn = '' } = {}) {
+export function showBossIntro({ nameZh, nameEn, subZh = '', subEn = '', durationMs = 1750 } = {}) {
   if (typeof document === 'undefined') return;
   const el = document.getElementById('boss-intro');
   const titleEl = document.getElementById('boss-intro-name');
@@ -34,19 +29,35 @@ export function showBossIntro({ nameZh, nameEn, subZh = '', subEn = '' } = {}) {
   if (subEl) subEl.textContent = t(subZh, subEn);
   sfx.bossIntro?.();
   clearTimeout(hideTimer);
-  el.classList.remove('show');
+  el.classList.remove('show', 'bars-only');
   void el.offsetWidth;
   el.classList.add('show');
   hideTimer = setTimeout(() => {
-    el.classList.remove('show');
+    el.classList.remove('show', 'bars-only');
     hideTimer = 0;
-  }, 1500);
+  }, Math.max(900, durationMs));
+}
+
+/** Dramatic cinema letterbox bars without nameplate (for slow-motion Boss Defeat purification) */
+export function showCinemaBarsOnly(durationMs = 1050) {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('boss-intro');
+  if (!el) return;
+  clearTimeout(hideTimer);
+  el.classList.remove('show');
+  el.classList.add('bars-only');
+  void el.offsetWidth;
+  el.classList.add('show');
+  hideTimer = setTimeout(() => {
+    el.classList.remove('show', 'bars-only');
+    hideTimer = 0;
+  }, Math.max(400, durationMs));
 }
 
 export function hideBossIntro() {
   clearTimeout(hideTimer);
   hideTimer = 0;
   if (typeof document !== 'undefined') {
-    document.getElementById('boss-intro')?.classList.remove('show');
+    document.getElementById('boss-intro')?.classList.remove('show', 'bars-only');
   }
 }

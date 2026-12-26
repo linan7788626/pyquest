@@ -110,8 +110,28 @@ export default class BootScene extends Phaser.Scene {
     createAnimSheetAnims(this);
     bgm.setTrack('title');
 
+    // AAA Track 1: Launch live sunlit Nova Village diorama behind the Title logo (Boot stays active for E2E)
+    const launchTitleDiorama = () => {
+      try {
+        if (this.scene?.get?.('Village')) {
+          this.scene.launch('Village', { titlePreview: true });
+          this.scene.sendToBack('Village');
+          document.getElementById('title')?.classList.add('title-live-diorama');
+        }
+      } catch { /* ignore headless stubs */ }
+    };
+    const stopTitleDiorama = () => {
+      document.getElementById('title')?.classList.remove('title-live-diorama');
+      try {
+        const v = this.scene?.get?.('Village');
+        if (v?.titlePreview) this.scene.stop('Village');
+      } catch { /* ignore */ }
+    };
+    launchTitleDiorama();
+
     initTitle({
       onNew: ({ hardcore = false } = {}) => {
+        stopTitleDiorama();
         beginNewGame({ hardcore });
         this.scene.start('Village', { spawn: 'start' });
       },
@@ -124,12 +144,14 @@ export default class BootScene extends Phaser.Scene {
           document.getElementById('title').classList.remove('hidden');
           return;
         }
+        stopTitleDiorama();
         // 按存档进度决定落点：最新可推进章节的野外
         const ch = getChapter(furthestChapter());
         const spawn = ch.id === 1 ? 'start' : 'fromPrev';
         this.scene.start(ch.fieldKey, { spawn });
       },
       onJumpWeek: (week) => {
+        stopTitleDiorama();
         // Classroom Week Jump stays Standard mode to protect ★ HARDCORE certificate integrity
         beginNewGame({ hardcore: false });
         const target = applyClassroomWeekUnlock(G, week);
@@ -138,9 +160,11 @@ export default class BootScene extends Phaser.Scene {
         this.scene.start(ch.fieldKey, { spawn: target === 1 ? 'start' : 'fromPrev' });
       },
       onBossRush: ({ hardcore = false } = {}) => {
+        stopTitleDiorama();
         this.scene.start('BossRush', { returnScene: null, hardcore });
       },
       onMasterTrial: ({ hardcore = false } = {}) => {
+        stopTitleDiorama();
         this.scene.start('MasterTrial', { returnScene: null, hardcore });
       },
     });

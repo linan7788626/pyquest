@@ -25,7 +25,7 @@ test('Pass 17: computeWaterOverPathAlpha preserves pond/seafoam/bank and clears 
   assert.equal(computeWaterOverPathAlpha(0.5, 0.5, 15, 0), 1);
 });
 
-test('Pass 17: zero interior trees, bushes, or mushrooms sit on T.PATH or water tiles across Ch. 2-11 outdoor maps', () => {
+test('Pass 17: zero interior trees, bushes, or mushrooms sit on T.PATH or water tiles across Ch. 2–7 outdoor maps', () => {
   for (const ch of CHAPTERS) {
     if (ch.id === 1) continue; // Ch. 1 Village is frozen by check-visual-invariants.mjs
     const def = ch.id === 2 ? buildForest(ch) : buildField(ch);

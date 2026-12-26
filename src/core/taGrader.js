@@ -95,7 +95,7 @@ export function parseCheckInLine(rawLine) {
   const studentName = headM[1].trim();
   const studentId = headM[2].trim();
 
-  // Segment 1: 通关 3/11 章 or 3/11 Chapters
+  // Segment 1: 通关 3/7 章 or 3/7 Chapters
   const chM = segments[1].match(/^(?:通关\s*)?(\d+)\s*\/\s*(\d+)\s*(?:章|Chapters)$/);
   if (!chM) {
     return makeInvalidRow({ source: 'checkin', status: 'malformed', studentName, studentId, raw, reason: 'chapters_format' });
@@ -118,7 +118,7 @@ export function parseCheckInLine(rawLine) {
   }
   const accuracyPct = Number(accM[1]);
 
-  // Segment 4: W1:S W2:A ... W11:-
+  // Segment 4: W1:S W2:A ... (one rank per chapter; W is the legacy wire prefix)
   const rankTokens = segments[4].trim().split(/\s+/);
   if (rankTokens.length !== totalChapters) {
     return makeInvalidRow({ source: 'checkin', status: 'malformed', studentName, studentId, raw, reason: 'ranks_length' });
@@ -319,7 +319,11 @@ function csvCell(val) {
 export function exportGradebookCsv(rows = []) {
   const out = [CSV_HEADERS.join(',')];
   for (const r of (rows || [])) {
-    const ranks = Array.from({ length: 11 }, (_, i) => r.ranks?.[i] || '-');
+    // The gradebook has one column per week; paired weeks share a campaign rank.
+    const ranks = CHAPTERS.flatMap((ch, i) => ch.weeks.map(week => {
+      const index = r.totalChapters === CHAPTERS.length ? i : week - 1;
+      return r.ranks?.[index] || '-';
+    }));
     const cols = [
       r.status || (r.valid ? 'valid' : 'invalid'),
       r.source || 'checkin',

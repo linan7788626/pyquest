@@ -11,7 +11,7 @@ test('chapters span 7 completely unique boss archetypes with zero reuse across t
   }
 });
 
-test('chapters 3-11 use distinct biome layouts and multiple enemy families', () => {
+test('chapters 3–7 use varied biome themes and multiple enemy families', () => {
   const layouts = new Set(CHAPTERS.filter((c) => c.id >= 3).map((c) => c.theme?.layout));
   assert.ok(layouts.has('observatory'), 'missing observatory layout');
   assert.ok(layouts.has('forge'), 'missing forge layout');
@@ -41,5 +41,5 @@ test('biome lairs include distinct decor props while keeping boss rune and boss 
     assert.ok(l.boss, `${ch.lairKey} missing boss`);
   }
   assert.ok(seenProps.has('lantern') || seenProps.has('pillar') || seenProps.has('banner_red'),
-    'expected biome decor props in Ch. 3-11 maps');
+    'expected biome decor props in Ch. 3–7 maps');
 });

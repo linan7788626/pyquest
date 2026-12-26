@@ -1,8 +1,8 @@
 // ============================================================
 // 章节端到端测试 · 共享运行器（runChapterE2E）
 //
-// 各章脚本（scripts/e2e-chN.mjs）只声明章节差异（labels + steps），
-// 完整流程与全部断言在此统一执行，保证八章测试行为一致：
+// node scripts/e2e/lib/runner.mjs <chapterId> （第二章起，第一章教学流程见 e2e.mjs）
+// 关卡由 CHAPTERS 驱动；同一章的碎片和首领题可能来自不同教学周。
 //   新游戏 → gotoChapter 跳章 → 集碎片 → 封印门（不足/集齐）→ 进巢穴 →
 //   祝福符文 → BOSS 符文破盾 → 挥剑命中（蛇：断尾两击）→ 击败通关 →
 //   存档 → 下一章衔接（ch3：抽题/世界地图）→ 刷新续玩
@@ -20,12 +20,19 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { CHAPTERS } from '../../../src/data/chapters.js';
 
-export async function runChapterE2E(spec) {
-  const CH = CHAPTERS.find((c) => c.id === spec.chapterId);
-  const NEXT = CHAPTERS.find((c) => c.id === CH.id + 1) || null;
+import { POOLS, QUESTIONS } from '../../../src/data/quizBank.js';
+import { bossMaxHpFor } from '../../../src/core/bossGrammar.js';
+
+async function runChapterE2E(chapterId) {
+  const index = CHAPTERS.findIndex((c) => c.id === chapterId);
+  if (index < 1) throw new Error(`Expected a campaign chapter after the tutorial, got ${chapterId}`);
+  const CH = CHAPTERS[index];
+  const NEXT = CHAPTERS[index + 1];
+  const resume = NEXT || CH;
+  const cleared = CHAPTERS.slice(0, index + 1);
+  const stats = `${cleared.length} / ${CHAPTERS.length}`;
   const FIELD = CH.buildField(CH);
   const LAIR = CH.buildLair(CH);
-  const L = spec.labels;
   const CH_NUM = CH.title.split(' · ')[0];                 // 「第二章」
   const badgeName = (id) => CHAPTERS.find((c) => c.id === id).title.split(' · ')[0];
 
@@ -38,10 +45,7 @@ export async function runChapterE2E(spec) {
   let assertions = 0;
 
   const browser = await chromium.launch();
-  // 视口高度 900：#stage 按「宽/960」等比缩放，宽度受限时游戏渲染与 1000×700
-  // 完全一致；但全套 190 题里最高的题（如 sp15，12 行代码 + 长解析）答题面板
-  // 连反馈高约 805px，700 高视口会把「确认/领取」按钮挤出屏幕外，点击永远
-  // 无法命中（原脚本同视口下的潜在偶发失败根源）。900 给足余量，交互不变。
+  // 为长题面、解析和领取按钮留足高度。
   const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(`[console] ${msg.text()}`); });
   page.on('pageerror', (err) => errors.push(`[pageerror] ${err.message}`));
@@ -108,8 +112,8 @@ export async function runChapterE2E(spec) {
   const tele = (x, y) => evalRetry(([tx, ty]) => window.__PYQUEST__.teleport(tx, ty), [x, y]);
   const godmode = () => evalRetry(() => window.__PYQUEST__.godmode());
   const waitForScene = (key) => page.waitForFunction((k) => {
-    const s = window.__PYQUEST__ && window.__PYQUEST__.scene(k);
-    return !!(s && s.player);
+    const s = window.__PYQUEST__?.active();
+    return s?.scene.key === k && !!s.player && !s.transitioning;
   }, key, { timeout: 6000 });
 
   /** 为符文选一个安全的靠近点：距目标符文 < 260，且避开其他符文/封印门（282）、
@@ -171,7 +175,7 @@ export async function runChapterE2E(spec) {
       if (await page.locator('#quiz-backdrop.show').count() === 1) {
         const mine = await evalRetry((slot) => {
           const s = window.__PYQUEST__.active();
-          return s.quiz.isOpen && !!window.__PYQUEST__.state().runeRolls[slot];
+          return s.quiz.isOpen && s.quiz.slotId === slot && window.__PYQUEST__.state().runeRolls[slot] === s.quiz.q.id;
         }, r.qid);
         if (mine) {
           check(true, `${label} 答题面板打开`);
@@ -191,7 +195,10 @@ export async function runChapterE2E(spec) {
 
   /** 点击选项 → 确认 → 领取奖励（两段确认）。题目从题池随机抽取，正确项动态读取；
    *  每步点击后校验面板状态（selected / phase / isOpen），卡死时自动补点 */
-  async function answerCorrect(label) {
+  async function answerCorrect(label, pool) {
+    const qid = await page.evaluate(() => window.__PYQUEST__.active().quiz.q.id);
+    const badge = await page.locator('#quiz-chapter').textContent();
+    check(POOLS[pool].includes(qid) && badge.includes(QUESTIONS[qid].chapter), `${label}: ${qid} ∈ ${pool} (${badge})`);
     const ansIdx = await evalRetry(() => window.__PYQUEST__.active().quiz.q.answer);
     await quizClick(`#quiz-options .opt:nth-child(${ansIdx + 1})`,
       () => page.evaluate((i) => window.__PYQUEST__.active().quiz.selected === i, ansIdx));
@@ -216,19 +223,18 @@ export async function runChapterE2E(spec) {
     check(ok, `${label} 答对`);
     await quizClick('#quiz-confirm', // 关闭 / 领取
       () => page.evaluate(() => !window.__PYQUEST__.active().quiz.isOpen));
-    await page.waitForTimeout(420);
+    await page.waitForFunction((id) => window.__PYQUEST__.state().qAnswered.includes(id)
+      && !window.__PYQUEST__.active().quiz.isOpen, qid);
   }
 
   // ---------- 步骤实现 ----------
   const handlers = {
     /** 全新开始：清存档 → 标题 → 新游戏（落村庄） */
     async newGame() {
-      await page.goto(BASE, { waitUntil: 'networkidle' });
-      await page.evaluate(() => localStorage.clear());
-      await page.reload({ waitUntil: 'networkidle' });
-      await page.waitForTimeout(1400);
+      await page.goto(BASE);
+      await page.waitForFunction(() => window.__PYQUEST__?.scene('Boot')?.sys.settings.status === 5);
       await click('#btn-start');
-      await page.waitForTimeout(1200);
+      await waitForScene(CHAPTERS[0].fieldKey);
       check(await activeKey() === CHAPTERS[0].fieldKey, '新游戏从村庄开始');
     },
 
@@ -242,17 +248,13 @@ export async function runChapterE2E(spec) {
       if (step.shot) await shot(step.shot);
     },
 
-    /** 野外碎片符文全答（badge=true 时断言题目来自本章题池），集齐碎片 */
-    async collectShards(step) {
+    /** 野外碎片符文全答，集齐碎片 */
+    async collectShards() {
       const shardRunes = FIELD.props.filter((p) => p.type === 'rune' && !p.healRune && !p.bossRune);
-      check(shardRunes.length === CH.shardsNeeded, `${L.place}有 ${CH.shardsNeeded} 块碎片符文（实际 ${shardRunes.length}）`);
+      check(shardRunes.length === CH.shardsNeeded, `${CH.fieldName}有 ${CH.shardsNeeded} 块碎片符文（实际 ${shardRunes.length}）`);
       for (const r of shardRunes) {
         await openRune(FIELD, r, `符文 ${r.qid}`);
-        if (step.badge) {
-          const badge = await page.locator('#quiz-chapter').textContent();
-          check(badge.includes(L.badge), `题目来自${L.badge}题池（${badge}）`);
-        }
-        await answerCorrect(`${r.qid}（${L.pool}随机题）`);
+        await answerCorrect(r.qid, CH.pools.shard);
         if (process.env.E2E_TRACE) {
           const t = await page.evaluate((slot) => {
             const st = window.__PYQUEST__.state();
@@ -269,12 +271,12 @@ export async function runChapterE2E(spec) {
         }
       }
       const g1 = await state();
-      check(g1.progress[CH.id].shards === CH.shardsNeeded, `集齐 ${CH.shardsNeeded} 枚${L.shard}（实际 ${g1.progress[CH.id].shards}）`);
+      check(g1.progress[CH.id].shards === CH.shardsNeeded, `集齐 ${CH.shardsNeeded} 枚${CH.shardLabel}（实际 ${g1.progress[CH.id].shards}）`);
     },
 
     /** 封印门：碎片不足时拒绝开启，集齐后按 E 解开 */
     async sealedGate() {
-      const door = FIELD.props.find((p) => p.type === 'doorlink');
+      const door = FIELD.props.find((p) => p.type === 'doorlink' && p.to === CH.lairKey);
       await evalRetry(([id, n]) => window.__PYQUEST__.setShards(id, n), [CH.id, 0]);
       await tele(door.x, door.y + 192);
       await page.waitForTimeout(300);
@@ -292,7 +294,7 @@ export async function runChapterE2E(spec) {
       await page.keyboard.press('KeyE');
       await page.waitForTimeout(500);
       const gateOpen = (await state()).progress[CH.id].gateOpen;
-      check(gateOpen, L.gateOpen);
+      check(gateOpen, `集齐${CH.shardLabel}后解开封印`);
     },
 
     /** 穿过封印门（走进巢穴传送门中心）→ 进入巢穴，冻结 BOSS、清小怪 */
@@ -315,16 +317,15 @@ export async function runChapterE2E(spec) {
       check((await state()).progress[CH.id].bossShielded, `${CH.bossName}初始处于护盾状态`);
     },
 
-    /** 祝福符文（回心不产碎片）：答 count 块；checkCount 时断言巢穴有 3 块 */
-    async healRunes(step) {
+    /** 第二章洞窟抽查三块，之后的多室巢穴各抽查一块。 */
+    async healRunes() {
       const healRunes = LAIR.props.filter((p) => p.type === 'rune' && p.healRune);
-      if (step.checkCount) {
-        check(healRunes.length === 3, `${L.lairPlace}有 3 块祝福符文（实际 ${healRunes.length}）`);
-      }
-      for (let i = 0; i < step.count; i++) {
+      const expected = CH.theme?.lairHealRunes ?? 6;
+      check(healRunes.length === expected, `${CH.lairName}有 ${expected} 块祝福符文（实际 ${healRunes.length}）`);
+      for (let i = 0; i < (CH.id === 2 ? 3 : 1); i++) {
         const r = healRunes[i];
         await openRune(LAIR, r, `符文 ${r.qid}`);
-        await answerCorrect(`${r.qid}（${L.healPool}）`);
+        await answerCorrect(r.qid, CH.pools.lair);
         if (i === 0) {
           const healCheck = (await state()).progress[CH.id].shards;
           check(healCheck === CH.shardsNeeded, `祝福符文不产碎片（碎片仍 ${healCheck}）`);
@@ -332,22 +333,18 @@ export async function runChapterE2E(spec) {
       }
     },
 
-    /** BOSS 符文：答对破盾（badge=true 时断言 BOSS 谜题来自本章题池） */
-    async bossRune(step) {
+    async bossRune() {
       const bossRune = LAIR.props.find((p) => p.type === 'rune' && p.bossRune);
       await openRune(LAIR, bossRune, 'BOSS 符文');
-      if (step.badge) {
-        const bossBadge = await page.locator('#quiz-chapter').textContent();
-        check(bossBadge.includes(L.badge), `BOSS 谜题来自${L.badge}题池（${bossBadge}）`);
-      }
-      await answerCorrect(`BOSS 符文（${L.topic}综合随机题）`);
-      check((await state()).progress[CH.id].bossShielded === false, L.shieldBroken);
+      await answerCorrect('BOSS 符文', CH.pools.boss);
+      check((await state()).progress[CH.id].bossShielded === false, `${CH.bossName}护盾破碎`);
     },
 
-    /** 攻击 BOSS：蛇（两击 → hp 11/10、断尾 6→5 节）；史莱姆（一击 → hp 9） */
+    /** 普攻击中后按各首领的初始生命值校验扣血；巨蟒第二击断尾。 */
     async bossFight(step) {
       const bossX = LAIR.boss.x, bossY = LAIR.boss.y;
       const isSnake = CH.boss === 'snake';
+      const maxHp = bossMaxHpFor(CH.boss);
       if (isSnake) {
         const segs = await page.evaluate((k) => window.__PYQUEST__.scene(k).boss?.segs?.length ?? -1, CH.lairKey);
         check(segs === 6, `${CH.bossName}有 6 节身体（实际 ${segs}）`);
@@ -362,25 +359,25 @@ export async function runChapterE2E(spec) {
           const b = window.__PYQUEST__.scene(k).boss;
           return { hp: b ? b.hp : -1, segs: b ? b.segs.length : -1 };
         }, CH.lairKey);
-        check(h1.hp === 11, `破盾后挥剑命中${L.bossShort}（hp=${h1.hp}）`);
+        check(h1.hp === maxHp - 1, `破盾后挥剑命中${CH.bossName}（hp=${h1.hp}）`);
         check(h1.segs === 6, `第一击后身体完整（剩 ${h1.segs} 节）`);
         // 第一击的击退会让 BOSS 恢复行动，重新冻结复位后再补一击
         await evalRetry(([k, x, y]) => window.__PYQUEST__.pinBoss(k, x, y), [CH.lairKey, bossX, bossY]);
         await page.waitForTimeout(420); // 等攻击与受击硬直结束
-        await page.keyboard.press('KeyJ'); // 第二击 → hp 10（偶数）触发断尾
+        await page.keyboard.press('KeyJ'); // 第二击触发断尾
         await page.waitForTimeout(450);
         const h2 = await page.evaluate((k) => {
           const b = window.__PYQUEST__.scene(k).boss;
           return { hp: b ? b.hp : -1, segs: b ? b.segs.length : -1 };
         }, CH.lairKey);
-        check(h2.hp === 10, `第二击命中（hp=${h2.hp}）`);
-        check(h2.segs === 5, `hp 降到一半档位时断尾（剩 ${h2.segs} 节）`);
+        check(h2.hp === maxHp - 2, `第二击命中（hp=${h2.hp}）`);
+        check(h2.segs === 5, `累计扣两点生命后断尾（剩 ${h2.segs} 节）`);
       } else {
         const hp = await page.evaluate((k) => {
           const b = window.__PYQUEST__.scene(k).boss;
           return b ? b.hp : -1;
         }, CH.lairKey);
-        check(hp === 9, `破盾后挥剑命中${L.bossShort}（hp=${hp}）`);
+        check(hp === maxHp - 1, `破盾后挥剑命中${CH.bossName}（hp=${hp}）`);
       }
       if (step.shot) await shot(step.shot);
     },
@@ -388,36 +385,26 @@ export async function runChapterE2E(spec) {
     /** 补刀击败 BOSS（走 hurt→die→onBossDefeated 真实链路）→ 通关结算 */
     async victory(step) {
       await evalRetry((k) => window.__PYQUEST__.slayBoss(k), CH.lairKey);
-      await page.waitForTimeout(2600);
+      await page.locator('#victory:not(.hidden)').waitFor();
       const gEnd = await state();
-      check(gEnd.progress[CH.id].done, L.done);
-      if (step.allDoneIds) {
-        check(step.allDoneIds.every((id) => gEnd.progress[id].done === true), `全部 ${CHAPTERS.length} 章进度均已标记完成`);
-      }
-      check(await page.locator('#victory').evaluate((el) => !el.classList.contains('hidden')), '胜利画面出现');
-      let title = await page.locator('#victory-title').textContent();
-      if (step.stripSpaces) title = title.replace(/\s/g, '');
-      check(title.includes(L.victoryTitle), step.stripSpaces
-        ? `显示「${L.victoryTitle}」标题`
-        : `显示${L.victoryTitle}通关标题`);
-      if (L.stats) {
-        const stats = await page.locator('#victory-stats').textContent();
-        check(stats.includes(L.stats), `${L.statsLabel}（${stats}）`);
-      }
+      check(gEnd.progress[CH.id].bossDefeated && cleared.every(({ id }) => gEnd.progress[id].done), `${CH_NUM}及之前章节已通关`);
+      const title = (await page.locator('#victory-title').textContent()).replace(/\s/g, '');
+      check(title.includes(CH.final ? '全部通关' : CH_NUM), `结算标题：${title}`);
+      check((await page.locator('#victory-stats').textContent()).includes(stats), `章节进度 ${stats}`);
+      check(await page.locator('#victory.graduation-finale').count() === Number(!!CH.final), '仅终章显示毕业结算');
       if (step.shot) await shot(step.shot);
     },
 
-    /** 通关进度已自动写入 localStorage（ch2 额外断言 gateOpen） */
-    async saveCheck(step) {
+    async saveCheck() {
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pyquest:save:v2') || 'null'));
       const ok = !!saved && saved.progress[CH.id].done === true
-        && (!step.gateOpen || saved.progress[CH.id].gateOpen === true);
+        && saved.progress[CH.id].gateOpen === true;
       check(ok, `${CH_NUM}进度已自动存档（v2）`);
     },
 
     /** 下一章衔接：btn-next → 下一章野外（终章则返回村庄） */
     async nextChapter(step) {
-      if (step.village) {
+      if (CH.final) {
         const nextText = (await page.locator('#btn-next').textContent()).trim();
         check(nextText.includes('返回村庄'), `终章结算按钮为「${nextText}」（无下一章）`);
         await click('#btn-next');
@@ -428,21 +415,19 @@ export async function runChapterE2E(spec) {
         await click('#btn-next');
         await waitForScene(NEXT.fieldKey);
         await page.waitForTimeout(700);
-        check(await activeKey() === NEXT.fieldKey, L.next);
+        check(await activeKey() === NEXT.fieldKey, `进入${NEXT.title}`);
       }
       await godmode();
       if (step.shot) await shot(step.shot);
     },
 
     /** 抽查下一章题池可用（答一块下一章碎片符文） */
-    async sampleNextRune(step) {
+    async sampleNextRune() {
       const nextField = NEXT.buildField(NEXT);
       const nextRune = nextField.props.find((p) => p.type === 'rune' && !p.healRune && !p.bossRune);
       const nextBadge = badgeName(NEXT.id);
       await openRune(nextField, nextRune, `${nextBadge}符文 ${nextRune.qid}`);
-      const badge = await page.locator('#quiz-chapter').textContent();
-      check(badge.includes(nextBadge), `${nextBadge}题目来自${step.pool}题池（${badge}）`);
-      await answerCorrect(`${nextRune.qid}（${step.pool}随机题）`);
+      await answerCorrect(nextRune.qid, NEXT.pools.shard);
       const gn = await state();
       check(gn.progress[NEXT.id].shards >= 1, `${nextBadge}碎片计数正常`);
     },
@@ -490,30 +475,40 @@ export async function runChapterE2E(spec) {
 
     /** 刷新 → 继续冒险：标题按钮落点、读档进度与场景还原 */
     async resume(step) {
-      await page.reload({ waitUntil: 'networkidle' });
-      await page.waitForTimeout(1400);
+      await page.reload();
+      await page.waitForFunction(() => window.__PYQUEST__?.scene('Boot')?.sys.settings.status === 5);
       const btnText = (await page.locator('#btn-start').textContent()).trim();
-      check(btnText.includes(L.resumeBtn), `标题画面显示「${btnText}」`);
-      if (step.newGameBtn) {
-        const btnNewVisible = await page.locator('#btn-new').evaluate((el) => el.style.display !== 'none');
-        check(btnNewVisible, '「新的冒险」按钮出现');
-      }
-      await click('#btn-start'); // 继续冒险 → 读档
-      await page.waitForTimeout(1200);
-      if (L.resumeDone) {
-        const gResume = await state();
-        check(L.resumeDone.ids.every((id) => gResume.progress[id].done === true), L.resumeDone.label);
-      }
-      check(await activeKey() === L.resumeScene, L.resumeSceneLabel);
+      check(btnText.includes(`第${resume.id}章`), `标题画面显示「${btnText}」`);
+      check(await page.locator('#btn-new').isVisible(), '「新的冒险」按钮出现');
+      await click('#btn-start');
+      await waitForScene(resume.fieldKey);
+      const gResume = await state();
+      check(cleared.every(({ id }) => gResume.progress[id].done), '读档后进度完整');
+      check(await activeKey() === resume.fieldKey, `读档后落到${resume.fieldName}`);
       if (step.shot) await shot(step.shot);
     },
   };
 
   // ---------- 执行 ----------
   try {
-    for (const step of spec.steps) {
-      await handlers[step.type](step);
+    await handlers.newGame();
+    await handlers.gotoChapter({ shot: CH.fieldKey });
+    await handlers.collectShards();
+    await handlers.sealedGate();
+    await handlers.enterLair({ shot: CH.lairKey });
+    await handlers.bossShielded();
+    await handlers.healRunes();
+    await handlers.bossRune();
+    await handlers.bossFight({ shot: `boss-${CH.boss}` });
+    await handlers.victory({ shot: `victory-${CH.id}` });
+    await handlers.saveCheck();
+    await handlers.nextChapter({ shot: `next-${CH.id}` });
+    if (CH.id === 3) {
+      await handlers.sampleNextRune();
+      await handlers.worldMap({ stats, lockedNodeId: 5, doneNodeIds: [1, 3], hereNodeId: NEXT.id, travelToId: 1,
+        shotOpen: '35-worldmap', shotTravel: '36-worldmap-travel' });
     }
+    await handlers.resume({ shot: `resume-${CH.id}` });
   } catch (err) {
     failed = true;
     errors.push(`[runner] ${err && err.message ? err.message : err}`);
@@ -528,3 +523,5 @@ export async function runChapterE2E(spec) {
   await browser.close();
   process.exit(failed || errors.length ? 1 : 0);
 }
+
+await runChapterE2E(Number(process.argv[2]));

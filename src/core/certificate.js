@@ -156,7 +156,7 @@ export function renderCertificatePng(cert, lang = 'zh') {
   ctx.fillText(isEn ? 'PyQuest · P4A@UCAS Certificate of Mastery' : 'PyQuest · 国科大天文 Python 冒险结业证书', W / 2, 112);
   ctx.fillStyle = '#e7dcf7';
   ctx.font = '20px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(isEn ? 'Python for Astronomy · 11-Chapter Interactive Course Record' : 'Python for Astronomy（64 学时 · 十一章两部课程学习记录）', W / 2, 148);
+  ctx.fillText(isEn ? 'Python for Astronomy · 11-Week Interactive Course Record' : 'Python for Astronomy（64 学时 · 十一周课程学习记录）', W / 2, 148);
 
   // Student info
   ctx.fillStyle = '#4a3323';

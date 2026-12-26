@@ -1,6 +1,6 @@
 // ============================================================
 // PyQuest · Python 冒险记 —— 游戏入口
-// P4A@UCAS 八周课程 = 八章关卡（data/chapters.js 注册表驱动）
+// P4A@UCAS 11 周课程映射到 7 章主线（data/chapters.js 注册表驱动）
 // ============================================================
 import Phaser from 'phaser';
 import BootScene from './scenes/BootScene.js';

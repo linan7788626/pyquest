@@ -183,12 +183,16 @@ describe('Pass 71 (M91) — Free-Form Python & NumPy Astronomy Playground', () =
 });
 
 describe('Pass 72 (M92) — release metadata hygiene & structural budgets', () => {
-  it('matches v1.2.0 metadata across package.json, betaDiagnostics.js, and index.html', () => {
+  it('keeps release metadata and the service worker cache in sync with package.json', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.equal(PYQUEST_VERSION, '1.2.0');
-    assert.equal(pkg.version, '1.2.0');
-    assert.match(html, /v1\.2\.0/);
+    const sw = fs.readFileSync(path.join(ROOT, 'public/sw.js'), 'utf8');
+    assert.equal(lock.version, pkg.version);
+    assert.equal(lock.packages[''].version, pkg.version);
+    assert.equal(PYQUEST_VERSION, pkg.version);
+    assert.ok(html.includes(`v${pkg.version} 版本说明`));
+    assert.equal(sw.match(/const CACHE_NAME\s*=\s*['"]([^'"]+)['"]/)?.[1], `pyquest-cache-v${pkg.version}`);
     assert.ok(fs.existsSync(path.join(ROOT, 'public/og-banner.png')));
   });
 

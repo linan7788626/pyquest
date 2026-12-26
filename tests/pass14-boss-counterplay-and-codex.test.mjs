@@ -48,12 +48,16 @@ test('Pass 14: CHAPTER_CHEAT_SHEETS provides complete bilingual 11-week astronom
   assert.equal(CHAPTER_CHEAT_SHEETS.length, 11);
   for (let id = 1; id <= 11; id++) {
     const card = CHAPTER_CHEAT_SHEETS.find((c) => c.id === id);
-    assert.ok(card, `Missing cheat-sheet card for Ch. ${id}`);
+    assert.ok(card, `Missing cheat-sheet card for week ${id}`);
     assert.ok(card.titleZh && card.titleEn && card.code && card.formulaZh && card.formulaEn && card.tipZh && card.tipEn);
   }
   assert.equal(filterCheatSheets('Lomb-Scargle').map((c) => c.id).includes(7), true);
   assert.equal(filterCheatSheets('NFW').map((c) => c.id).includes(8), true);
-  assert.equal(filterCheatSheets('', 4).length, 1);
+  assert.deepEqual(filterCheatSheets('', 3).map(c => c.id), [3]);
+  assert.deepEqual(filterCheatSheets('', 4).map(c => c.id), [4, 5]);
+  assert.deepEqual(filterCheatSheets('', 7).map(c => c.id), [10, 11]);
+  assert.deepEqual(filterCheatSheets('NFW', 6).map(c => c.id), [8]);
+  assert.deepEqual(filterCheatSheets('NFW', 7), []);
 });
 
 test('Pass 14: sky_vaulter and sharpshooter bounties are registered and unlock idempotently', () => {

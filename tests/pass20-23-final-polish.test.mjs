@@ -44,7 +44,7 @@ test('all 5 M40-M42 official WebP sprites exist on disk and are registered in AN
   }
 });
 
-// 2. M40 Title Screen & 11-Chapter Island WorldMap source contracts
+// 2. M40 Title Screen & Campaign Island WorldMap source contracts
 test('Title screen preserves all core IDs and wires sf_castle_large crest', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   for (const id of ['title', 'title-crest-img', 'btn-start', 'btn-new', 'btn-boss-rush', 'btn-hardcore-toggle', 'btn-classroom-toggle', 'btn-ta-open', 'classroom-drawer']) {
@@ -53,13 +53,13 @@ test('Title screen preserves all core IDs and wires sf_castle_large crest', () =
   assert.ok(html.includes('sf_castle_large.webp'), 'Title crest should reference sf_castle_large.webp');
 });
 
-test('WorldMap covers all 11 chapters with painted island sea coastline and Part II landmarks', () => {
+test('WorldMap renders painted island sea coastline and Part II landmarks', () => {
   const wmSrc = readFileSync(join(ROOT, 'src/ui/WorldMap.js'), 'utf8');
   assert.ok(wmSrc.includes('wm-island-land'), 'WorldMap should render sculpted island coastline');
   assert.ok(wmSrc.includes('url(#wm-sea)'), 'WorldMap should render Koholint sea backdrop');
-  assert.ok(wmSrc.includes('anim/sf_stone_pillars.webp'), 'WorldMap missing Ch.9-10 pillars art');
-  assert.ok(wmSrc.includes('anim/sf_astral_tower.webp'), 'WorldMap missing Ch.10 observatory art');
-  assert.ok(wmSrc.includes('anim/sf_castle_large.webp'), 'WorldMap missing Ch.11 royal sanctum art');
+  assert.ok(wmSrc.includes('anim/sf_stone_pillars.webp'), 'WorldMap missing pillars art');
+  assert.ok(wmSrc.includes('anim/sf_astral_tower.webp'), 'WorldMap missing observatory art');
+  assert.ok(wmSrc.includes('anim/sf_castle_large.webp'), 'WorldMap missing final royal sanctum art');
   const match = wmSrc.match(/WORLD_MAP_ILLUSTRATIONS\s*=\s*\[([\s\S]*?)\];/);
   assert.ok(match, 'WORLD_MAP_ILLUSTRATIONS export missing');
   const entryCount = (match[1].match(/\['/g) || []).length;

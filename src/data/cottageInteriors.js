@@ -271,11 +271,11 @@ export const COTTAGE_INSPECTABLES = Object.freeze({
     nameEn: 'Astropy & FITS Stargazer’s Almanac',
     linesZh: [
       '「天文观测图像常以 FITS 格式存储，头文件 Header 记录曝光时间、波段与天球坐标 WCS。」',
-      '「一路向东探索到第 4 章星图塔与第 8 章深空晕环，就能亲手用 NumPy 与 Astropy 破除星辰封印！」',
+      '「一路向东探索到第 4 章星图雪岭与第 6 章深空晕环，就能亲手用 NumPy 与 Astropy 破除星辰封印！」',
     ],
     linesEn: [
       '"Astronomical observations are stored in FITS files whose headers preserve exposure time, filter band, and WCS sky coordinates."',
-      '"Journey onward to Ch. 4 Astropy Tower and Ch. 8 Dark Matter Core to break cosmic seals with NumPy and Astropy!"',
+      '"Journey onward to Ch. 4 Star Chart Ridge and Ch. 6 Dark Matter Core to break cosmic seals with NumPy and Astropy!"',
     ],
   }),
   smithy_bookshelf: Object.freeze({
@@ -412,12 +412,12 @@ export const COTTAGE_INSPECTABLES = Object.freeze({
     nameZh: '《深空巡天星图集》',
     nameEn: 'Deep-Sky Survey Star Atlas',
     linesZh: [
-      '「第 7 章傅里叶光谱与第 8 章暗物质旋转曲线，都源于对星系观测数据的周期与速度场建模。」',
-      '「走到第 10 章『灵思验证』时，别忘了像科学家一样用自动化测试辨别真伪输出！」',
+      '「第 5 章傅里叶光谱与第 6 章暗物质旋转曲线，都源于对星系观测数据的周期与速度场建模。」',
+      '「走到第 7 章『灵思验证』时，别忘了像科学家一样用自动化测试辨别真伪输出！」',
     ],
     linesEn: [
-      '"Ch. 7 Fourier Spectra and Ch. 8 Dark Matter Rotation Curves both come alive through periodograms and galaxy velocity modeling."',
-      '"When you reach Ch. 10 Vibe Coding & Verification, verify AI-generated code with real assertions just like a scientist!"',
+      '"Ch. 5 Fourier Spectra and Ch. 6 Dark Matter Rotation Curves both come alive through periodograms and galaxy velocity modeling."',
+      '"When you reach Ch. 7 Vibe Coding & Verification, verify AI-generated code with real assertions just like a scientist!"',
     ],
   }),
   sanctum_altar_lore: Object.freeze({

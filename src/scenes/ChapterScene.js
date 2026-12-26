@@ -2,7 +2,7 @@
 // 通用章节场景：数据驱动的野外（Field）与巢穴（Lair）
 // - FieldScene：碎片符文 + 引导 NPC + 巢穴封印门（集齐碎片解锁）
 // - LairScene：BOSS 符文破盾 + BOSS 战 + 通关结算（进入下一章）
-// 由 main.js 按 chapters.js 注册表批量生成（8 章 × 2 场景）
+// 由 main.js 按 chapters.js 注册表批量生成（7 章 × 2 场景）
 // ============================================================
 import { G, updateHud, cp, addCoins } from '../core/state.js';
 import { hardcoreModifiers } from '../core/combat.js';
@@ -21,13 +21,14 @@ import { buildScholarChoices } from '../core/dialogueChoices.js';
 import { attachPortalVortex, spawnGroundImpact, spawnShieldShatter } from '../display/softVfx.js';
 import { setActorRimGlow, pulseCameraImpact, focusCameraMoment } from '../display/phaser4Fx.js';
 import { emitBossHp } from '../ui/BossBar.js';
-import { BOSS_EPITHETS, showBossIntro, hideBossIntro } from '../ui/BossIntro.js';
+import { BOSS_EPITHETS, showBossIntro, showCinemaBarsOnly, hideBossIntro } from '../ui/BossIntro.js';
 import { showHeroCallout, hideHeroCallout } from '../ui/HeroCallout.js';
 
 export class FieldScene extends WorldScene {
   constructor(key, ch) { super(key); this.ch = ch; }
 
   init(data) {
+    this.titlePreview = !!data?.titlePreview;
     this.spawnKey = data && data.spawn ? data.spawn : (this.ch.id === 1 ? 'start' : 'fromPrev');
     this.spawnPointOverride = (data && Number.isFinite(data.spawnX) && Number.isFinite(data.spawnY))
       ? { x: data.spawnX, y: data.spawnY }
@@ -38,12 +39,13 @@ export class FieldScene extends WorldScene {
   create() {
     this.mapDef = this.ch.buildField(this.ch);
     super.create();
+    if (this.titlePreview) return;
     syncUnlockedJobs(G);
     if (computeGrowthModifiers(G).minRoomBp > (G.growth?.bp || 0)) addBoostPoints(G, 1);
     bgm.setTrack(this.ch.id === 1 ? 'village' : 'field');
   }
 
-  /** 引导 NPC（长老/石碑）：跨章问候优先，台词按章内阶段查表（core/phase.js）；第 2–11 章附可选 Python 天文锦囊 */
+  /** 引导 NPC（长老/石碑）：跨章问候优先，台词按章内阶段查表（core/phase.js）；第 2–7 章附可选 Python 天文锦囊 */
   talkToElder() {
     const choices = this.ch.id >= 2 ? buildScholarChoices(this.ch.id, getLang()) : null;
     const mood = cp(this.ch.id).done ? 'happy' : undefined;
@@ -118,24 +120,45 @@ export class LairScene extends WorldScene {
     const bossTrack = this.ch.final ? 'final_boss' : 'boss';
     const calmTrack = this.ch.id === 1 ? 'village' : 'field';
     bgm.setTrack(P.done ? calmTrack : P.bossShielded ? 'dungeon' : bossTrack);
-    if (liveBoss) {
-      if (this.boss?.active) {
-        focusCameraMoment(this, this.boss.x, this.boss.y, { weight: 0.34, durationMs: 920, zoomBump: 0.018, bloomBump: 0.10 });
-      }
-      const loc = L(this.ch);
-      const ep = BOSS_EPITHETS[this.ch.id] || { zh: this.ch.title, en: loc.title };
-      showBossIntro({
-        nameZh: this.ch.bossName,
-        nameEn: loc.bossName || this.ch.bossName,
-        subZh: ep.zh,
-        subEn: ep.en,
-      });
+    this._bossIntroShown = false;
+    this._liveBoss = liveBoss;
+    if (liveBoss && !def.multiRoom) {
+      this._triggerCinemaBossIntro();
     }
     this.events.once('shutdown', () => {
+      if (this.time) this.time.timeScale = 1;
+      if (this.tweens) this.tweens.timeScale = 1;
       hideBossIntro();
       hideHeroCallout();
       bgm.setIntensity('normal');
     });
+  }
+
+  /** AAA Track 1: Widescreen cinema letterbox Boss Intro with throne focus sweep & roar */
+  _triggerCinemaBossIntro() {
+    if (this._bossIntroShown) return;
+    this._bossIntroShown = true;
+    if (this.boss?.active) {
+      sfx.bossRoar?.();
+      spawnGroundImpact(this, this.boss.x, this.boss.y, { tint: 0xffd257, size: 380 });
+      focusCameraMoment(this, this.boss.x, this.boss.y, { weight: 0.56, durationMs: 1450, zoomBump: 0.042, bloomBump: 0.16 });
+    }
+    const loc = L(this.ch);
+    const ep = BOSS_EPITHETS[this.ch.id] || { zh: this.ch.title, en: loc.title };
+    showBossIntro({
+      nameZh: this.ch.bossName,
+      nameEn: loc.bossName || this.ch.bossName,
+      subZh: ep.zh,
+      subEn: ep.en,
+      durationMs: 1900,
+    });
+  }
+
+  update(time, delta) {
+    super.update(time, delta);
+    if (this._liveBoss && !this._bossIntroShown && this.def?.multiRoom && this._advCam?.roomId === 'boss') {
+      this._triggerCinemaBossIntro();
+    }
   }
 
   triggerBossPhase2Shield(boss) {
@@ -231,8 +254,39 @@ export class LairScene extends WorldScene {
     this.settling = true;
     this._clearProjectiles();
     this.player.setVelocity(0, 0);
-    spawnGroundImpact(this, this.player.x, this.player.y, { tint: 0xffd257, size: 520 });
-    this.scene.pause();
+    const bx = this.boss?.x ?? this.player.x;
+    const by = this.boss?.y ?? (this.player.y - 40);
+
+    // AAA Track 1: Dramatic slow-motion Boss Defeat purification finisher before Victory Seal
+    showCinemaBarsOnly(1050);
+    if (this.time) this.time.timeScale = 0.30;
+    if (this.tweens) this.tweens.timeScale = 0.48;
+    pulseCameraImpact(this, { zoomBump: 0.048, bloomBump: 0.28, durationMs: 820 });
+    this.cameras?.main?.flash?.(340, 255, 246, 212);
+    spawnGroundImpact(this, bx, by, { tint: 0xffd257, size: 540 });
+    if (this.textures?.exists('fx_sunbeam')) {
+      const pillar = this.add.image(bx, by - 220, 'fx_sunbeam')
+        .setDisplaySize(260, 1200)
+        .setTint(0xfff0b0)
+        .setAlpha(0.68)
+        .setBlendMode(1)
+        .setDepth(by + 60);
+      this.tweens?.add({
+        targets: pillar,
+        scaleX: pillar.scaleX * 1.45,
+        alpha: 0,
+        duration: 860,
+        ease: 'Cubic.easeOut',
+        onComplete: () => { if (pillar.active) pillar.destroy(); },
+      });
+    }
+    const burstT1 = setTimeout(() => {
+      if (this.sys?.isActive?.()) spawnGroundImpact(this, bx - 46, by - 24, { tint: 0xffe896, size: 420 });
+    }, 260);
+    const burstT2 = setTimeout(() => {
+      if (this.sys?.isActive?.()) spawnGroundImpact(this, bx + 44, by - 36, { tint: 0x8cf2ff, size: 460 });
+    }, 520);
+
     const P = cp(this.ch.id);
     const firstClear = !P.done;
     P.bossDefeated = true;
@@ -240,8 +294,6 @@ export class LairScene extends WorldScene {
     if (firstClear) {
       addCoins(10);
       if (this.textures?.exists('sf_loot_coins_stack_2')) {
-        const bx = this.boss?.x ?? this.player.x;
-        const by = this.boss?.y ?? (this.player.y - 40);
         const jp = this.add.image(bx, by, 'sf_loot_coins_stack_2')
           .setDisplaySize(86, 86)
           .setDepth(by + 30);
@@ -255,20 +307,34 @@ export class LairScene extends WorldScene {
     updateHud();
     const next = getChapter(this.ch.id + 1);
     const hasNext = !!next && next.id > this.ch.id;
-    const victoryTimer = setTimeout(() => showVictory(this.ch, {
-      hasNext,
-      rankInfo,
-      onNext: () => this.scene.start(
-        hasNext ? next.fieldKey : CHAPTERS[0].fieldKey,
-        { spawn: hasNext ? 'fromPrev' : 'start' },
-      ),
-      onBossRush: () => this.scene.start('BossRush', {
-        returnScene: CHAPTERS[0].fieldKey,
-        returnSpawn: 'start',
-        hardcore: !!G.hardcore,
-      }),
-    }), 1100);
-    this.events.once('shutdown', () => { clearTimeout(victoryTimer); hideVictory(); });
+    const victoryTimer = setTimeout(() => {
+      if (this.time) this.time.timeScale = 1;
+      if (this.tweens) this.tweens.timeScale = 1;
+      hideBossIntro();
+      if (this.sys?.isActive?.()) this.scene.pause();
+      showVictory(this.ch, {
+        hasNext,
+        rankInfo,
+        onNext: () => this.scene.start(
+          hasNext ? next.fieldKey : CHAPTERS[0].fieldKey,
+          { spawn: hasNext ? 'fromPrev' : 'start' },
+        ),
+        onBossRush: () => this.scene.start('BossRush', {
+          returnScene: CHAPTERS[0].fieldKey,
+          returnSpawn: 'start',
+          hardcore: !!G.hardcore,
+        }),
+      });
+    }, 1050);
+    this.events.once('shutdown', () => {
+      clearTimeout(burstT1);
+      clearTimeout(burstT2);
+      clearTimeout(victoryTimer);
+      if (this.time) this.time.timeScale = 1;
+      if (this.tweens) this.tweens.timeScale = 1;
+      hideBossIntro();
+      hideVictory();
+    });
   }
 }
 

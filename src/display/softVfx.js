@@ -96,7 +96,7 @@ function burstPooledEmbers(scene, x, y, count = 10) {
 }
 
 /**
- * Pooled Phaser 4.3 GravityWell dark-matter implosion burst for Ch. 8 NFW Boss
+ * Pooled Phaser 4.3 GravityWell dark-matter implosion burst for Ch. 6 NFW Boss
  * and Ch. 6+ Starfall Nova impacts.
  */
 export function spawnDarkMatterBurst(scene, x, y, count = 14) {

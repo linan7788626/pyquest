@@ -1,7 +1,7 @@
 {
   "name": "pyquest",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "PyQuest —— 用塞尔达式动作冒险学习 Python 基础的网页游戏",
   "type": "module",
   "scripts": {

@@ -3,7 +3,7 @@
 // - Never loads Pyodide at startup; only boots on demand when a student
 //   clicks "Run & Verify" inside Boss Code Mode.
 // - Supports optional scientific packages (e.g., ['numpy']) via py.loadPackage().
-// - Supports structured per-test reporting (for Ch. 10 Vibe-Coding Bug-Hunt).
+// - Supports structured per-test reporting (for Week 10 Vibe-Coding Bug-Hunt).
 // - Enforces a strict execution timeout (terminates infinite loops).
 // - Detects offline / CDN-blocked environments cleanly so UI falls back.
 // ============================================================

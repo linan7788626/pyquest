@@ -197,7 +197,7 @@ export class QuizOverlay {
     document.addEventListener('pyquest:lang', this._onLang);
   }
 
-  open(q, { onCorrect, onCancel, practice = false, bossRune = false, liveCodePractice = false, chapterId = G.current, progressTag = '', slotId = null } = {}) {
+  open(q, { onCorrect, onCancel, practice = false, bossRune = false, liveCodePractice = false, labWeek, chapterId = G.current, progressTag = '', slotId = null } = {}) {
     this.isOpen = true;
     bgm.setModalDucked('quiz', true);
     this.slotId = slotId || null;
@@ -215,11 +215,8 @@ export class QuizOverlay {
     this.hadMiss = false;
     this.lastStreakBonus = 0;
     this.chapterId = chapterId || G.current;
-    this.bossChallenge = this.liveCodePractice
-      ? getBossChallenge(this.chapterId)
-      : (bossRune && !this.practice)
-        ? getBossChallengeForChapter(this.chapterId)
-        : null;
+    this.bossChallenge = labWeek ? getBossChallenge(labWeek)
+      : this.liveCodePractice || (bossRune && !this.practice) ? getBossChallengeForChapter(this.chapterId) : null;
     clearTimeout(this.recastTimer);
     this.recastLocked = false;
     this.codeRunning = false;
@@ -363,7 +360,7 @@ export class QuizOverlay {
 
     if (res.ok) {
       this.phase = 'correct';
-      recordQuizSolve(G, this.qRaw.id, this.chapterId, { hadMiss: this.hadMiss, practice: false });
+      recordQuizSolve(G, this.qRaw.id, this.chapterId, { hadMiss: this.hadMiss, practice: this.practice });
       const gr = grantGrowthReward(G, 'live_code');
       this.lastGrowthGain = gr;
       updateHud();
@@ -571,27 +568,27 @@ export class QuizOverlay {
       return hintEn(rawLabel) || t('仔细读题，逐行理解代码', 'Read the question carefully and trace the code line by line');
     }
     const tips = {
-      '第一章 · 变量': '变量就像口袋：名字 = 值，文字要加引号',
-      '第一章 · 数据类型': '整数 int、小数 float、文字 str、真假 bool',
-      '第一章 · 字符串': '字符串要成对引号，f 字符串会把 {变量} 换成值',
-      '第一章 · 输出': 'print 用逗号连打多项时中间自动加空格',
-      '第一章 · 列表': '索引从 0 开始，append 加到末尾，切片含头不含尾',
-      '第一章 · 元组': '元组像封蜡的卷轴，创建后不能修改',
-      '第二章 · 条件': 'if 条件为 True 才执行，elif 从上到下依次检查',
-      '第二章 · 循环': 'range(n) 产生 0 到 n-1，for 对每个数执行一次',
-      '第二章 · 函数': 'def 定义函数，return 把结果交回给调用处',
-      '第二章 · 字典': '字典按键取值 d["键"]，in 只查键不查值',
-      '第三章 · NumPy': 'ndarray 运算逐元素进行，索引从 0 开始',
-      '第三章 · 绘图': 'plot 折线 / scatter 散点 / hist 直方图 / savefig 保存',
-      '第三章 · 科学计算': 'quad 算积分；蒙特卡洛用随机数估计面积',
-      '第四章 · 天文包': 'FITS 头文件存元数据，Astropy 管单位与坐标',
-      '第五章 · 加速': '能向量化就不用 for，@jit 即时编译',
-      '第六章 · 数值方法': 'quad 积分、solve_ivp 解方程、curve_fit 拟合',
-      '第七章 · 线性代数与信号': 'eig 特征值、fft 变到频域、卷积滑动相乘',
-      '第八章 · 暗物质': 'NFW 轮廓：ρ(r) ∝ 1/[r(1+r/rs)²]',
-      '第九章 · 天文统计': '泊松 σ=√N、独立方差相加、后验 ∝ 先验 × 似然',
-      '第十章 · 灵思验证': '小步迭代、测试先行、查边缘情况、跑回归验证',
-      '第十一章 · 毕业试炼': '选题 → 文献 → 数据 → 分析 → 验证 → 报告',
+      '第一周 · 变量': '变量就像口袋：名字 = 值，文字要加引号',
+      '第一周 · 数据类型': '整数 int、小数 float、文字 str、真假 bool',
+      '第一周 · 字符串': '字符串要成对引号，f 字符串会把 {变量} 换成值',
+      '第一周 · 输出': 'print 用逗号连打多项时中间自动加空格',
+      '第一周 · 列表': '索引从 0 开始，append 加到末尾，切片含头不含尾',
+      '第一周 · 元组': '元组像封蜡的卷轴，创建后不能修改',
+      '第二周 · 条件': 'if 条件为 True 才执行，elif 从上到下依次检查',
+      '第二周 · 循环': 'range(n) 产生 0 到 n-1，for 对每个数执行一次',
+      '第二周 · 函数': 'def 定义函数，return 把结果交回给调用处',
+      '第二周 · 字典': '字典按键取值 d["键"]，in 只查键不查值',
+      '第三周 · NumPy': 'ndarray 运算逐元素进行，索引从 0 开始',
+      '第三周 · 绘图': 'plot 折线 / scatter 散点 / hist 直方图 / savefig 保存',
+      '第三周 · 科学计算': 'quad 算积分；蒙特卡洛用随机数估计面积',
+      '第四周 · 天文包': 'FITS 头文件存元数据，Astropy 管单位与坐标',
+      '第五周 · 加速': '能向量化就不用 for，@jit 即时编译',
+      '第六周 · 数值方法': 'quad 积分、solve_ivp 解方程、curve_fit 拟合',
+      '第七周 · 线性代数与信号': 'eig 特征值、fft 变到频域、卷积滑动相乘',
+      '第八周 · 暗物质': 'NFW 轮廓：ρ(r) ∝ 1/[r(1+r/rs)²]',
+      '第九周 · 天文统计': '泊松 σ=√N、独立方差相加、后验 ∝ 先验 × 似然',
+      '第十周 · 灵思验证': '小步迭代、测试先行、查边缘情况、跑回归验证',
+      '第十一周 · 毕业试炼': '选题 → 文献 → 数据 → 分析 → 验证 → 报告',
     };
     return tips[this.q.chapter] || '仔细读题，逐行理解代码';
   }

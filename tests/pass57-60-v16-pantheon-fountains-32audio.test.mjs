@@ -4,7 +4,7 @@
 //   - Pass 57 (M77): All 5 v1.6.0 visual assets in public/anim/ + animSheets.js (< 12 MB, 0 orphans)
 //     and full 32-cue Opus .ogg audio suite (20 SFX + 6 stings + 6 biome loops) + resolveSceneAmbience.
 //   - Pass 58 (M78): 7-Stage Pantheon Boss Rush (7 unique boss types & themes, rank thresholds).
-//   - Pass 59 (M79): Plaza Fountains on Ch. 3/6/9/11 + Cobble Plaza support, Trailhead Campfires on Ch. 2/4/7,
+//   - Pass 59 (M79): Plaza Fountains on Ch. 3/5/7 + Cobble Plaza support, Trailhead Campfires on Ch. 2/4,
 //     sculpted Owl Statues, and untouched buildVillage.
 // ============================================================
 import test from 'node:test';
@@ -123,7 +123,7 @@ test('Pass 58 (M78): 7-Stage Pantheon Boss Rush spans all 7 distinct boss archet
   assert.equal(computeBossRushRank(240000, 9), 'B');
 });
 
-test('Pass 59 (M79): Plaza Fountains (Ch.3/6/9/11) get cobblestone plazas and Trailhead Campfires spawn on Ch.2/4/7', () => {
+test('Pass 59 (M79): Plaza Fountains (Ch.3/5/7) get cobblestone plazas and Trailhead Campfires spawn on Ch.2/4', () => {
   const grid = Array.from({ length: 12 }, () => Array(12).fill(0));
   const fDef = {
     key: 'SciField',

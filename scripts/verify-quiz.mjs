@@ -193,11 +193,11 @@ for (const [id, expected] of Object.entries(CASES)) {
 for (const [chId, ch] of Object.entries(BOSS_CODING_CHALLENGES)) {
   const script = buildVerificationScript(ch.solution, ch.tests);
   const res = spawnSync(PYTHON, ['-c', script], { timeout: 10000, encoding: 'utf8' });
-  if (res.error) { fail(`bossCode ch.${chId} 执行异常: ${res.error.message}`); continue; }
+  if (res.error) { fail(`bossCode week ${chId} 执行异常: ${res.error.message}`); continue; }
   if (res.status !== 0 || !(res.stdout || '').includes('__PYQUEST_PASS__')) {
-    fail(`bossCode ch.${chId} 校验失败: ${(res.stderr || res.stdout || '').trim()}`);
+    fail(`bossCode week ${chId} 校验失败: ${(res.stderr || res.stdout || '').trim()}`);
   } else {
-    ok(`bossCode ch.${chId} (${ch.titleEn}) → __PYQUEST_PASS__`);
+    ok(`bossCode week ${chId} (${ch.titleEn}) → __PYQUEST_PASS__`);
   }
 }
 

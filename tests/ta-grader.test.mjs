@@ -263,6 +263,12 @@ describe('taGrader: gradeBatchInputs & exportGradebookCsv', () => {
     assert.ok(lines[1].includes(`'+2026180010`), `unexpected ID cell: ${lines[1]}`);
     // Unranked week placeholder '-' stays clean without leading apostrophe
     assert.ok(lines[1].includes(',S,A,-,-,-,-,-,-,-,-,-,'), `unranked '-' should remain unprefixed: ${lines[1]}`);
+    const weekly = exportGradebookCsv([
+      { totalChapters: 7, ranks: ['S', 'A', 'B', 'A', 'S', 'B', 'A'] },
+      { totalChapters: 11, ranks: ['S', 'A', 'B', 'A', 'B', 'S', 'B', 'A', 'S', 'B', 'S'] },
+    ]).split('\r\n');
+    assert.equal(weekly[1].split(',').slice(10, 21).join(''), 'SABAASSBBAA');
+    assert.equal(weekly[2].split(',').slice(10, 21).join(''), 'SABABSBASBS');
     // Negative formula like -2+3 is still guarded
     const csvNeg = exportGradebookCsv([{
       ...batch.rows[0],

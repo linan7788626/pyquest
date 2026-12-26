@@ -62,7 +62,7 @@ test('Pass 65: resolveTouchButtonIcons maps all 8 touch actions to existing pain
   assert.ok(html.includes('class="tc-icon"'), 'index.html touch buttons should render painted .tc-icon images');
 });
 
-// ---------- Pass 66 (M86): Ch. 11 Grand Graduation Finale & Checksum Invariance ----------
+// ---------- Pass 66 (M86): Campaign Grand Graduation Finale & Checksum Invariance ----------
 test('Pass 66: isCampaignGraduated & buildGraduationFinaleSummary summarize 7-chapter graduation accurately', () => {
   const mid = { progress: makeProgress(4), chapterStats: { 1: { bestRank: 'S' } } };
   assert.equal(isCampaignGraduated(mid), false);
@@ -144,12 +144,12 @@ test('Pass 67: buildExamReadinessPlan prioritizes chapters with mistakes and rec
   assert.ok(plan.focusChapters[0].reason.includes('错题'));
   assert.ok(plan.readinessPct >= 0 && plan.readinessPct <= 100);
 
-  // Fully mastered 11-chapter bank -> allMastered = true
+  // Fully mastered 11-week bank -> allMastered = true
   const allStats = {};
   for (const ch of CHAPTERS) allStats[ch.id] = { bestRank: 'S' };
   const allSolved = new Set(Object.keys(QUESTIONS));
   const masterPlan = buildExamReadinessPlan({
-    progress: makeProgress(11),
+    progress: makeProgress(CHAPTERS.length),
     qAnswered: allSolved,
     firstTrySolved: allSolved,
     mistakes: {},
@@ -176,7 +176,7 @@ test('Pass 67: summarizeSavedSlot displays Crown Graduate badge and Town NPCs sa
   const preLines = resolveTownNpcDialogueLines(TOWN_DIALOGUES.village_guard, 'village_guard', { progress: makeProgress(2) }, 'en');
   assert.deepEqual(preLines, TOWN_DIALOGUES.village_guard.linesEn);
 
-  const postLines = resolveTownNpcDialogueLines(TOWN_DIALOGUES.village_guard, 'village_guard', { progress: makeProgress(11) }, 'en');
+  const postLines = resolveTownNpcDialogueLines(TOWN_DIALOGUES.village_guard, 'village_guard', { progress: makeProgress(CHAPTERS.length) }, 'en');
   assert.equal(postLines.length, 2);
   assert.ok(postLines[0].toLowerCase().includes('champion'));
 });
@@ -185,13 +185,13 @@ test('Pass 67: summarizeSavedSlot displays Crown Graduate badge and Town NPCs sa
 test('Pass 68: Official release version, PauseMenu completionPct fix, and strict budgets hold', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.version, PYQUEST_VERSION);
-  assert.match(PYQUEST_VERSION, /^1\.\d+\.\d+$/);
+  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
 
   const pauseSrc = readFileSync(join(ROOT, 'src/ui/PauseMenu.js'), 'utf8');
   assert.ok(pauseSrc.includes('completion.completionPct'), 'PauseMenu must use completion.completionPct');
 
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes(`(v${PYQUEST_VERSION})`), `index.html title/OG tags must reflect v${PYQUEST_VERSION}`);
+  assert.ok(html.includes(`(v${pkg.version})`), `index.html title/OG tags must reflect v${pkg.version}`);
   assert.ok(html.includes('id="victory-graduation-bar"'), 'index.html missing #victory-graduation-bar');
 
   const animDir = join(ROOT, 'public/anim');

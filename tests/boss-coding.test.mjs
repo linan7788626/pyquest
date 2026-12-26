@@ -15,20 +15,20 @@ import {
 const ANACONDA = '/Users/uranus/Applications/anaconda3/bin/python3';
 const PYTHON = existsSync(ANACONDA) ? ANACONDA : 'python3';
 
-test('boss coding challenges cover all 11 chapters with NumPy tags and Ch.10 Vibe-Coding bug-hunt', () => {
-  const expectedChapters = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-  for (const chId of expectedChapters) {
+test('boss coding challenges cover all 11 course weeks with NumPy tags and Week 10 Vibe-Coding bug-hunt', () => {
+  const expectedWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  for (const chId of expectedWeeks) {
     const ch = getBossChallenge(chId);
-    assert.ok(ch, `missing coding challenge for chapter ${chId}`);
-    assert.ok(ch.titleZh && ch.titleEn, `missing bilingual title for ch ${chId}`);
-    assert.ok(ch.promptZh && ch.promptEn, `missing bilingual prompt for ch ${chId}`);
-    assert.ok(ch.hintZh && ch.hintEn, `missing bilingual hint for ch ${chId}`);
-    assert.ok(ch.starter.includes('def '), `starter should define a function for ch ${chId}`);
-    assert.ok(ch.tests.includes('assert '), `tests should contain assertions for ch ${chId}`);
-    assert.ok(ch.solution.includes('def '), `reference solution missing for ch ${chId}`);
+    assert.ok(ch, `missing coding challenge for week ${chId}`);
+    assert.ok(ch.titleZh && ch.titleEn, `missing bilingual title for week ${chId}`);
+    assert.ok(ch.promptZh && ch.promptEn, `missing bilingual prompt for week ${chId}`);
+    assert.ok(ch.hintZh && ch.hintEn, `missing bilingual hint for week ${chId}`);
+    assert.ok(ch.starter.includes('def '), `starter should define a function for week ${chId}`);
+    assert.ok(ch.tests.includes('assert '), `tests should contain assertions for week ${chId}`);
+    assert.ok(ch.solution.includes('def '), `reference solution missing for week ${chId}`);
   }
   for (const npCh of [3, 7, 8, 9]) {
-    assert.ok(getBossChallenge(npCh).packages?.includes('numpy'), `Ch.${npCh} should declare numpy package`);
+    assert.ok(getBossChallenge(npCh).packages?.includes('numpy'), `Week ${npCh} should declare numpy package`);
   }
   const ch10 = getBossChallenge(10);
   assert.equal(ch10.mode, 'vibecoding');
@@ -53,7 +53,7 @@ test('buildVerificationScript and parseStructuredOutput handle per-case PASS/FAI
   assert.match(parsed.cases[1].message, /sign bug/);
 });
 
-test('every boss coding challenge reference solution passes and Ch.10 buggy AI starter fails structured checks in python3', (t) => {
+test('every boss coding challenge reference solution passes and Week 10 buggy AI starter fails structured checks in python3', (t) => {
   const probe = spawnSync(PYTHON, ['-c', 'import numpy; print(1)'], { encoding: 'utf8', timeout: 5000 });
   if (probe.error || probe.status !== 0) {
     t.skip(`python3 + numpy unavailable in this environment (${probe.error?.code || probe.status})`);
@@ -64,10 +64,10 @@ test('every boss coding challenge reference solution passes and Ch.10 buggy AI s
       ? buildStructuredVerificationScript(ch.solution, ch.testCases)
       : buildVerificationScript(ch.solution, ch.tests);
     const res = spawnSync(PYTHON, ['-c', script], { encoding: 'utf8', timeout: 5000 });
-    assert.equal(res.status, 0, `Ch.${chId} reference solution failed: ${res.stderr}`);
+    assert.equal(res.status, 0, `Week ${chId} reference solution failed: ${res.stderr}`);
     assert.match(res.stdout, /__PYQUEST_PASS__/);
   }
-  // Verify Ch.10 AI starter really fails the 3 hallucination checks while passing anchor check!
+  // Verify Week 10 AI starter really fails the 3 hallucination checks while passing anchor check!
   const ch10 = getBossChallenge(10);
   const buggyScript = buildStructuredVerificationScript(ch10.starter, ch10.testCases);
   const buggyRes = spawnSync(PYTHON, ['-c', buggyScript], { encoding: 'utf8', timeout: 5000 });

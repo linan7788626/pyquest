@@ -142,8 +142,8 @@ const reopen = await page.evaluate(() => ({
 check(reopen.qid === qid2 && reopen.rolls === qid2, `重开 v2 仍是同一道题（qid=${reopen.qid}）`);
 const enPrompt = await page.locator('#quiz-prompt').textContent();
 check(enPrompt !== zhPrompt2 && !CJK.test(enPrompt), 'v2 题面已切换为英文');
-check(/^Chapter\s/.test(await page.locator('#quiz-chapter').textContent()),
-  `章节标签为英文（${await page.locator('#quiz-chapter').textContent()}）`);
+const enBadge = await page.locator('#quiz-chapter').textContent();
+check(enBadge.startsWith('Week 1 · ') && !CJK.test(enBadge), `周次标签为英文（${enBadge}）`);
 check(await page.locator('#quiz-options .opt').count() === zhOpts, '选项数量不变');
 check((await page.locator('#quiz-code').textContent()) === zhCode, 'Python 代码块不随语言变化');
 await shot('lang-03-quiz-en');
@@ -155,6 +155,7 @@ check(CJK.test(await page.locator('#quiz-prompt').textContent()),
   '答题面板打开时切回 zh：题面即时变中文（不重抽题）');
 check((await page.evaluate(() => window.__PYQUEST__.active().quiz.q.id)) === qid2,
   '答题面板内切换语言后 qid 不变');
+check((await page.locator('#quiz-chapter').textContent()).startsWith('第一周 · '), '周次标签恢复中文');
 await page.evaluate(() => document.querySelector('#pause-modal .lang-pill [data-lang-opt="en"]').click());
 await page.waitForTimeout(200);
 check(!CJK.test(await page.locator('#quiz-prompt').textContent()),

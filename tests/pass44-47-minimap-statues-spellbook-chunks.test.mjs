@@ -114,7 +114,7 @@ test('Pass 45 (M65): resolveHeroGearTier recognizes live G.chestsOpened & Owl-Kn
   assert.equal(tierWithOpened.shieldIcon, 'sf_ui_icon_shield_2.png');
 
   // Owl-Knight Statue bilingual inscriptions (zero CJK leakage in EN)
-  for (const chId of [4, 6, 7, 8, 9, 10, 11, 99]) {
+  for (const chId of [3, 4, 5, 6, 7, 99]) {
     const zh = getOwlStatueLines(chId, 'zh');
     const en = getOwlStatueLines(chId, 'en');
     assert.equal(zh.length, 2, `Ch.${chId} ZH owl statue should have 2 lines`);
@@ -123,7 +123,10 @@ test('Pass 45 (M65): resolveHeroGearTier recognizes live G.chestsOpened & Owl-Kn
       assert.ok(!/[\u4e00-\u9fff]/.test(line), `Ch.${chId} EN owl statue leaked CJK: ${line}`);
     }
   }
-  assert.ok(OWL_STATUE_INSCRIPTIONS[9], 'Ch. 9 Owl Statue inscription must exist');
+  assert.match(getOwlStatueLines(5, 'en')[0], /Moss Guardian/);
+  assert.match(getOwlStatueLines(6, 'en')[0], /Gravity Dragon/);
+  assert.match(getOwlStatueLines(7, 'en')[0], /Mirror Sovereign/);
+  assert.deepEqual(getOwlStatueLines(99, 'en'), OWL_STATUE_INSCRIPTIONS.default.en);
 
   // Pure nearest statue lookup ignores plain crates and out-of-range statues
   const crates = [

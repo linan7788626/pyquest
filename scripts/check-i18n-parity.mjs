@@ -1,15 +1,15 @@
 // ============================================================
 // i18n sidecar parity check（Lane B）
 // 校验 en sidecar 与权威 zh 数据的结构/语义一致性：
-//   1) quizBank-en：190 题全覆盖；prompt/explain 无残留中文；
+//   1) quizBank-en：题库全覆盖；prompt/explain 无残留中文；
 //      options（若提供）同长度同序；answer/code/fill/tier 等
 //      抽题与判定字段绝不出现在 sidecar（answer 索引不变由
 //      「不覆写」保证）；fill 题选项必须与 zh 完全一致（代码不翻）；
 //      非 fill 题逐项：与 zh 相同（代码/数字/输出原样）或不含中文。
 //   2) 章节标签映射：QUESTIONS 中出现的每个 chapter 标签都有
 //      英文标签，且英文标签不含中文。
-//   3) _hint 英文表：18 条，键与 zh 标签一致，值无中文。
-//   4) chapters-en：8 章全覆盖，title/npcName/npcLines（阶段键
+//   3) _hint 英文表：21 条，键与 zh 标签一致，值无中文。
+//   4) chapters-en：各章全覆盖，title/npcName/npcLines（阶段键
 //      与 zh 一致）/extraGreets/victory 齐备且无残留中文。
 // 退出码：0 = 全部通过；1 = 存在问题（原始退出码由调用方记录）。
 // ============================================================
