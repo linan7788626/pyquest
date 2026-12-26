@@ -8,7 +8,7 @@ import { G, cp, meetsRequires } from '../core/state.js';
 import { TOWN_NPC_SPECS } from '../data/cottageInteriors.js';
 import { addVillageCastle, createDoorlinkImage, registerDoorOcclusion, framePoint, torchFlamePoint } from '../display/nliDisplay.js';
 import { attachRuneAura, attachPortalVortex, attachTorchHalo } from '../display/softVfx.js';
-import { attachFloorLightPool, attachToySway, attachDioramaShadow, attachPlantedGrounding } from '../display/dioramaVfx.js';
+import { attachFloorLightPool, attachToySway, attachDioramaShadow, attachPlantedGrounding, attachChimneySmoke } from '../display/dioramaVfx.js';
 import { attachRuneGpuGlow, attachChestGpuShine } from '../display/phaser4Fx.js';
 
 export function staggerSpriteAnim(sprite, seedX = 0, seedY = 0) {
@@ -675,6 +675,7 @@ export function spawnWorldProp(scene, p) {
         depth: p.y + 21,
         alpha: 0.76,
       });
+      attachChimneySmoke(scene, chimneyX, p.y - 264, p.y + 22);
       if (p.enterTo) {
         const doorX = p.x + (p.doorOffsetX ?? (p.variant === 'blue' ? -56 : p.variant === 'orange' ? 56 : 0));
         const doorY = p.y + 48;

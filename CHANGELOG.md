@@ -5,6 +5,11 @@ Earlier milestone history (v0.1 – v1.1.0 pre-diorama passes) is archived in [d
 
 ## v1.2.1 — Switch *Link's Awakening* Toy-Box Optics, Living Water & Combat Juice (Pass A–C) (2026-12)
 
+### Pass D–E — Living Diorama Atmosphere, Harmonized Plazas & Boss Phase-2 Theatre
+- **7-Chapter Biome Weather Revival (`src/display/dioramaWeather.js`):** Added rising Forge embers on `C4L`, bioluminescent emerald spores on `C6L`, and golden stardust on `MasterTrial`.
+- **Golden-Sand Beach Footprints, Chimney Smoke, Wind Ribbons & Doorway Light Spills (`src/display/worldReactivity.js`, `src/entities/Player.js`, `src/display/dioramaVfx.js`, `src/scenes/WorldScene.js`, `src/scenes/worldProps.js`, `src/styles/main.css`):** Alternating fading footprints across coastal beach sand (`C9F`/`C11F`), billowing chimney smoke from Nova Village Castle and cottages, breezy meadow wind ribbons, inviting warm threshold spills at multi-room dungeon doorways, persistent cool-indigo hero running shadow (`0.32`), and midnight-radial iris wipe styling.
+- **Warm Harmonized Cobble Plazas, Scalloped Cliff Crests & Boss Phase-2 Atmosphere (`src/textures/softTerrain.js`, `src/textures/elevationTiers.js`, `src/display/phaser4Fx.js`, `src/entities/Slime.js`):** Sunlit sandstone glaze & mossy corner tufts on cobblestone plazas, overhanging emerald grass crests & riser micro-shadows on 2.5D cliffs/stairs, and dramatic Boss Phase-2 crimson-amber arena grade surge + twin concentric shockwave rings (`309/309` unit tests).
+
 ### Pass A — Toy-Box Optics, Cohesive Grounding & Full-Bleed Canvas
 - **Full-Bleed Landscape Viewport (`src/main.js`):** Responsive landscape sizing (`1.50–2.35` aspect ratio) removes dark side pillarboxes on 16:10 / 16:9 / ultrawide laptops (`sideGapPx: 0`) while keeping portrait mobile and `#ui-scale` pixel-aligned.
 - **13-Tap Optical Tilt-Shift Bokeh & Porcelain Grade (`src/display/phaser4Fx.js`):** Upgraded `FilterDioramaGrade` to a 2-ring 13-tap macro bokeh with warm sunlit porcelain highlights and cool sky-bounce indigo shadows.

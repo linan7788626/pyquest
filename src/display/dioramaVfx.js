@@ -72,6 +72,28 @@ export function spawnOutdoorLife(scene, view, layout = 'crossroad') {
       });
       return;
     }
+  } else if (r < 0.46 && typeof scene.add.graphics === 'function') {
+    // Koholint breezy wind ribbon gently sweeping across sunlit meadows
+    const rib = scene.add.graphics({ x: x0 - 90, y: y0 }).setDepth(fixedFxDepth(scene, 1235)).setAlpha(0);
+    rib.lineStyle(3, 0xfffdf2, 0.72);
+    rib.beginPath();
+    rib.moveTo(0, 6);
+    rib.lineTo(54, -4);
+    rib.lineTo(118, 4);
+    rib.lineTo(176, -6);
+    rib.strokePath();
+    scene.tweens?.add({
+      targets: rib,
+      x: x0 + 180,
+      y: y0 - 18,
+      alpha: { from: 0, to: 0.34 },
+      duration: 620,
+      yoyo: true,
+      hold: 340,
+      ease: 'Sine.easeInOut',
+      onComplete: () => { if (rib.active) rib.destroy(); },
+    });
+    return;
   }
 
   // Painted sunlit blossom petal or emerald leaf mote
@@ -97,6 +119,67 @@ export function spawnOutdoorLife(scene, view, layout = 'crossroad') {
     ease: 'sine.inout',
     onComplete: () => p.destroy(),
   });
+}
+
+/** Cozy Mabe-Village billowing ivory smoke puffs rising lazily from chimneys */
+export function attachChimneySmoke(scene, x, y, depth = 1600) {
+  if (!scene?.add || typeof scene.add.circle !== 'function' || !scene.time) return null;
+  const spawnPuff = () => {
+    if (!scene.sys?.isActive?.()) return;
+    const puff = scene.add.circle(x + Phaser.Math.Between(-4, 4), y, 10, 0xfffaf0, 0.56)
+      .setDepth(depth);
+    scene.tweens?.add({
+      targets: puff,
+      x: x + Phaser.Math.Between(28, 52),
+      y: y - Phaser.Math.Between(68, 96),
+      scaleX: 2.35,
+      scaleY: 2.05,
+      alpha: 0,
+      duration: 2200,
+      ease: 'Sine.easeOut',
+      onComplete: () => { if (puff.active) puff.destroy(); },
+    });
+  };
+  spawnPuff();
+  const timer = scene.time.addEvent({ delay: 980, loop: true, callback: spawnPuff });
+  scene.events?.once?.('shutdown', () => timer.remove(false));
+  return timer;
+}
+
+/** Inviting warm floor threshold light spill at open interior doorways of multi-room dungeons */
+export function attachDungeonDoorwaySpills(scene, def) {
+  if (!scene?.textures?.exists('fx_light_pool') || !def?.multiRoom) return [];
+  const spills = [];
+  const TILE = 128;
+  // Horizontal & vertical interior archway midpoints matching src/data/dungeons.js
+  const coords = [
+    [16 * TILE, 9.5 * TILE],
+    [5 * TILE, 19.5 * TILE],
+    [16 * TILE, 19.5 * TILE],
+    [(def.w - 5) * TILE, 19.5 * TILE],
+    [10.5 * TILE, 15 * TILE],
+    [21.5 * TILE, 15 * TILE],
+  ];
+  for (let i = 0; i < coords.length; i++) {
+    const [x, y] = coords[i];
+    const pool = scene.add.image(x, y, 'fx_light_pool')
+      .setDisplaySize(230, 170)
+      .setTint(0xffe0a0)
+      .setAlpha(0.16)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(-4.2);
+    scene.tweens?.add({
+      targets: pool,
+      alpha: 0.25,
+      scaleX: pool.scaleX * 1.06,
+      duration: 1850 + i * 190,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inout',
+    });
+    spills.push(pool);
+  }
+  return spills;
 }
 
 /** Grounded warm radial light pool on indoor dungeon stone beneath torches & lanterns */

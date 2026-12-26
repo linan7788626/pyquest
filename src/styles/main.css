@@ -812,7 +812,7 @@ kbd {
 /* 塞尔达式圆形转场 */
 #wipe {
   position: absolute; inset: 0; pointer-events: none; z-index: 60;
-  background: #241c2e;
+  background: radial-gradient(circle at center, #140f24 0%, #090612 100%);
   clip-path: circle(0% at 50% 50%);
 }
 

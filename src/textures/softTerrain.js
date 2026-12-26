@@ -965,13 +965,13 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
       }
     }
 
-    // 1c-plaza. Official v1.5.0 Path- & Moss-Aware Sculpted Cobblestone Plazas + Soft Courtyard Curb Rim
+    // 1c-plaza. Official v1.5.0 Path- & Moss-Aware Sculpted Cobblestone Plazas + Warm Sandstone Harmony & Mossy Edge
     if (soft.wangGrassCobble) {
       const isCobbleCell = (tx, ty) => shouldPlaceCobblePlaza(def, tx, ty);
       const hasCobble = def.grid.some((row, ty) => row.some((_, tx) => isCobbleCell(tx, ty)));
       if (hasCobble) {
         const curbOuter = buildUnionCanvasMask(def.w, def.h, def.grid, (_v, tx, ty) => isCobbleCell(tx, ty), 2, 26, 16);
-        paintThroughMask(ctx, fullW, fullH, 'rgba(32, 36, 46, 0.22)', curbOuter, 1.0);
+        paintThroughMask(ctx, fullW, fullH, 'rgba(28, 34, 46, 0.24)', curbOuter, 1.0);
       }
       drawPathAwareCobbleWangLayer(
         ctx,
@@ -982,6 +982,37 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         isCobbleCell,
         isMoss,
       );
+      if (hasCobble) {
+        // Warm sunlit sandstone glaze harmonizes pale cobble naturally into emerald meadows
+        const plazaInner = buildFeatheredUnionMask(def.w, def.h, def.grid, (_v, tx, ty) => isCobbleCell(tx, ty), 10, 22, 14, 10);
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        paintThroughMask(ctx, fullW, fullH, 'rgba(222, 194, 142, 0.28)', plazaInner, 1.0);
+        ctx.restore();
+        // Tuck soft grass tufts organically around outer cobble corners
+        if (soft.grassTuft) {
+          for (let ty = 1; ty < def.h - 1; ty++) {
+            for (let tx = 1; tx < def.w - 1; tx++) {
+              if (!isCobbleCell(tx, ty)) continue;
+              const info = classifyCellEdges(def.grid, tx, ty, (_v, x, y) => isCobbleCell(x, y));
+              const x0 = tx * TILE;
+              const y0 = ty * TILE;
+              if (info.outerTL && def.grid[ty - 1]?.[tx] !== T.PATH && def.grid[ty]?.[tx - 1] !== T.PATH) {
+                ctx.drawImage(soft.grassTuft, x0 - 4, y0 - 2, 34, 28);
+              }
+              if (info.outerTR && def.grid[ty - 1]?.[tx] !== T.PATH && def.grid[ty]?.[tx + 1] !== T.PATH) {
+                ctx.drawImage(soft.grassTuft, x0 + TILE - 30, y0 - 2, 34, 28);
+              }
+              if (info.outerBL && def.grid[ty + 1]?.[tx] !== T.PATH && def.grid[ty]?.[tx - 1] !== T.PATH) {
+                ctx.drawImage(soft.grassTuft, x0 - 2, y0 + TILE - 22, 34, 28);
+              }
+              if (info.outerBR && def.grid[ty + 1]?.[tx] !== T.PATH && def.grid[ty]?.[tx + 1] !== T.PATH) {
+                ctx.drawImage(soft.grassTuft, x0 + TILE - 32, y0 + TILE - 22, 34, 28);
+              }
+            }
+          }
+        }
+      }
     }
 
     // 1d. P2.6 Grass <-> Water / Beach Sand <-> Water Organic Embankments & Seafoam Basins (path-safe!)

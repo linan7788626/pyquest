@@ -41,7 +41,7 @@ import { wipeTransition, transitionRunning, currentTransitionId } from '../ui/wi
 import { spawnSwordSlash, spawnRunDust, spawnHitSparks, spawnGroundImpact, spawnDarkMatterBurst } from '../display/softVfx.js';
 import { setActorRimGlow, applyActorOutline, addCameraTrauma } from '../display/phaser4Fx.js';
 import { loadScreenShakeEnabled } from '../core/gameFeel.js';
-import { spawnPaintedLeafBurst, spawnWaterRipple, isNearWaterTile } from '../display/worldReactivity.js';
+import { spawnPaintedLeafBurst, spawnWaterRipple, spawnSandFootprint, isCoastalSandAt, isNearWaterTile } from '../display/worldReactivity.js';
 import { T } from '../data/maps.js';
 
 const SCALE = 2;      // 192×192 帧 → 384×384 显示
@@ -465,8 +465,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       .setDepth(this.y - 0.5);
     if (this.sunShadow) {
       this.sunShadow
-        .setPosition(this.x + 18, this.y + 10)
-        .setAlpha(this.isSwimming ? 0 : 0.22 * shScale)
+        .setPosition(this.x + 20, this.y + 12)
+        .setAlpha(this.isSwimming ? 0 : 0.32 * shScale)
         .setDepth(this.y - 0.8);
     }
     if (this.carryingProp?.sprite?.active) {
@@ -494,7 +494,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         const tx = Math.floor(this.x / 128);
         const ty = Math.floor((this.y + 6) / 128);
         const tile = def?.grid?.[ty]?.[tx];
-        if (!def?.ambient && isNearWaterTile(def, this.x, this.y + 8)) {
+        if (isCoastalSandAt(def, this.x, this.y + 8)) {
+          this._sandStepParity = (this._sandStepParity || 0) + 1;
+          spawnSandFootprint(this.scene, this.x, this.y + 10, this.facing, this._sandStepParity);
+          spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 86);
+        } else if (!def?.ambient && isNearWaterTile(def, this.x, this.y + 8)) {
           spawnWaterRipple(this.scene, this.x, this.y + 10, this.y - 0.6);
         } else if (!def?.ambient && (tile === T.GRASS || tile === T.GRASS2 || tile === T.GRASS3 || tile === T.GRASS4 || tile === T.FLOWER)) {
           if (Math.random() < 0.55) spawnPaintedLeafBurst(this.scene, this.x, this.y + 6, { count: 1, spread: 42 });

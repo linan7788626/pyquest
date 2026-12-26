@@ -104,7 +104,7 @@ import {
   spawnGroundImpact, spawnHitSparks, spawnSmokePoof, spawnBreakableFlipbook, spawnPickupFlipbook,
 } from '../display/softVfx.js';
 import {
-  attachSunbeams, spawnOutdoorLife, attachLivingWater, WorldPromptBubble,
+  attachSunbeams, spawnOutdoorLife, attachLivingWater, attachChimneySmoke, attachDungeonDoorwaySpills, WorldPromptBubble,
 } from '../display/dioramaVfx.js';
 import { DioramaLighting } from '../display/dioramaLighting.js';
 import { hardcoreModifiers } from '../core/combat.js';
@@ -461,6 +461,9 @@ export class WorldScene extends Phaser.Scene {
     if (!def.ambient) {
       attachSunbeams(this, def);
       attachLivingWater(this, def);
+      if (def.key === 'Village') {
+        attachChimneySmoke(this, 8 * 128 + 188, 10.5 * 128 - 418, fixedFxDepth(this, 1340));
+      }
       this.time.delayedCall(180, () => {
         if (this.sys?.isActive?.() && this.cameras?.main?.worldView) {
           spawnOutdoorLife(this, this.cameras.main.worldView, this.ch?.theme?.layout || 'crossroad');
@@ -488,6 +491,8 @@ export class WorldScene extends Phaser.Scene {
           yoyo: true, repeat: -1, ease: 'sine.inout',
         });
       }
+    } else if (def.multiRoom) {
+      attachDungeonDoorwaySpills(this, def);
     }
   }
 

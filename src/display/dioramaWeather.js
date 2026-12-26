@@ -78,21 +78,39 @@ export const WEATHER_CONFIGS = Object.freeze({
     spinSpeed: 18,
     pulse: true,
   }),
+  spores: Object.freeze({
+    count: 18,
+    vx: 8,
+    vy: -16,
+    swayAmp: 32,
+    swayFreq: 1.3,
+    sizeMin: 16,
+    sizeMax: 28,
+    alpha: 0.68,
+    tints: Object.freeze([0x7ef7b2, 0xc6ff8a, 0x9ef0e8]),
+    texPref: Object.freeze(['vfx_star_sparks', 'particle']),
+    additive: true,
+    spinSpeed: 16,
+    pulse: true,
+  }),
 });
 
 // Rule 5 (docs/art-direction.md): Weather OFF on calm sunny meadows/forests/coasts;
-// reserved strictly for signature atmospheric moments (Alpine snow, Forge embers, Astral night).
+// reserved strictly for signature atmospheric moments (Alpine snow, Forge embers, Moss spores, Astral night).
 const SCENE_WEATHER_MAP = Object.freeze({
   C4F: 'snow',
   C7F: 'snow',
+  C4L: 'embers',
   C5F: 'embers',
   C5L: 'embers',
+  C6L: 'spores',
   C8F: 'fireflies',
   C8L: 'fireflies',
   C9L: 'fireflies',
   C10F: 'fireflies',
   C10L: 'fireflies',
   C11L: 'fireflies',
+  MasterTrial: 'fireflies',
 });
 
 /** Pure biome-to-weather preset resolver (returns null for cottages / non-weather lairs) */

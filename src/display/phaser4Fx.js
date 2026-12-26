@@ -700,6 +700,58 @@ export function pulseCameraImpact(scene, { zoomBump = 0.012, bloomBump = 0.16, d
   }
 }
 
+/**
+ * Dramatic Switch Link's Awakening Boss Phase-2 Arena Atmosphere Shift:
+ *   - Surges FilterDioramaGrade warmth & bloom into heightened crimson-amber battle tension
+ *   - Expands twin concentric crimson-gold shockwave rings outward across the Boss Chamber
+ *   - Pulses dynamic arena lighting around the enraged Boss
+ */
+export function triggerBossPhase2Atmosphere(scene, x, y) {
+  if (!scene) return false;
+  const fx = scene.phaser4CameraFx;
+  const grade = fx?.grade;
+  if (grade && scene.tweens) {
+    const targetWarmth = Math.min(1.38, (grade.warmth ?? 0.9) + 0.24);
+    const targetVig = Math.min(0.32, (grade.vignetteStrength ?? 0.20) + 0.06);
+    scene.tweens.add({
+      targets: grade,
+      warmth: targetWarmth,
+      vignetteStrength: targetVig,
+      duration: 420,
+      ease: 'Cubic.easeOut',
+    });
+  }
+  pulseCameraImpact(scene, { zoomBump: 0.032, bloomBump: 0.22, durationMs: 360 });
+  scene.dioramaLighting?.pulse?.(x, y, { tint: 0xff5a48, radius: 680, durationMs: 780, intensity: 1.25 });
+
+  // Twin concentric expanding crimson-gold battle shockwave rings across the arena floor
+  if (typeof scene.add?.circle === 'function' && scene.tweens) {
+    const specs = [
+      { r: 44, col: 0xff6b54, endScale: 9.2, dur: 540, delay: 0 },
+      { r: 34, col: 0xffe066, endScale: 7.4, dur: 480, delay: 95 },
+    ];
+    for (const sp of specs) {
+      const ring = scene.add.circle(x, y, sp.r, sp.col, 0)
+        .setStrokeStyle?.(6, sp.col, 0.92)
+        ?.setDepth?.(fixedFxDepth(scene, 1885))
+        ?.setBlendMode?.(BLEND_ADD);
+      if (ring) {
+        scene.tweens.add({
+          targets: ring,
+          scaleX: sp.endScale,
+          scaleY: sp.endScale * 0.72,
+          alpha: 0,
+          delay: sp.delay,
+          duration: sp.dur,
+          ease: 'Cubic.easeOut',
+          onComplete: () => { if (ring.active) ring.destroy(); },
+        });
+      }
+    }
+  }
+  return true;
+}
+
 const WATER_CAUSTICS_FRAG = `
 #pragma phaserTemplate(shaderName)
 precision mediump float;

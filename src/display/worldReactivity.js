@@ -55,6 +55,47 @@ export function spawnPaintedLeafBurst(scene, x, y, { count = 2, key = 'sf_leaf_m
   }
 }
 
+/** True when `(wx, wy)` stands on the sunlit golden beach sand apron of coastal maps (C9F / C11F) */
+export function isCoastalSandAt(def, wx, wy) {
+  if (!def?.grid || (def.key !== 'C9F' && def.key !== 'C11F')) return false;
+  const tx = Math.floor(wx / TILE);
+  const ty = Math.floor(wy / TILE);
+  const v = def.grid[ty]?.[tx];
+  if (v === undefined || v === T.PATH || isWater(v)) return false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (isWater(def.grid[ty + dy]?.[tx + dx])) return true;
+    }
+  }
+  return false;
+}
+
+/** Leave a subtle Switch Link's Awakening fading footprint pair in sunlit coastal beach sand */
+export function spawnSandFootprint(scene, x, y, facing = 'down', stepParity = 0) {
+  if (!scene?.add || typeof scene.add.ellipse !== 'function') return null;
+  const side = stepParity % 2 === 0 ? -1 : 1;
+  const horiz = facing === 'left' || facing === 'right';
+  const ox = horiz ? 0 : side * 11;
+  const oy = horiz ? side * 7 : 0;
+  const print = scene.add.ellipse(
+    x + ox,
+    y + oy,
+    horiz ? 20 : 14,
+    horiz ? 13 : 18,
+    0x7a5428,
+    0.42,
+  ).setDepth(-5.2);
+  scene.tweens?.add({
+    targets: print,
+    alpha: 0,
+    delay: 1300,
+    duration: 1600,
+    ease: 'Quad.easeOut',
+    onComplete: () => { if (print.active) print.destroy(); },
+  });
+  return print;
+}
+
 /** Spawn an expanding painted turquoise-white ripple ring + P3 4f water splash near water edges */
 export function spawnWaterRipple(scene, x, y, depth = -4) {
   if (!scene?.add) return;

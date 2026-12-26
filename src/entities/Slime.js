@@ -27,7 +27,7 @@ import { t } from '../core/i18n.js';
 import { showHeroCallout } from '../ui/HeroCallout.js';
 import { fixedFxDepth } from '../display/nliDisplay.js';
 import { spawnHitSparks, spawnSmokePoof, spawnRunDust, spawnGroundImpact, burstPooledSparks } from '../display/softVfx.js';
-import { setActorRimGlow, applyActorOutline } from '../display/phaser4Fx.js';
+import { setActorRimGlow, applyActorOutline, triggerBossPhase2Atmosphere } from '../display/phaser4Fx.js';
 import { spawnWorldEmeraldPotionDrop } from '../scenes/worldInteractions.js';
 import { staggerSpriteAnim } from '../scenes/worldProps.js';
 import { hasGridLineOfSight, stepAggroHysteresis, computeTacticalMove } from '../core/enemyAi.js';
@@ -192,6 +192,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       else this.scene.cameras?.main?.shake(240, 0.006);
       setActorRimGlow(this.scene, this, { active: true, color: 0xff7b54, outerStrength: 2.5, innerStrength: 0.45 });
       spawnGroundImpact(this.scene, this.x, this.y, { tint: 0xff6b6b, size: 420 });
+      triggerBossPhase2Atmosphere(this.scene, this.x, this.y);
       // Step 11 Hardcore Enrage Move: radial 4-orb astral shockwave burst on Phase-2 trigger!
       if (hardcoreModifiers(G.hardcore).enrageExtraWave && typeof this.scene?.spawnEnemyOrb === 'function') {
         for (let i = 0; i < 4; i++) {

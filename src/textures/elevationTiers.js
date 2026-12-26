@@ -423,6 +423,36 @@ export function drawHeightTierCliffsAndShadows(ctx, def, tierData, assets = {}) 
       drawRunInto(ctx, xStart, topY);
     }
 
+    // Switch Link's Awakening scalloped emerald grass overhang crest & curved lip shadow along cliff top
+    if (typeof ctx.ellipse === 'function') {
+      ctx.save();
+      const crestY = topY + 13;
+      const scallopStep = 28;
+      const xMin = xStart + (hasLeftStair ? 2 : 14);
+      const xMax = xStart + runW - (hasRightStair ? 2 : 14);
+      // Soft shadow right underneath overhanging turf lip
+      ctx.fillStyle = 'rgba(20, 26, 38, 0.28)';
+      for (let sx = xMin; sx < xMax; sx += scallopStep) {
+        const wSeg = Math.min(scallopStep + 4, xMax - sx);
+        ctx.beginPath();
+        ctx.ellipse(sx + wSeg * 0.5, crestY + 5, wSeg * 0.56, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Sunlit scalloped grass-blade lip overhanging top rock blocks
+      ctx.fillStyle = 'rgba(124, 186, 74, 0.72)';
+      for (let sx = xMin; sx < xMax; sx += scallopStep) {
+        const wSeg = Math.min(scallopStep + 4, xMax - sx);
+        ctx.beginPath();
+        ctx.ellipse(sx + wSeg * 0.5, crestY + 1, wSeg * 0.54, 5.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(186, 232, 112, 0.44)';
+      for (let sx = xMin + 4; sx < xMax - 6; sx += scallopStep) {
+        ctx.fillRect(sx, crestY - 2, 14, 2.5);
+      }
+      ctx.restore();
+    }
+
     // Soft dark ambient-occlusion base strip grounding the cliff run into the lower meadow
     const aoY = topY + CLIFF_H + 2;
     const aoGrad = ctx.createLinearGradient(xStart, aoY - 6, xStart, aoY + 12);
@@ -458,6 +488,14 @@ export function drawHeightTierCliffsAndShadows(ctx, def, tierData, assets = {}) 
           cropL, 0, sw - cropL - cropR, sh,
           lx + padL, topY, TILE - padL - padR, CLIFF_H + 16,
         );
+      }
+      // Subtle riser micro-shadows & top-step catchlights for tactile stone depth
+      for (let st = 1; st <= 4; st++) {
+        const sy = topY + Math.round((CLIFF_H + 12) * (st / 4.6));
+        ctx.fillStyle = 'rgba(22, 18, 32, 0.16)';
+        ctx.fillRect(xStart + 6, sy, runW - 12, 3);
+        ctx.fillStyle = 'rgba(255, 250, 232, 0.22)';
+        ctx.fillRect(xStart + 8, sy - 2, runW - 16, 2);
       }
       ctx.restore();
     } else {
