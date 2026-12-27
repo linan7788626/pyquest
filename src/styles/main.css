@@ -2162,6 +2162,12 @@ kbd {
   font-size: 20px; color: #5b3a17;
   margin-bottom: 5px; text-align: center; letter-spacing: 1px;
 }
+.pause-details { margin: 6px 0; border: 1px solid rgba(255,236,184,.22); border-radius: 10px; background: rgba(12,21,42,.34); }
+.pause-details summary { cursor: pointer; list-style: none; padding: 9px 12px; color: #ffe7ad; font-weight: 700; }
+.pause-details summary::-webkit-details-marker { display: none; }
+.pause-details summary::before { content: '＋'; display: inline-block; width: 18px; color: #8ce8df; }
+.pause-details[open] summary::before { content: '−'; }
+.pause-section--inner { margin: 0; padding: 4px 10px 10px; border: 0; }
 .pause-section {
   background: #fffdf6; border: 2px solid #e2cfa9; border-radius: 11px;
   padding: 5px 10px; margin-bottom: 5px;

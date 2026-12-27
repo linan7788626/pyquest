@@ -922,17 +922,25 @@ export function stepWorldBoomerang(scene, _delta) {
     }
   }
 
-  // 4. Scoop & carry distant world pickups straight back to the hero (and collect Heart Pieces!)
+  // 4. Collectibles use a gentle, visible magnet so players do not need pixel-perfect alignment.
+  const magnetRadius = Math.max(132, Number(getRelicModifiers(G).pickupRadius) || 0);
   for (const it of (scene.interactables || [])) {
-    if (it.kind === 'heart_piece' && it.alive && dist2d(bx, by, it.x, it.y) < 92) {
+    if (it.kind === 'heart_piece' && it.alive && dist2d(bx, by, it.x, it.y) < magnetRadius) {
+      if (!it._magnetFx) {
+        it._magnetFx = true;
+        spawnHitSparks(scene, it.x, it.y - 24, { tint: 0xff9eb5, size: 150, duration: 260 });
+        scene.tweens?.add({ targets: it.sprite, scaleX: it.sprite.scaleX * 1.18, scaleY: it.sprite.scaleY * 1.18, duration: 130, yoyo: true, ease: 'Quad.easeOut' });
+      }
       scene.collectHeartPiece?.(it);
       if (unlockBounty(G, 'gale_boomerang')) saveGame();
     }
   }
   for (const pk of (scene.worldPickups || [])) {
     if (!pk.sprite?.active) continue;
-    if (!bm.carriedPickups.includes(pk) && dist2d(bx, by, pk.sprite.x, pk.sprite.y) < 88) {
+    if (!bm.carriedPickups.includes(pk) && dist2d(bx, by, pk.sprite.x, pk.sprite.y) < magnetRadius) {
       bm.carriedPickups.push(pk);
+      spawnHitSparks(scene, pk.sprite.x, pk.sprite.y - 18, { tint: pk.tint ?? 0xffe066, size: 120, duration: 220 });
+      scene.tweens?.add({ targets: pk.sprite, scaleX: pk.sprite.scaleX * 1.16, scaleY: pk.sprite.scaleY * 1.16, duration: 120, yoyo: true, ease: 'Quad.easeOut' });
       if (unlockBounty(G, 'gale_boomerang')) saveGame();
     }
   }
@@ -940,8 +948,8 @@ export function stepWorldBoomerang(scene, _delta) {
     if (!pk.sprite?.active) continue;
     pk.sprite.setPosition(bx, by);
     pk.sprite.body?.updateFromGameObject?.();
+    pk.sprite.setRotation?.((pk.sprite.rotation || 0) + 0.08);
   }
-
   if (pose.done) {
     for (const pk of bm.carriedPickups) {
       if (!pk.sprite?.active) continue;

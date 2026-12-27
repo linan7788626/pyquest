@@ -400,7 +400,7 @@ export function buildMasterTrialDungeon(T) {
     h,
     grid,
     colliding: [T.DWALL, T.VOID],
-    ambient: 0x0d0b22,
+    ambient: 0x070914,
     spawns: {
       start: { x: pc(midX - 0.5), y: px(h - 3.2) },
     },

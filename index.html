@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PyQuest · Python 冒险记 (v2.0.0-rc.1)</title>
+  <title>PyQuest · Python 冒险记 (v2.0.0)</title>
   <meta name="description" content="用织梦岛式微缩盒景动作冒险学习天文 Python（7 章地牢冒险 · P4A@UCAS 11 周 · 276 题 · 星途副职业 · 大师试炼殿）。Learn Python for Astronomy in a bilingual 2.5D action-RPG." />
   <meta name="theme-color" content="#2c2438" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PyQuest" />
-  <meta property="og:title" content="PyQuest · Python 冒险记 (v2.0.0-rc.1)" />
+  <meta property="og:title" content="PyQuest · Python 冒险记 (v2.0.0)" />
   <meta property="og:description" content="用织梦岛式微缩盒景动作冒险学习 Python 天文应用 · 7 章地牢冒险、11 周 276 题、星途副职业、实时 Python 沙盒与大师试炼殿。" />
   <meta property="og:url" content="https://linan7788626.github.io/pyquest/" />
   <meta property="og:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v2.0.0-rc.1)" />
+  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v2.0.0)" />
   <meta name="twitter:description" content="Learn Python for Astronomy in a bilingual Link's Awakening-inspired 2D action-RPG." />
   <meta name="twitter:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -216,7 +216,7 @@
             <div class="title-classroom-bar">
               <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
               <button type="button" id="btn-ta-open">📋 助教核验台 (TA Grader)</button>
-              <button type="button" id="btn-beta-notes">✦ v2.0.0-rc.1 版本说明</button>
+              <button type="button" id="btn-beta-notes">✦ v2.0.0 版本说明</button>
             </div>
             <div id="classroom-drawer" role="group" aria-label="Classroom Week Jump"></div>
           </div>
@@ -253,40 +253,44 @@
             <div class="pause-section" id="pause-gear-section">
               <div id="pause-gear-strip"></div>
             </div>
-            <div class="pause-section">
-              <div class="pause-sec-head" data-i18n="pause-audio-heading">音频设置</div>
-              <div class="vol-row"><label for="vol-master" data-i18n="vol-master-lbl">总音量</label><input id="vol-master" type="range" min="0" max="100" value="55" /></div>
-              <div class="vol-row"><label for="vol-bgm" data-i18n="vol-bgm-lbl">背景音乐</label><input id="vol-bgm" type="range" min="0" max="100" value="35" /></div>
-              <div class="vol-row"><label for="vol-sfx" data-i18n="vol-sfx-lbl">战斗音效</label><input id="vol-sfx" type="range" min="0" max="100" value="70" /></div>
-              <div class="pause-toggle-row">
-                <button class="btn" id="pause-mute" type="button">🔊 声音：开</button>
-                <button class="btn" id="pause-fx-toggle" type="button" aria-pressed="true">✨ 景深：开</button>
-                <button class="btn" id="pause-shake-toggle" type="button" aria-pressed="true">📳 震屏：开</button>
-                <button class="btn" id="pause-tod-toggle" type="button" data-tod="auto">🌅 光照：自动</button>
-                <button class="btn" id="pause-perf-toggle" type="button" data-perf="auto">⚡ 性能：自动</button>
-                <button class="btn" id="pause-text-scale" type="button" data-scale="sm">🔤 字号：标准</button>
+            <details class="pause-details">
+              <summary data-i18n="pause-audio-heading">设置</summary>
+              <div class="pause-section pause-section--inner">
+                <div class="vol-row"><label for="vol-master" data-i18n="vol-master-lbl">总音量</label><input id="vol-master" type="range" min="0" max="100" value="55" /></div>
+                <div class="vol-row"><label for="vol-bgm" data-i18n="vol-bgm-lbl">音乐</label><input id="vol-bgm" type="range" min="0" max="100" value="35" /></div>
+                <div class="vol-row"><label for="vol-sfx" data-i18n="vol-sfx-lbl">音效</label><input id="vol-sfx" type="range" min="0" max="100" value="70" /></div>
+                <div class="pause-toggle-row">
+                  <button class="btn" id="pause-mute" type="button">🔊 声音</button>
+                  <button class="btn" id="pause-fx-toggle" type="button" aria-pressed="true">✨ 景深</button>
+                  <button class="btn" id="pause-shake-toggle" type="button" aria-pressed="true">📳 震屏</button>
+                  <button class="btn" id="pause-tod-toggle" type="button" data-tod="auto">🌅 光照</button>
+                  <button class="btn" id="pause-perf-toggle" type="button" data-perf="auto">⚡ 性能</button>
+                  <button class="btn" id="pause-text-scale" type="button" data-scale="sm">🔤 字号</button>
+                </div>
               </div>
-            </div>
-            <div class="pause-section">
-              <div class="pause-sec-head" data-i18n="pause-controls-heading">键盘操作</div>
-              <div id="pause-controls-list"></div>
-            </div>
+            </details>
+            <details class="pause-details">
+              <summary data-i18n="pause-controls-heading">操作</summary>
+              <div class="pause-section pause-section--inner"><div id="pause-controls-list"></div></div>
+            </details>
             <div class="pause-section" id="pause-cloak-section" style="display:none">
               <div class="pause-sec-head" data-i18n="pause-cloak-heading">勇者披风（探索宝箱解锁）</div>
               <div id="pause-cloak-list"></div>
             </div>
-            <div class="pause-section">
-              <div class="pause-sec-head" data-i18n="pause-save-heading">便携存档备份（换电脑不丢进度）</div>
+            <details class="pause-details">
+              <summary data-i18n="pause-save-heading">存档</summary>
+              <div class="pause-section pause-section--inner">
               <div class="pause-save-row">
                 <button class="btn" id="pause-export-save" type="button" data-i18n="pause-export-save">💾 导出存档</button>
                 <button class="btn" id="pause-import-save" type="button" data-i18n="pause-import-save">📂 导入存档</button>
                 <button class="btn" id="pause-feedback-btn" type="button" data-i18n="pause-feedback-btn">🐞 问题反馈</button>
                 <input id="pause-import-file" type="file" accept=".json,application/json" style="display:none" />
               </div>
-              <div id="pause-save-status" aria-live="polite"></div>
-            </div>
+                <div id="pause-save-status" aria-live="polite"></div>
+              </div>
+            </details>
             <div class="pause-actions">
-              <button class="btn primary" id="pause-resume" type="button" data-i18n="pause-resume">继续冒险</button>
+              <button class="btn primary" id="pause-resume" type="button" data-i18n="pause-resume">继续</button>
               <button class="btn" id="pause-starpath" type="button">✦ 星途 (Lv.1)</button>
               <button class="btn" id="pause-book" type="button" data-i18n="pause-book">Python 魔典</button>
               <button class="btn" id="pause-map" type="button" data-i18n="pause-map">世界地图</button>

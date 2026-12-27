@@ -24,7 +24,7 @@ export const ASTRAL_RELICS = Object.freeze({
     nameZh: '月影星盘',
     nameEn: 'Lunar Astrolabe',
     descZh: 'Python 战技冷却 -20%，周围 155px 掉落物自动磁吸',
-    descEn: 'Python Skill cooldown -20%, gentle 155px pickup magnet',
+    descEn: 'Python Skill cooldown -20%, gentle 180px pickup magnet',
     skillCooldownMult: 0.8,
     magnetRadius: 155,
   }),
@@ -61,6 +61,7 @@ export function purchaseRelic(state, relicId) {
 
 /** Compute combined passive gameplay modifiers from unlocked Astral Relics */
 export function getRelicModifiers(state) {
+  const pickupRadius = hasRelic(state, 'lunar_astrolabe') ? 180 : 132;
   const hasSun = hasRelic(state, 'solar_amulet');
   const hasMoon = hasRelic(state, 'lunar_astrolabe');
   return {

@@ -106,7 +106,7 @@ export default class MasterTrialScene extends WorldScene {
     if (this.boss?.active) {
       this.boss.maxHp = 32;
       this.boss.hp = 32;
-      setActorRimGlow(this, this.boss, { active: true, color: 0xffd257, outerStrength: 2.3, innerStrength: 0.5 });
+      setActorRimGlow(this, this.boss, { active: true, color: 0xb48cff, outerStrength: 1.45, innerStrength: 0.28 });
     }
 
     this.rushHudEl = document.getElementById('bossrush-hud');
