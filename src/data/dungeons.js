@@ -62,7 +62,7 @@ export const CHAPTER_DUNGEON_GEAR = Object.freeze({
  *   Row 1..8:   [ BOSS ARENA — custom biome geometry & pillars ]
  *   Row 9:      Masonry Boss Wall with Locked Key Door at center [midX, midX+1]
  *   Row 10..18: [ WEST WING (Item/Puzzle) | CENTRAL HALL (Boss Rune) | EAST WING (Small Key Vault) ]
- *   Row 19:     Inner Entry Partition with 3 doorways (West, Center, East)
+ *   Row 19:     Entry partition; each chapter connects a different set of wings.
  *   Row 20..24: [ ENTRY VESTIBULE — torches, heal rune, exit portal ]
  */
 export function buildMultiRoomDungeon(ch, T) {
@@ -82,12 +82,18 @@ export function buildMultiRoomDungeon(ch, T) {
   // 1. Boss Chamber Partition (y = 9) — single 2-tile central archway [midX-1, midX]
   hWall(grid, bossWallY, 1, w - 2, [midX - 1, midX], T);
 
-  // 2. Entry Vestibule Partition (y = 19) — West wing door [4,5], Central door [midX-1,midX], East wing door [w-6,w-5]
-  hWall(grid, entryWallY, 1, w - 2, [4, 5, midX - 1, midX, w - 6, w - 5], T);
-
-  // 3. West & East Wing Interior Dividers (y = 10..18) — side connecting doorways at y = 14..15
-  vWall(grid, westDivX, bossWallY + 1, entryWallY - 1, [14, 15], T);
-  vWall(grid, eastDivX, bossWallY + 1, entryWallY - 1, [14, 15], T);
+  // Wing routes vary while preserving the camera's partition coordinates.
+  const route = {
+    3: { entrances: [5, 16, 27], west: [15], east: [15], tint: 0x8cd8ff },
+    4: { entrances: [5], west: [13], east: [17], tint: 0xff9a53 },
+    5: { entrances: [27], west: [17], east: [12], tint: 0x69ffd7 },
+    6: { entrances: [5, 27], west: [12, 17], east: [12, 17], tint: 0xb29bff },
+    7: { entrances: [16], west: [13, 17], east: [13, 17], tint: 0xffdc89 },
+  }[ch.id];
+  const openings = centers => centers.flatMap(c => [c - 1, c]);
+  hWall(grid, entryWallY, 1, w - 2, openings(route.entrances), T);
+  vWall(grid, westDivX, bossWallY + 1, entryWallY - 1, openings(route.west), T);
+  vWall(grid, eastDivX, bossWallY + 1, entryWallY - 1, openings(route.east), T);
 
   // 4. Custom Biome Chasms (strictly away from spawns, doorways, chests, and boss arena!)
   // 2×2 abyssal chasm flanks in the West & East wings for Bow / Feather / Boomerang puzzles
@@ -256,6 +262,13 @@ export function buildMultiRoomDungeon(ch, T) {
     key: ch.lairKey,
     name: ch.lairName,
     multiRoom: true,
+    thresholdTint: route.tint,
+    thresholds: [
+      [px(midX), pc(bossWallY)],
+      ...route.entrances.map(x => [px(x), pc(entryWallY)]),
+      ...route.west.map(y => [pc(westDivX), px(y)]),
+      ...route.east.map(y => [pc(eastDivX), px(y)]),
+    ],
     roomCount: 6,
     ...(isCapstoneSanctum ? {
       floorTexture: 'sf_tile_sanctum_marble',

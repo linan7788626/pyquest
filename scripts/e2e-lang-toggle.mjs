@@ -69,7 +69,7 @@ check(CJK.test(await page.locator('#title .subtitle').textContent()),
   '标题页切回 zh 后副标题恢复中文原文');
 
 // ---- 开始游戏（zh）----
-await page.click('#btn-start');
+await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
 await page.waitForTimeout(1200);
 check(await page.locator('#game canvas').count() > 0, '画布已创建');
 await page.evaluate(() => window.__PYQUEST__.godmode()); // 免伤免击退

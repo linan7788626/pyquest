@@ -234,6 +234,7 @@ async function runChapterE2E(chapterId) {
       await page.goto(BASE);
       await page.waitForFunction(() => window.__PYQUEST__?.scene('Boot')?.sys.settings.status === 5);
       await click('#btn-start');
+      await click('#nova-skip');
       await waitForScene(CHAPTERS[0].fieldKey);
       check(await activeKey() === CHAPTERS[0].fieldKey, '新游戏从村庄开始');
     },

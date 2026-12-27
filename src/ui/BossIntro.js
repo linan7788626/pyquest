@@ -6,6 +6,7 @@
 // ============================================================
 import { t } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
+import { bgm } from '../audio/bgm.js';
 
 export const BOSS_EPITHETS = Object.freeze({
   1: { zh: '第一章 · 数据地牢守望者', en: 'Chapter 1 · Warden of the Data Dungeon' },
@@ -28,14 +29,14 @@ export function showBossIntro({ nameZh, nameEn, subZh = '', subEn = '', duration
   if (titleEl) titleEl.textContent = t(nameZh || 'BOSS', nameEn || nameZh || 'BOSS');
   if (subEl) subEl.textContent = t(subZh, subEn);
   sfx.bossIntro?.();
+  bgm.duckForSting(durationMs);
+  document.addEventListener('keydown', hideBossIntro);
+  document.addEventListener('pointerdown', hideBossIntro);
   clearTimeout(hideTimer);
   el.classList.remove('show', 'bars-only');
   void el.offsetWidth;
   el.classList.add('show');
-  hideTimer = setTimeout(() => {
-    el.classList.remove('show', 'bars-only');
-    hideTimer = 0;
-  }, Math.max(900, durationMs));
+  hideTimer = setTimeout(hideBossIntro, Math.max(900, durationMs));
 }
 
 /** Dramatic cinema letterbox bars without nameplate (for slow-motion Boss Defeat purification) */
@@ -43,7 +44,7 @@ export function showCinemaBarsOnly(durationMs = 1050) {
   if (typeof document === 'undefined') return;
   const el = document.getElementById('boss-intro');
   if (!el) return;
-  clearTimeout(hideTimer);
+  hideBossIntro();
   el.classList.remove('show');
   el.classList.add('bars-only');
   void el.offsetWidth;
@@ -58,6 +59,8 @@ export function hideBossIntro() {
   clearTimeout(hideTimer);
   hideTimer = 0;
   if (typeof document !== 'undefined') {
+    document.removeEventListener('keydown', hideBossIntro);
+    document.removeEventListener('pointerdown', hideBossIntro);
     document.getElementById('boss-intro')?.classList.remove('show', 'bars-only');
   }
 }

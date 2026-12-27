@@ -33,7 +33,7 @@ await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(1400);
-await page.click('#btn-start');
+await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
 await page.waitForTimeout(1200);
 
 // ---- 1. 对话：新档长老教学台词（含 kbd 键帽），入场动画结束后稳定态 ----

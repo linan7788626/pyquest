@@ -1714,6 +1714,20 @@ kbd {
     radial-gradient(66% 58% at 50% 42%, rgba(16, 14, 28, .26) 0%, rgba(14, 12, 26, .46) 56%, rgba(12, 10, 22, .72) 100%);
 }
 #title.title-live-diorama .stars { opacity: .26; }
+#title.title-live-diorama {
+  background: linear-gradient(180deg, #050f27ed, #132847ab 38%, #0b192964 66%, #081123d9);
+}
+.nova-sky { position: relative; width: 248px; height: 54px; pointer-events: none; }
+.nova-sky i { position: absolute; left: 50%; top: 22px; width: 6px; height: 6px; border-radius: 50%; background: #fff8d9; box-shadow: -112px 10px #adc9e1, -80px -9px #ffebbe, -43px 5px #adc9e1, 43px 5px #adc9e1, 80px -9px #ffebbe, 112px 10px #adc9e1; }
+.nova-sky i::after { content: '✦'; position: absolute; inset: -20px; font: 46px/46px Georgia,serif; text-align: center; color: #fff2c0; text-shadow: 0 0 12px #ffd068, 0 0 34px #ffb235; }
+#title .nova-sky i::after { animation: nova-fade 3s ease-in forwards; }
+#title .title-emblem { display: none; }
+#title h1 { font-family: Georgia, serif; }
+#victory .nova-sky { display: none; }
+#victory.nova-restored .nova-sky { display: block; position: absolute; left: 50%; top: -60px; transform: translateX(-50%); }
+#victory.nova-restored .nova-sky i::after { animation: nova-fade 1.4s ease-out reverse; }
+@keyframes nova-fade { 0%, 40% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.15); } }
+@media (prefers-reduced-motion: reduce) { #title .nova-sky i::after, #victory.nova-restored .nova-sky i::after { animation: none; } }
 #title.title-live-diorama .keys,
 #title.title-live-diorama .title-sub-actions button,
 #title.title-live-diorama .title-classroom-bar button {
@@ -1765,6 +1779,29 @@ kbd {
   box-shadow: inset 0 1px 0 rgba(255,244,214,.16), 0 10px 24px rgba(0,0,0,.30);
 }
 #title .keys b { color: var(--gold); }
+.nova-guide { position: relative; color: #fff1cb; text-align: center; cursor: pointer; }
+.nova-guide .keys { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); width: 760px; }
+#title .nova-guide .keys { background: #171931; }
+.nova-terminal { width: min(440px, 90vw); max-height: 90dvh; box-sizing: border-box; overflow: auto; margin: auto; padding: 22px; background: #10243a; color: #ffedc5; border: 2px solid #e8be76; border-radius: 18px; font: 16px/1.5 system-ui; pointer-events: auto; }
+.nova-terminal::backdrop { background: #08163066; }
+.nova-terminal h2 { margin: 0; font: bold 24px Georgia, serif; }
+.nova-terminal pre { padding: 14px; background: #08182c; color: #a2ffeb; border-radius: 10px; font: 16px/1.7 monospace; }
+.nova-terminal input { width: 55px; color: #ffdf91; background: #24415e; border: 1px solid; font: inherit; }
+.nova-terminal button { font-size: 14px; padding: 8px 12px; margin: 3px; }
+.nova-terminal [role=status]:empty { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #boss-intro, #boss-intro *, #victory .seal-paper, .nova-terminal { animation: none !important; transition: none !important; }
+}
+.nova-terminal textarea { width: 100%; box-sizing: border-box; padding: 12px; color: #a2ffeb; background: #08182c; border: 1px solid #73c4bc; font: 16px/1.5 monospace; }
+.nova-terminal [role=status] { max-height: 6em; overflow: auto; overflow-wrap: anywhere; }
+#nova-observatory { margin: auto; padding: 24px; width: min(430px, 88vw); max-height: 92dvh; overflow: auto; box-sizing: border-box; pointer-events: auto; text-align: center; color: #ffeec1; background: linear-gradient(145deg,#192e49f7,#0d142afc); border: 1px solid #d8b779; border-radius: 22px; font: 16px/1.5 Georgia,serif; }
+#nova-observatory::backdrop { background: #07132655; }
+#nova-observatory h2 { font-size: 22px; margin: 0; }
+#nova-observatory input { display: block; width: 88%; margin: 10px auto; accent-color: #ffc668; }
+#nova-observatory button { margin: 4px; padding: 9px 14px; font-size: 14px; }
+.nova-chart { display: flex; justify-content: space-between; margin: 12px 0; font-size: 26px; align-items: center; }
+.nova-chart span { width: 14%; line-height: 48px; border: 2px solid transparent; border-radius: 50%; }
+.nova-chart .aim { border-color: #84eadd; color: #84eadd; box-shadow: 0 0 18px #4aded944; }
 #btn-start {
   margin-top: 8px; font-size: var(--fs-display); letter-spacing: 4px;
   padding: 11px 44px; border-radius: 14px;

@@ -83,7 +83,7 @@ try {
   await page.reload({ waitUntil: 'networkidle', timeout: 20000 });
   reloadedAfterBoot = false;
   await page.waitForTimeout(1500);
-  await page.click('#btn-start');
+  await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
   await page.waitForTimeout(1500);
   await page.waitForFunction(() => {
     const pq = window.__PYQUEST__;

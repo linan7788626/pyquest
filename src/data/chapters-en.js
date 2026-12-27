@@ -29,7 +29,7 @@ export const CHAPTERS_EN = {
     },
     npcLines: {
       new: ({ cp }) => [
-        'Welcome to Nova Village, hero! The magic of this continent is powered by "Python spells".',
+        'Last night the first northern star went dark. The bridge fell with it. Wake it with Python and recover my lens from the pond.',
         'Move with [Arrow keys] or [WASD], swing your sword with [J] or [Space], and press [E] near glowing things to interact.',
         'Five rune stones are scattered around the village. Answer their Python questions to earn code shards.',
         `Collect ${cp.shardsNeeded} shards and the stone gate to the north will open. The Royal Data Slime King dwells deep in the dungeon… Go!`,
@@ -56,7 +56,7 @@ export const CHAPTERS_EN = {
     },
     victory: {
       title: '🎉 Chapter 1 Complete!',
-      text: 'You defeated the Royal Data Slime King<br />and mastered variables, operators, strings, lists and tuples!',
+      text: 'The Slime King dissolves into starlight and rises into the northern sky.<br />The bells of Nova ring again. Far above the Forest of Functions, another star begins to fade…',
       next: '▶ Enter Chapter 2 · Forest of Functions',
     },
   },

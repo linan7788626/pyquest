@@ -224,6 +224,7 @@ export function loadGame() {
           bossShielded: anyDone ? false : saved.bossShielded !== false,
           bossDefeated: !!saved.bossDefeated || anyDone,
           done: !!saved.done || anyDone,
+          ...(ch.id === 1 && saved.bridgeBuilt === true ? { bridgeBuilt: true, lensFound: saved.lensFound === true } : {}),
         };
       }
       const savedStat = d.chapterStats && (d.chapterStats[ch.id] || legacyIds.map((lid) => d.chapterStats[lid]).find(Boolean));

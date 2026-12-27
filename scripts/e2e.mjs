@@ -37,6 +37,15 @@ await shot('01-title');
 
 // ---- 开始游戏 ----
 await page.click('#btn-start');
+await page.click('#nova-observe');
+check((await page.locator('#nova-observatory [role=status]').textContent()).includes('发光'), '亮星不能修复缺口');
+await page.locator('#nova-observatory input').press('ArrowRight');
+await page.locator('#nova-observatory input').press('ArrowRight');
+await page.click('#nova-observe');
+check((await page.locator('#nova-observatory [role=status]').textContent()).includes('45°'), '发现缺失的星');
+await page.screenshot({path:'test-results/observatory.png'});
+await page.click('#nova-observe');
+await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
 await page.waitForTimeout(1200);
 check(await page.locator('#game canvas').count() > 0, '画布已创建');
 check(await page.locator('#title.hidden').count() === 1, '标题画面已关闭');

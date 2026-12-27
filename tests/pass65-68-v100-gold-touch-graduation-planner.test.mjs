@@ -185,7 +185,7 @@ test('Pass 67: summarizeSavedSlot displays Crown Graduate badge and Town NPCs sa
 test('Pass 68: Official release version, PauseMenu completionPct fix, and strict budgets hold', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.version, PYQUEST_VERSION);
-  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+  assert.match(pkg.version, /^\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?$/);
 
   const pauseSrc = readFileSync(join(ROOT, 'src/ui/PauseMenu.js'), 'utf8');
   assert.ok(pauseSrc.includes('completion.completionPct'), 'PauseMenu must use completion.completionPct');

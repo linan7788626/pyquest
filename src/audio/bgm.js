@@ -291,7 +291,9 @@ function ensureFadeLoop() {
 
 function applyStreamPlaybackRate(el) {
   if (!el) return;
-  const rate = (intensity === 'enraged' && (currentTrack === 'boss' || currentTrack === 'final_boss')) ? 1.07 : 1.0;
+  const battle = currentTrack === 'boss' || currentTrack === 'final_boss';
+  const rate = battle && intensity === 'enraged' ? 1.07
+    : !battle && adaptiveCombat.isLive() && !isModalDucked() ? 1.035 : 1;
   try {
     if (Math.abs((el.playbackRate || 1) - rate) > 0.005) el.playbackRate = rate;
   } catch { /* ignore */ }
@@ -593,7 +595,14 @@ export const bgm = {
     syncStreamState();
   },
   setCombatActive(active, nowMs = Date.now()) {
-    return adaptiveCombat.setActive(Boolean(active), nowMs);
+    const wanted = adaptiveCombat.setActive(Boolean(active), nowMs);
+    if (activeAudio && wanted !== adaptiveCombat.isLive() && (currentTrack === 'field' || currentTrack === 'dungeon')) {
+      // Match the rendered 4/4 tracks, not the procedural fallback's step duration.
+      const bpm = currentTrack === 'field' ? 120 : 94;
+      const step = Math.floor(activeAudio.currentTime * bpm / 60);
+      if (adaptiveCombat.onStep(step, nowMs) === wanted) applyStreamPlaybackRate(activeAudio);
+    }
+    return wanted;
   },
   isCombatLayerLive() {
     return adaptiveCombat.isLive();

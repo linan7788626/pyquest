@@ -10,15 +10,21 @@ export async function regression(base) {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.fulfill({status:200,body:''}));
  try {
- await page.goto(base);await page.waitForFunction(()=>window.__PYQUEST__?.scene('Boot')?.sys.settings.status===5);await page.locator('#btn-start').click();await page.waitForFunction(()=>!!window.__PYQUEST__?.active()?.player);
+ const waitTitle = () => page.locator('#title.title-live-diorama:not(.hidden) #btn-start').waitFor();
+ await page.goto(base);await waitTitle();await page.locator('#btn-start').click(); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');await page.waitForFunction(()=>!!window.__PYQUEST__?.active()?.player);
  await page.evaluate(async()=>{const{G}=await import('/src/core/state.js');const{saveGame}=await import('/src/core/save.js');G.current=4;for(let i=1;i<=3;i++)G.progress[i].done=true;saveGame();});
- await page.reload();await page.waitForFunction(()=>window.__PYQUEST__?.scene('Boot')?.sys.settings.status===5);await page.reload();await page.waitForFunction(()=>window.__PYQUEST__?.scene('Boot')?.sys.settings.status===5);
+ for (let reload = 0; reload < 2; reload++) {
+   await page.reload({ waitUntil: 'commit' });
+   await waitTitle();
+ }
  assert((await page.locator('#btn-start').textContent()).includes('第4章'));checks.push('title refresh preserves save');
  await page.locator('#btn-start').click();await page.waitForFunction(()=>window.__PYQUEST__?.active()?.player);
  await page.evaluate(async()=>{const{showVictory}=await import('/src/ui/modal.js');const{getChapter}=await import('/src/data/chapters.js');showVictory(getChapter(3));});
- await page.locator('#btn-restart').click();await page.locator('#confirm-ok').click();await page.waitForLoadState();await page.waitForFunction(()=>window.__PYQUEST__?.scene('Boot')?.sys.settings.status===5);
+ await page.locator('#btn-restart').click();await page.locator('#confirm-ok').click();await waitTitle();
  assert.equal(await page.locator('#btn-start').textContent(),'开始冒险');checks.push('restart remains cleared after real reload');
- await page.locator('#btn-start').click();await page.waitForFunction(()=>window.__PYQUEST__?.active()?.player);
+ await page.locator('#btn-start').click();
+ await page.click('#nova-skip');
+ await page.waitForFunction(()=>window.__PYQUEST__?.active()?.scene.key === 'Village');
  assert.equal(await page.evaluate(()=>window.__PYQUEST__.active().npc.sprite.texture.key),'monk_idle');
  await page.screenshot({path:'test-results/nli-elder.png'});checks.push('NLI elder (monk_idle) used in game');
 // Task 4 崖面 overlay：纹理缓存存在 + 整层压顶 depth 高于玩家（键名=CLIFF_RECIPE+def.key，同 groundCacheKey 的场景标识段）。
@@ -44,6 +50,20 @@ assert(cliff.overlay&&cliff.overlay.key==='nli02-cliff-v4:Village'&&cliff.overla
  await page.locator('#sb-close').click();
  await page.waitForFunction(() => !window.__PYQUEST__.active().spellbook.isOpen);
  checks.push('chapter 7 shows both weeks and opens the week 11 lab');
+ const sizes = await page.evaluate(() => {
+   const s = window.__PYQUEST__.active();
+   const measure = tier => {
+     window.__PYQUEST_APPLY_PERF_TIER__(tier);
+     const c = s.cameras.main;
+     return [s.game.canvas.width, s.game.canvas.height, c.width / c.zoom, c.height / c.zoom];
+   };
+   const samples = [measure('high'), measure('low'), measure('high')];
+   window.__PYQUEST_APPLY_PERF_TIER__();
+   return samples;
+ });
+ assert.deepEqual(sizes[0], sizes[2]);
+ assert.deepEqual(sizes[1], [sizes[0][0]/2, sizes[0][1]/2, ...sizes[0].slice(2)]);
+ checks.push('low-power canvas uses one quarter the pixels without cropping the world');
  // Real keyboard movement rather than teleporting the behavior under test.
  const start=await page.evaluate(()=>{const s=window.__PYQUEST__.active();s.player.invulUntil=1e12;return s.player.x;});
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(100);await page.keyboard.up('ArrowRight');

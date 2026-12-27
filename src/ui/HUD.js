@@ -313,6 +313,10 @@ export class HUD {
     if (allDone) objective = `${ICON.star}${t('全部通关！自由探索吧', 'All chapters clear! Explore freely')}`;
     else if (phase === PHASE.DONE) objective = next ? t(`本章通关！前往${next.fieldName}`, `Chapter clear! Head for ${L(next).fieldName}`) : t('本章通关！', 'Chapter clear!');
     else if (phase === PHASE.OPEN) objective = t(`进入${ch.lairName}，击败${ch.bossName}！`, `Enter the ${ch.lairName} and defeat the ${ch.bossName}!`);
+    else if (ch.id === 1 && !cp(1).shards && !cp(1).lensFound) {
+      objective = cp(1).bridgeBuilt ? t('走过星桥，取回星镜', 'Cross the bridge to the lens')
+        : t('向西走，到池边修复星桥', 'Repair the bridge at the western pond');
+    }
     else objective = t(`收集${ch.shardLabel}，解开巢穴封印`, `Collect ${ch.shardLabel} to break the lair seal`);
     this.objectiveEl.innerHTML = objective;
     const coins = G.coins || 0;

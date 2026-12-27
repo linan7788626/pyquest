@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PyQuest · Python 冒险记 (v1.2.1)</title>
+  <title>PyQuest · Python 冒险记 (v2.0.0-rc.1)</title>
   <meta name="description" content="用织梦岛式微缩盒景动作冒险学习天文 Python（7 章地牢冒险 · P4A@UCAS 11 周 · 276 题 · 星途副职业 · 大师试炼殿）。Learn Python for Astronomy in a bilingual 2.5D action-RPG." />
   <meta name="theme-color" content="#2c2438" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PyQuest" />
-  <meta property="og:title" content="PyQuest · Python 冒险记 (v1.2.1)" />
+  <meta property="og:title" content="PyQuest · Python 冒险记 (v2.0.0-rc.1)" />
   <meta property="og:description" content="用织梦岛式微缩盒景动作冒险学习 Python 天文应用 · 7 章地牢冒险、11 周 276 题、星途副职业、实时 Python 沙盒与大师试炼殿。" />
   <meta property="og:url" content="https://linan7788626.github.io/pyquest/" />
   <meta property="og:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v1.2.1)" />
+  <meta name="twitter:title" content="PyQuest · Python 冒险记 (v2.0.0-rc.1)" />
   <meta name="twitter:description" content="Learn Python for Astronomy in a bilingual Link's Awakening-inspired 2D action-RPG." />
   <meta name="twitter:image" content="https://linan7788626.github.io/pyquest/og-banner.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -190,17 +190,20 @@
             <button class="lp-opt" type="button" data-lang-opt="zh" aria-pressed="true">中文</button>
             <button class="lp-opt" type="button" data-lang-opt="en" aria-pressed="false">EN</button>
           </div>
+          <div class="nova-sky" aria-hidden="true"><i></i></div>
           <div class="title-emblem" aria-hidden="true">
             <span class="title-emblem-wing">✦</span>
             <img id="title-crest-img" src="./anim/sf_castle_large.webp" alt="" decoding="async" />
             <span class="title-emblem-wing">✦</span>
           </div>
           <h1>PyQuest</h1>
-          <div class="subtitle" data-i18n="subtitle">用塞尔达式动作冒险学习 Python 天文应用</div>
+          <div class="subtitle" data-i18n="subtitle">消逝的星空 · Python 天文冒险</div>
+          <details class="nova-guide"><summary data-i18n="nova-guide">操作指南</summary>
           <div class="keys" data-i18n="keys">
             <kbd>WASD</kbd> 移动 · <kbd>J</kbd> 挥剑 · <kbd>L</kbd> 举盾 · <kbd>Shift</kbd> 冲刺 · <kbd>E</kbd> 交互/举桶 · <kbd>I</kbd>/<kbd>U</kbd>/<kbd>O</kbd> 秘宝 · <kbd>Q</kbd>/<kbd>R</kbd> 战技 · <kbd>Esc</kbd> 改键<br />
             7 章地牢冒险 · 7 位零复用首领 · 完整覆盖 P4A@UCAS 十一周（276 题 + 实操沙盒 + 星途副职业）！
           </div>
+          </details>
           <div id="title-save-slot" class="title-save-slot hidden" aria-hidden="true"></div>
           <button class="btn primary" id="btn-start">开始冒险</button>
           <div class="title-sub-actions">
@@ -213,7 +216,7 @@
             <div class="title-classroom-bar">
               <button type="button" id="btn-classroom-toggle">🎓 课堂按周直达 (Week 1–11)</button>
               <button type="button" id="btn-ta-open">📋 助教核验台 (TA Grader)</button>
-              <button type="button" id="btn-beta-notes">✦ v1.2.1 版本说明</button>
+              <button type="button" id="btn-beta-notes">✦ v2.0.0-rc.1 版本说明</button>
             </div>
             <div id="classroom-drawer" role="group" aria-label="Classroom Week Jump"></div>
           </div>
@@ -223,6 +226,7 @@
         <div id="victory" class="hidden">
           <div class="seal-paper">
             <div class="seal-band">
+            <div class="nova-sky" aria-hidden="true"><i></i></div>
               <h1 id="victory-title">冒险成功！</h1>
             </div>
             <div class="victory-stamp" aria-hidden="true"></div>

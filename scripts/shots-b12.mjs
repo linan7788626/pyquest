@@ -93,7 +93,7 @@ console.log('== 桌面 1200×800 ==');
   await page.screenshot({ path: 'scripts/shots/b12-d1-title.png' });
   console.log('📷 b12-d1-title.png');
 
-  await page.click('#btn-start');
+  await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
   await page.waitForTimeout(1300);
   await page.evaluate(() => { window.__PYQUEST__.setShards(1, 3); });
   await page.waitForTimeout(400);
@@ -122,7 +122,7 @@ console.log('== 桌面 1000×700（对照 b9-03）==');
 {
   const page = await makePage(1000, 700);
   await assertScale(page, '1000×700');
-  await page.click('#btn-start');
+  await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
   await page.waitForTimeout(1300);
   await page.keyboard.press('Tab');
   await page.waitForTimeout(600);
@@ -146,7 +146,7 @@ console.log('== 移动竖屏 375×667 ==');
   await page.screenshot({ path: 'scripts/shots/b12-m1-title.png' });
   console.log('📷 b12-m1-title.png');
 
-  await page.click('#btn-start');
+  await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
   await page.waitForTimeout(1300);
   await page.evaluate(() => { window.__PYQUEST__.setShards(1, 3); });
   await page.waitForTimeout(400);
@@ -181,7 +181,7 @@ console.log('== 移动横屏 667×375 ==');
   const page = await makePage(667, 375);
   const sc = await assertScale(page, '667×375');
   check(!sc.portrait, '667×375：非竖屏');
-  await page.click('#btn-start');
+  await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
   await page.waitForTimeout(1300);
   await openQuiz(page);
   check(await page.locator('#quiz-backdrop.show').count() === 1, '667×375：quiz 打开');

@@ -679,7 +679,7 @@ function drawRoundedPaver(g, cx, cy, w, h, r) {
  *  - Spacious, softly-beveled warm sandstone stepping flagstones set flush into open packed earth
  *    (strictly clipped >=30px inside road edges and clear of pond banks; zero cobble mosaic noise!)
  */
-function drawStorybookPathDetails(ctx, def, isPlaza, seedBase) {
+function drawStorybookPathDetails(ctx, def, isPlaza, seedBase, pathMask) {
   const fullW = def.w * TILE;
   const fullH = def.h * TILE;
 
@@ -689,42 +689,20 @@ function drawStorybookPathDetails(ctx, def, isPlaza, seedBase) {
   const crownMask = buildFeatheredUnionMask(def.w, def.h, def.grid, isPlaza, 44, 24, 16, 12);
   paintThroughMask(ctx, fullW, fullH, 'rgba(255, 246, 218, 0.12)', crownMask, 1.0);
 
-  // 1b. Switch Link's Awakening recessed road lip shadow (north/west grass overhang) + warm SE bevel
-  ctx.save();
-  for (let ty = 0; ty < def.h; ty++) {
-    for (let tx = 0; tx < def.w; tx++) {
-      if (def.grid[ty][tx] !== T.PATH) continue;
-      const x0 = tx * TILE;
-      const y0 = ty * TILE;
-      const nGrass = ty > 0 && def.grid[ty - 1][tx] !== T.PATH && !isWater(def.grid[ty - 1][tx]);
-      const wGrass = tx > 0 && def.grid[ty][tx - 1] !== T.PATH && !isWater(def.grid[ty][tx - 1]);
-      const sGrass = ty + 1 < def.h && def.grid[ty + 1][tx] !== T.PATH && !isWater(def.grid[ty + 1][tx]);
-      const eGrass = tx + 1 < def.w && def.grid[ty][tx + 1] !== T.PATH && !isWater(def.grid[ty][tx + 1]);
-      if (nGrass) {
-        const g = ctx.createLinearGradient(0, y0 + 10, 0, y0 + 28);
-        g.addColorStop(0, 'rgba(42, 36, 24, 0.24)');
-        g.addColorStop(1, 'rgba(42, 36, 24, 0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x0 + (wGrass ? 18 : 0), y0 + 10, TILE - (wGrass ? 18 : 0) - (eGrass ? 18 : 0), 18);
-      }
-      if (wGrass) {
-        const g = ctx.createLinearGradient(x0 + 10, 0, x0 + 26, 0);
-        g.addColorStop(0, 'rgba(42, 36, 24, 0.20)');
-        g.addColorStop(1, 'rgba(42, 36, 24, 0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x0 + 10, y0 + (nGrass ? 18 : 0), 16, TILE - (nGrass ? 18 : 0) - (sGrass ? 18 : 0));
-      }
-      if (sGrass) {
-        ctx.fillStyle = 'rgba(255, 248, 224, 0.16)';
-        ctx.fillRect(x0 + (wGrass ? 18 : 0), y0 + TILE - 18, TILE - (wGrass ? 18 : 0) - (eGrass ? 18 : 0), 5);
-      }
-      if (eGrass) {
-        ctx.fillStyle = 'rgba(255, 248, 224, 0.12)';
-        ctx.fillRect(x0 + TILE - 18, y0 + (nGrass ? 18 : 0), 5, TILE - (nGrass ? 18 : 0) - (sGrass ? 18 : 0));
-      }
-    }
+  // Subtract a shifted copy of the entire road silhouette. Unlike per-cell strips,
+  // the inset shadow follows rounded junctions without exposing tile boundaries.
+  const rim = canvasOf(fullW, fullH);
+  const edge = rim.getContext('2d');
+  for (const [offset, color] of [[10, 'rgba(42,36,24,0.17)'], [-5, 'rgba(255,248,224,0.15)']]) {
+    edge.globalCompositeOperation = 'copy';
+    edge.drawImage(pathMask, 0, 0);
+    edge.globalCompositeOperation = 'destination-out';
+    edge.drawImage(pathMask, offset, offset);
+    edge.globalCompositeOperation = 'source-in';
+    edge.fillStyle = color;
+    edge.fillRect(0, 0, fullW, fullH);
+    ctx.drawImage(rim, 0, 0);
   }
-  ctx.restore();
 
   // 2. Spacious, hand-crafted rounded sandstone stepping flagstones strictly inside safe road interior
   const safeRoadMask = buildUnionCanvasMask(def.w, def.h, def.grid, (v) => v === T.PATH, 30, 22, 14);
@@ -949,7 +927,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
           (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
         );
       };
-      drawStorybookPathDetails(ctx, def, isPlaza, seedBase);
+      drawStorybookPathDetails(ctx, def, isPlaza, seedBase, calmRoadMask);
       // 1c-alpine. Subtle v1.1.0 DirtPath <-> MountainSlate gravel verges where Alpine roads touch slate ridges
       if (isAlpine && soft.wangDirtSlate) {
         const vergeLayer = canvasOf(fullW, fullH);
@@ -1110,7 +1088,7 @@ export function drawSoftFantasyOutdoor(ctx, def, profile, soft) {
         (isP(tx - 1, ty) && isP(tx, ty - 1) && isP(tx - 1, ty - 1))
       );
     };
-    drawStorybookPathDetails(ctx, def, isPlaza, seedBase);
+    drawStorybookPathDetails(ctx, def, isPlaza, seedBase, pathMask);
   }
 
   // ---------- 3. 1:1 Crisp Sculpted Water Basins, Dual Seafoam & North Cliff Banks ----------

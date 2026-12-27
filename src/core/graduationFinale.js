@@ -221,5 +221,19 @@ export function resolveTownNpcDialogueLines(dlg, dialogId, state = {}, lang = 'z
     const salute = GRADUATION_TOWN_SALUTES[dialogId];
     return isEn ? salute.en : salute.zh;
   }
-  return isEn ? (dlg.linesEn || []) : (dlg.linesZh || []);
+  const lines = isEn ? (dlg.linesEn || []) : (dlg.linesZh || []);
+  const done = state.progress || {};
+  if (dialogId === 'village_greeter' && done[1]?.done) {
+    const note = done[5]?.done
+      ? ['我把井里的回声画成了波形。它缺的那个音，和北天缺的星在同一个位置。', 'I traced the echo in the well. The missing note is right where the sky is missing a star.']
+      : ['你离开后，我每天都在井边画星图。昨晚，我终于能添上第一笔了。', 'I’ve sketched the sky by the well every night since you left. Last night I finally drew the first star.'];
+    return [note[isEn ? 1 : 0], ...lines];
+  }
+  if (dialogId === 'village_guard' && done[3]?.done) {
+    return [isEn ? 'I used to count lights on patrol. Now I watch the gaps. The one above the forge is widening.' : '巡夜时我以前只数星星。现在我看星星之间的空隙。熔炉上方的那一道，越来越宽了。', ...lines];
+  }
+  if (dialogId === 'sanctum_curate' && done[6]?.done) {
+    return [isEn ? 'I mistook the reflection for a second sky. Before you face the mirror, test what it shows against what you measured.' : '我曾把倒影当成另一片天空。面对镜主时，记得用亲手测得的数据检验镜中所见。', ...lines];
+  }
+  return lines;
 }

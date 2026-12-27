@@ -89,7 +89,9 @@ const stage = document.getElementById('stage');
 const uiScaleEl = document.getElementById('ui-scale');
 const UI_W = 960;
 const UI_H = 640;
+let renderScale = resolvePerfSettings(loadPerfTierPref()).resolutionScale;
 function fitStage() {
+  const bufferHeight = Math.round(GAME_H * renderScale);
   const vw = Math.max(320, window.innerWidth || 1280);
   const vh = Math.max(240, window.innerHeight || 800);
   const portrait = vh > vw;
@@ -110,8 +112,9 @@ function fitStage() {
     document.documentElement.style.setProperty('--cam-pad', `${pad}px`);
     uiScaleEl.style.transform = `scale(${k})`;
     if (game.scale) {
-      if (game.scale.width !== GAME_W || game.scale.height !== GAME_H) {
-        game.scale.setGameSize(GAME_W, GAME_H);
+      const bufferWidth = Math.round(GAME_W * renderScale);
+      if (game.scale.width !== bufferWidth || game.scale.height !== bufferHeight) {
+        game.scale.setGameSize(bufferWidth, bufferHeight);
       }
       game.scale.getParentBounds();
       if (game.scale.canvas) game.scale.refresh();
@@ -136,8 +139,9 @@ function fitStage() {
   document.documentElement.style.setProperty('--cam-pad', '0px');
   uiScaleEl.style.transform = `scale(${k})`;
   if (game.scale) {
-    if (game.scale.width !== gameW || game.scale.height !== GAME_H) {
-      game.scale.setGameSize(gameW, GAME_H);
+    const bufferWidth = Math.round(gameW * renderScale);
+    if (game.scale.width !== bufferWidth || game.scale.height !== bufferHeight) {
+      game.scale.setGameSize(bufferWidth, bufferHeight);
     }
     game.scale.getParentBounds();
     if (game.scale.canvas) game.scale.refresh();
@@ -208,19 +212,12 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && /^https?
 }
 
 // Phase 0.5: Apply saved Low-Power canvas resolution scale cleanly & run 3s boot auto-detector
-function applyCanvasPerfScale(lowPower) {
-  const c = game.canvas;
-  if (!c) return;
-  const targetW = lowPower ? Math.round(GAME_W * 0.5) : GAME_W;
-  const targetH = lowPower ? Math.round(GAME_H * 0.5) : GAME_H;
-  if (game.scale && (game.scale.width !== targetW || game.scale.height !== targetH)) {
-    // Keep logical camera/world coordinates at 1920x1280; scale internal WebGL drawing buffer cleanly via CSS/renderer
-    c.style.imageRendering = lowPower ? 'auto' : '';
-  }
-}
 window.__PYQUEST_APPLY_PERF_TIER__ = (tier = loadPerfTierPref()) => {
   const perf = resolvePerfSettings(tier, { autoDetectedLow: !!window.__PYQUEST_AUTO_LOW_PERF__ });
-  applyCanvasPerfScale(perf.lowPower);
+  if (renderScale !== perf.resolutionScale) {
+    renderScale = perf.resolutionScale;
+    fitStage();
+  }
   window.__PYQUEST__?.active?.()?.applyPerformanceTier?.(tier, { autoDetectedLow: !!window.__PYQUEST_AUTO_LOW_PERF__ });
   return perf;
 };

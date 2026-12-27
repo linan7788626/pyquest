@@ -13,6 +13,8 @@ import { unlockBounty } from '../core/bounties.js';
 import { npcLinesFor } from '../core/phase.js';
 import { CHAPTERS, getChapter } from '../data/chapters.js';
 import { WorldScene } from './WorldScene.js';
+import { attachNovaBridge } from './novaBridge.js';
+import { attachInstrument } from './instrument.js';
 import { showVictory, hideVictory } from '../ui/modal.js';
 import { sfx } from '../audio/sfx.js';
 import { bgm } from '../audio/bgm.js';
@@ -39,7 +41,24 @@ export class FieldScene extends WorldScene {
   create() {
     this.mapDef = this.ch.buildField(this.ch);
     super.create();
+    this.novaBridge = null;
     if (this.titlePreview) return;
+    if (this.ch.id === 1) {
+      this.novaBridge = attachNovaBridge(this);
+      const stars = CHAPTERS.filter(ch => cp(ch.id).done);
+      for (const star of stars) {
+        const dx = star.id - 4;
+        const light = this.add.text(1600 + dx * 83, 210 + dx * dx * 12, '✦', {
+          fontSize: '52px', color: '#fff3ac', stroke: '#965326', strokeThickness: 3,
+        }).setOrigin(0.5).setDepth(3600);
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          this.tweens.add({ targets: light, alpha: 0.55, duration: 1200 + star.id * 115, yoyo: true, repeat: -1 });
+        }
+      }
+      if (this.spawnKey === 'start' && !cp(1).shards && !cp(1).bridgeBuilt) {
+        showHeroCallout('determined', '昨夜星光消失了。向左走，到池边按 E 找回星镜。', 'A star vanished last night. Walk left to the pond and press E to recover the lens.');
+      }
+    }
     syncUnlockedJobs(G);
     if (computeGrowthModifiers(G).minRoomBp > (G.growth?.bp || 0)) addBoostPoints(G, 1);
     bgm.setTrack(this.ch.id === 1 ? 'village' : 'field');
@@ -49,7 +68,25 @@ export class FieldScene extends WorldScene {
   talkToElder() {
     const choices = this.ch.id >= 2 ? buildScholarChoices(this.ch.id, getLang()) : null;
     const mood = cp(this.ch.id).done ? 'happy' : undefined;
+    if (this.ch.id === 1 && mood) {
+      const restored = CHAPTERS.filter(ch => cp(ch.id).done);
+      const latest = L(restored.at(-1));
+      this.dialogue.say({ name: L(this.ch).npcName, mood, lines: [
+        t(`北门上亮起了 ${restored.length} 颗星。你从${latest.lairName}带回的光，连池水都映得出来。`, `${restored.length} stars shine above the gate. Even the pond reflects the light you brought back from ${latest.lairName}.`),
+        ...npcLinesFor(L(this.ch), G),
+      ] });
+      return;
+    }
     this.dialogue.say({ name: L(this.ch).npcName, lines: npcLinesFor(L(this.ch), G), choices, mood });
+  }
+
+  tryInteract() {
+    if (!this.novaBridge?.interact()) super.tryInteract();
+  }
+
+  update(time, delta) {
+    super.update(time, delta);
+    if (!this.transitioning && !this.player?.dying) this.novaBridge?.update();
   }
 
   /** 封印之门被按 E 检查：集齐碎片则当场解锁 */
@@ -84,7 +121,7 @@ export class FieldScene extends WorldScene {
       }
       this.pointLightRig?.addLight({ id: `doorlink:${it.x}:${it.y}`, x: it.x, y: it.y - 12, preset: 'portal' });
       spawnGroundImpact(this, it.x, it.y + 24, { tint: 0x52f0e8, size: 320 });
-      this.cameras.main.shake(240, 0.004);
+      this.shakeCamera('medium', 240, 0.004);
       focusCameraMoment(this, it.x, it.y, { weight: 0.30, durationMs: 760, zoomBump: 0.015, bloomBump: 0.14 });
       this.floatText(it.x, it.y + 180, t('封印瓦解了！', 'The seal breaks!'), '#3ddad7');
     } else {
@@ -105,12 +142,25 @@ export class LairScene extends WorldScene {
 
   create() {
     const def = this.ch.buildLair(this.ch);
+    const lensPath = this.ch.id === 1 && cp(1).lensFound;
+    if (lensPath) {
+      // Copy the neighbouring floor, keeping the ordinary central route open.
+      for (const row of [9, 14]) {
+        for (const x of [5, 6]) def.grid[row][x] = def.grid[row][13];
+      }
+    }
     // BOSS 已被封印则不再生成
     const liveBoss = !cp(this.ch.id).done;
     if (!liveBoss) def.boss = null;
     this.suppressAreaBanner = liveBoss;
     this.mapDef = def;
     super.create();
+    if (lensPath) {
+      for (const row of [9, 14]) {
+        attachPortalVortex(this, 6 * 128, (row + 0.5) * 128, row * 128);
+      }
+      showHeroCallout('determined', '星镜照亮了西侧密道。沿星光向北，寻找破盾符文。', 'The lens reveals a west passage. Follow the stars north to the shield rune.');
+    }
     syncUnlockedJobs(G);
     if (computeGrowthModifiers(G).minRoomBp > (G.growth?.bp || 0)) addBoostPoints(G, 1);
     const P = cp(this.ch.id);
@@ -122,6 +172,7 @@ export class LairScene extends WorldScene {
     bgm.setTrack(P.done ? calmTrack : P.bossShielded ? 'dungeon' : bossTrack);
     this._bossIntroShown = false;
     this._liveBoss = liveBoss;
+    this.instrument = attachInstrument(this);
     if (liveBoss && !def.multiRoom) {
       this._triggerCinemaBossIntro();
     }
@@ -134,6 +185,10 @@ export class LairScene extends WorldScene {
     });
   }
 
+  tryInteract() {
+    if (!this.instrument?.interact()) super.tryInteract();
+  }
+
   /** AAA Track 1: Widescreen cinema letterbox Boss Intro with throne focus sweep & roar */
   _triggerCinemaBossIntro() {
     if (this._bossIntroShown) return;
@@ -141,7 +196,9 @@ export class LairScene extends WorldScene {
     if (this.boss?.active) {
       sfx.bossRoar?.();
       spawnGroundImpact(this, this.boss.x, this.boss.y, { tint: 0xffd257, size: 380 });
-      focusCameraMoment(this, this.boss.x, this.boss.y, { weight: 0.56, durationMs: 1450, zoomBump: 0.042, bloomBump: 0.16 });
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        focusCameraMoment(this, this.boss.x, this.boss.y, { weight: 0.56, durationMs: 1450, zoomBump: 0.042, bloomBump: 0.16 });
+      }
     }
     const loc = L(this.ch);
     const ep = BOSS_EPITHETS[this.ch.id] || { zh: this.ch.title, en: loc.title };
@@ -201,7 +258,7 @@ export class LairScene extends WorldScene {
       if (bossRune.glow?.active) bossRune.glow.setVisible(true).setTint(0xff6b84);
     }
     emitBossHp();
-    this.cameras?.main?.shake?.(220, 0.005);
+    this.shakeCamera('medium', 220, 0.005);
     this.floatText(this.boss.x, this.boss.y - 170, t('★ 极限反噬！答错导致 Boss 护盾重组！', '★ HARDCORE: Wrong answer re-shielded the Boss!'), '#ff7b8a');
   }
 
@@ -214,6 +271,7 @@ export class LairScene extends WorldScene {
     bgm.setTrack(this.ch.final ? 'final_boss' : 'boss');
     if (this.boss._phase2Reshielded) bgm.setIntensity('enraged');
     this.boss.clearTint();
+    this.instrument?.release();
     setActorRimGlow(this, this.boss, { active: false });
     if (this.boss._phase2Reshielded) {
       const sMult = computeGrowthModifiers(G).staggerMult || 1;
@@ -226,8 +284,8 @@ export class LairScene extends WorldScene {
     }
     emitBossHp();
     spawnShieldShatter(this, this.boss.x, this.boss.y);
-    this.cameras.main.flash(180, 150, 225, 255);
-    this.cameras.main.shake(300, 0.006);
+    this.flashCamera(180, 150, 225, 255);
+    this.shakeCamera('large', 300, 0.006);
     pulseCameraImpact(this, { zoomBump: 0.018, bloomBump: 0.22, durationMs: 185 });
     const breakMsg = this.boss._phase2Reshielded
       ? t('⚡ 二阶段破防！Boss 硬直 +2 BP！', '⚡ Phase 2 Stagger Break! +2 BP!')
@@ -258,11 +316,14 @@ export class LairScene extends WorldScene {
     const by = this.boss?.y ?? (this.player.y - 40);
 
     // AAA Track 1: Dramatic slow-motion Boss Defeat purification finisher before Victory Seal
-    showCinemaBarsOnly(1050);
-    if (this.time) this.time.timeScale = 0.30;
-    if (this.tweens) this.tweens.timeScale = 0.48;
-    pulseCameraImpact(this, { zoomBump: 0.048, bloomBump: 0.28, durationMs: 820 });
-    this.cameras?.main?.flash?.(340, 255, 246, 212);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) {
+      showCinemaBarsOnly(1050);
+      this.time.timeScale = 0.30;
+      this.tweens.timeScale = 0.48;
+      pulseCameraImpact(this, { zoomBump: 0.048, bloomBump: 0.28, durationMs: 820 });
+    }
+    this.flashCamera(340, 255, 246, 212);
     spawnGroundImpact(this, bx, by, { tint: 0xffd257, size: 540 });
     if (this.textures?.exists('fx_sunbeam')) {
       const pillar = this.add.image(bx, by - 220, 'fx_sunbeam')
@@ -325,7 +386,7 @@ export class LairScene extends WorldScene {
           hardcore: !!G.hardcore,
         }),
       });
-    }, 1050);
+    }, reduced ? 320 : 1050);
     this.events.once('shutdown', () => {
       clearTimeout(burstT1);
       clearTimeout(burstT2);

@@ -133,7 +133,7 @@ export default class BootScene extends Phaser.Scene {
       onNew: ({ hardcore = false } = {}) => {
         stopTitleDiorama();
         beginNewGame({ hardcore });
-        this.scene.start('Village', { spawn: 'start' });
+        this.scene.start('VillageSanctum', { observatory: true });
       },
       onContinue: () => {
         if (!loadGame()) {

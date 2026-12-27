@@ -294,7 +294,8 @@ export class WorldScene extends Phaser.Scene {
     // ---------- 相机 ----------
     const cam = this.cameras.main;
     cam.setBounds(0, 0, def.w * 128, def.h * 128);
-    cam.setZoom(resolveSceneCameraZoom({ isCottageInterior: !!this.isCottageInterior, isLair: !!this.isLair, isBossRush: !!this.isBossRush }));
+    this.logicalZoom = resolveSceneCameraZoom({ isCottageInterior: !!this.isCottageInterior, isLair: !!this.isLair, isBossRush: !!this.isBossRush });
+    cam.setZoom(this.logicalZoom * this.scale.height / 1280);
     if (this.titlePreview) {
       this.player.setVisible(false);
       this.player.shadow?.setVisible(false);
@@ -601,6 +602,9 @@ export class WorldScene extends Phaser.Scene {
   applyPerformanceTier(tier = loadPerfTierPref(), { autoDetectedLow = !!window?.__PYQUEST_AUTO_LOW_PERF__ } = {}) {
     const perf = resolvePerfSettings(tier, { autoDetectedLow });
     this._perfSettings = perf;
+    const zoom = this.logicalZoom * this.scale.height / 1280;
+    this.cameras.main.setZoom(zoom);
+    if (this.phaser4CameraFx) this.phaser4CameraFx.baseZoom = zoom;
     this.pointLightRig?.setIntensityMultiplier?.(perf.enablePointLights ? 1 : 0);
     if (this.pointLightRig?.layer) this.pointLightRig.layer.setVisible?.(perf.enablePointLights);
     const outOn = !perf.lowPower;
@@ -1196,8 +1200,7 @@ export class WorldScene extends Phaser.Scene {
       if (s && s.update && s.active) {
         s.update();
         if (!s.dead && !s.isBoss && this.player && !this.player.dying) {
-          const d = Math.hypot(s.x - this.player.x, s.y - this.player.y);
-          if (d < (s.chaseRange || 840) * 0.92) enemyEngaged = true;
+          if (s.isChasing && !(s.stunnedUntil > this.time.now)) enemyEngaged = true;
         }
       }
     });
@@ -1215,7 +1218,7 @@ export class WorldScene extends Phaser.Scene {
     this.astronomyBackdrop?.update?.((delta || 16) * 0.001);
     this.biomeWeather?.update?.((delta || 16) * 0.001);
     this.darknessMask?.update?.();
-    this.pointLightRig?.update(now * 0.001, this.cameras?.main?.worldView);
+    if (this._perfSettings?.enablePointLights !== false) this.pointLightRig?.update(now * 0.001, this.cameras?.main?.worldView);
     updateAdventureCamera(this, delta, { modalOpen });
     syncVisibleRuneGlows(this);
     syncModalCameraBlur(this, !!(this.pauseMenu?.isOpen || this.spellbook?.isOpen || this.worldmap?.isOpen));

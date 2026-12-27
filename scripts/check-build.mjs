@@ -17,7 +17,7 @@ for(const prefix of ['/','/pyquest/']){
  const browser=await chromium.launch();try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const failures=[];page.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=400)failures.push(r.url());});
  await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.fulfill({status:200,body:''}));
- await page.goto(base+prefix);await page.waitForFunction(()=>window.__PYQUEST__?.scene('Boot')?.sys?.settings?.status===5);await page.locator('#btn-start').click();await page.waitForFunction(()=>!!window.__PYQUEST__?.active()?.player);
+ await page.goto(base+prefix);await page.waitForFunction(()=>window.__PYQUEST__?.scene('Boot')?.sys?.settings?.status===5);await page.locator('#btn-start').click(); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');await page.waitForFunction(()=>!!window.__PYQUEST__?.active()?.player);
  assert.deepEqual(failures,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>window.__PYQUEST__.active().npc.sprite.texture.key),'monk_idle');
  results.push({prefix,errors,failures});
  }finally{await browser.close();await new Promise(r=>server.close(r));}

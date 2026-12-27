@@ -264,6 +264,7 @@ export function showVictory(ch, { hasNext, rankInfo, onNext, onRestart, onBossRu
   const el = document.getElementById('victory');
   const isFinale = hasNext === false || Boolean(ch?.final);
   el.classList.toggle('graduation-finale', isFinale);
+  el.classList.toggle('nova-restored', ch.id === 1);
   const cfg = (L(ch) && L(ch).victory) || {
     title: t('冒险成功！', 'Adventure Complete!'), text: t('你完成了试炼！', 'You have completed the trial!'), next: t('继续冒险', 'Continue Adventure'),
   };

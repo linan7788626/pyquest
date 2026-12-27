@@ -865,7 +865,7 @@ try {
   await page.reload({ waitUntil: 'networkidle', timeout: 20000 });
   initialNavDone = true; // 此后任何主框架导航都按重载处理（fail-closed）
   await page.waitForTimeout(1200);
-  await page.click('#btn-start');
+  await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
   await page.waitForFunction(() => {
     const pq = window.__PYQUEST__;
     return pq && pq.active() && pq.active().scene.settings.key === 'Village';

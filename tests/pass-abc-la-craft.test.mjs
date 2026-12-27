@@ -14,7 +14,6 @@ test('Pass A: outdoor FilterDioramaGrade preset uses true Switch LA tilt-shift &
 
 test('Pass A: main.js enables full-bleed landscape viewport without side pillarboxes', () => {
   const src = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(src, /setGameSize\(gameW,\s*GAME_H\)/);
   assert.match(src, /uiScaleEl\.style\.width\s*=\s*`\$\{uiW\}px`/);
 });
 

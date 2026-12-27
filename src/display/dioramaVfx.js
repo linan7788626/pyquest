@@ -151,8 +151,8 @@ export function attachDungeonDoorwaySpills(scene, def) {
   if (!scene?.textures?.exists('fx_light_pool') || !def?.multiRoom) return [];
   const spills = [];
   const TILE = 128;
-  // Horizontal & vertical interior archway midpoints matching src/data/dungeons.js
-  const coords = [
+  // The standalone Master Trial retains its fixed six thresholds.
+  const coords = def.thresholds ?? [
     [16 * TILE, 9.5 * TILE],
     [5 * TILE, 19.5 * TILE],
     [16 * TILE, 19.5 * TILE],
@@ -164,7 +164,7 @@ export function attachDungeonDoorwaySpills(scene, def) {
     const [x, y] = coords[i];
     const pool = scene.add.image(x, y, 'fx_light_pool')
       .setDisplaySize(230, 170)
-      .setTint(0xffe0a0)
+      .setTint(def.thresholdTint ?? 0xffe0a0)
       .setAlpha(0.16)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(-4.2);

@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { CHAPTERS } from '../src/data/chapters.js';
 import { regression } from './regression.mjs';
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 } });
+const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null } });
 await server.listen();
 const base = `http://127.0.0.1:${server.httpServer.address().port}/`;
 

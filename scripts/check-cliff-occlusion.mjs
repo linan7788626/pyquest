@@ -322,7 +322,7 @@ async function main() {
     await page.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.fulfill({ status: 200, body: '' })));
     await page.goto(base);
     await page.waitForFunction(() => window.__PYQUEST__?.scene('Boot')?.sys.settings.status === 5);
-    await page.locator('#btn-start').click();
+    await page.locator('#btn-start').click(); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
     await page.waitForFunction(() => !!window.__PYQUEST__?.active()?.player);
     await page.waitForTimeout(600);
 

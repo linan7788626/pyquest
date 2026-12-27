@@ -34,7 +34,8 @@ const STATIC_EN = {
   'lg-done': 'Cleared',
   'lg-open': 'Open',
   'lg-lock': 'Locked',
-  subtitle: 'Learn Python for Astronomy in a Zelda-Style Adventure',
+  subtitle: 'The Vanishing Sky · Python for Astronomy',
+  'nova-guide': 'Controls',
   keys: `<kbd>WASD</kbd> move &nbsp;·&nbsp; <kbd>J</kbd>/<kbd>Space</kbd> sword &nbsp;·&nbsp; <kbd>L</kbd> shield &nbsp;·&nbsp; <kbd>Shift</kbd> dash &nbsp;·&nbsp; <kbd>E</kbd> interact/lift &nbsp;·&nbsp; <kbd>I</kbd>/<kbd>U</kbd>/<kbd>O</kbd> gear &nbsp;·&nbsp; <kbd>Q</kbd>/<kbd>R</kbd> skill &amp; boost &nbsp;·&nbsp; <kbd>Esc</kbd> remap &amp; text size<br />
         7 Chapters · 7 Unique Bosses · Full 11-Week P4A@UCAS Syllabus (276 Quizzes + Live Python + Starpath)!`,
   'btn-restart': 'Abandon & Restart',

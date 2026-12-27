@@ -247,10 +247,39 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  // Lock the aim when the tell appears. A dodge must work even on the last frame.
+  windUp(target, duration, range, color, strike) {
+    const angle = Phaser.Math.Angle.Between(this.x, this.y, target.x, target.y);
+    this.teleUntil = this.scene.time.now + duration;
+    this.setVelocity(0, 0);
+    this.setTint(color);
+    const line = this.scene.add.rectangle(this.x, this.y - 12, range, 9, color, 0.65)
+      .setOrigin(0, 0.5).setRotation(angle).setDepth(this.y - 1);
+    this.attackTell = line;
+    this.scene.time.delayedCall(duration, () => {
+      if (!this.active || this.dead) { line.destroy(); return; }
+      if (this.attackTell !== line) return;
+      this.cancelWindUp();
+      const now = this.scene.time.now;
+      if (now < this.stunnedUntil || now < this.knockUntil || this.scene.player?.dying || this.scene.settling) return;
+      strike(angle);
+    });
+  }
+
+  cancelWindUp() {
+    if (!this.attackTell) return;
+    this.attackTell.destroy();
+    this.attackTell = null;
+    this.teleUntil = 0;
+    this.chargeUntil = 0;
+    this.clearTint();
+  }
+
   update() {
     if (this.dead) return;
     const now = this.scene.time.now;
     if (now < (this.stunnedUntil || 0)) {
+      this.cancelWindUp();
       this.setVelocity(0, 0);
       this.setTint(0x9beeff);
       this.setDepth(this.y);
@@ -307,22 +336,16 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
       this.setVelocity(0, 0);
       const pulse = 1 + Math.sin(now / 26) * 0.06;
       if (!this._recoiling) this.setScale(this.baseScale * pulse, this.baseScale * (2 - pulse));
-    } else if (this.spec.charger && now < this.chargeUntil) {
+    } else if (now < this.chargeUntil) {
       if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
       if (Math.random() < 0.35) spawnRunDust(this.scene, this.x, this.y + 6, this.y - 0.4, 120);
     } else if (p && !p.dying && this.isChasing) {
       if (!this._recoiling) this.setScale(this.baseScale, this.baseScale);
       if (this.spec.charger && hasLos && dist < 680 && now > this.actionCdUntil) {
         this.actionCdUntil = now + 3400;
-        this.teleUntil = now + 380;
-        this.chargeUntil = now + 820;
-        this.setTint(0xffaa88);
-        spawnHitSparks(this.scene, this.x, this.y - 68, { tint: 0xffaa88, size: 110, duration: 240 });
-        const angle = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y);
         const chargeSpd = Math.round(1080 * hardcoreModifiers(G.hardcore).enemySpeedMult);
-        this.scene.time.delayedCall(380, () => {
-          if (this.dead || !this.active) return;
-          this.clearTint();
+        this.windUp(p, G.hardcore ? 380 : 480, chargeSpd * 0.44, 0xffaa88, angle => {
+          this.chargeUntil = this.scene.time.now + 440;
           this.setVelocity(Math.cos(angle) * chargeSpd, Math.sin(angle) * chargeSpd);
           spawnRunDust(this.scene, this.x, this.y + 8, this.y - 0.4, 155);
         });
@@ -330,16 +353,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
         // Goblin rock throw or Arcane Mage wand orb cast
         const isArcane = !!this.spec.arcane;
         this.actionCdUntil = now + (isArcane ? 2800 : 2600);
-        this.teleUntil = now + (isArcane ? 240 : 200);
-        this.setTint(isArcane ? 0xd99eff : 0xffd480);
-        this.setVelocity(0, 0);
-        spawnHitSparks(this.scene, this.x, this.y - 68, { tint: isArcane ? 0xd98cff : 0xffe082, size: isArcane ? 115 : 95, duration: 190 });
-        this.scene.time.delayedCall(isArcane ? 240 : 200, () => {
-          if (this.dead || !this.active || !this.scene?.player) return;
-          this.clearTint();
-          const tp = this.scene.player;
+        this.windUp(p, G.hardcore ? 260 : 400, Math.min(840, dist + 90), isArcane ? 0xd99eff : 0xffd480, a => {
           this.attackAnimUntil = this.scene.time.now + 360;
-          const a = Phaser.Math.Angle.Between(this.x, this.y, tp.x, tp.y);
           this.setVelocity(Math.cos(a) * 100, Math.sin(a) * 100);
           if (isArcane) {
             this.scene.spawnEnemyProjectile(this.x, this.y - 34, a, {
@@ -356,17 +371,15 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
         const a = Phaser.Math.Angle.Between(this.x, this.y, p.x, p.y) + Math.sin(now / 260 + this.phaseOffset) * 0.45;
         this.setVelocity(Math.cos(a) * this.chaseSpeed, Math.sin(a) * this.chaseSpeed);
       } else {
-        // Close-range melee telegraph glint (160ms) -> strike animation for Skeleton / Mushroom
+        // A short lunge follows the glint; the direction is committed before movement.
         if (this.animAttack && !this.spec.ranged && !this.spec.charger && dist < 175 && now > this.actionCdUntil) {
           this.actionCdUntil = now + 1900;
-          this.teleUntil = now + 160;
-          this.setTint(0xffe082);
-          spawnHitSparks(this.scene, this.x, this.y - 64, { tint: 0xffe082, size: 88, duration: 150 });
-          this.scene.time.delayedCall(160, () => {
-            if (this.dead || !this.active) return;
-            this.clearTint();
+          this.windUp(p, G.hardcore ? 200 : 320, 165, 0xffe082, angle => {
             this.attackAnimUntil = this.scene.time.now + 320;
+            this.chargeUntil = this.scene.time.now + 180;
+            this.setVelocity(Math.cos(angle) * 560, Math.sin(angle) * 560);
           });
+          return;
         }
         const move = computeTacticalMove({
           x: this.x,
@@ -497,6 +510,10 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
     this.hurtCdUntil = now + 280;
     this.hurtAnimUntil = now + 220;
+    if (!this.isBoss) {
+      this.cancelWindUp();
+      this.chargeUntil = 0;
+    }
 
     this.hp -= finalDmg;
     sfx.hitEnemy(computeWorldStereoPan(this.x, this.scene.player?.x));
