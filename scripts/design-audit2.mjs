@@ -19,7 +19,7 @@ await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
-await page.click('#btn-start');
+await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
 await page.waitForTimeout(1400);
 
 // 第1章：碎片集齐、门开、未通关 → BOSS 真实存在

@@ -40,7 +40,7 @@ await page.waitForTimeout(1500);
 await snap('01-title');
 
 // 2. 第一章野外（村庄）
-await page.click('#btn-start');
+await page.click('#btn-start'); await page.click('#nova-skip'); await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
 await page.waitForTimeout(1500);
 await freeze();
 await snap('02-village');
@@ -152,7 +152,7 @@ await m.evaluate(() => localStorage.clear());
 await m.reload({ waitUntil: 'networkidle' });
 await m.waitForTimeout(1500);
 await msnap('m1-title');
-await m.click('#btn-start');
+await m.click('#btn-start'); await m.click('#nova-skip'); await m.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
 await m.waitForTimeout(1500);
 await m.evaluate(() => { window.__PYQUEST__.active().player.invulUntil = 1e12; });
 await msnap('m2-village');

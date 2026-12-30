@@ -1,214 +1,118 @@
 # PyQuest · Python 冒险记 ⚔️
 
-一款**用塞尔达式动作冒险学习 Python 天文应用**的网页游戏。
-关卡体系对齐 **P4A@UCAS（Python for Astronomy）八周课程**：一周一章，从 Python 基础一路打到暗物质晕密度轮廓拟合。
-画风致敬《塞尔达传说：织梦岛》Switch 重制版 + 欧美 Q 版卡通：俯视角、大头小身比例、
-描边卡通渲染（帽子/羽毛/肩带/宝珠等层叠细节）、柔和粉彩配色、无像素马赛克的矢量渲染。
-**全部角色以 4 倍尺寸显示**，环境物件按 2.5 倍跟随缩放。
-美术采用 [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords)（Pixel Frog · Free Pack，本地素材包）
-+ 少量同风格程序化贴图（代码碎片/爱心/传送门等游戏专属元素）。
+一款**用塞尔达式（*织梦岛* Switch HD 2.5D 微缩盒景风格）动作冒险学习 Python 天文应用**的双语（中文 / English）网页 RPG。  
+主线共 **7 章，每章都有一位不同的手绘首领**，完整覆盖 **P4A@UCAS（Python for Astronomy，64 学时 · 11 周课程 · 276 题双语题库 · 34 个同难度题池）**：从第 1 周 Python 变量一路冒险到第 8–9 周暗物质晕 NFW 轮廓与贝叶斯 MCMC，直达第 10–11 周 Vibe Coding 幻觉验证与王立日食圣殿毕业试炼。
 
-> [!NOTE]
-> **本项目完全由 GLM-5.3 Vibe Coding 而成** —— 从玩法设计、架构搭建、场景/实体实现、
-> 题库编写到美术整合与 E2E 测试脚本，全部代码均通过与 [GLM-5.3](https://chat.z.ai)
-> 的对话式协作（Vibe Coding）生成，未手写一行代码。
+基于 **Phaser `4.3.0`（MIT License）WebGL + `soft-fantasy-arpg-assets v1.6.0` 微缩盒景美术 + 7 首管弦芯片配乐、32 曲 Opus-in-OGG 立体声拟音与六生态音景**打造，包含**织梦岛式多室地牢分室镜锁与过门推镜**、**八方旅人式天文星途成长系统**（5 大 Python 副职业、自由顺序 JP 技能树、4 槽跨职业被动混搭与实时 `0–3 BP` 增幅）、**真·极限观星（双倍伤/答错重铸护盾/狂暴震波）**、**助教可核验车轮战排行榜 (`P4A-RUSH-XXXX`)**、**终局 6 室大师试炼殿**、**暂停菜单交互式改键与三档无障碍字号**以及校园网 `< 8 MB` 极速首屏启动。
 
-![技术栈](https://img.shields.io/badge/Phaser%203-90.x-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![素材](https://img.shields.io/badge/Art-Tiny%20Swords%20%2B%20程序化-blue) ![开发方式](https://img.shields.io/badge/GLM--5.3-Vibe%20Coding-ff6f00) ![许可证](https://img.shields.io/badge/License-MIT-blue)
+![版本](https://img.shields.io/badge/Release-v1.2.1-gold) ![技术栈](https://img.shields.io/badge/Phaser%204-4.3.0-green) ![构建](https://img.shields.io/badge/Vite-7.x-purple) ![课程](https://img.shields.io/badge/P4A@UCAS-7%20Chapters%20%C2%B7%2011%20Weeks%20%C2%B7%20276%20Questions-gold) ![双语](https://img.shields.io/badge/i18n-ZH%20%2F%20EN-teal) ![许可证](https://img.shields.io/badge/License-MIT-blue)
 
-## 🎮 运行
+🌐 **在线畅玩**：[https://linan7788626.github.io/pyquest/](https://linan7788626.github.io/pyquest/)  
+🧪 **15 分钟课堂实测手册（可直接发给学生）**：[docs/playtest-guide.md](docs/playtest-guide.md)
+
+## 🎮 快速开始
 
 ```bash
 npm install
-npm run dev        # 开发服务器 http://localhost:5173
-npm run build      # 产出 dist/，可部署到任意静态托管
-npm run preview    # 本地预览构建产物
+npm run dev        # 启动本地开发服务器 http://localhost:5173
+npm run build      # 构建 dist/（~21 MiB < 64 MiB，首屏冷启动资源 < 8 MB，同时兼容 / 与 /pyquest/ 双挂载）
+npm run preview    # 本地预览生产构建
 ```
 
-## 🕹️ 操作
+> **🎓 课堂投影 / 按周直达 & 助教核验台**：在标题页点击 **`🎓 课堂按周直达 (Week 1–11)`** 或访问 `?week=7` 可直达当周授课关卡；助教/教师访问 **`?ta=1`**（或点击 **`📋 助教核验台`**），可批量校验学生提交的 **`P4A-XXXX-XXXX` 课程打卡码**、**`P4A-RUSH-XXXX` 车轮战速通码**与多份 `pyquest-save-v2.json` 存档，自动识别篡改并一键导出 UTF-8 BOM **UCAS 成绩单 CSV**。
 
-| 按键 | 功能 |
-| --- | --- |
-| 方向键 / WASD | 移动 |
-| J / 空格 | 挥剑攻击 |
-| E | 交互（符文石 / NPC / 石门） |
-| Tab | 世界地图（查看八章进度 / 快速传送已解锁章节） |
-| M | 静音开关 |
+## 🕹️ 操作说明（支持 `Esc` 交互改键、手柄即插即玩 & 触屏自动适配）
 
-## 🗺️ 游戏流程（八周课程 = 八章关卡）
+> **⌨️ 自定义键位 & 🔤 无障碍字号**：随时按 `Esc` 打开暂停菜单，点击任意动作键帽即可实时改键（冲突自动互换，保留 `Esc`/`Tab`/`Enter` 安全键，并可一键恢复默认），同时支持 **`小 / 标准 / 大` 三档 UI 与题库字号**切换。  
+> **📱 iPad / 手机绘风触屏**：桌面端零干扰隐藏；在触屏设备轻触屏幕（或 URL 附带 `?touch=1`）自动浮现手绘装备图标虚拟摇杆与动作键群，弹窗开启时自动隐藏防误触。
 
-游戏由 `src/data/chapters.js` 注册表驱动：每章 = **野外**（碎片符文 + 引导 NPC + 封印门）+ **巢穴**（BOSS 符文破盾 + BOSS 战）。
-通关当前章后，野外的「前方传送门」开启，进入下一章；也可随时返回上一章补答符文。
-
-| 章 | 课程周次 | 世界 / BOSS | 知识点 |
-| --- | --- | --- | --- |
-| 第一章 · 基础村 | Week 1 | 诺瓦村庄 + 数据地牢 / 数据史莱姆王 | 变量、运算符、字符串、print、列表、元组 |
-| 第二章 · 函数之森 | Week 2 | 函数之森 + 控制流洞窟 / 巨蟒毕森 | def/参数/return/作用域、字典、if/while/for/break |
-| 第三章 · 科学计算高原 | Week 3 | 科学计算高原 + 混沌巢穴 / 混沌曲线魔君 | ndarray、索引切片、广播、向量化、arange/linspace、掩膜、matplotlib、蒙特卡洛估π、quad |
-| 第四章 · 天文包星图塔 | Week 4 | 星图塔平原 + FITS 神殿 / 单位术士 | FITS header/data、Astropy units/SkyCoord、healpy、emcee、sklearn |
-| 第五章 · 加速熔炉 | Week 5 | 加速熔炉 + 迟缓深渊 / 迟缓巨魔 | 向量化、numba @jit、multiprocessing、mpi4py、KISS 法则 |
-| 第六章 · 数值方法神殿 | Week 6 | 数值神殿外庭 + 优化迷宫 / 优化牛头怪 | quad 积分、solve_ivp、curve_fit、brentq 求根、interp1d |
-| 第七章 · 信号圣殿 | Week 7 | 信号圣殿平原 + 频域回廊 / 傅里叶魅影 | eig 特征值、cov 协方差、FFT、卷积、sklearn fit/predict |
-| 第八章 · 深空晕环 | Week 8 | 深空晕环 + 暗物质核心 / NFW 幻龙 | NFW 轮廓、M₂₀₀、N-body 引力模拟、密度→质量积分 |
-
-> 第一、二章为手工地图（内容已按周次重对齐题池）；第三章为**通用生成器样板章**（完整可玩）；
-> 第四至八章为通用生成器关卡，题库已充实至**每章 20 题**（shard/lair/boss 三池式）。
-
-### 单章流程
-
-1. **野外**：阅读引导石碑（或与长老对话）；击败游荡的小怪（掉落爱心）。
-2. **碎片符文 ×N**：答对 Python 问题获得本章碎片（**题目从同难度题池随机抽取**，每次遇到的都可能不同）。
-3. **封印门**：集齐碎片解锁（按 E 当场解开），进入本章巢穴。
-4. **巢穴**：祝福符文（答对回心）+ **BOSS 符文**（答对破除护盾，才能造成伤害）。
-5. **击败 BOSS** → 本章结算（用时/谜题数/章节进度）→ 前方传送门通往下一章。
-
-## 💾 存档系统
-
-- 进度**自动保存**到 `localStorage`（键 `pyquest:save:v2`，**v1 旧存档自动迁移**）：
-  生命、当前章节、**每章独立进度**（碎片/封印/BOSS 状态）、已答题目与符文抽题记录。
-- 标题画面会显示 **「继续冒险 · 第N章」**（按最新通关章节落点）；
-  「新的冒险」覆盖存档重新开始（有确认提示）。
-- 通关结算中的「重新开始」会清档重置。
-- 存档实现：`src/core/save.js`（任何 HUD 数据变化 / 关页 / 切后台时写档）。
-
-## 📖 知识点覆盖（190 题 · 25 个同难度题池 · 对齐 P4A@UCAS 课程）
-
-每块符文石从所属**同难度题池**随机抽题：同池题目 `tier` 一致，
-随机但不撞题（同池多块符文不重复、已答过的题不再出现），
-同一块符文石在答对之前始终是同一道题。
-
-W4-W8 为**三池式**：每章 `w{N}shard`（野外碎片 ×10 基础）/ `w{N}lair`（巢穴祝福 ×7 进阶）/
-`w{N}boss`（BOSS 破盾 ×3 综合）共 20 题，难度 `tier` 11-25 随章递进（W4=11-13 … W8=23-25）。
-
-| 题池 | 题量 | 知识点 |
+| 默认按键 | 手柄 | 功能 |
 | --- | --- | --- |
-| w1field（W1 村庄 · 碎片） | 13 | 赋值、变量复制、命名、`type`、字符串引号/拼接/重复、`**`、`//` 与 `%`、`/` 返回 float |
-| w1lair（W1 地牢 · 祝福） | 17 | print 逗号/f-string、列表索引/负索引/切片/append/pop/`+`/sum/越界、元组不可变/解包/单元素逗号 |
-| w1boss（W1 BOSS） | 4 | 列表 append + 索引综合、循环生长、索引覆盖 |
-| w2field（W2 森林 · 碎片） | 11 | `def`（填空）、参数传递、`return`、默认参数、局部作用域、多参数、`return` 中断 |
-| w2heal（W2 森林 · 祝福） | 5 | 字典存取/更新、`in` 查键、keys() |
-| w2lair（W2 洞窟 · 祝福） | 9 | if/elif/else、`!=`、and/or/not、while 递减、while+break、for 遍历、range(起,止) |
-| w2boss（W2 BOSS） | 4 | `for + range` 次数、循环累加、字符串累积 |
-| w3shard（W3 高原 · 碎片） | 14 | ndarray 索引/shape/ndim、向量化、广播、arange/linspace/zeros、mean/sum、掩膜筛选、argmax、reshape、逐元素乘 |
-| w3heal（W3 巢穴 · 祝福） | 9 | plot/scatter/hist/xlabel/savefig、蒙特卡洛估π、random.rand、quad 积分 |
-| w3boss（W3 BOSS） | 4 | 平方和、reshape、掩膜+聚合 |
-| w4shard（W4 星图塔 · 碎片） | 10 | FITS header 与三类 HDU、`fits.open`/`writeto` overwrite、列 format="D"、500 GB 数据格式选型（HDF5）、healpy 等面积像素/NSIDE、`hp.ma` 掩膜取值、emcee 用途、conda 安装 healpy |
-| w4lair（W4 神殿 · 祝福） | 7 | 二进制表列名属性、布尔掩膜选行（NIMG）、EnsembleSampler 召唤、`get_chain(discard/thin/flat)`、均匀先验、`percentile [16,50,84]`、`train_test_split` |
-| w4boss（W4 单位术士） | 3 | HDUList append/insert、IMSEP/ZLENS 掩膜列运算、`log_prior` 返回 -inf 时 log_probability |
-| w5shard（W5 熔炉 · 碎片） | 10 | 向量化提速、numba `@jit`、KISS 法则/奥卡姆剃刀、GIL 与 multiprocessing、可并行判据、`mpirun` 启动、JAX、热点循环函数调用反模式、quad 一行胜千军 |
-| w5lair（W5 深渊 · 祝福） | 7 | `Pool.map`、`comm.Bcast`、复合 Simpson 1-4-1、numba 奇数格循环、ctypes 五步铸剑、OpenMP private 归约、divmod + Scatterv 分发 |
-| w5boss（W5 迟缓巨魔） | 3 | Simpson 大 N 拆块、`range(rank, nruns, size)` 任务摊派、八种加速法对比 |
-| w6shard（W6 神殿 · 碎片） | 10 | `quad`/`solve_ivp`/`curve_fit`/`interp1d` 各自用途、quad 返 val/err 两件套、odeint 签名陷阱、标量/向量求根两派、`derivative` 有限差分、`np.gradient`、MLE 取对数 |
-| w6lair（W6 迷宫 · 祝福） | 7 | brentq、quad `args` 传参、割线法两初值、`curve_fit` bounds、二阶 ODE 降阶、`np.triu` 成对求和、softening 防发散 |
-| w6boss（W6 优化牛头怪） | 3 | 广播 + `@` 算两两位置差、dblquad 二重积分、`np.gradient` 双轴梯度 |
-| w7shard（W7 圣殿 · 碎片） | 10 | `eig`/`cov`/`fft` 返回值、scipy.linalg 优先、特征方程、fft/ifft 往返、5σ 发现门槛、solve vs inv、matrix_rank/det、随机森林超参 |
-| w7lair（W7 回廊 · 祝福） | 7 | PSF=卷积、sklearn fit/predict 流程、FFT 频率轴、convolve2d 边缘提取、混淆矩阵、向量投影 `inner`、`B·inv(A)` 对照修正 |
-| w7boss（W7 傅里叶魅影） | 3 | 三纯音 FFT 尖峰、3×3 线性方程组、`inner` vs 逐元素乘 |
-| w8shard（W8 深空 · 碎片） | 10 | NFW 轮廓定义与发现、N-body 引力、ρ(Rₛ)=ρ₀/4、外区 r⁻³ 衰减、M(r) 与 ρ 的积分关系、MCMC 要点、逆变换采样、corner 角图、ML→emcee 衔接 |
-| w8lair（W8 核心 · 祝福） | 7 | ρ(r) 拟合出 r_s/ρ₀、interp1d 反转 CDF、球面均匀采样 θ/ψ、log-log 拟合、-inf 清洗、自相关时间 τ 与 thin、密度 vs 累积质量两种拟合 |
-| w8boss（W8 NFW 幻龙） | 3 | NFW 密度积分→累积质量、M(<R_max) 积分公式、walkers 链 discard/thin 统计 |
+| `WASD` / `方向键` | 左摇杆 / 十字键 | 四向移动（南向长推可一跃而下单向悬崖台阶） |
+| `J` / `空格` | `X` | 挥剑三连斩（反弹弹幕、劈碎草丛/陶罐/木桶）；**长按释放 360° 旋风斩**；**腾空挥剑发动飞羽跳劈** |
+| `L` / `C` | `LB` / `LT` | **四向举盾格挡 & 弹幕盾反**（`260ms` 完美格挡获 4 秒星光赋能） |
+| `Shift` / `K` | `B` | 短按闪避冲刺（`240ms` 无敌帧）；**长按发动飞马疾行冲刺**（冲碎木桶、跨过塌陷地板、撞击敌人） |
+| `E` | `A` | **情境交互键**（对话 / 解读符文 / 开宝箱与钥匙门 / 进出建筑 / 贴近陶罐与木桶时直接举起与投掷） |
+| `I` / `U` / `O` | `RT` / `RB` / `L3` | **地牢成长秘宝**（随迷宫「ITEM GET!」宝箱解锁）：`I` 星辰弓箭 / `U` 洛克鸟之羽跳跃 / `O` 疾风回旋镖 |
+| `Q` / `R` | `Y` / `R3` | `Q` 释放 4 阶 Python 战技（受星途副职业赋能）；`R` 消耗 **`1–3 BP`** 发动 **八方旅人式增幅（Boost）** |
+| `P` | — | 打开 **✨ 星途面板（Starpath）**（Lv. 1–20 成长、5 大天文 Python 副职业切换、自由 JP 技能树、4 槽跨职业被动） |
+| `B` | `Select` | 打开 **Python 魔典**（咒语 / 错题本 / **🔭 11 周天文锦囊 + 🐍 Python & NumPy 自由演练台** / 📊 报告与 **📝 10 题模拟考**） |
+| `N` / `Tab` | — | 切换全生态实时小地图 / 打开 **《织梦岛》级星海孤岛大地图**（含 7 生态、周次徽牌、完成度 `🌟 XX%` 与快速传送） |
+| `M` / `Esc` | `Start` | 快速静音 / 暂停菜单（音量、性能档位、微缩景深 / 震屏 / 昼夜光照、改键、三档字号、存档导入导出与诊断反馈） |
+
+## 🗺️ 7 章主线 · 11 周课程
+
+第 1、2 章各有自己的地牢地图。第 3–7 章共用 [src/data/dungeons.js](src/data/dungeons.js) 中的 `32×26` 格布局：从入口前厅进入西翼、中央大厅和东翼，再经中央钥匙门进入首领殿。各章的首领、机关陷阱和场景美术有所不同。
+
+| 章 | 对应周次 | 野外 + 地牢 | 章节首领 | 核心课程知识点 |
+| --- | --- | --- | --- | --- |
+| 第一章 | Week 1 | 诺瓦村庄（4 座室内） + 数据地牢 | **数据史莱姆王**（皇冠史莱姆王 · 召唤 + 震波） | 变量、运算符、字符串、print、列表、元组 |
+| 第二章 | Week 2 | 函数之森 + 控制流洞窟 | **巨蟒毕森**（装甲断尾巨蟒 · 尾核暴击） | `def`/参数/`return`/作用域、字典、`if`/`while`/`for` |
+| 第三章 | Week 3 | 科学计算高原 + 向量尖塔 | **语法骑士王**（深红骑士 · 召唤 + 冲锋） | `ndarray`、切片广播、向量化、Matplotlib、蒙特卡洛 |
+| 第四章 | Week 4–5 | 星图雪岭 + FITS 熔炉神殿 | **黑曜熔炉巨像**（震地石像巨像 · 玄武岩熔炉） | FITS、Astropy 单位/坐标、`numba`、`multiprocessing`、性能加速 |
+| 第五章 | Week 6–7 | 翡翠数值外庭 + 古苔频域迷宫 | **古苔瀑灵神卫**（翡翠根脉震波 + 孢子潮） | `quad`、`solve_ivp`、`curve_fit`、FFT、卷积、机器学习入门 |
+| 第六章 | Week 8–9 | 深空晕环 + 暗物质后验核心 | **星穹引力幻龙**（引力井 + 三向星焰） | NFW 轮廓、N-body、误差传播、χ²、贝叶斯后验、MCMC、AIC |
+| 第七章 | Week 10–11 | 三途星台 + 王立日食圣殿 | **日食幻影镜主**（分身验证幻镜主宰） | Vibe Coding 四步法、幻觉抓虫与回归验证、毕业科研全流程 |
+
+> **旧版 11 章存档无损迁移**：已有 `v1.0`/`v1.1` 本地存档自动按周次无缝映射至 7 章进度，已答题记录、错题本、成就、披风与心之容器 100% 保留。
+
+## ✨ v1.2.1 核心工艺与玩法亮点
+
+- **HD 2.5D《织梦岛》微缩盒景与分室地牢镜锁**：
+  - 户外采用多层 2.5D 台地悬崖、石阶、单向跳崖台、统一东南向高度投影、垂直正视《织梦岛》式城堡/民居/市集与无缝 512px 羽化王氏地貌；配单 Pass `FilterDioramaGrade` 深度驱动移轴景深、1.08× 前景树冠视差、WebGL 批处理点光与晴/昏/暮三态光照。
+  - **多室地牢分室镜锁（`src/core/dungeonCamera.js`）**：第 3–7 章地牢与大师试炼殿在过门时以 `280ms` 缓动推镜切换房间，并用不透明暗幕遮蔽相邻房间。首领殿按主题铺设火山玄武岩、翡翠古苔、暗曜黑石或皇家大理石地面。
+- **八方旅人式天文星途成长系统（`[P]`）**：
+  - 答题、战斗与探索积累 EXP（Lv. 1–20 里程碑）与 JP；解锁并自由切换 **5 大天文 Python 副职业**（`Syntax Knight`、`Vector Ranger`、`Signal Sage`、`Bayesian Oracle`、`Vibe Architect`），披风色与战技特效即时联动；任意顺序解锁主动技、自由混搭 **4 槽跨职业被动技能**，并在战斗中蓄积 **`0–3 BP`** 按 `R` 触发高伤/多段/大范围增幅！
+- **真·硬核极限挑战与终局内容**：
+  - **★ 极限观星（Hardcore）**：双向 `2×` 伤害、4❤ 上限、禁用祝福符文与复苏瓶、答错立即重铸 BOSS 护盾、BOSS 半血二阶段狂暴额外震波与更短预警时间，通关结算专属速通勋章。
+  - **🏛️ 大师试炼殿（Master Trial）**：标题页直达的终局 6 室皇家圣殿试炼，融合弓箭/回旋镖/飞羽/疾行靴全套机关与 W8–W11 高难综合题池，镇守 32 HP 巅峰日食镜主。
+  - **⚔️ 7 连 BOSS 车轮战 & 助教核验排行榜**：通关可一键复制防篡改 **`P4A-RUSH-XXXX`** 速通校验码，粘贴至 `?ta=1` 助教台即自动校验并写入成绩单。
+- **7 曲管弦芯片配乐 + 32 曲 Opus 拟音 & 六生态音景**：
+  - `title`、`village`、`field`、`dungeon`、`boss`、`final_boss`、`victory` 7 首立体声 48 kHz Opus 循环曲目在首次交互后懒加载、平滑淡入淡出、弹窗与乐句自动压低（ducking）、BOSS 狂暴提速，并在 WebAudio 环境下零失败兜底。
+- **校园网 `< 8 MB` 极速首屏与课堂零阻塞体验**：
+  - 按章懒加载美术与音频、`sw.js` 离线预缓存、国内直连 npmmirror Pyodide 双镜像容错、自动硬件性能分档（`High / Balanced / Low`）、低帧率一键关景深轻提示、洗牌防蒙题与 139 题本机 `python3` 实跑校验。
 
 ## 🏗️ 项目结构
 
-```
+```text
 src/
-├── main.js                  # 游戏入口 + 调试句柄 window.__PYQUEST__（按注册表批量注册 16 个章节场景）
-├── core/state.js            # 全局状态：G.progress[章] 多章进度 + 传送门解锁条件解析
-├── core/save.js             # localStorage 存档（v2 多章结构 + v1 自动迁移 + 自动存档）
-├── data/
-│   ├── chapters.js          # 八章注册表：周次/地图/对话/胜利文本/BOSS/题池配置（关卡数据核心）
-│   ├── maps.js              # 地图构建器：W1/W2 手工地图 + W3-W8 通用生成器（theme 驱动）
-│   └── quizData.js          # Python 题库（190 题 · 25 个同难度题池）+ 语法高亮
-├── assets/ts.js             # Tiny Swords 素材清单/加载/动画（素材本体在 assets/TinySwordsFreePack/，未入库）
-├── textures/pixelArt.js     # 程序化补充贴图（代码碎片/爱心/传送门/石门等）
-├── textures/ground.js       # 整图地面画布（草地 → 水/土路 → 岸沫分层绘制）
-├── audio/sfx.js             # WebAudio 程序化 8-bit 音效
-├── entities/
-│   ├── Player.js            # 玩家：移动/挥剑/受击/死亡（回本章野外重生）
-│   ├── Slime.js             # 史莱姆 AI：游荡/追击/掉落（red / crimson 变体）
-│   ├── BossSlime.js         # BOSS 之一：护盾/召唤帮手（W1/W3/W5/W7 章）
-│   └── BossSnake.js         # BOSS 之二：体节跟随/断尾/突咬（W2/W4/W6/W8 章）
-└── scenes/
-    ├── BootScene.js         # 生成贴图动画 + 标题画面（继续冒险按最新章节落点）
-    ├── WorldScene.js        # 世界基类：地图/交互/传送门封印/答题接线（章节驱动）
-    └── ChapterScene.js      # 通用章节场景：FieldScene（野外）+ LairScene（巢穴）+ 工厂
-ui/                          # DOM 覆盖层：HUD、对话框、答题面板、结算（章节配置驱动）
-scripts/
-├── smoke.mjs                # 无头冒烟测试（贴图/八章地图/题库/题池/抽题校验）
-├── verify-quiz.mjs          # 题库自动校验（用本机 python3 执行输出确定的题目，比对 stdout）
-├── e2e.mjs                  # Playwright E2E：第一章全流程 + 存档
-├── e2e-ch2.mjs              # 第二章 E2E（森林/洞窟/巨蟒/进入第三章/读档续玩）
-├── e2e-ch3.mjs              # 第三章 E2E（样板章全流程 + 衔接第四章 + 读档续玩）
-├── e2e-ch4.mjs              # 第四章 E2E（星图塔/FITS 符文/单位术士/衔接第五章）
-├── e2e-ch5.mjs              # 第五章 E2E（加速熔炉/深渊符文/迟缓巨魔/衔接第六章）
-├── e2e-ch6.mjs              # 第六章 E2E（数值神殿/迷宫符文/优化牛头怪/衔接第七章）
-├── e2e-ch7.mjs              # 第七章 E2E（信号圣殿/回廊符文/傅里叶魅影/衔接第八章）
-└── e2e-ch8.mjs              # 第八章 E2E（深空晕环/核心符文/NFW 幻龙/通关结算）
+├── main.js                       # 入口 + 7 章/4 座室内/车轮战/大师试炼殿注册 + window.__PYQUEST__ 接缝
+├── styles/main.css               # 独立抽离样式表（含三档字号变量与移动端触屏适配）
+├── core/                         # 纯逻辑层（无 Phaser/DOM 依赖，可直接 Node 单元测试）
+│   ├── state.js / save.js        # 全局状态、v2 存档、便携 JSON 导入导出与 11→7 章无损迁移
+│   ├── growth.js / controls.js   # 八方星途成长（Lv/JP/副职业/被动/BP）与交互改键/字号偏好
+│   ├── dungeonCamera.js          # 多室地牢分室镜锁、280ms 推镜与 4 边建筑暗幕纯算法
+│   ├── combat.js / bossRush.js / masterTrial.js # 极限双倍伤、速通勋章、车轮战校验码与大师试炼
+│   ├── mastery.js / taGrader.js  # 错题本、10 题模拟考、学习报告、助教批量核验（课程 + 车轮战）与 CSV 导出
+│   └── skills.js / zeldaActions.js / dungeonPuzzles.js / gameFeel.js / pyodideRunner.js / ...
+├── data/                         # 7 章配置（映射 11 周）、第 3–7 章共用地牢布局、276 道双语题、11 周 BOSS 实操题
+├── assets/                       # ts.js / vfx.js / animSheets.js（按章懒加载）/ urls.js
+├── display/                      # phaser4Fx.js（WebGL 移轴/点光/焦散/分室相机）、softVfx.js、dioramaVfx.js
+├── textures/                     # ground.js / softTerrain.js / elevationTiers.js（2.5D 台地与王氏地貌）
+├── audio/                        # bgm.js（7 曲 Opus 配乐）、foley.js（32 曲拟音与六生态循环）、sfx.js
+├── entities/                     # Player / Slime（8 家族）/ 7 位独立零复用 BOSS
+├── scenes/                       # BootScene / WorldScene / worldInput / worldProps / worldHazards / worldInteractions / MasterTrialScene / BossRushScene / CottageScene
+└── ui/                           # HUD / StarpathPanel / DialogueBox / QuizOverlay / Spellbook / WorldMap / PauseMenu / BossBar / Minimap / TaConsole
 ```
 
-## 🎨 画面技术（Tiny Swords 素材 + 程序化补充）
+## 🧪 测试与发布校验
 
-- **主素材**：[Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords)（Pixel Frog · Free Pack，
-  本地 `assets/TinySwordsFreePack/`，**许可证禁止再分发 → .gitignore 排除，需自行下载**）——
-  角色全套（蓝勇士/僧侣/红小兵/黑勇士/紫勇士）、tileset 地形、树/灌木/云、
-  尘土/火焰特效、建筑（修道院/塔）
-- **TS 坐标系**：逻辑 tile 64px（相机 1x、单位帧 192×192 原尺寸 1:1 渲染，像素完美）
-- 角色映射：勇者=蓝军勇士（待机/奔跑/挥剑动画）、长老=蓝军僧侣、村庄小怪=红小兵、
-    森林小怪=黑勇士、第一章 BOSS=紫勇士巨型化+金徽（循环之王）、巨蟒=黑勇士头+黑小兵体节
-- 符文石待解状态仅做 ±0.7% 微缩放呼吸（视觉跳动 < 1px），不干扰辨识
-- **像素完美渲染**：16px tile × 相机 4x 整数放大，`pixelArt: true`，无插值模糊
-- **地形拼接**：`ground.js` 把 tileset 拼成整图画布——野外只取图集无缝中心格平铺
-  （草地/土路连续无描边缝，土路连接边贴死、仅外角圆角），水面用官方水底色
-  + 沿陆地一侧的连续岸沫条，地牢/洞窟用程序化深色石砖
-- **程序化补充**（`textures/pixelArt.js`）：代码碎片/爱心/传送门/水晶/蘑菇/
-  石门/火炬等游戏专属元素，与素材同风格（平涂 + `#3f2631` 深紫描边）
-- **碰撞与渲染分离**：碰撞由不可见静态矩形承担（`WorldScene.tileBodies`）
+- **自动检查**：[check.yml](.github/workflows/check.yml) 的 `logic` 作业在推送、拉取请求和手动触发时运行 `npm ci`、`npm test`、中英题库一致性检查和生产构建。
+- **手动完整发布校验**：在 GitHub Actions 中手动运行 `PyQuest checks`，才会额外启动 `full-game` 作业。它在带 `pyquest-assets` 标签的自托管运行器上安装依赖和 Chromium，执行 `npm run check:release`（单元及冒烟测试 → Python 题目验证 → 构建 → 构建产物检查 → 端到端回归）。本地也可在备好 Python 科学计算环境和 Chromium 后运行该命令。
 
-## 🔧 如何扩展
-
-- **加一章**：在 `src/data/chapters.js` 的 `CHAPTERS` 里加一个对象（标题/世界名/BOSS/对话/victory 文案/
-  theme 主题/题池名），再在 `src/data/quizData.js` 建对应题池——地图/场景/传送门全部自动生成注册。
-- **充实 W4-W8 题量**：在 `quizData.js` 的 `QUESTIONS` 里加题（标 `tier` 与所属池一致），
-  加进对应 `POOLS`（如 `w4shard` / `w4lair` / `w4boss`）即可，符文槽会自动抽到。
-- **改地图主题**：章节配置的 `theme` 字段（palette 草原/地牢、seed、尺寸、怪物密度、氛围色）。
-- **改 W1/W2 手工地图**：`src/data/maps.js` 是纯代码构建器，改数字即可挪动池塘、道路、道具。
-
-## 🧪 测试
+以下命令可按需单独运行；视觉不变量检查不在 `check:release` 内。
 
 ```bash
-npm run dev &                # 先起服务器
-node scripts/smoke.mjs       # 数据层冒烟测试（八章地图 + 题库校验）
-node scripts/verify-quiz.mjs # 题库自动校验（本机 python3 实跑输出确定的题目比对 stdout）
-node scripts/e2e.mjs         # E2E：第一章（答题/开门/BOSS/进第二章/存档）
-node scripts/e2e-ch2.mjs     # E2E：第二章（森林/洞窟/巨蟒/进第三章/读档续玩）
-node scripts/e2e-ch3.mjs     # E2E：第三章样板章（NumPy 符文/破盾/魔君/衔接第四章/读档）
-node scripts/e2e-ch4.mjs     # E2E：第四章（星图塔/FITS 符文/单位术士/衔接第五章）
-node scripts/e2e-ch5.mjs     # E2E：第五章（加速熔炉/深渊符文/迟缓巨魔/衔接第六章）
-node scripts/e2e-ch6.mjs     # E2E：第六章（数值神殿/迷宫符文/优化牛头怪/衔接第七章）
-node scripts/e2e-ch7.mjs     # E2E：第七章（信号圣殿/回廊符文/傅里叶魅影/衔接第八章）
-node scripts/e2e-ch8.mjs     # E2E：第八章（深空晕环/核心符文/NFW 幻龙/通关结算）
+npm test                                 # 单元测试 + 7 章 14 图/276 题库冒烟测试
+node scripts/check-visual-invariants.mjs # 视觉、碰撞体与 2.5D 台地基线不变量校验
+node scripts/check-i18n-parity.mjs       # 276/276 中英双语齐备校验
+node scripts/verify-quiz.mjs             # 本机 python3 实跑 139 道输出题 + 11 道 BOSS 实操题
+npm run build                            # 生产构建 dist/
+node scripts/check-build.mjs             # dist 体积 < 64 MiB + `/` 与 `/pyquest/` 双挂载零 404 校验
+npm run test:e2e                         # Playwright 端到端回归测试
 ```
 
-## 🗺️ 路线图（对齐 P4A@UCAS 八周课程）
+## 🚀 部署（GitHub Pages / 任意静态托管）
 
-- [x] ~~八章节架构：数据驱动注册表 + 通用关卡生成器 + v2 多章存档~~ ✅
-- [x] ~~W1/W2 内容按周次重对齐（地牢=列表/元组，洞窟=控制流）~~ ✅
-- [x] ~~第三章 · 科学计算高原（NumPy/Matplotlib/蒙特卡洛，完整样板章）~~ ✅
-- [x] ~~W4-W8 注册为可玩关卡（传送门链 + 起步题池）~~ ✅
-- [x] ~~W4-W8 题量充实 · 第一阶段（每章 20 题：shard×10 基础 / lair×7 进阶 / boss×3 综合，tier 11-25）~~ ✅
-- [ ] W4-W8 题量进一步充实（可选扩展至每章 40-60 题：FITS 实操、emcee 漫步、NFW 拟合数值题）
-- [ ] Pyodide 沙盒：W6-8 真实代码执行判分（跑 numpy/scipy 拟合 NFW）
-- [ ] 八个课程 Project 作为通关后「毕业试炼」隐藏关卡
-- [ ] 移动端虚拟摇杆；难度曲线（爱心上限/商店金币）
-
-### 第二部（64 学时扩展，详见 `docs/part2-plan.md`）
-
-- [ ] 第九章 · 统计圣所（天文学中的统计学基础，到 MCMC 后验分布为止）
-- [ ] 第十章 · 灵思之塔（vibe coding 工具方法论）
-- [ ] 第十一章 · 毕业试炼（project-driven study 实战收尾）
-
-## 📄 许可证
-
-- **本项目代码**：[MIT License](LICENSE)
-- **`assets/cc0/` 素材**：CC0 公共领域（0x72 / Kenney），可自由商用与再分发
-  （当前版本未加载，留作第二部备用素材）
-- **Tiny Swords 素材**：仅本地开发使用，许可证禁止再分发（未入库，需自行下载）
+- **静态托管**：`npm run build` 产出的 `dist/` 约 **21 MiB**（首屏冷启动美术加载 `< 8 MB`），所有资源均按相对路径 `./` 解析，上传至根路径 `/` 或 `/pyquest/` 均零 404。
+- **GitHub Pages**：推送到 `main` 或手动触发 [pages.yml](.github/workflows/pages.yml) 时，工作流独立运行 `npm ci`、`npm test`、中英题库一致性检查和生产构建，成功后部署 `dist/`。发布不依赖 `check.yml` 的手动完整校验。

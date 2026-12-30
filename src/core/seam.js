@@ -13,20 +13,55 @@
 // 场景 / 实体 / 数据层逻辑零改动。
 // ============================================================
 import { G, updateHud } from './state.js';
+import { eachGroupMember } from './groupIter.js';
 import { CHAPTERS, getChapter } from '../data/chapters.js';
 
-export function buildSeam(game, sceneKeys) {
-  // ---------- 只读查询 ----------
+/**
+ * Decide whether mutating test-seam cheat helpers are unlocked (Option 1 policy):
+ * - Always allowed on localhost / 127.0.0.1 / [::1] / *.localhost
+ * - Allowed on public hosts ONLY when `?test=1` is present in the URL query string
+ * - Allowed when `loc` is null/undefined (pure Node unit-test fallback)
+ */
+export function isTestSeamAllowed(loc = typeof window !== 'undefined' ? window.location : null) {
+  if (!loc) return true;
+  const hostname = String(loc.hostname || '').toLowerCase();
+  if (
+    hostname === 'localhost'
+    || hostname === '127.0.0.1'
+    || hostname === '[::1]'
+    || hostname === '::1'
+    || hostname.endsWith('.localhost')
+  ) {
+    return true;
+  }
+  try {
+    const params = new URLSearchParams(String(loc.search || ''));
+    if (params.get('test') === '1') return true;
+  } catch { /* ignore malformed query */ }
+  return false;
+}
+
+export function buildSeam(
+  game,
+  sceneKeys,
+  phaserVersion = null,
+  { location = typeof window !== 'undefined' ? window.location : null } = {},
+) {
+  const testMode = isTestSeamAllowed(location);
+  const gate = (fn) => (...args) => (testMode ? fn(...args) : { blocked: true });
+
+  // ---------- 只读查询（始终可用，供 Beta 诊断使用） ----------
   const scene = (key) => game.scene.getScene(key);
   const active = () => sceneKeys
     .map((k) => game.scene.getScene(k))
-    .find((s) => s && (s.scene.isActive() || s.scene.isPaused()));
+    .find((s) => s && !s.titlePreview && (s.scene.isActive() || s.scene.isPaused()));
 
   /** 全局状态快照（纯 JSON 数据，evaluate 返回值可序列化） */
   function state() {
     return {
       hearts: G.hearts,
       maxHearts: G.maxHearts,
+      hardcore: !!G.hardcore,
       current: G.current,
       answered: [...G.answered],
       qAnswered: [...G.qAnswered],
@@ -52,7 +87,7 @@ export function buildSeam(game, sceneKeys) {
   /** 清空指定场景的小怪（保留 BOSS），保证答题环节确定性 */
   function clearMinions(sceneKey) {
     const s = scene(sceneKey);
-    s.slimeGroup.children.iterate((sl) => {
+    eachGroupMember(s.slimeGroup, (sl) => {
       if (sl && !sl.isBoss) { sl.dead = true; sl.destroy(); }
     });
   }
@@ -118,8 +153,16 @@ export function buildSeam(game, sceneKeys) {
   }
 
   return {
+    phaserVersion,
+    testMode,
     scene, active, state,
-    teleport, godmode, clearMinions, pinBoss, slayBoss,
-    gotoChapter, setShards, applyTestState,
+    teleport: gate(teleport),
+    godmode: gate(godmode),
+    clearMinions: gate(clearMinions),
+    pinBoss: gate(pinBoss),
+    slayBoss: gate(slayBoss),
+    gotoChapter: gate(gotoChapter),
+    setShards: gate(setShards),
+    applyTestState: gate(applyTestState),
   };
 }

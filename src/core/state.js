@@ -1,10 +1,12 @@
 // ============================================================
 // 全局游戏状态（单例，跨场景共享；进度通过 core/save.js 持久化）
 // 数据驱动的多章结构：G.progress[chapterId] 保存每一章的独立进度，
-// 章节配置见 data/chapters.js（八周课程 = 八章）。
+// 章节配置见 data/chapters.js（7 章覆盖 11 周课程）。
 // ============================================================
 
 import { CHAPTERS, getChapter } from '../data/chapters.js';
+import { buildAllChapterStats } from './mastery.js';
+import { createDefaultGrowth } from './growth.js';
 
 /** 构造一章的初始进度 */
 function freshChapterProgress(ch) {
@@ -27,22 +29,59 @@ function buildAllProgress() {
 export const G = {
   hearts: 6,
   maxHearts: 6,
-  answered: new Set(),   // 已答对的符文槽 id（符文石已破解）
-  qAnswered: new Set(),  // 已答对的题目 id（随机抽题时避开）
-  runeRolls: {},         // 符文槽 → 已抽中尚未答对的题目 id（重开同符文不变题）
-  current: 1,            // 玩家当前所在章节 id
+  hardcore: false,          // ★ 极限观星模式（4 血起步 / 敌人提速 / 封印祝福符文）
+  answered: new Set(),      // 已答对的符文槽 id（符文石已破解）
+  qAnswered: new Set(),     // 已答对的题目 id（随机抽题时避开）
+  runeRolls: {},            // 符文槽 → 当前题目 id（重开沿用，答错后同难度重抽）
+  mistakes: {},             // 题目 id → 错题次数（Spellbook 错题复习）
+  firstTrySolved: new Set(),// 首次即答对的题目 id
+  chapterStats: buildAllChapterStats(), // 每章学习统计与最佳评级 (S/A/B)
+  streak: 0,                // 连续首次答对连击数（每满 3 连击奖励 +1 ❤）
+  chestsOpened: new Set(),  // 已开启的隐藏宝箱 id
+  unlockedCloaks: new Set(['classic']), // 已解锁的勇者披风色系
+  activeCloak: 'classic',   // 当前穿戴的披风 id
+  bounties: new Set(),      // 已达成的动作探索悬赏 id
+  coins: 0,                 // 收集的星辰金币（可在杂货屋/锻坊兑换永久遗物护符与星光复苏瓶）
+  relics: new Set(),        // 已解锁的永久观星遗物 id
+  heartPieces: new Set(),   // 已收集的心之碎片 id（满 4 枚合成 +1 永久心之容器）
+  fairyBottles: 0,          // 星光复苏瓶（0 或 1；非极限模式下致命伤自动复苏 +3 ❤）
+  bushSlashCount: 0,        // 本次会话割草/破桶计数（悬赏判定用）
+  current: 1,               // 玩家当前所在章节 id
   progress: buildAllProgress(),
+  growth: createDefaultGrowth(),
+  unlockedGear: new Set(),  // 已解锁的地牢专属道具（bow / boomerang / feather / boots）
+  dungeonKeys: {},          // 地牢小钥匙计数（按地牢 key 记录）
+  openedKeyDoors: new Set(),// 已用小钥匙开启的地牢锁门 id
   startTime: Date.now(),
 };
 
-export function resetState() {
-  G.hearts = 6;
-  G.maxHearts = 6;
+export function resetState({ hardcore = false } = {}) {
+  const hc = !!hardcore;
+  G.hardcore = hc;
+  G.maxHearts = hc ? 4 : 6;
+  G.hearts = G.maxHearts;
   G.answered = new Set();
   G.qAnswered = new Set();
   G.runeRolls = {};
+  G.mistakes = {};
+  G.firstTrySolved = new Set();
+  G.chapterStats = buildAllChapterStats();
+  G.streak = 0;
+  G.chestsOpened = new Set();
+  G.unlockedCloaks = new Set(['classic']);
+  G.activeCloak = 'classic';
+  G.bounties = new Set();
+  G.coins = 0;
+  G.relics = new Set();
+  G.heartPieces = new Set();
+  G.fairyBottles = 0;
+  G.bushSlashCount = 0;
   G.current = 1;
   G.progress = buildAllProgress();
+  G.growth = createDefaultGrowth();
+  G.unlockedGear = new Set();
+  G.dungeonKeys = {};
+  G.openedKeyDoors = new Set();
   G.startTime = Date.now();
 }
 
@@ -60,6 +99,11 @@ export function chapterShards(id = G.current) {
 
 export function addShards(n = 1, id = G.current) {
   cp(id).shards += n;
+  updateHud();
+}
+
+export function addCoins(n = 1) {
+  G.coins = Math.max(0, (G.coins || 0) + (n | 0));
   updateHud();
 }
 

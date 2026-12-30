@@ -10,4 +10,10 @@
 // ============================================================
 
 export { QUESTIONS, POOLS, SLOT_POOL } from './quizBank.js';
-export { pickQuestion, highlight } from '../core/quiz.js';
+export {
+  pickQuestion,
+  rerollQuestion,
+  shuffleQuestionOptions,
+  applyOptionOrder,
+  highlight,
+} from '../core/quiz.js';

@@ -1,16 +1,19 @@
 {
   "name": "pyquest",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.0.0",
   "description": "PyQuest —— 用塞尔达式动作冒险学习 Python 基础的网页游戏",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs && node scripts/smoke.mjs",
+    "test:e2e": "node scripts/test-game.mjs",
+    "check:release": "npm test && node scripts/verify-quiz.mjs && npm run build && node scripts/check-build.mjs && npm run test:e2e"
   },
   "dependencies": {
-    "phaser": "^3.90.0"
+    "phaser": "^4.3.0"
   },
   "devDependencies": {
     "playwright": "^1.63.0",

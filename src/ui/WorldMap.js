@@ -1,297 +1,630 @@
 // ============================================================
-// 世界地图（全局关卡地图）：Tab 呼出 / 关闭
-// - 羊皮纸大地图：各章地形色块 + landmark 图标 + 小径连线
-// - 8 个章节地标散布在地图上（左下的村庄 → 右上的深空）
-// - 解锁规则与传送门一致：通关前一章节即解锁，点击地标快速传送
-//   到该章野外（塞尔达式圆形转场）
+// Koholint-Style Adventure World Map (Tab / HUD Map Button — Pass 48 / M68)
+// - Rich Switch Link's Awakening–inspired cartography: sculpted multi-biome
+//   island coastline, Tal-Tal snowpeaks, mountain river & lake, golden lagoon,
+//   10×6 coordinate grid, 22 painted diorama landmarks (preserving exact 7 map_*
+//   + castle_medium baseline), interactive pin filters & live Chapter Dossier.
+// - Shows all campaign nodes, keyboard navigation, and instant click travel.
 // ============================================================
 import { G, cp } from '../core/state.js';
 import { phaseOf, PHASE } from '../core/phase.js';
 import { CHAPTERS } from '../data/chapters.js';
+import { CHAPTERS_EN } from '../data/chapters-en.js';
+import { QUESTIONS } from '../data/quizBank.js';
+import { buildChapterReport } from '../core/mastery.js';
+import { getBossChallengeForChapter } from '../data/bossCodingChallenges.js';
+import { loadBossRushBest, formatRushTime } from '../core/bossRush.js';
+import { L, t, getLang } from '../core/i18n.js';
 import { sfx } from '../audio/sfx.js';
-import { wipeTransition } from './wipe.js';
+import { bgm } from '../audio/bgm.js';
+import { wipeTransition, transitionRunning, currentTransitionId } from './wipe.js';
 import { ICON } from './icons.js';
+import { assetUrl } from '../assets/urls.js';
+import { SECRET_CHESTS, chestForChapter } from '../core/treasures.js';
+import { VALID_RELIC_IDS, hasRelic } from '../core/relics.js';
+import { heartPieceForChapter, getHeartPieceStatus } from '../core/heartPieces.js';
+import { computeIslandCompletion } from '../core/islandCompletion.js';
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Pure explorer completion summary for WorldMap header & per-chapter chest pips (Pass 44 / M64) */
+export function buildWorldMapExplorerStats(state) {
+  const chestIds = Object.keys(SECRET_CHESTS);
+  const openedSet = state?.chestsOpened ?? state?.chests;
+  const hasChestId = (id) => Boolean(openedSet?.has?.(id) || (Array.isArray(openedSet) && openedSet.includes(id)));
+  const chestsFound = chestIds.filter(hasChestId).length;
+  const relicSet = state?.relics;
+  const hasRelicId = (id) => Boolean(relicSet?.has?.(id) || (Array.isArray(relicSet) && relicSet.includes(id)));
+  const relicsFound = VALID_RELIC_IDS.filter(hasRelicId).length;
+  const hpStatus = getHeartPieceStatus(state);
+  return {
+    chestsFound,
+    chestsTotal: chestIds.length,
+    relicsFound,
+    relicsTotal: VALID_RELIC_IDS.length,
+    heartPiecesFound: hpStatus.count,
+    heartPiecesTotal: hpStatus.total,
+    chestStatusForChapter(chapterId) {
+      const chest = chestForChapter(chapterId);
+      if (!chest) return { hasChest: false, opened: false, chest: null };
+      return { hasChest: true, opened: hasChestId(chest.id), chest };
+    },
+    heartPieceStatusForChapter(chapterId) {
+      const piece = heartPieceForChapter(chapterId);
+      if (!piece) return { hasHeartPiece: false, collected: false, piece: null };
+      return { hasHeartPiece: true, collected: hpStatus.hasId(piece.id), piece };
+    },
+  };
+}
+
+/** Koholint geographic & POI metadata for the 7 hand-built P4A@UCAS chapters (covering Weeks 1–11) */
+export const KOHOLINT_CHAPTER_META = Object.freeze({
+  1: Object.freeze({
+    gridCoord: 'B5',
+    biomeZh: '诺瓦湖畔村落 · 低语草原',
+    biomeEn: 'Nova Lakeside Village · Whispering Meadow',
+    artSrc: 'nli-preview/castle_medium.webp',
+    facilitiesZh: '🏠 4座可进入建筑：杂货书屋 · 锻冶工坊 · 星光旅店 · 星辰圣殿',
+    facilitiesEn: '🏠 4 Enterable Interiors: General Store · Forge · Starlight Inn · Sanctum',
+  }),
+  2: Object.freeze({
+    gridCoord: 'C4',
+    biomeZh: '迷雾函数古林 · 控制流洞窟',
+    biomeEn: 'Mysterious Function Woods · Control-Flow Cave',
+    artSrc: 'anim/sf_forest_shrine.webp',
+    facilitiesZh: '🏹 迷宫秘宝：星辰反曲弓 · 单向跳崖台阶 · 隐藏心之容器宝箱',
+    facilitiesEn: '🏹 Dungeon Gear: Astral Bow · One-Way Cliff Ledges · Hidden Heart Container',
+  }),
+  3: Object.freeze({
+    gridCoord: 'D5',
+    biomeZh: '科学计算高原 · 六室向量尖塔',
+    biomeEn: 'SciPy Highlands · 6-Room Vector Spire',
+    artSrc: 'nli-preview/map_highland.png',
+    facilitiesZh: '🪃 迷宫秘宝：疾风回旋镖 · 💗 心之碎片 · NumPy 实操破盾',
+    facilitiesEn: '🪃 Dungeon Gear: Gale Boomerang · 💗 Piece of Heart · Live NumPy Lab',
+  }),
+  4: Object.freeze({
+    gridCoord: 'E3',
+    biomeZh: '塔尔塔尔雪岭 · FITS 黑曜熔炉神殿',
+    biomeEn: 'Tal-Tal Snowpeaks · FITS Obsidian Forge',
+    artSrc: 'nli-preview/map_forge.png',
+    facilitiesZh: '🪶 迷宫秘宝：洛克鸟之羽 · ❄️ 霜雪矿道 · 星海青披风宝箱 · 💗 心之碎片',
+    facilitiesEn: '🪶 Dungeon Gear: Roc Feather · ❄️ Alpine Rails · Azure Cloak Chest · 💗 Heart Piece',
+  }),
+  5: Object.freeze({
+    gridCoord: 'G4',
+    biomeZh: '翡翠双瀑庭院 · 古苔频域迷宫',
+    biomeEn: 'Mossfall Courtyard · Ancient FFT Sanctum',
+    artSrc: 'nli-preview/map_temple.png',
+    facilitiesZh: '👢 迷宫秘宝：飞马疾行靴 · ⛲ 石板星泉 · 隐藏心之容器 · 💗 心之碎片',
+    facilitiesEn: '👢 Dungeon Gear: Pegasus Boots · ⛲ Plaza Fountain · Heart Container · 💗 Heart Piece',
+  }),
+  6: Object.freeze({
+    gridCoord: 'I3',
+    biomeZh: '暗物质紫渊海角 · 深空后验核心',
+    biomeEn: 'Dark-Halo Twilight Cape · Abyssal Core',
+    artSrc: 'nli-preview/map_halo.png',
+    facilitiesZh: '🌌 观测星曜祭坛 · 🐉 星穹引力幻龙 · 暗物质紫披风 · 💗 心之碎片',
+    facilitiesEn: '🌌 Astral Obsidian Altar · 🐉 Celestial Dragon · Cosmic Violet Cloak · 💗 Heart Piece',
+  }),
+  7: Object.freeze({
+    gridCoord: 'B2',
+    biomeZh: '王立白金圣城 · 日食毕业圣殿',
+    biomeEn: 'Royal Capstone Citadel · Eclipse Sanctum',
+    artSrc: 'anim/sf_castle_large.webp',
+    facilitiesZh: '⚔️ 星辰斗技场（7 连首领车轮战）· 🧪 Vibe Coding 抓虫台 · 星金勇者披风',
+    facilitiesEn: '⚔️ Astral Arena (7-Stage Boss Rush) · 🧪 Vibe Coding Bug-Hunt · Gilded Cloak',
+  }),
+});
+
+/**
+ * Pure structured chapter dossier builder for the Koholint WorldMap Inspector (Pass 48 / M68).
+ * Zero DOM/Phaser dependency; safe in Node unit tests.
+ */
+export function buildWorldMapChapterDossier(chapterId, state, { lang = 'zh' } = {}) {
+  const id = Math.max(1, Math.min(CHAPTERS.length, Number(chapterId) || 1));
+  const raw = CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
+  const isEn = lang === 'en';
+  const enOver = isEn ? (CHAPTERS_EN[id] || {}) : {};
+  const loc = {
+    title: enOver.title || raw.title,
+    fieldName: enOver.fieldName || raw.fieldName,
+    lairName: enOver.lairName || raw.lairName,
+    bossName: enOver.bossName || raw.bossName,
+  };
+  const meta = KOHOLINT_CHAPTER_META[id] || KOHOLINT_CHAPTER_META[1];
+  const prog = state?.progress?.[id] || { shards: 0, shardsNeeded: raw.shardsNeeded || 3, gateOpen: false, bossShielded: true, done: false };
+  const prevDone = id === 1 || Boolean(state?.progress?.[id - 1]?.done);
+  const done = Boolean(prog.done);
+  const unlocked = prevDone || done;
+  const rep = buildChapterReport(state || { progress: {}, qAnswered: new Set(), firstTrySolved: new Set(), mistakes: {}, chapterStats: {} }, CHAPTERS, QUESTIONS);
+  const row = rep.rows.find((r) => r.id === id) || { solvedInChapter: 0, totalInChapter: 0, bestRank: null };
+  const exp = buildWorldMapExplorerStats(state);
+  const chestInfo = exp.chestStatusForChapter(id);
+  const hpInfo = exp.heartPieceStatusForChapter(id);
+  const bossCode = getBossChallengeForChapter(id);
+  const shortName = loc.title.replace(/^(第[一二三四五六七八九十]+章|Chapter\s*\d+)\s*·\s*/, '');
+  const weeksLabel = Array.isArray(raw.weeks) && raw.weeks.length > 1
+    ? `${raw.weeks[0]}–${raw.weeks[raw.weeks.length - 1]}`
+    : String(raw.week);
+
+  return {
+    id,
+    week: raw.week,
+    weeksLabel,
+    gridCoord: meta.gridCoord,
+    title: loc.title,
+    shortName,
+    biome: isEn ? meta.biomeEn : meta.biomeZh,
+    artSrc: meta.artSrc,
+    fieldName: loc.fieldName,
+    lairName: loc.lairName,
+    bossName: loc.bossName,
+    unlocked,
+    done,
+    here: (state?.current || 1) === id,
+    shards: prog.shards || 0,
+    shardsNeeded: prog.shardsNeeded || raw.shardsNeeded || 3,
+    gateOpen: Boolean(prog.gateOpen),
+    bossShielded: prog.bossShielded !== false && !done,
+    bestRank: done ? (state?.chapterStats?.[id]?.bestRank || row.bestRank || null) : null,
+    solvedInChapter: row.solvedInChapter,
+    totalInChapter: row.totalInChapter,
+    liveCodeTitle: bossCode ? (isEn ? bossCode.titleEn : bossCode.titleZh) : '',
+    chest: chestInfo.hasChest ? {
+      hasChest: true,
+      opened: chestInfo.opened,
+      rewardName: isEn ? chestInfo.chest.nameEn : chestInfo.chest.nameZh,
+    } : { hasChest: false, opened: false, rewardName: '' },
+    heartPiece: hpInfo.hasHeartPiece ? {
+      hasHeartPiece: true,
+      collected: hpInfo.collected,
+      name: isEn ? hpInfo.piece.nameEn : hpInfo.piece.nameZh,
+    } : { hasHeartPiece: false, collected: false, name: '' },
+    facilities: isEn ? meta.facilitiesEn : meta.facilitiesZh,
+    hasSunRelic: hasRelic(state, 'solar_amulet'),
+    hasMoonRelic: hasRelic(state, 'lunar_astrolabe'),
+  };
+}
 
 const MAP_W = 1000;
 const MAP_H = 600;
-
-// 地标在画布上的位置（百分比）。叙事顺序：
-// W1 草原村庄（左下）→ W2 森林 → W3 高原 → W4 星图塔 → W5 熔炉
-// → W6 神殿 → W7 圣殿 → W8 深空晕环（右上）
 const NODE_POS = {
-  1: [12, 80],
-  2: [23, 53],
-  3: [38, 77],
-  4: [49, 47],
-  5: [62, 81],
-  6: [75, 53],
-  7: [78, 30],
-  8: [90, 6],
+  1: [11, 82],
+  2: [21, 56],
+  3: [35, 80],
+  4: [49, 54],
+  5: [72, 58],
+  6: [86, 36],
+  7: [22, 24],
 };
 
-// ---------- 静态地图美术（羊皮纸 + 地形 + landmark） ----------
-const ART = `
+// Preserves castle_medium + exact 7 /nli-preview/map_* baseline + 14 soft-fantasy Koholint diorama landmarks (22 total)
+export const WORLD_MAP_ILLUSTRATIONS = [
+  ['castle_medium', 194, 412, 74, 74],
+  ['map_forest', 274, 232, 76, 76],
+  ['map_highland', 428, 424, 78, 78],
+  ['map_tower', 524, 198, 76, 76],
+  ['map_forge', 666, 434, 74, 74],
+  ['map_temple', 776, 250, 78, 78],
+  ['map_signal', 892, 376, 68, 68],
+  ['map_halo', 862, 134, 72, 72],
+  // Part II northern archipelago, observatory & royal graduation sanctum
+  ['anim/sf_stone_pillars.webp', 606, 46, 74, 80],
+  ['anim/sf_astral_tower.webp', 332, 34, 66, 102],
+  ['anim/sf_castle_large.webp', 46, 46, 92, 98],
+  // Pass 48 (M68): Koholint Island diorama villages, snowpeaks, cascades, lagoon & ruins
+  ['anim/sf_cottage.webp', 44, 372, 58, 56],
+  ['anim/sf_house_blue.webp', 124, 356, 56, 56],
+  ['anim/sf_forest_shrine.webp', 70, 246, 62, 62],
+  ['anim/sf_tree_large.webp', 356, 212, 62, 66],
+  ['anim/sf_tree_snow.webp', 452, 152, 54, 62],
+  ['anim/sf_mountain_cave_arch.webp', 562, 128, 56, 54],
+  ['anim/sf_cliff_waterfall.webp', 612, 246, 56, 58],
+  ['anim/sf_wood_bridge.webp', 318, 348, 56, 44],
+  ['anim/sf_palm_tree.webp', 798, 56, 56, 66],
+  ['anim/sf_crystal_cluster.webp', 916, 192, 48, 48],
+  ['anim/sf_ruins_arch.webp', 274, 104, 58, 56],
+];
+const ILLUSTRATIONS = WORLD_MAP_ILLUSTRATIONS;
+
+function resolveMapArtHref(src) {
+  if (src.includes('/')) return assetUrl(src);
+  if (src === 'castle_medium') return assetUrl('nli-preview/castle_medium.webp');
+  return assetUrl(`nli-preview/${src}.png`);
+}
+
+// Sculpted organic Koholint-style island coastline (coves, peninsulas, bays, northern mountain headlands)
+const ISLAND_LAND_PATH =
+  'M 42,144 C 34,82 72,32 154,28 C 232,24 282,42 356,30 C 436,18 524,22 612,32 ' +
+  'C 694,40 738,24 818,32 C 892,40 946,72 958,142 C 970,214 952,270 960,348 ' +
+  'C 966,422 962,504 904,548 C 846,580 762,566 688,572 C 622,578 564,562 496,568 ' +
+  'C 424,574 374,554 316,566 C 246,580 158,576 92,554 C 38,536 28,476 34,408 ' +
+  'C 40,342 52,298 44,234 C 38,194 46,168 42,144 Z';
+
+const GRID_COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+const GRID_ROWS = ['1', '2', '3', '4', '5', '6'];
+
+const ART = () => {
+  const vLines = Array.from({ length: 9 }, (_, i) => `<line x1="${(i + 1) * 100}" y1="18" x2="${(i + 1) * 100}" y2="582"/>`).join('');
+  const hLines = Array.from({ length: 5 }, (_, i) => `<line x1="18" y1="${(i + 1) * 100}" x2="982" y2="${(i + 1) * 100}"/>`).join('');
+  const colLabels = GRID_COLS.map((ch, i) => `<text x="${i * 100 + 50}" y="14" text-anchor="middle">${ch}</text>`).join('');
+  const rowLabels = GRID_ROWS.map((r, i) => `<text x="11" y="${i * 100 + 54}" text-anchor="middle">${r}</text>`).join('');
+
+  return `
   <defs>
-    <linearGradient id="pq-parch" x1="0" y1="0" x2="0.22" y2="1">
-      <stop offset="0" stop-color="#fdf4e0"/>
-      <stop offset="0.55" stop-color="#f6e6c5"/>
-      <stop offset="1" stop-color="#eed9b4"/>
-    </linearGradient>
-    <radialGradient id="pq-warm" cx="0.24" cy="0.1" r="0.9">
-      <stop offset="0" stop-color="#fffaf0" stop-opacity=".85"/>
-      <stop offset="1" stop-color="#fffaf0" stop-opacity="0"/>
+    <radialGradient id="wm-sea" cx="50%" cy="46%" r="76%">
+      <stop offset="0%" stop-color="#48b8c9"/>
+      <stop offset="56%" stop-color="#2e8aa0"/>
+      <stop offset="100%" stop-color="#1b596e"/>
     </radialGradient>
-    <filter id="pq-grain" x="-2%" y="-2%" width="104%" height="104%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="9" result="n"/>
-      <feColorMatrix in="n" type="saturate" values="0"/>
-    </filter>
-    <filter id="pq-soft" x="-40%" y="-40%" width="180%" height="180%">
-      <feDropShadow dx="0" dy="2" stdDeviation="1.4" flood-color="#6b4f2e" flood-opacity=".35"/>
+    <radialGradient id="wm-parchment" cx="46%" cy="50%" r="68%">
+      <stop offset="0%" stop-color="#f7edd2"/>
+      <stop offset="68%" stop-color="#ebd8ae"/>
+      <stop offset="100%" stop-color="#d7bc87"/>
+    </radialGradient>
+    <linearGradient id="wm-meadow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b7d983" stop-opacity=".72"/>
+      <stop offset="100%" stop-color="#87b665" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="wm-forest" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#699f58" stop-opacity=".68"/>
+      <stop offset="100%" stop-color="#4c8149" stop-opacity=".48"/>
+    </linearGradient>
+    <linearGradient id="wm-alpine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8b9db0" stop-opacity=".70"/>
+      <stop offset="100%" stop-color="#b9c3cb" stop-opacity=".30"/>
+    </linearGradient>
+    <radialGradient id="wm-caldera" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#c96b4d" stop-opacity=".62"/>
+      <stop offset="65%" stop-color="#9e6d5d" stop-opacity=".40"/>
+      <stop offset="100%" stop-color="#9e6d5d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wm-abyss" cx="55%" cy="45%" r="58%">
+      <stop offset="0%" stop-color="#5d538e" stop-opacity=".60"/>
+      <stop offset="70%" stop-color="#7c73aa" stop-opacity=".28"/>
+      <stop offset="100%" stop-color="#7c73aa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wm-beach" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7e3ab" stop-opacity=".92"/>
+      <stop offset="100%" stop-color="#e4c37b" stop-opacity=".78"/>
+    </linearGradient>
+    <linearGradient id="wm-river" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#72e0ea"/>
+      <stop offset="100%" stop-color="#379eb8"/>
+    </linearGradient>
+    <clipPath id="wm-land-clip">
+      <path d="${ISLAND_LAND_PATH}"/>
+    </clipPath>
+    <filter id="wm-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#473012" flood-opacity="0.28"/>
     </filter>
   </defs>
 
-  <rect width="1000" height="600" fill="url(#pq-parch)"/>
-  <rect width="1000" height="600" fill="url(#pq-warm)"/>
+  <!-- Ocean & Koholint Shoals -->
+  <rect width="1000" height="600" fill="url(#wm-sea)"/>
+  <g fill="none" stroke="#9beaf2" stroke-width="1.6" stroke-linecap="round" opacity=".34">
+    <path d="M 14 58 Q 28 51 42 58 M 946 58 Q 964 51 984 58"/>
+    <path d="M 16 290 Q 26 284 36 290 M 966 306 Q 978 300 992 306"/>
+    <path d="M 12 548 Q 28 541 44 548 M 942 558 Q 960 551 982 558"/>
+    <path d="M 484 586 Q 502 580 520 586 M 320 14 Q 338 8 356 14"/>
+  </g>
+  <!-- Offshore Reefs & Sandbar Islets -->
+  <g opacity=".82">
+    <ellipse cx="964" cy="488" rx="18" ry="10" fill="#76cfd8" opacity=".5"/>
+    <ellipse cx="964" cy="488" rx="11" ry="6" fill="#f3dfb0" stroke="#c59f5c" stroke-width="1.4"/>
+    <ellipse cx="32" cy="518" rx="16" ry="9" fill="#76cfd8" opacity=".48"/>
+    <ellipse cx="32" cy="518" rx="9" ry="5" fill="#f3dfb0" stroke="#c59f5c" stroke-width="1.3"/>
+    <ellipse cx="878" cy="24" rx="22" ry="8" fill="#76cfd8" opacity=".45"/>
+    <ellipse cx="878" cy="24" rx="13" ry="4.5" fill="#f5e6bf" stroke="#c59f5c" stroke-width="1.2"/>
+  </g>
 
-  <!-- 地形色块：柔粉彩 + 深一点的描边，像织梦岛的卡通地图 -->
-  <g class="map-terrain" stroke-width="2.5" stroke-linejoin="round">
-    <!-- W1 低语草原（左下） -->
-    <g>
-      <path d="M-70 505C-20 458 70 442 158 464C222 480 268 505 258 545C247 590 158 616 66 603C4 594-46 570-70 540Z"
-        fill="#a8d287" stroke="#86b96a"/>
-      <ellipse cx="128" cy="500" rx="92" ry="52" fill="#bce2a0"/>
-      <path d="M-70 540C-20 590 90 616 180 602" fill="none" stroke="#93c477" stroke-width="2" opacity=".6"/>
+  <!-- Double Coastal Surf Foam & Island Silhouette -->
+  <path d="${ISLAND_LAND_PATH}" fill="#6fd3de" stroke="#6fd3de" stroke-width="22" stroke-linejoin="round" opacity=".48"/>
+  <path d="${ISLAND_LAND_PATH}" fill="#eef7eb" stroke="#f7f2df" stroke-width="10" stroke-linejoin="round" opacity=".88"/>
+  <path class="wm-island-land" d="${ISLAND_LAND_PATH}" fill="url(#wm-parchment)" stroke="#b88f4c" stroke-width="2.6" stroke-linejoin="round"/>
+
+  <!-- Clipped Multi-Biome Koholint Terrain Regions -->
+  <g clip-path="url(#wm-land-clip)">
+    <!-- SW Whispering Meadow & Nova Village -->
+    <path d="M 18,350 Q 170,326 278,402 Q 334,474 282,588 L 18,588 Z" fill="url(#wm-meadow)"/>
+    <!-- West Mysterious Function Woods -->
+    <path d="M 24,200 Q 190,174 344,234 Q 392,316 322,388 Q 180,392 24,358 Z" fill="url(#wm-forest)"/>
+    <!-- South-Central Terraced SciPy Plateau -->
+    <path d="M 270,404 Q 400,368 518,412 Q 558,504 514,588 L 266,588 Z" fill="#e5ca8c" opacity=".55"/>
+    <!-- NW Royal Sanctum Ivory Terrace -->
+    <path d="M 18,16 L 296,16 Q 312,138 258,196 Q 146,214 18,198 Z" fill="#f6efe0" opacity=".82"/>
+    <!-- Northern Tal-Tal Alpine Mountain Spine & Central Star-Chart Snowpeaks -->
+    <path d="M 284,18 L 690,18 Q 664,174 596,246 Q 490,286 382,238 Q 316,172 284,18 Z" fill="url(#wm-alpine)"/>
+    <!-- Sculpted Mountain Ridge Silhouettes & Glacier Snowcaps -->
+    <g opacity=".72" stroke="#687a8c" stroke-width="1.3" stroke-linejoin="round">
+      <polygon points="354,148 408,74 462,148" fill="#899bad"/>
+      <polygon points="386,104 408,74 430,104 416,98 408,108 398,98" fill="#f3f9ff" stroke="none"/>
+      <polygon points="444,178 504,96 566,178" fill="#7d8fa2"/>
+      <polygon points="480,128 504,96 528,128 514,122 504,132 492,122" fill="#f5fbff" stroke="none"/>
+      <polygon points="552,158 606,88 662,158" fill="#8a9caf"/>
+      <polygon points="584,116 606,88 628,116 616,110 606,120 594,110" fill="#f3f9ff" stroke="none"/>
+      <polygon points="818,364 872,298 928,364" fill="#8c9cae" opacity=".68"/>
+      <polygon points="852,322 872,298 892,322 882,318 872,326 862,318" fill="#eef6ff" stroke="none" opacity=".88"/>
     </g>
+    <!-- NE Bayesian Golden Lagoon & Sandy Peninsula -->
+    <path d="M 658,18 L 920,18 L 920,184 Q 786,216 686,162 Q 642,102 658,18 Z" fill="url(#wm-beach)"/>
+    <path d="M 744,24 Q 778,86 846,112 Q 896,126 958,92 L 958,20 Z" fill="#46b6c7" opacity=".46"/>
+    <!-- NE Dark-Matter Halo Twilight Cape -->
+    <ellipse cx="894" cy="242" rx="112" ry="102" fill="url(#wm-abyss)"/>
+    <!-- East Mossfall Waterfall Basin -->
+    <ellipse cx="732" cy="316" rx="124" ry="86" fill="#74b07c" opacity=".46"/>
+    <!-- SE Forge Volcanic Caldera -->
+    <ellipse cx="628" cy="486" rx="136" ry="96" fill="url(#wm-caldera)"/>
 
-    <!-- W2 函数之森（左中） -->
-    <g>
-      <path d="M72 302C96 246 168 224 232 240C296 256 330 300 322 344C314 392 256 420 194 408C132 396 74 372 72 340Z"
-        fill="#8cc487" stroke="#6da96d"/>
-      <ellipse cx="196" cy="310" rx="84" ry="48" fill="#a3d59c"/>
-      <path d="M92 338C120 378 214 402 288 372" fill="none" stroke="#79b479" stroke-width="2" opacity=".55"/>
-    </g>
+    <!-- Winding Koholint River, Twin Waterfall Basin & Central Lake -->
+    <path d="M 618,224 C 602,262 562,282 512,302 C 446,328 386,330 344,366 C 304,400 296,472 346,574"
+      fill="none" stroke="#c8ecdf" stroke-width="20" stroke-linecap="round" opacity=".55"/>
+    <path d="M 618,224 C 602,262 562,282 512,302 C 446,328 386,330 344,366 C 304,400 296,472 346,574"
+      fill="none" stroke="url(#wm-river)" stroke-width="11" stroke-linecap="round" opacity=".88"/>
+    <ellipse cx="348" cy="368" rx="44" ry="26" fill="#53bfd0" stroke="#e4f4eb" stroke-width="3" opacity=".86"/>
+    <ellipse cx="622" cy="286" rx="28" ry="18" fill="#59c8d6" stroke="#e6f7f2" stroke-width="2.5" opacity=".84"/>
+    <!-- Nova Village Lakeside Pond -->
+    <ellipse cx="144" cy="482" rx="34" ry="20" fill="#4cb8c9" stroke="#e8f5ec" stroke-width="2.5" opacity=".82"/>
 
-    <!-- W3 科学计算高原（中下） -->
-    <g>
-      <path d="M205 452C235 414 318 404 392 416C462 428 512 456 506 494C500 534 424 552 348 544C272 536 200 516 196 486Z"
-        fill="#e0cb99" stroke="#c3aa74"/>
-      <ellipse cx="350" cy="470" rx="96" ry="44" fill="#eeddaf"/>
-      <path d="M228 500C292 524 420 530 488 506" fill="none" stroke="#cdb27e" stroke-width="2" opacity=".7"/>
-    </g>
-
-    <!-- W4 天文包星图塔（中央） -->
-    <g>
-      <path d="M345 262C372 208 458 190 526 208C592 226 632 266 622 306C612 350 536 372 468 358C400 344 342 316 345 282Z"
-        fill="#c9b7e6" stroke="#a894cf"/>
-      <ellipse cx="492" cy="272" rx="94" ry="46" fill="#d9cbf0"/>
-      <path d="M368 300C420 334 540 346 604 310" fill="none" stroke="#b6a2da" stroke-width="2" opacity=".6"/>
-    </g>
-
-    <!-- W5 加速熔炉（右下） -->
-    <g>
-      <path d="M480 486C512 444 592 432 658 446C722 460 768 492 762 528C756 566 686 586 616 574C548 562 480 540 480 512Z"
-        fill="#f0b189" stroke="#d9946a"/>
-      <ellipse cx="620" cy="500" rx="86" ry="42" fill="#f8c8a5"/>
-      <path d="M500 528C570 558 690 558 748 526" fill="none" stroke="#e2a077" stroke-width="2" opacity=".7"/>
-    </g>
-
-    <!-- W6 数值方法神殿（右中） -->
-    <g>
-      <path d="M612 306C644 262 726 248 794 264C858 280 896 312 888 350C880 390 806 410 738 396C670 382 610 354 612 330Z"
-        fill="#e8d6b4" stroke="#c9ad82"/>
-      <ellipse cx="760" cy="318" rx="88" ry="42" fill="#f3e5c9"/>
-      <path d="M632 346C700 376 818 380 872 350" fill="none" stroke="#d5bb92" stroke-width="2" opacity=".65"/>
-    </g>
-
-    <!-- W7 信号圣殿（右上） -->
-    <g>
-      <path d="M664 160C692 112 764 96 826 112C886 128 920 160 912 196C904 234 838 254 774 240C710 226 662 206 664 178Z"
-        fill="#a9dcd3" stroke="#84bfb6"/>
-      <ellipse cx="792" cy="170" rx="82" ry="40" fill="#bfeae2"/>
-      <path d="M686 202C746 232 856 232 900 198" fill="none" stroke="#8fccc2" stroke-width="2" opacity=".6"/>
-    </g>
-
-    <!-- W8 深空晕环（右上角） -->
-    <g>
-      <path d="M760 40C786-6 858-24 916-8C962 5 962 62 948 100C932 144 872 158 820 140C768 122 744 92 760 60Z"
-        fill="#4d3b68" stroke="#392a4e"/>
-      <ellipse cx="880" cy="46" rx="76" ry="42" fill="#5c4877"/>
-      <ellipse cx="900" cy="30" rx="108" ry="24" fill="none" stroke="#9c86c9" stroke-width="1.4" opacity=".7" transform="rotate(-14 900 30)"/>
+    <!-- Subtle Elevation Contour Lines -->
+    <g fill="none" stroke="#a6864f" stroke-width="1.2" opacity=".30">
+      <path d="M 48,434 Q 214,394 420,428 T 948,412"/>
+      <path d="M 46,232 Q 254,196 518,226 T 952,188"/>
+      <path d="M 294,484 Q 400,456 502,486" stroke-dasharray="6 4"/>
+      <path d="M 544,458 Q 630,432 718,464" stroke-dasharray="6 4"/>
     </g>
   </g>
 
-  <!-- 左上角装饰：雾丘、池塘、飞鸟（空出的纸面不显得荒） -->
-  <g class="map-deco">
-    <g fill="#dce8bd" stroke="#b9cb94" stroke-width="2">
-      <path d="M48 232c16-30 58-30 74 0z"/>
-      <path d="M118 226c13-24 47-24 60 0z"/>
-      <path d="M154 236c10-18 35-18 45 0z"/>
-    </g>
-    <ellipse cx="96" cy="168" rx="54" ry="24" fill="#bcdbe3" stroke="#93bcc8" stroke-width="2"/>
-    <ellipse cx="82" cy="163" rx="28" ry="10" fill="#d3ecf0" opacity=".75"/>
-    <g stroke="#7fa271" stroke-width="1.8" fill="#9cc487">
-      <path d="M212 214l7-16 7 16z"/><path d="M236 220l6-13 6 13z"/>
-    </g>
-    <g fill="#fffaf0" opacity=".75">
-      <ellipse cx="322" cy="96" rx="34" ry="12"/>
-      <ellipse cx="340" cy="88" rx="20" ry="10"/>
-      <ellipse cx="306" cy="90" rx="18" ry="9"/>
-      <ellipse cx="416" cy="132" rx="24" ry="8"/>
-    </g>
-    <g fill="none" stroke="#a98f6a" stroke-width="1.6" opacity=".55">
-      <path d="M258 142q6-7 12 0"/><path d="M274 134q6-7 12 0"/><path d="M292 146q5-6 10 0"/>
-    </g>
+  <!-- Switch Link's Awakening 10×6 Cartographic Grid & Bezel Ticks -->
+  <g stroke="#7a5b2c" stroke-width="0.9" opacity=".16">${vLines}${hLines}</g>
+  <g fill="#e6f5f2" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" opacity=".76">${colLabels}${rowLabels}</g>
+
+  <!-- 8-Point Gilded Compass Rose (SE Sea Corner) -->
+  <g transform="translate(924,524)" opacity=".76" stroke="#6c4d20" fill="none">
+    <circle cx="0" cy="0" r="34" fill="#fff7e1" fill-opacity=".22" stroke="#d8bc7e" stroke-width="1.6"/>
+    <circle cx="0" cy="0" r="24" stroke="#8c6731" stroke-width="1" stroke-dasharray="3 3"/>
+    <polygon points="0,-30 6,-6 0,-10 -6,-6" fill="#c94b3b" stroke="#6c2d20" stroke-width=".8"/>
+    <polygon points="0,30 6,6 0,10 -6,6" fill="#f3dfb0" stroke="#6c4d20" stroke-width=".8"/>
+    <polygon points="-30,0 -6,-6 -10,0 -6,6" fill="#f3dfb0" stroke="#6c4d20" stroke-width=".8"/>
+    <polygon points="30,0 6,-6 10,0 6,6" fill="#f3dfb0" stroke="#6c4d20" stroke-width=".8"/>
+    <polygon points="18,-18 5,-2 2,-5" fill="#d49b38" stroke="none"/>
+    <polygon points="-18,-18 -5,-2 -2,-5" fill="#d49b38" stroke="none"/>
+    <polygon points="18,18 5,2 2,5" fill="#d49b38" stroke="none"/>
+    <polygon points="-18,18 -5,2 -2,5" fill="#d49b38" stroke="none"/>
+    <circle cx="0" cy="0" r="3.5" fill="#ffd257" stroke="#6c4d20" stroke-width="1"/>
+    <text x="0" y="-37" text-anchor="middle" font-size="11" font-weight="800" fill="#fff3cf" stroke="none">N</text>
   </g>
 
-  <!-- 地图内框（细虚线圈，像手绘地图的版框） -->
-  <rect x="7" y="7" width="986" height="586" rx="10" fill="none"
-    stroke="#c8a86e" stroke-width="1.6" stroke-dasharray="2 8" opacity=".45"/>
+  <!-- Double Brass Cartographic Frame -->
+  <rect x="20" y="18" width="962" height="564" rx="12" fill="none" stroke="#e4c686" stroke-width="2" opacity=".64"/>
+  <rect x="25" y="23" width="952" height="554" rx="9" fill="none" stroke="#e4c686" stroke-width="1" stroke-dasharray="5 4" opacity=".42"/>
 
-  <!-- 河流：森林 → 草原之间的浅水 -->
-  <g class="map-river">
-    <path d="M300 606 C272 552 292 512 268 472 C252 444 254 428 262 414"
-      fill="none" stroke="#a9d9e0" stroke-width="15" stroke-linecap="round" opacity=".55"/>
-    <path d="M300 606 C272 552 292 512 268 472 C252 444 254 428 262 414"
-      fill="none" stroke="#d6eff3" stroke-width="5" stroke-linecap="round" opacity=".8"/>
-  </g>
+  <!-- 22 Painted Soft-Fantasy Diorama Landmarks -->
+  <g opacity=".96" filter="url(#wm-shadow)">${ILLUSTRATIONS.map(([key, x, y, w, h]) =>
+    `<image href="${resolveMapArtHref(key)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" style="image-rendering:auto"/>`).join('')}</g>
 
-  <!-- 地形小纹理：草簇 / 沙点 / 星点 / 火星 -->
-  <g class="map-texture" fill="none" stroke-linecap="round">
-    <g stroke="#79b263" stroke-width="1.6" opacity=".7">
-      <path d="M96 520v-7M90 521l-3-6M102 521l3-6"/>
-      <path d="M170 566v-6M165 567l-2-5M175 567l2-5"/>
-      <path d="M60 488v-6M55 489l-2-5M65 489l2-5"/>
-      <path d="M205 360v-6M200 361l-2-5M210 361l2-5"/>
-      <path d="M122 374v-6M117 375l-2-5M127 375l2-5"/>
-    </g>
-    <g fill="#b79a63" opacity=".5">
-      <circle cx="300" cy="470" r="1.8"/><circle cx="318" cy="486" r="1.5"/>
-      <circle cx="404" cy="466" r="1.7"/><circle cx="436" cy="490" r="1.4"/>
-      <circle cx="280" cy="510" r="1.6"/>
-    </g>
-    <g fill="#8f76c4" opacity=".5">
-      <circle cx="408" cy="264" r="1.6"/><circle cx="452" cy="228" r="1.3"/>
-      <circle cx="548" cy="238" r="1.5"/><circle cx="576" cy="292" r="1.2"/>
-    </g>
-    <g fill="#e8683f" opacity=".55">
-      <circle cx="640" cy="536" r="1.8"/><circle cx="668" cy="552" r="1.4"/>
-    </g>
-    <g fill="#ffe9a8" opacity=".9">
-      <circle cx="852" cy="52" r="1.5"/><circle cx="890" cy="24" r="1.2"/>
-      <circle cx="934" cy="74" r="1.4"/><circle cx="800" cy="88" r="1.1"/>
-      <circle cx="958" cy="30" r="1.3"/>
-    </g>
-  </g>
+  <!-- Bilingual Koholint Cartographic Region Labels -->
+  <g class="map-notes" fill="#5e411a" font-family="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif" font-weight="700">
+    <text x="52" y="440" font-size="11.5" letter-spacing="1" opacity=".78">${t('诺瓦村', 'Nova Village')}</text>
+    <text x="148" y="232" font-size="11.5" letter-spacing="1" opacity=".74">${t('迷雾函数森', 'Function Woods')}</text>
+    <text x="424" y="514" font-size="11" letter-spacing="1" opacity=".72">${t('科学计算台地', 'SciPy Plateau')}</text>
+    <text x="352" y="196" font-size="11" letter-spacing="1" opacity=".76">${t('星图雪岭', 'Tal-Tal Peaks')}</text>
+    <text x="664" y="518" font-size="11" letter-spacing="1" opacity=".72">${t('熔炉火山盆', 'Forge Caldera')}</text>
+    <text x="720" y="348" font-size="11" letter-spacing="1" opacity=".74">${t('翡翠双瀑涧', 'Mossfall Gorge')}</text>
+    <text x="802" y="128" font-size="11" letter-spacing="1" opacity=".76">${t('黄金统计湾', 'Bayesian Cove')}</text>
+    <text x="588" y="182" font-size="11" letter-spacing="1" opacity=".72">${t('北境星象高地', 'Astral Highlands')}</text>
+    <text x="54" y="160" font-size="11.5" letter-spacing="1" opacity=".78">${t('王立星辰圣城', 'Royal Sanctum')}</text>
+  </g>`;
+};
 
-  <!-- 纸面颗粒 -->
-  <rect width="1000" height="600" filter="url(#pq-grain)" opacity=".22" style="mix-blend-mode:multiply"/>
-
-  <!-- 深空星点 -->
-  <g fill="#ffe9a8" opacity=".85">
-    <circle cx="812" cy="60" r="1.8"/><circle cx="856" cy="18" r="1.4"/>
-    <circle cx="884" cy="88" r="1.6"/><circle cx="930" cy="52" r="1.3"/>
-    <circle cx="968" cy="96" r="1.7"/><circle cx="836" cy="104" r="1.1"/>
-    <circle cx="904" cy="12" r="1.2"/>
-  </g>
-
-  <!-- landmark 小图标 -->
-  <g class="map-landmarks" filter="url(#pq-soft)">
-    <!-- 村庄 -->
-    <g transform="translate(252,504)">
-      <path d="M-17 4h34v16h-34z" fill="#f7e2b8" stroke="#6b4f2e" stroke-width="2"/>
-      <path d="M-22 4L0 -15L22 4z" fill="#e8886f" stroke="#6b4f2e" stroke-width="2"/>
-      <rect x="-4" y="8" width="8" height="12" fill="#8a5a3a"/>
-    </g>
-    <!-- 森林 -->
-    <g stroke="#3f6b47" stroke-width="1.6">
-      <path d="M300 296l9-20 9 20z" fill="#4f8a5a"/>
-      <path d="M296 308l13-26 13 26z" fill="#5b9966"/>
-      <path d="M326 314l8-18 8 18z" fill="#4f8a5a"/>
-      <path d="M146 318l8-17 8 17z" fill="#4f8a5a" stroke-width="1.5"/>
-      <path d="M170 334l7-15 7 15z" fill="#5b9966" stroke-width="1.5"/>
-    </g>
-    <!-- 高原石台 -->
-    <g transform="translate(487,516)">
-      <path d="M-24 12h48l-6-14H-18z" fill="#c9ae7a" stroke="#6b4f2e" stroke-width="1.8"/>
-      <path d="M-14 12v10M6 12v10" stroke="#6b4f2e" stroke-width="1.6"/>
-      <path d="M-6 -2h20l-3-9H-3z" fill="#dcc59b" stroke="#6b4f2e" stroke-width="1.6"/>
-    </g>
-    <!-- 星图塔 -->
-    <g transform="translate(560,240)">
-      <path d="M-9 26h18V-8h-18z" fill="#c9b6ea" stroke="#6b4f2e" stroke-width="2"/>
-      <path d="M-13 -8L0 -28L13 -8z" fill="#8f76c4" stroke="#6b4f2e" stroke-width="2"/>
-      <circle cx="0" cy="-17" r="2.6" fill="#ffd257" stroke="none"/>
-      <path d="M0 -28v-6" stroke="#6b4f2e" stroke-width="1.6"/>
-    </g>
-    <!-- 熔炉 -->
-    <circle cx="712" cy="500" r="26" fill="#ffd9b0" opacity=".45"/>
-    <g transform="translate(716,508)">
-      <path d="M-26 18L-7 -16L10 18z" fill="#c88a68" stroke="#6b4f2e" stroke-width="2"/>
-      <path d="M-12 2q7-9 14 0q-7 10-14 0z" fill="#e8683f" stroke="#6b4f2e" stroke-width="1.2"/>
-      <circle cx="-18" cy="-24" r="3" fill="#f7c39e" opacity=".9"/>
-      <circle cx="-6" cy="-30" r="2.2" fill="#f7c39e" opacity=".8"/>
-    </g>
-    <!-- 神殿 -->
-    <g transform="translate(655,380)">
-      <path d="M-20 -6L0 -20L20 -6z" fill="#f0e0c2" stroke="#6b4f2e" stroke-width="1.8"/>
-      <rect x="-18" y="-6" width="36" height="4" fill="#d8c3a0" stroke="#6b4f2e" stroke-width="1.4"/>
-      <path d="M-14 -2v18M-4 -2v18M6 -2v18" stroke="#6b4f2e" stroke-width="2"/>
-      <rect x="-18" y="16" width="36" height="4" fill="#d8c3a0" stroke="#6b4f2e" stroke-width="1.4"/>
-    </g>
-    <!-- 信号塔 -->
-    <g transform="translate(872,214)">
-      <path d="M0 22V-12" stroke="#6b4f2e" stroke-width="2.4"/>
-      <path d="M-7 22h14" stroke="#6b4f2e" stroke-width="2"/>
-      <circle cx="0" cy="-15" r="4" fill="#ffd257" stroke="#6b4f2e" stroke-width="1.5"/>
-      <path d="M-10 -4q10-8 20 0M-15 -11q15-12 30 0" fill="none" stroke="#4f9d93" stroke-width="1.8" opacity=".9"/>
-    </g>
-    <!-- 深空晕环 -->
-    <g transform="translate(806,40)" stroke="#ffd257" fill="none" opacity=".9">
-      <ellipse rx="23" ry="9" transform="rotate(-18)" stroke-width="1.8"/>
-      <ellipse rx="12" ry="4.5" transform="rotate(-18)" stroke-width="1.4"/>
-      <circle cx="0" cy="0" r="2.6" fill="#fff3c4" stroke="none"/>
-    </g>
-  </g>
-
-  <!-- 手绘小注记 -->
-  <g class="map-notes" fill="#7d5c2b" font-family="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif">
-    <text x="176" y="448" font-size="12" letter-spacing="1" opacity=".55">低语草原</text>
-    <text x="612" y="192" font-size="12" letter-spacing="1" opacity=".5">星陨原野</text>
-    <text x="466" y="566" font-size="11" letter-spacing="1" opacity=".45">风蚀台地</text>
-  </g>
-
-  <!-- 罗盘 -->
-  <g transform="translate(944,546)" opacity=".7">
-    <circle r="25" fill="none" stroke="#b98a4e" stroke-width="1.4" stroke-dasharray="3 4"/>
-    <path d="M0 -19L5 0L0 19L-5 0z" fill="#c9a06a" stroke="#8a6534" stroke-width="1"/>
-    <path d="M-19 0L0 -5L19 0L0 5z" fill="#ecd8b3" stroke="#8a6534" stroke-width="1"/>
-    <text x="0" y="-31" font-size="11" text-anchor="middle" fill="#8a6534" opacity=".9">N</text>
-  </g>
-`;
+const FILTER_SPECS = [
+  { id: 'all', zh: '全部', en: 'All' },
+  { id: 'boss', zh: '🏰 首领未破', en: '🏰 Active Boss' },
+  { id: 'chest', zh: '🗝️ 秘宝章节', en: '🗝️ Secret Chests' },
+  { id: 'hub', zh: '🏠 城镇&斗技', en: '🏠 Hubs & Arena' },
+];
 
 export class WorldMap {
   constructor(scene) {
     this.scene = scene;
     this.isOpen = false;
+    this.selectedId = G.current || 1;
+    this.activeFilter = 'all';
     this.backdrop = document.getElementById('map-backdrop');
     this.pathEl = document.getElementById('map-path');
     this.subEl = document.getElementById('map-sub');
-
+    this.inspectorEl = document.getElementById('map-inspector');
+    this.filtersEl = document.getElementById('map-filters');
     this._keyHandler = (e) => {
-      if (e.key !== 'Tab') return;
-      e.preventDefault();
-      this.toggle();
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        this.toggle();
+        return;
+      }
+      if (!this.isOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.close();
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        const nodes = [...this.pathEl.querySelectorAll('.map-node:not(.locked)')];
+        if (!nodes.length) return;
+        e.preventDefault();
+        const delta = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+        const idx = nodes.indexOf(document.activeElement);
+        const nextIdx = idx < 0
+          ? (delta > 0 ? 0 : nodes.length - 1)
+          : (idx + delta + nodes.length) % nodes.length;
+        const targetBtn = nodes[nextIdx];
+        targetBtn?.focus?.();
+        const cid = Number(targetBtn?.dataset?.id);
+        if (cid) this._selectChapter(cid);
+        sfx.talk('default');
+      }
     };
     document.addEventListener('keydown', this._keyHandler);
-
-    // 地图按容器宽度整体缩放地标层（美术 SVG 自适应，地标保持同一比例）
+    this._onLang = () => {
+      this._renderHead();
+      if (this.isOpen) this.render();
+    };
+    document.addEventListener('pyquest:lang', this._onLang);
     this._ro = new ResizeObserver(() => this._fit());
     this._ro.observe(this.pathEl);
+    this._renderHead();
+  }
 
-    // 像素图标就位（#10 emoji 替换）：标题 🗺️ → 藏宝图，页脚提示 🌀 → 传送准星
-    // 写死整段 innerHTML，场景重启重复执行也幂等
-    document.querySelector('.map-title').innerHTML = `${ICON.map}冒险地图`;
-    document.querySelector('.map-tip').innerHTML = `${ICON.swirl}点击点亮的地标快速传送（通关前一章即解锁）`;
+  /** 地图头/脚静态文案（构造与语言切换共用） */
+  _renderHead() {
+    const mapIcon = `<img class="map-title-icon" src="${assetUrl('anim/sf_ui_icon_dungeon_map.webp')}" alt="" aria-hidden="true" />`;
+    const titleEl = document.querySelector('.map-title');
+    if (titleEl) titleEl.innerHTML = `${mapIcon}${t('冒险大地图 · 星海孤岛', 'Astral Isle Map')}`;
+    const tipEl = document.querySelector('.map-tip');
+    if (tipEl) tipEl.innerHTML = `${ICON.swirl}${t('悬停查看详情 · 点击点亮地标快速传送', 'Hover for intel · Click lit landmark to travel')}`;
+    this.subEl && (this.subEl.innerHTML = this._subText());
+    this._renderFilterPills();
+  }
+
+  _renderFilterPills() {
+    if (!this.filtersEl) return;
+    this.filtersEl.innerHTML = FILTER_SPECS.map((f) => (
+      `<button type="button" class="map-flt-btn${this.activeFilter === f.id ? ' active' : ''}" data-filter="${f.id}">${t(f.zh, f.en)}</button>`
+    )).join('');
+    this.filtersEl.querySelectorAll('.map-flt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.activeFilter = btn.dataset.filter || 'all';
+        this._renderFilterPills();
+        this._applyFilterClasses();
+        sfx.talk('default');
+      });
+    });
+  }
+
+  _nodeMatchesFilter(chId) {
+    if (this.activeFilter === 'all') return true;
+    if (this.activeFilter === 'boss') return this.unlocked(chId) && phaseOf(chId) !== PHASE.DONE;
+    if (this.activeFilter === 'chest') return Boolean(chestForChapter(chId));
+    if (this.activeFilter === 'hub') return chId === 1 || chId === CHAPTERS.length;
+    return true;
+  }
+
+  _applyFilterClasses() {
+    if (!this.pathEl) return;
+    this.pathEl.querySelectorAll('.map-node').forEach((btn) => {
+      const cid = Number(btn.dataset.id);
+      const match = this._nodeMatchesFilter(cid);
+      btn.classList.toggle('map-filter-match', this.activeFilter !== 'all' && match);
+      btn.classList.toggle('map-filter-dim', this.activeFilter !== 'all' && !match);
+    });
+  }
+
+  _subText() {
+    const doneCount = CHAPTERS.filter((c) => phaseOf(c.id) === PHASE.DONE).length;
+    const exp = buildWorldMapExplorerStats(G);
+    const comp = computeIslandCompletion(G, loadBossRushBest());
+    return t(
+      `P4A 两部旅程<span class="dot-sep"></span>已通关 <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>秘宝 <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 💗心片 <b>${exp.heartPiecesFound} / ${exp.heartPiecesTotal}</b> · 遗物 <b>${exp.relicsFound} / ${exp.relicsTotal}</b> · 🌟 <b>${comp.completionPct}%</b><span class="dot-sep"></span><kbd>Tab</kbd> 关闭`,
+      `P4A Two-Part Journey<span class="dot-sep"></span>Cleared <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span>Chests <b>${exp.chestsFound} / ${exp.chestsTotal}</b> · 💗Hearts <b>${exp.heartPiecesFound} / ${exp.heartPiecesTotal}</b> · Relics <b>${exp.relicsFound} / ${exp.relicsTotal}</b> · 🌟 <b>${comp.completionPct}%</b><span class="dot-sep"></span><kbd>Tab</kbd> to close`
+    );
+  }
+
+  _selectChapter(chId) {
+    this.selectedId = chId;
+    if (this.pathEl) {
+      this.pathEl.querySelectorAll('.map-node').forEach((btn) => {
+        btn.classList.toggle('selected', Number(btn.dataset.id) === chId);
+      });
+    }
+    this._renderInspector();
+  }
+
+  _renderInspector() {
+    if (!this.inspectorEl) return;
+    const lang = getLang();
+    const d = buildWorldMapChapterDossier(this.selectedId, G, { lang });
+    const bossStatus = d.done
+      ? `<span class="mi-pill ok">✓ ${t('已封印', 'Cleared')}</span>`
+      : !d.unlocked
+        ? `<span class="mi-pill lock">🔒 ${t('未解锁', 'Locked')}</span>`
+        : d.bossShielded
+          ? `<span class="mi-pill shield">🛡️ ${t('护盾未破', 'Shielded')}</span>`
+          : `<span class="mi-pill fight">⚔️ ${t('可讨伐', 'Vulnerable')}</span>`;
+
+    const rankSeal = d.bestRank
+      ? `${d.bestRank === 'S' ? `<img class="mi-gold-seal" src="${assetUrl('anim/sf_item_gold_token.webp')}" alt="" aria-hidden="true" />` : ''}<span class="mn-rank mn-rank--${esc(d.bestRank)}">${esc(d.bestRank)}</span>`
+      : '';
+
+    let specialHtml = '';
+    if (d.id === 1) {
+      const sunTxt = d.hasSunRelic ? t('日冕护符 ✓', 'Solar Amulet ✓') : t('日冕护符 (铁匠)', 'Solar Amulet (Forge)');
+      const moonTxt = d.hasMoonRelic ? t('月影星盘 ✓', 'Lunar Astrolabe ✓') : t('月影星盘 (杂货)', 'Lunar Astrolabe (Shop)');
+      specialHtml = `<div class="mi-poi-box"><div>${esc(d.facilities)}</div><div class="mi-sub-tags"><span>☀️ ${sunTxt}</span><span>🌙 ${moonTxt}</span></div></div>`;
+    } else if (d.id === CHAPTERS.length) {
+      const rb = loadBossRushBest();
+      const rushTxt = rb?.bestMs != null
+        ? t(`最佳 ${rb.bestRank || 'B'} · ${formatRushTime(rb.bestMs)}`, `Best ${rb.bestRank || 'B'} · ${formatRushTime(rb.bestMs)}`)
+        : t('尚未挑战 7 连车轮战', 'No 7-Stage Boss Rush clear yet');
+      specialHtml = `<div class="mi-poi-box"><div>${esc(d.facilities)}</div><div class="mi-sub-tags"><span>🏆 ${rushTxt}</span></div></div>`;
+    } else if (d.chest.hasChest) {
+      const chestTxt = d.chest.opened
+        ? t(`🗝️ 秘宝已开启：${d.chest.rewardName}`, `🗝️ Opened: ${d.chest.rewardName}`)
+        : t(`🗝️ 隐藏秘宝：${d.chest.rewardName}`, `🗝️ Hidden Chest: ${d.chest.rewardName}`);
+      specialHtml = `<div class="mi-poi-box"><div class="${d.chest.opened ? 'mi-ok-txt' : 'mi-warn-txt'}">${esc(chestTxt)}</div><div class="mi-poi-note">${esc(d.facilities)}</div></div>`;
+    } else if (d.heartPiece?.hasHeartPiece) {
+      const hpTxt = d.heartPiece.collected
+        ? t(`💗 心之碎片已收集：${d.heartPiece.name}`, `💗 Collected: ${d.heartPiece.name}`)
+        : t(`💗 隐藏心之碎片：${d.heartPiece.name}`, `💗 Hidden Piece of Heart: ${d.heartPiece.name}`);
+      specialHtml = `<div class="mi-poi-box"><div class="${d.heartPiece.collected ? 'mi-ok-txt' : 'mi-warn-txt'}">${esc(hpTxt)}</div><div class="mi-poi-note">${esc(d.facilities)}</div></div>`;
+    } else {
+      specialHtml = `<div class="mi-poi-box"><div class="mi-poi-note">${esc(d.facilities)}</div></div>`;
+    }
+
+    const qPct = d.totalInChapter > 0 ? Math.round((d.solvedInChapter / d.totalInChapter) * 100) : 0;
+    const rawCh = CHAPTERS.find((c) => c.id === d.id) || CHAPTERS[0];
+
+    this.inspectorEl.innerHTML = `
+      <div class="mi-top">
+        <span class="mi-coord">${esc(d.gridCoord)}</span>
+        <span class="mi-week">${t(`第 ${d.weeksLabel || d.week} 周`, `Week ${d.weeksLabel || d.week}`)}</span>
+        <span class="mi-rank-wrap">${rankSeal}</span>
+      </div>
+      <div class="mi-hero-row">
+        <img class="mi-thumb" src="${assetUrl(d.artSrc)}" alt="" aria-hidden="true" />
+        <div class="mi-titles">
+          <div class="mi-name">${esc(d.shortName)}</div>
+          <div class="mi-biome">${esc(d.biome)}</div>
+        </div>
+      </div>
+      <div class="mi-route-card">
+        <div class="mi-row"><span class="mi-k">🏞️ ${t('野外', 'Field')}</span><span class="mi-v">${esc(d.fieldName)}</span></div>
+        <div class="mi-row"><span class="mi-k">🏰 ${t('迷宫', 'Lair')}</span><span class="mi-v">${esc(d.lairName)}</span></div>
+        <div class="mi-row"><span class="mi-k">👹 ${t('首领', 'Boss')}</span><span class="mi-v">${esc(d.bossName)} ${bossStatus}</span></div>
+      </div>
+      <div class="mi-stats">
+        <div class="mi-stat"><span>💎 ${t('符文碎片', 'Shards')}</span><b>${d.shards} / ${d.shardsNeeded}</b></div>
+        <div class="mi-stat"><span>📖 ${t('题库掌握', 'Mastery')}</span><b>${d.solvedInChapter}/${d.totalInChapter} (${qPct}%)</b></div>
+      </div>
+      ${d.liveCodeTitle ? `<div class="mi-code-tag">💻 ${esc(d.liveCodeTitle)}</div>` : ''}
+      ${specialHtml}
+      <div class="mi-actions">
+        <button type="button" class="btn primary mi-btn" id="map-act-travel" ${d.unlocked ? '' : 'disabled'}>
+          ${d.unlocked ? t('🚀 快速传送', '🚀 Fast Travel') : t('🔒 通关前章解锁', '🔒 Clear Prev Ch.')}
+        </button>
+        <button type="button" class="btn mi-btn" id="map-act-codex">📖 ${t('本章魔典', 'Codex')}</button>
+      </div>`;
+
+    this.inspectorEl.querySelector('#map-act-travel')?.addEventListener('click', () => {
+      if (d.unlocked) this.travel(L(rawCh));
+    });
+    this.inspectorEl.querySelector('#map-act-codex')?.addEventListener('click', () => {
+      const sb = this.scene?.spellbook;
+      this.close();
+      if (sb) {
+        sb.filterChapter = d.id;
+        sb.open('cheatsheet');
+      }
+    });
   }
 
   toggle() {
@@ -302,41 +635,78 @@ export class WorldMap {
   open() {
     if (this.isOpen) return;
     const s = this.scene;
-    // 答题 / 对话 / 转场 / 濒死期间不打开
     if (s.quiz && s.quiz.isOpen) return;
     if (s.dialogue && s.dialogue.isOpen) return;
-    if (s.transitioning) return;
+    if (s.pauseMenu && s.pauseMenu.isOpen) return;
+    if (s.spellbook && s.spellbook.isOpen) return;
+    if (s.transitioning || transitionRunning() || s.settling) return;
     if (s.player && s.player.dying) return;
-
     this.isOpen = true;
+    this.selectedId = G.current || 1;
+    this._prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
+    bgm.setModalDucked('worldmap', true);
+    s.hud?.setHint?.('');
+    if (typeof document !== 'undefined') document.getElementById('hint')?.classList.add('hidden');
     s.scene.pause();
     this.render();
     this.backdrop.classList.add('show');
     this._fit();
+    const initialNode = this.pathEl.querySelector('.map-node.here:not(.locked)')
+      || this.pathEl.querySelector('.map-node:not(.locked)');
+    initialNode?.focus?.();
     sfx.talk();
   }
 
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    bgm.setModalDucked('worldmap', false);
     this.backdrop.classList.remove('show');
+    if (this._prevFocus && this._prevFocus !== document.body && this._prevFocus.isConnected && typeof this._prevFocus.focus === 'function') {
+      try { this._prevFocus.focus({ preventScroll: true }); } catch {}
+    }
+    this._prevFocus = null;
     this.scene.scene.resume();
   }
 
-  /** 章节解锁规则：第 1 章常开，其余需前一章节通关（跨章规则，不属于章内 Phase） */
   unlocked(id) {
     if (id === 1) return true;
     return phaseOf(id - 1) === PHASE.DONE;
   }
 
-  /** 地标层按 1000×600 设计尺寸绘制，再整体缩放到容器宽度 */
   _fit() {
     const w = this.pathEl.clientWidth;
     if (!w) return;
     this.pathEl.style.setProperty('--map-scale', (w / MAP_W).toFixed(4));
+    // 温和缩放装饰避免压住名称牌，但保留 0.62 下限使每座地标保持盒景质感与可见边界
+    const art = this.pathEl.querySelector('.map-art');
+    const rect = art?.getBoundingClientRect();
+    if (!rect?.width) return; // 竖屏列表模式隐藏插画层
+    const unit = rect.width / MAP_W;
+    const labels = [...this.pathEl.querySelectorAll('.mn-plate')].map((label) => {
+      const b = label.getBoundingClientRect();
+      return { left: (b.left - rect.left) / unit, right: (b.right - rect.left) / unit,
+        top: (b.top - rect.top) / unit, bottom: (b.bottom - rect.top) / unit };
+    });
+    art.querySelectorAll('image').forEach((image, i) => {
+      const spec = ILLUSTRATIONS[i];
+      if (!spec) return;
+      const [, x, y, width, height] = spec;
+      const cx = x + width / 2, cy = y + height / 2;
+      let scale = 1;
+      for (const b of labels) {
+        scale = Math.min(scale, Math.max(0,
+          (b.left - 6 - cx) * 2 / width, (cx - b.right - 6) * 2 / width,
+          (b.top - 6 - cy) * 2 / height, (cy - b.bottom - 6) * 2 / height));
+      }
+      scale = Math.max(0.62, Math.min(1, scale));
+      image.setAttribute('x', (cx - width * scale / 2).toFixed(1));
+      image.setAttribute('y', (cy - height * scale / 2).toFixed(1));
+      image.setAttribute('width', (width * scale).toFixed(1));
+      image.setAttribute('height', (height * scale).toFixed(1));
+    });
   }
 
-  /** 相邻地标之间的弯曲小径（Catmull-Rom → 三次贝塞尔，逐段生成以区分状态） */
   _route(i) {
     const p = CHAPTERS.map((ch) => NODE_POS[ch.id]).map(([x, y]) => [x * 10, y * 6]);
     const a = p[i];
@@ -350,37 +720,24 @@ export class WorldMap {
     return `M${a[0]} ${a[1]}C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${b[0]} ${b[1]}`;
   }
 
-  /** 静态地图美术序列化成一个 data URI，只解码一次：矢量层不再每帧参与重绘 */
-  _artSrc() {
-    if (!this._artURI) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600">${ART}</svg>`;
-      this._artURI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    }
-    return this._artURI;
-  }
-
   render() {
-    const doneCount = CHAPTERS.filter((c) => phaseOf(c.id) === PHASE.DONE).length;
-    this.subEl.innerHTML = `P4A 八周旅程<span class="dot-sep"></span>已通关 <b>${doneCount} / ${CHAPTERS.length}</b><span class="dot-sep"></span><kbd>Tab</kbd> 关闭`;
-
-    // 连线：目的地已通关 = 金色实线；已解锁未通关 = 流动金色点线；未解锁 = 暗色虚线
+    this.subEl.innerHTML = this._subText();
+    this._renderFilterPills();
     const segs = CHAPTERS.slice(0, -1).map((ch, i) => {
       const target = CHAPTERS[i + 1];
-      return {
-        d: this._route(i),
-        state: phaseOf(target.id) === PHASE.DONE ? 'done' : this.unlocked(target.id) ? 'open' : 'lock',
-      };
+      return { d: this._route(i), state: phaseOf(target.id) === PHASE.DONE ? 'done' : this.unlocked(target.id) ? 'open' : 'lock' };
     });
     const casings = segs.map((s) => `<path class="route-casing" d="${s.d}"/>`).join('');
     const routes = segs.map((s) => `<path class="route route--${s.state}" d="${s.d}"/>`).join('');
-
+    // 外链PNG必须置于内联SVG；data:image/svg作为img时浏览器会禁取子图。
     this.pathEl.innerHTML = `
-      <img class="map-art" alt="" draggable="false" src="${this._artSrc()}">
+      <svg class="map-art" viewBox="0 0 ${MAP_W} ${MAP_H}" aria-hidden="true" style="pointer-events:none">${ART()}</svg>
       <svg class="route-layer" viewBox="0 0 1000 600" aria-hidden="true">${casings}${routes}</svg>
       <div class="map-nodes"></div>`;
     const layer = this.pathEl.querySelector('.map-nodes');
-
-    CHAPTERS.forEach((ch) => {
+    const exp = buildWorldMapExplorerStats(G);
+    CHAPTERS.forEach((chRaw) => {
+      const ch = L(chRaw);
       const p = cp(ch.id);
       const unlocked = this.unlocked(ch.id);
       const here = G.current === ch.id;
@@ -389,56 +746,81 @@ export class WorldMap {
       if (!unlocked) classes.push('locked');
       if (done) classes.push('done');
       if (here) classes.push('here');
-
-      // 徽章优先级：锁定 > 当前所在 > 已通关（当前章即使已通关也保留大头针）
-      // 🔒 → 像素挂锁，📍 → 像素大头针（icons.js，与爱心/碎片同族）
+      if (this.selectedId === ch.id) classes.push('selected');
       const badge = !unlocked ? ICON.lock : (here ? ICON.pin : (done ? '✓' : ''));
       const status = !unlocked
-        ? { cls: 'locked', text: '未解锁' }
+        ? { cls: 'locked', text: t('未解锁', 'Locked') }
         : done
-          ? { cls: 'done', text: `已通关 · ${p.shards}/${p.shardsNeeded}` }
-          : { cls: '', text: `待挑战 · ${p.shards}/${p.shardsNeeded}` };
-      const shortName = ch.title.replace(/^第[一二三四五六七八九十]+章\s*·\s*/, '');
+          ? { cls: 'done', text: t(`已通关 · ${p.shards}/${p.shardsNeeded}`, `Cleared · ${p.shards}/${p.shardsNeeded}`) }
+          : { cls: '', text: t(`待挑战 · ${p.shards}/${p.shardsNeeded}`, `To challenge · ${p.shards}/${p.shardsNeeded}`) };
+      const shortName = ch.title.replace(/^(第[一二三四五六七八九十]+章|Chapter\s*\d+)\s*·\s*/, '');
       const [x, y] = NODE_POS[ch.id];
-
       const btn = document.createElement('button');
       btn.className = classes.join(' ');
       btn.dataset.id = ch.id;
       btn.style.setProperty('--x', x);
       btn.style.setProperty('--y', y);
       btn.title = `${ch.title} · ${ch.fieldName} → ${ch.lairName}`;
-      btn.setAttribute('aria-label', `${ch.title}，${!unlocked ? '未解锁' : done ? '已通关' : '可传送'}`);
+      btn.setAttribute('aria-label', `${ch.title}，${!unlocked ? t('未解锁', 'Locked') : done ? t('已通关', 'Cleared') : t('可传送', 'Fast-travel available')}`);
+      const bestRank = done ? G.chapterStats?.[ch.id]?.bestRank : null;
+      const rankPill = bestRank ? `<span class="mn-rank mn-rank--${bestRank}">${bestRank}</span>` : '';
+      const chestInfo = exp.chestStatusForChapter(ch.id);
+      const chestPip = unlocked && chestInfo.hasChest
+        ? `<span class="mn-chest-pip${chestInfo.opened ? ' opened' : ''}" title="${chestInfo.opened ? t(`已开启秘宝：${chestInfo.chest.nameZh}`, `Secret Chest Opened: ${chestInfo.chest.nameEn}`) : t(`本章藏有秘宝：${chestInfo.chest.nameZh}`, `Hidden Secret Chest: ${chestInfo.chest.nameEn}`)}">${chestInfo.opened ? '🗝️✓' : '🗝️'}</span>`
+        : '';
+      const heroBeacon = here
+        ? `<img class="mn-hero-beacon" src="${assetUrl('anim/sf_portrait_hero.webp')}" alt="" aria-hidden="true" />`
+        : '';
+      const weeksLabel = Array.isArray(chRaw.weeks) && chRaw.weeks.length > 1
+        ? `${chRaw.weeks[0]}–${chRaw.weeks[chRaw.weeks.length - 1]}`
+        : String(ch.week);
       btn.innerHTML = `
         <span class="mn-pin">
+          ${heroBeacon}
           <span class="mn-disc">${ch.id}</span>
           <span class="mn-badge">${badge}</span>
         </span>
         <span class="mn-plate">
-          <span class="mn-week"><span>第 ${ch.week} 周</span>${here ? '<span class="mn-here-tag">当前</span>' : ''}</span>
+          <span class="mn-week"><span>${t(`第 ${weeksLabel} 周`, `Week ${weeksLabel}`)}</span>${chestPip}${rankPill}${here ? `<span class="mn-here-tag">${t('当前', 'Here')}</span>` : ''}</span>
           <span class="mn-name">${shortName}</span>
           <span class="mn-status ${status.cls}">${status.text}</span>
         </span>`;
+      btn.addEventListener('mouseenter', () => this._selectChapter(ch.id));
+      btn.addEventListener('focus', () => this._selectChapter(ch.id));
       if (unlocked) btn.addEventListener('click', () => this.travel(ch));
-      else btn.disabled = true; // 未解锁：不可点击、不进键盘焦点，也不再显示可点击手势
+      else btn.disabled = true;
       layer.appendChild(btn);
     });
+    this._applyFilterClasses();
+    this._renderInspector();
   }
 
-  /** 快速传送到章节野外（圆形转场 + 传送期间免伤） */
   travel(ch) {
     if (!this.isOpen) return;
     const s = this.scene;
     this.close();
-    if (s.transitioning || s.player.dying) return;
+    if (s.transitioning || transitionRunning() || s.settling || s.player.dying) return;
     s.transitioning = true;
     s.player.setVelocity(0, 0);
-    s.player.invulUntil = Number.MAX_SAFE_INTEGER;
+
     sfx.openGate();
-    wipeTransition(() => s.scene.start(ch.fieldKey, { spawn: ch.id === 1 ? 'start' : 'fromPrev' }));
+    const gen = s._sceneGen;
+    const clearFlag = () => { if (s._sceneGen === gen) s.transitioning = false; };
+    if (wipeTransition(() => s.scene.start(ch.fieldKey, { spawn: ch.id === 1 ? 'start' : 'fromPrev' }), {
+      onFinish: clearFlag,
+      onCancel: clearFlag,
+    })) {
+      s._wipeId = currentTransitionId();
+    } else {
+      s.transitioning = false;
+    }
   }
 
   destroy() {
     document.removeEventListener('keydown', this._keyHandler);
+    document.removeEventListener('pyquest:lang', this._onLang);
     this._ro.disconnect();
+    bgm.setModalDucked('worldmap', false);
+    this.isOpen = false;
   }
 }

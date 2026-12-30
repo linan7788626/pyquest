@@ -14,6 +14,10 @@
 //   field → prevField spawn 'fromNext'（常开）
 // ============================================================
 
+import { chestForChapter } from '../core/treasures.js';
+import { heartPieceForChapter } from '../core/heartPieces.js';
+import { buildMultiRoomDungeon } from './dungeons.js';
+
 export const T = { GRASS: 0, GRASS2: 1, PATH: 2, WATER: 3, WATER2: 4, FLOWER: 5, DFLOOR: 6, DWALL: 7, VOID: 8, WATER3: 9, GRASS3: 10, GRASS4: 11 };
 
 // 确定性伪随机（保证每次进入地图布局一致）
@@ -25,6 +29,105 @@ function lcg(seed) {
 
 const px = (t) => t * 128;      // 瓦片 → 像素（tile 64px ×2 = 128px）
 const pc = (t) => t * 128 + 64; // 瓦片 → 像素（格子中心）
+
+/**
+ * Deterministic post-pass that carves 2x2 scenic abyssal chasms (T.VOID) in indoor
+ * dungeon/lair side alcoves strictly AFTER all seeded rolls, verifying >= 2.2-tile
+ * clearance from every prop, rune, slime, boss, spawn, and push-crate rail.
+ */
+export function carveSafeAbyssChasms(def, candidateOrigins = null) {
+  if (!def?.grid || def.key === 'Village') return 0;
+  const w = def.w;
+  const h = def.h;
+  const origins = candidateOrigins || [
+    [2, 14],
+    [w - 4, 14],
+    [2, 4],
+    [w - 4, 4],
+  ];
+  const occ = [
+    ...(def.props || []).map((p) => ({ x: p.x / 128, y: p.y / 128 })),
+    ...(def.slimes || []).map((s) => ({ x: s.x / 128, y: s.y / 128 })),
+    ...(def.boss ? [{ x: def.boss.x / 128, y: def.boss.y / 128 }] : []),
+    ...Object.values(def.spawns || {}).map((s) => ({ x: s.x / 128, y: s.y / 128 })),
+  ];
+  const crateBoxes = (def.props || [])
+    .filter((p) => p.type === 'push_crate')
+    .map((p) => ({
+      minX: ((p.minX ?? p.x) / 128) - 1.5,
+      maxX: ((p.maxX ?? p.x) / 128) + 1.5,
+      minY: ((p.minY ?? p.y) / 128) - 1.5,
+      maxY: ((p.maxY ?? p.y) / 128) + 1.5,
+    }));
+
+  let carved = 0;
+  for (const [ox, oy] of origins) {
+    if (ox < 2 || oy < 2 || ox + 2 > w - 2 || oy + 2 > h - 2) continue;
+    const cells = [[ox, oy], [ox + 1, oy], [ox, oy + 1], [ox + 1, oy + 1]];
+    const ok = cells.every(([cx, cy]) => {
+      if (def.grid[cy]?.[cx] !== T.DFLOOR) return false;
+      if (occ.some((o) => Math.hypot(o.x - (cx + 0.5), o.y - (cy + 0.5)) < 2.2)) return false;
+      if (crateBoxes.some((b) => cx + 0.5 >= b.minX && cx + 0.5 <= b.maxX && cy + 0.5 >= b.minY && cy + 0.5 <= b.maxY)) return false;
+      return true;
+    });
+    if (!ok) continue;
+    // Pass 25 (M45): On the first carved chasm, if north row & side landings are safe DFLOOR,
+    // span the middle row with a walkable v1.1.0 Rope Suspension Bridge over a 2x3 abyssal chasm!
+    const canBridge = carved === 0 && oy - 1 >= 2
+      && def.grid[oy]?.[ox - 1] === T.DFLOOR
+      && def.grid[oy]?.[ox + 2] === T.DFLOOR
+      && [[ox, oy - 1], [ox + 1, oy - 1]].every(([cx, cy]) => (
+        def.grid[cy]?.[cx] === T.DFLOOR
+        && !occ.some((o) => Math.hypot(o.x - (cx + 0.5), o.y - (cy + 0.5)) < 2.2)
+        && !crateBoxes.some((b) => cx + 0.5 >= b.minX && cx + 0.5 <= b.maxX && cy + 0.5 >= b.minY && cy + 0.5 <= b.maxY)
+      ));
+    if (canBridge) {
+      def.grid[oy - 1][ox] = T.VOID;
+      def.grid[oy - 1][ox + 1] = T.VOID;
+      def.grid[oy + 1][ox] = T.VOID;
+      def.grid[oy + 1][ox + 1] = T.VOID;
+      if (!def.bridgedVoidCells) def.bridgedVoidCells = [];
+      def.bridgedVoidCells.push([ox, oy], [ox + 1, oy]);
+      def.props.push({ type: 'rope_bridge', x: px(ox + 1), y: pc(oy), w: 336, h: 156 });
+    } else {
+      for (const [cx, cy] of cells) def.grid[cy][cx] = T.VOID;
+    }
+    carved += 1;
+    if (carved >= 2) break;
+  }
+  return carved;
+}
+
+/**
+ * Deterministic post-chasm indoor spot finder (Pass 29 / M49):
+ * picks the first candidate tile that is walkable DFLOOR, >= minVoidDist tiles clear
+ * of every T.VOID chasm cell, and >= minEntityDist tiles clear of all props/spawns/slimes/boss.
+ */
+function findSafeIndoorSpot(def, candidates, { minVoidDist = 2.25, minEntityDist = 1.55 } = {}) {
+  if (!def?.grid) return null;
+  const voids = [];
+  for (let y = 0; y < def.h; y++) {
+    for (let x = 0; x < def.w; x++) {
+      if (def.grid[y][x] === T.VOID) voids.push([x + 0.5, y + 0.5]);
+    }
+  }
+  const entities = [
+    ...(def.props || []).map((p) => [p.x / 128, p.y / 128]),
+    ...(def.slimes || []).map((s) => [s.x / 128, s.y / 128]),
+    ...(def.boss ? [[def.boss.x / 128, def.boss.y / 128]] : []),
+    ...Object.values(def.spawns || {}).map((s) => [s.x / 128, s.y / 128]),
+  ];
+  for (const [tx, ty] of candidates) {
+    if (tx < 2 || ty < 2 || tx >= def.w - 2 || ty >= def.h - 2) continue;
+    if (def.grid[ty]?.[tx] !== T.DFLOOR) continue;
+    const cx = tx + 0.5;
+    const cy = ty + 0.5;
+    if (voids.some(([vx, vy]) => Math.hypot(cx - vx, cy - vy) < minVoidDist)) continue;
+    if (entities.some(([ex, ey]) => Math.hypot(cx - ex, cy - ey) < minEntityDist)) continue;
+    return { tx, ty };
+  }
+  return null;
+}
 
 // ------------------------------------------------------------
 // 第1章野外 · 诺瓦村庄（36 × 24）
@@ -104,12 +207,57 @@ export function buildVillage(ch) {
       ...(ch.nextKey ? [{ type: 'doorlink', x: pc(33), y: pc(10), to: ch.nextKey, spawn: 'fromPrev',
         label: ch.nextDoorLabel || '前方传送门', requires: { ch: ch.id, flag: 'done' },
         lockLines: ch.nextLockLines || ['传送门上凝着一层薄薄的迷雾。', '（似乎要先完成本章试炼，迷雾才会散去）'] }] : []),
+      { type: 'training_sign', x: pc(11.8), y: pc(19.1) },
+      { type: 'training_dummy', x: pc(14.6), y: pc(19.1) },
+      // Mabe-style Village diorama set-dressing (zero rand/grid/spawn/rune changes; clear of all walk lanes)
+      { type: 'cottage', variant: 'blue', x: pc(19.5), y: pc(14.6), enterTo: 'VillageShop', doorLabelZh: '星象杂货与书屋', doorLabelEn: 'Astral General Store & Study' },
+      { type: 'cottage', variant: 'orange', x: pc(27.5), y: pc(14.4), enterTo: 'VillageSmithy', doorLabelZh: '铁砧锻冶工坊', doorLabelEn: 'Anvil & Forge Workshop' },
+      { type: 'cottage', variant: 'inn', x: pc(30.5), y: pc(20.5), doorOffsetX: 0, enterTo: 'VillageInn', doorLabelZh: '星光旅店', doorLabelEn: 'Starlight Tavern & Inn' },
+      { type: 'lantern', x: pc(29.1), y: pc(20.9) },
+      {
+        type: 'town_npc',
+        npcType: 'villager',
+        dialogId: 'village_greeter',
+        x: pc(14.4),
+        y: pc(11.3),
+        waypoints: [[pc(14.4), pc(11.3)], [pc(15.6), pc(11.3)], [pc(14.4), pc(12.6)]],
+        speed: 124,
+        pauseDuration: 1.35,
+        initialPause: 0.4,
+      },
+      {
+        type: 'town_npc',
+        npcType: 'guard',
+        dialogId: 'village_guard',
+        x: pc(10.8),
+        y: pc(4.4),
+        waypoints: [[pc(10.8), pc(4.4)], [pc(8.6), pc(4.4)], [pc(8.6), pc(6.2)], [pc(10.8), pc(6.2)]],
+        speed: 144,
+        pauseDuration: 1.0,
+      },
+      { type: 'market_stall', x: pc(15.3), y: pc(10.2) },
+      { type: 'barrel', x: pc(16.8), y: pc(10.4) },
+      { type: 'barrel', x: pc(17.2), y: pc(19.1) },
+      { type: 'well', x: pc(10.1), y: pc(15.9) },
+      { type: 'flowers_crates', x: pc(10.1), y: pc(10.6) },
+      { type: 'flowers_crates', x: pc(21.3), y: pc(15.0) },
+      { type: 'bench', x: pc(21.5), y: pc(21.1) },
+      { type: 'fence', x: pc(18.5), y: pc(21.3) },
+      { type: 'fence', x: pc(24.0), y: pc(15.1) },
+      // Mabe-style cozy garden rail framing the village Well plaza (clear of Market Stall awning & paths)
+      { type: 'fence', x: pc(10.0), y: pc(14.5) },
+      // M13/M14 2.5D sculptural elevation & lakeside wooden dock (zero rand/grid/spawn/rune changes)
+      { type: 'wood_bridge', x: pc(8.2), y: pc(18.92), w: 196, h: 98 },
+      { type: 'cliff_plateau', x: pc(2.4), y: pc(8.5), w: 280, h: 224, stairs: true },
+      ...[[16, 19], [19, 20], [15, 14], [22, 16], [10, 8], [26, 5]]
+        .map(([tx, ty]) => ({ type: 'bush', x: pc(tx), y: pc(ty) })),
       ...trees.map((t) => ({ type: 'tree', x: pc(t.tx), y: pc(t.ty) })),
     ],
     slimes: [
       { x: pc(21), y: pc(8) },
       { x: pc(29), y: pc(16) },
-      { x: pc(8), y: pc(14) },
+      // Keep Castle front courtyard cozy & safe (Mabe Village feel); patrol wild western meadow instead
+      { x: pc(3.5), y: pc(13.5) },
     ],
     portals: [
       { rect: { x: px(12), y: 0, w: 256, h: 160 }, to: ch.lairKey, spawn: 'fromField', label: ch.lairName },
@@ -136,7 +284,7 @@ export function buildDungeon(ch) {
     [4, 10], [23, 10], [9, 15], [18, 15],
   ].map(([tx, ty]) => ({ type: 'torch', x: pc(tx), y: pc(ty) + 32 }));
 
-  return {
+  const dungeonDef = {
     key: ch.lairKey,
     name: ch.lairName,
     w, h,
@@ -151,18 +299,37 @@ export function buildDungeon(ch) {
       { type: 'rune', x: pc(9), y: pc(13), qid: 'd4', healRune: true },
       { type: 'rune', x: pc(22), y: pc(16), qid: 'd5', healRune: true },
       { type: 'rune', x: pc(9), y: pc(6), qid: 'boss', bossRune: true },
+      { type: 'pressure_plate', id: 'plate_d1', x: pc(4), y: pc(16.5) },
+      { type: 'push_crate', id: 'crate_d1', x: pc(6), y: pc(16.5), minX: pc(2.5), maxX: pc(10.5), minY: pc(15.5), maxY: pc(17.5) },
+      { type: 'cracked_wall', id: 'crack_d1', x: pc(3), y: Math.round(14.68 * 128) },
+      { type: 'barrel', x: pc(18.5), y: pc(16.5) },
+      { type: 'barrel', x: pc(16.5), y: pc(11.5) },
+      { type: 'floor_spikes', id: 'spikes_d1_a', x: pc(7), y: pc(11), phaseOffsetMs: 0 },
+      { type: 'floor_spikes', id: 'spikes_d1_b', x: pc(19.5), y: pc(13.2), phaseOffsetMs: 1600 },
+      { type: 'brazier', id: 'brazier_d1_w', x: pc(11), y: pc(10.5) },
+      { type: 'brazier', id: 'brazier_d1_e', x: pc(16), y: pc(10.5) },
       { type: 'door', x: pc(13.5), y: px(18.6) },
     ],
     slimes: [
-      { x: pc(8), y: pc(12.5) },
-      { x: pc(19), y: pc(12) },
-      { x: pc(14), y: pc(5) },
+      { x: pc(8), y: pc(12.5), variant: 'slime' },
+      { x: pc(19), y: pc(12), variant: 'slime' },
+      { x: pc(14), y: pc(5), variant: 'slime' },
     ],
     boss: { type: ch.boss, x: pc(13.5), y: pc(5.5) },
     portals: [
       { rect: { x: pc(13.5) - 112, y: px(18), w: 224, h: 256 }, to: ch.fieldKey, spawn: 'fromLair', label: ch.fieldName },
     ],
   };
+  carveSafeAbyssChasms(dungeonDef);
+  // Pass 29 (M49): Terracotta Clay Pots in safe entrance/mid-hall alcoves
+  for (const cand of [
+    [[11, 16], [10, 16], [12, 16]],
+    [[16, 16], [17, 16], [15, 16]],
+  ]) {
+    const spot = findSafeIndoorSpot(dungeonDef, cand);
+    if (spot) dungeonDef.props.push({ type: 'clay_pot', x: pc(spot.tx), y: pc(spot.ty) });
+  }
+  return dungeonDef;
 }
 
 // ------------------------------------------------------------
@@ -223,7 +390,7 @@ export function buildForest(ch) {
   ].map(([tx, ty]) => ({ type: 'bush', x: pc(tx), y: pc(ty) + 24 }));
 
   const shrooms = [
-    [4, 5], [6, 4], [3, 20], [30, 10], [21, 21],
+    [8, 5], [9, 6], [3, 20], [30, 10], [21, 21],
   ].map(([tx, ty]) => ({ type: 'shroom', x: pc(tx), y: pc(ty) + 32 }));
 
   return {
@@ -249,6 +416,17 @@ export function buildForest(ch) {
         label: ch.lairDoorLabel || '洞窟封印', requires: { ch: ch.id, flag: 'gateOpen' }, unlockOnShards: true,
         lockLines: [ch.lairLockLine1 || '巢穴之门被一道封印锁住了。', `石碑低语：「收集 ${ch.shardsNeeded} 枚${ch.shardLabel}，封印自会瓦解。」`] },
       { type: 'door', x: px(8.5), y: px(26.9) },
+      { type: 'chest', id: 'chest_ch2', x: pc(34), y: pc(23) },
+      { type: 'stump', x: pc(15), y: pc(21.5) },
+      { type: 'campfire', x: pc(13.2), y: pc(21.6) },
+      { type: 'forest_hollow_log', x: pc(24), y: pc(12) },
+      { type: 'stone_pillars', x: pc(18.5), y: pc(10.5) },
+      { type: 'forest_shrine', x: pc(9), y: pc(10.5) },
+      { type: 'rock_cluster', x: pc(30.5), y: pc(22) },
+      { type: 'rope_bridge', x: pc(4.5), y: pc(7.05), w: 268, h: 128 },
+      { type: 'cliff_waterfall_mouth', x: pc(4.5), y: pc(2.65) },
+      { type: 'cliff_ledge_south', x: pc(20.5), y: pc(10.2) },
+      { type: 'cliff_plateau', x: pc(33), y: pc(2.6), w: 290, h: 230, stairs: true },
       ...bushes,
       ...shrooms,
       ...trees.map((t) => ({ type: 'tree', x: pc(t.tx), y: pc(t.ty) })),
@@ -298,7 +476,7 @@ export function buildCave(ch) {
     [9, 14], [23, 11], [13, 20], [18, 22], [7, 4], [26, 5],
   ].map(([tx, ty]) => ({ type: 'shroom', x: pc(tx), y: pc(ty) + 32 }));
 
-  return {
+  const caveDef = {
     key: ch.lairKey,
     name: ch.lairName,
     w, h,
@@ -317,18 +495,45 @@ export function buildCave(ch) {
       { type: 'rune', x: pc(11), y: pc(15), qid: 'l5', healRune: true },
       { type: 'rune', x: pc(26), y: pc(21), qid: 'l6', healRune: true },
       { type: 'rune', x: pc(15.5), y: pc(10.5), qid: 'boss2', bossRune: true },
+      { type: 'pressure_plate', id: 'plate_c2', x: pc(3), y: pc(21) },
+      { type: 'push_crate', id: 'crate_c2', x: pc(5), y: pc(21), minX: pc(2.2), maxX: pc(6.4), minY: pc(19), maxY: pc(23) },
+      { type: 'cracked_wall', id: 'crack_c2', x: pc(4), y: Math.round(17.68 * 128) },
+      { type: 'barrel', x: pc(23), y: pc(22.5) },
+      { type: 'barrel', x: pc(14), y: pc(14.5) },
+      { type: 'floor_spikes', id: 'spikes_c2_a', x: pc(8.5), y: pc(10.5), phaseOffsetMs: 0 },
+      { type: 'floor_spikes', id: 'spikes_c2_b', x: pc(22.5), y: pc(15), phaseOffsetMs: 1600 },
+      { type: 'brazier', id: 'brazier_c2_w', x: pc(13), y: pc(12.2) },
+      { type: 'brazier', id: 'brazier_c2_e', x: pc(18), y: pc(12.2) },
+      { type: 'gear_chest', id: 'gear_Cave_bow', itemId: 'bow', x: pc(4), y: pc(13.5) },
       { type: 'door', x: pc(15.5), y: px(24.3) },
     ],
     slimes: [
-      { x: pc(12), y: pc(13.5) },
-      { x: pc(20), y: pc(11) },
-      { x: pc(10), y: pc(22) },
+      { x: pc(12), y: pc(13.5), variant: 'bat' },
+      { x: pc(20), y: pc(11), variant: 'bat' },
+      { x: pc(10), y: pc(22), variant: 'slime' },
     ],
     boss: { type: ch.boss, x: pc(15.5), y: pc(4) },
     portals: [
       { rect: { x: pc(15.5) - 112, y: px(24), w: 224, h: 256 }, to: ch.fieldKey, spawn: 'fromLair', label: ch.fieldName },
     ],
   };
+  carveSafeAbyssChasms(caveDef);
+  // Pass 29 (M49): Terracotta Clay Pots & Collapsing Cracked Floor Slabs in Cave side lanes
+  for (const cand of [
+    [[12, 22], [11, 22], [13, 22]],
+    [[19, 22], [18, 22], [20, 22]],
+  ]) {
+    const spot = findSafeIndoorSpot(caveDef, cand);
+    if (spot) caveDef.props.push({ type: 'clay_pot', x: pc(spot.tx), y: pc(spot.ty) });
+  }
+  for (const [idx, cand] of [
+    [[12, 16], [13, 16], [11, 16]],
+    [[19, 16], [18, 16], [20, 16]],
+  ].entries()) {
+    const spot = findSafeIndoorSpot(caveDef, cand);
+    if (spot) caveDef.props.push({ type: 'cracked_floor', id: `cracked_c2_${idx}`, x: pc(spot.tx), y: pc(spot.ty) });
+  }
+  return caveDef;
 }
 
 // ============================================================
@@ -397,20 +602,33 @@ export function buildField(ch) {
         trees.push({ tx: x, ty: y }); grid[y][x] = T.GRASS;
       }
     }
-    // 内部树丛
+    // 内部树丛（标记 interior，保持原有 26 次 rand() 与 blockTile 顺序零漂移，渲染阶段再过滤路/水格）
     for (let i = 0; i < 26; i++) {
       const tx = 2 + Math.floor(rand() * (w - 4));
       const ty = 2 + Math.floor(rand() * (h - 4));
-      trees.push({ tx, ty });
+      trees.push({ tx, ty, interior: true });
     }
-    // 中央竖路 + 东西横路
-    for (let y = 1; y < h - 1; y++) { grid[y][cx] = T.PATH; }
+    // 道路与水景随 biome layout 变化（避免 Ch.3–7 野外千篇一律）
+    const layout = th.layout || 'crossroad';
+    for (let y = 1; y < h - 1; y++) { grid[y][cx] = T.PATH; grid[y][cx + 1] = T.PATH; }
     for (let x = 2; x < w - 2; x++) { grid[midY][x] = T.PATH; }
-    // 左上小池塘
-    for (let y = 3; y <= 6; y++) {
-      for (let x = 3; x <= 7; x++) {
-        const edge = x === 3 || x === 7 || y === 3 || y === 6;
-        grid[y][x] = edge && rand() < 0.5 ? T.WATER2 : T.WATER;
+    if (layout === 'observatory') {
+      // 中央星台石板广场 + 右下对称双水池
+      for (let y = midY - 2; y <= midY + 2; y++) {
+        for (let x = cx - 2; x <= cx + 3; x++) grid[y][x] = T.PATH;
+      }
+      for (let y = 3; y <= 6; y++) for (let x = 3; x <= 7; x++) grid[y][x] = T.WATER;
+      for (let y = h - 7; y <= h - 4; y++) for (let x = w - 8; x <= w - 4; x++) grid[y][x] = T.WATER;
+    } else if (layout === 'sanctum') {
+      // 圣殿双环步道 + 顶部双水庭
+      for (let x = 5; x <= w - 6; x++) { grid[4][x] = T.PATH; grid[h - 5][x] = T.PATH; }
+      for (let y = 3; y <= 6; y++) for (let x = w - 8; x <= w - 4; x++) grid[y][x] = T.WATER;
+    } else {
+      for (let y = 3; y <= 6; y++) {
+        for (let x = 3; x <= 7; x++) {
+          const edge = x === 3 || x === 7 || y === 3 || y === 6;
+          grid[y][x] = edge && rand() < 0.5 ? T.WATER2 : T.WATER;
+        }
       }
     }
   }
@@ -443,7 +661,17 @@ export function buildField(ch) {
 
   const shardSpots = scatterSlots(rand, w, h, ch.shardsNeeded, 3, forbidden);
   const healSpots = scatterSlots(rand, w, h, th.healRunes ?? 2, 3, forbidden);
-  const slimeSpots = scatterSlots(rand, w, h, th.slimes ?? 4, 4, forbidden);
+  const slimeForbidden = new Set(forbidden);
+  if (spawns.fromPrev) {
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        if (Math.hypot(pc(tx) - spawns.fromPrev.x, pc(ty) - spawns.fromPrev.y) < 760) {
+          slimeForbidden.add(`${tx},${ty}`);
+        }
+      }
+    }
+  }
+  const slimeSpots = scatterSlots(rand, w, h, th.slimes ?? 4, 4, slimeForbidden);
 
   const props = [];
   // 引导石碑（十字路口旁）
@@ -460,21 +688,187 @@ export function buildField(ch) {
   if (ch.prevKey) props.push({ type: 'door', x: px(4.5), y: px(h - 1.4) });
   if (ch.nextKey) props.push({ type: 'door', x: px(w - 2.6), y: pc(midY) });
 
-  // 装饰
+  // 装饰（按 biome layout 搭配灯柱、红旗、木桶、石柱、水晶）
+  const layout = th.layout || 'crossroad';
+  const isWaterCell = (v) => v === T.WATER || v === T.WATER2 || v === T.WATER3;
   if (!dungeonStyle) {
     for (let i = 0; i < 8; i++) {
       const tx = 2 + Math.floor(rand() * (w - 4)), ty = 2 + Math.floor(rand() * (h - 4));
+      if (i % 2 === 1) continue; // Rule 1 (docs/art-direction.md): cut decorative scatter ~50% while preserving rand()
+      const cell = grid[ty]?.[tx];
+      if (cell === T.PATH || isWaterCell(cell) || isWaterCell(grid[ty + 1]?.[tx]) || forbidden.has(`${tx},${ty}`)) continue;
       props.push({ type: 'bush', x: pc(tx), y: pc(ty) + 24 });
     }
-    trees.forEach((t) => props.push({ type: 'tree', x: pc(t.tx), y: pc(t.ty) }));
+    if (layout === 'observatory' || layout === 'sanctum') {
+      [[cx - 3, midY - 3], [cx + 4, midY - 3], [cx - 3, midY + 2], [cx + 4, midY + 2]].forEach(([tx, ty]) => {
+        if (!forbidden.has(`${tx},${ty}`)) { props.push({ type: 'lantern', x: pc(tx), y: pc(ty) }); blockTile(tx, ty); }
+      });
+    }
+    const spawnTiles = Object.values(spawns).map((s) => [Math.floor(s.x / 128), Math.floor(s.y / 128)]);
+    let interiorIdx = 0;
+    trees.forEach((t) => {
+      if (t.interior) {
+        if ((interiorIdx++) % 2 === 1) return; // Rule 1: calmer open meadows with deliberate clusters
+        const cell = grid[t.ty]?.[t.tx];
+        if (cell === T.PATH || isWaterCell(cell) || isWaterCell(grid[t.ty + 1]?.[t.tx])) return;
+        if (Math.hypot(t.tx - (cx - 3), t.ty - (midY + 3)) <= 1.5) return;
+        if (spawnTiles.some(([sx, sy]) => Math.abs(t.tx - sx) <= 1 && Math.abs(t.ty - sy) <= 1)) return;
+      }
+      props.push({ type: 'tree', x: pc(t.tx), y: pc(t.ty) });
+    });
   } else {
     [[3, 3], [w - 4, 3], [3, h - 4], [w - 4, h - 4], [cx, 3]].forEach(([tx, ty]) =>
       props.push({ type: 'torch', x: pc(tx), y: pc(ty) + 32 }));
+    if (layout === 'forge') {
+      [[cx - 4, 1], [cx + 5, 1]].forEach(([tx, ty]) => props.push({ type: 'banner_red', x: pc(tx), y: pc(ty) + 42 }));
+      [[4, 5], [w - 5, 5], [4, h - 6], [w - 5, h - 6]].forEach(([tx, ty]) => {
+        if (!forbidden.has(`${tx},${ty}`)) { props.push({ type: 'barrel', x: pc(tx), y: pc(ty) }); blockTile(tx, ty); }
+      });
+    } else if (layout === 'sanctum') {
+      [[cx - 5, midY - 3], [cx + 5, midY - 3], [cx - 5, midY + 3], [cx + 5, midY + 3]].forEach(([tx, ty]) => {
+        if (!forbidden.has(`${tx},${ty}`)) { props.push({ type: 'pillar', x: pc(tx), y: pc(ty) }); blockTile(tx, ty); }
+      });
+    }
     for (let i = 0; i < 6; i++) {
       const tx = 3 + Math.floor(rand() * (w - 6)), ty = 3 + Math.floor(rand() * (h - 6));
       if (forbidden.has(`${tx},${ty}`)) continue;
       props.push({ type: 'crystal', x: pc(tx), y: pc(ty) });
       blockTile(tx, ty);
+    }
+  }
+
+  // 隐藏宝箱（第 4/6/8/10 章野外，独立随机种子确保不改变既有符文与史莱姆坐标）
+  const secretChest = chestForChapter(ch.id);
+  if (secretChest) {
+    const chestRand = lcg((th.seed || 1000 + ch.id * 77) + 991);
+    const chestSpot = scatterSlots(chestRand, w, h, 1, 4, new Set(forbidden))[0];
+    if (chestSpot) {
+      props.push({ type: 'chest', id: secretChest.id, x: pc(chestSpot.tx), y: pc(chestSpot.ty) });
+      forbidden.add(`${chestSpot.tx},${chestSpot.ty}`);
+    }
+  }
+
+  // Sightline-framing twin beacons flanking the northern Lair Archway (placed after seeded rolls so rune/chest coords never shift)
+  const gateFlankCols = [[cx - 1, 2], [cx + 2, 2]];
+  for (const [tx, ty] of gateFlankCols) {
+    const tile = grid[ty]?.[tx];
+    if (tile === undefined || forbidden.has(`${tx},${ty}`)) continue;
+    if (tile === T.PATH || tile === T.WATER || tile === T.WATER2 || tile === T.WALL || tile === T.WALL_TOP) continue;
+    props.push({
+      type: dungeonStyle ? 'torch' : 'lantern',
+      x: pc(tx),
+      y: pc(ty) + (dungeonStyle ? 24 : 0),
+    });
+    blockTile(tx, ty);
+  }
+  // Pass 22 (M42): Painted adventure pennants framing outer lair approach (non-blocking, placed after all seeded rolls)
+  if (!dungeonStyle) {
+    const pennantCols = [[cx - 2, 2, false], [cx + 3, 2, true]];
+    for (const [tx, ty, flipX] of pennantCols) {
+      const tile = grid[ty]?.[tx];
+      if (tile === undefined || forbidden.has(`${tx},${ty}`)) continue;
+      if (tile === T.PATH || tile === T.WATER || tile === T.WATER2 || tile === T.WALL || tile === T.WALL_TOP) continue;
+      props.push({ type: 'pennant', x: pc(tx), y: pc(ty), flipX });
+    }
+  }
+
+  // Independent seeded outdoor biome landmarks (ruins, mossy boulders, stumps, wells)
+  if (!dungeonStyle) {
+    const decorRand = lcg((th.seed || 1000 + ch.id * 77) + 2027);
+    const decorForbidden = new Set(forbidden);
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        if (grid[ty][tx] === T.PATH || isWaterCell(grid[ty + 1]?.[tx])) decorForbidden.add(`${tx},${ty}`);
+      }
+    }
+    for (const s of slimeSpots) decorForbidden.add(`${s.tx},${s.ty}`);
+    const decorSpots = scatterSlots(decorRand, w, h, 3, 4, decorForbidden);
+    const landmarkCycle = ch.id === 3
+      ? ['forest_shrine', 'plaza_fountain', 'forest_hollow_log']
+      : (ch.fieldKey === 'C4F' || ch.fieldKey === 'C7F')
+        ? ['astral_tower', 'mountain_cave_arch', 'mountain_minecart']
+        : ch.fieldKey === 'C6F'
+          ? ['plaza_fountain', 'stone_pillars', 'bench']
+          : ch.fieldKey === 'C9F'
+            ? ['beach_driftwood', 'plaza_fountain', 'stone_pillars']
+            : (ch.final || ch.fieldKey === 'C11F')
+              ? ['castle_tower', 'plaza_fountain', 'astral_tower']
+              : layout === 'observatory'
+                ? ['astral_tower', 'stone_pillars', 'well']
+                : layout === 'sanctum'
+                  ? ['stone_pillars', 'bench', 'rock_cluster']
+                  : ['rock_cluster', 'stump', 'ruins'];
+    decorSpots.forEach((s, idx) => {
+      props.push({ type: landmarkCycle[idx % landmarkCycle.length], x: pc(s.tx), y: pc(s.ty) });
+    });
+    // Pass 25 (M45): Carved waterfall spillway feeding NW pond + 1-way jumpable south cliff shortcut ledge
+    if (layout !== 'sanctum' && isWaterCell(grid[3]?.[5]) && !forbidden.has('5,2')) {
+      props.push({ type: 'cliff_waterfall_mouth', x: pc(5), y: pc(2.65) });
+    }
+    const entityTiles = [
+      ...Object.values(spawns).map((s) => [s.x / 128, s.y / 128]),
+      ...props.filter((pr) => pr.type !== 'tree' && pr.type !== 'bush').map((pr) => [pr.x / 128, pr.y / 128]),
+      ...slimeSpots.map((s) => [s.tx + 0.5, s.ty + 0.5]),
+    ];
+    let placedLedge = false;
+    for (let ty = 7; ty <= h - 8 && !placedLedge; ty++) {
+      for (let tx = 6; tx <= w - 7 && !placedLedge; tx++) {
+        let clear = true;
+        for (let dy = -1; dy <= 1 && clear; dy++) {
+          for (let dx = -1; dx <= 1 && clear; dx++) {
+            const c = grid[ty + dy]?.[tx + dx];
+            if (c === undefined || c === T.PATH || isWaterCell(c) || decorForbidden.has(`${tx + dx},${ty + dy}`)) clear = false;
+          }
+        }
+        if (clear && entityTiles.every(([ex, ey]) => Math.hypot(ex - (tx + 0.5), ey - (ty + 0.5)) >= 3.0)) {
+          props.push({ type: 'cliff_ledge_south', x: pc(tx), y: pc(ty) });
+          entityTiles.push([tx + 0.5, ty + 0.5]);
+          placedLedge = true;
+        }
+      }
+    }
+    // Pass 59 (M79): Crackling Trailhead Campfire on Alpine chapters (C4F — strictly post-rand())
+    if (ch.fieldKey === 'C4F' || ch.fieldKey === 'C7F') {
+      let placedCampfire = false;
+      for (let ty = 6; ty <= h - 7 && !placedCampfire; ty++) {
+        for (let tx = 6; tx <= w - 7 && !placedCampfire; tx++) {
+          const c = grid[ty]?.[tx];
+          if (c === undefined || c === T.PATH || isWaterCell(c) || decorForbidden.has(`${tx},${ty}`)) continue;
+          if (entityTiles.every(([ex, ey]) => Math.hypot(ex - (tx + 0.5), ey - (ty + 0.5)) >= 2.6)) {
+            props.push({ type: 'campfire', x: pc(tx), y: pc(ty) });
+            entityTiles.push([tx + 0.5, ty + 0.5]);
+            placedCampfire = true;
+          }
+        }
+      }
+    }
+    if (ch.final || ch.fieldKey === 'C11F') {
+      // Place Boss Rush Arena Portal on dry meadow south of the NE coastal pond (y=3..6 is water)
+      props.push({ type: 'arena_portal', x: pc(w - 5), y: pc(9) });
+    }
+  } else if (ch.fieldKey === 'C6F') {
+    // Pass 59 (M79): Starlight Plaza Fountain centerpiece in Ch. 5 Numerical Courtyard (post-rand())
+    const fnRand = lcg((th.seed || 1000 + ch.id * 77) + 5113);
+    const fnForbidden = new Set(forbidden);
+    for (const s of slimeSpots) fnForbidden.add(`${s.tx},${s.ty}`);
+    const fnSpot = scatterSlots(fnRand, w, h, 1, 4, fnForbidden)[0];
+    if (fnSpot) props.push({ type: 'plaza_fountain', x: pc(fnSpot.tx), y: pc(fnSpot.ty) });
+  }
+
+  // Pass 52 (M72): 4 collectible Link's Awakening Pieces of Heart (Ch. 3–6 — strictly post-rand())
+  const hpSpec = heartPieceForChapter(ch.id);
+  if (hpSpec) {
+    const hpRand = lcg((th.seed || 1000 + ch.id * 77) + 4099);
+    const hpForbidden = new Set(forbidden);
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        if (grid[ty][tx] === T.PATH || isWaterCell(grid[ty + 1]?.[tx])) hpForbidden.add(`${tx},${ty}`);
+      }
+    }
+    for (const s of slimeSpots) hpForbidden.add(`${s.tx},${s.ty}`);
+    const hpSpot = scatterSlots(hpRand, w, h, 1, 4, hpForbidden)[0];
+    if (hpSpot) {
+      props.push({ type: 'heart_piece', id: hpSpec.id, x: pc(hpSpot.tx), y: pc(hpSpot.ty) });
     }
   }
 
@@ -492,21 +886,46 @@ export function buildField(ch) {
       label: ch.nextDoorLabel || '前往下一章', requires: { ch: ch.id, flag: 'done' }, lockHint: '迷雾封锁着前方……' });
   }
 
-  return {
+  const allowShallowSwim = !dungeonStyle && (ch.fieldKey === 'C9F' || ch.fieldKey === 'C11F');
+  if (allowShallowSwim) {
+    // Convert shore-bordering water cells to swimmable shallow T.WATER2 while keeping deep interior T.WATER solid
+    const toShallow = [];
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        if (grid[y][x] !== T.WATER) continue;
+        const touchesLand = [grid[y - 1][x], grid[y + 1][x], grid[y][x - 1], grid[y][x + 1]]
+          .some((nb) => nb !== T.WATER && nb !== T.WATER2 && nb !== T.WATER3);
+        if (touchesLand) toShallow.push([x, y]);
+      }
+    }
+    for (const [sx, sy] of toShallow) grid[sy][sx] = T.WATER2;
+  }
+
+  const fieldDef = {
     key: ch.fieldKey,
     name: ch.fieldName,
     w, h,
     grid,
-    colliding: dungeonStyle ? [T.DWALL, T.VOID] : [T.WATER, T.WATER2],
+    colliding: dungeonStyle ? [T.DWALL, T.VOID] : (allowShallowSwim ? [T.WATER] : [T.WATER, T.WATER2]),
+    allowShallowSwim,
     ambient: dungeonStyle ? (th.ambient ?? 0x241f33) : null,
     spawns,
     props,
     slimes,
     portals,
   };
+  if (dungeonStyle && (ch.fieldKey === 'C8F' || ch.fieldKey === 'C10F')) {
+    carveSafeAbyssChasms(fieldDef, [[2, 7], [w - 4, 7], [2, h - 9], [w - 4, h - 9]]);
+  }
+  return fieldDef;
 }
 
 export function buildLair(ch) {
+  return buildMultiRoomDungeon(ch, T);
+}
+
+// Legacy 3-band reference retained only as helper archive if ever needed
+export function _legacyBuildLairArchive(ch) {
   const th = ch.theme || {};
   const w = th.lairW || 30, h = th.lairH || 24;
   const rand = lcg((th.seed || 1000 + ch.id * 77) + 13);
@@ -522,8 +941,13 @@ export function buildLair(ch) {
   const torches = [[3, 2], [w - 4, 2], [3, h - 3], [w - 4, h - 3], [midX, 2], [4, 11], [w - 5, 11]]
     .map(([tx, ty]) => ({ type: 'torch', x: pc(tx), y: pc(ty) + 32 }));
 
-  // 大厅水晶（避开中央门洞与符文位）
-  const used = new Set(['5,11', `${w - 6},11`, `6,${h - 4}`, `${w - 7},${h - 4}`, `${midX},8`, `${midX + 1},8`, `${midX},9`, `${midX + 1},9`]);
+  // 大厅水晶（避开中央门洞与符文位、机关、火盆与地刺位）
+  const used = new Set([
+    '5,11', `${w - 6},11`, `6,${h - 4}`, `${w - 7},${h - 4}`,
+    `${midX},8`, `${midX + 1},8`, `${midX},9`, `${midX + 1},9`,
+    `${midX - 3},9`, `${midX + 4},9`,
+    '8,15', `${midX - 5},13`, `${midX + 6},13`,
+  ]);
   const crystals = [];
   for (let i = 0; i < 7; i++) {
     const tx = 3 + Math.floor(rand() * (w - 6)), ty = 8 + Math.floor(rand() * (h - 14));
@@ -541,9 +965,57 @@ export function buildLair(ch) {
     heal.push({ type: 'rune', x: pc(tx), y: pc(ty), qid: `c${ch.id}l${i + 1}`, healRune: true });
   }
 
-  return {
+  // 巢穴按 biome layout 增加差异化掩体石柱 / 熔炉旗帜 / 星台灯柱（避开蛇尾与 BOSS 出生区）
+  const layout = th.layout || 'crossroad';
+  const biomeProps = [];
+  if (layout === 'forge') {
+    biomeProps.push(
+      { type: 'banner_red', x: pc(midX - 5), y: pc(1) + 42 },
+      { type: 'banner_red', x: pc(midX + 6), y: pc(1) + 42 },
+      { type: 'barrel', x: pc(3), y: pc(h - 4) },
+      { type: 'barrel', x: pc(w - 4), y: pc(h - 4) },
+      { type: 'crystal_switch', x: pc(midX - 5), y: pc(h - 3) },
+      { type: 'crystal_switch', x: pc(midX + 6), y: pc(h - 3) },
+    );
+  } else if (layout === 'observatory') {
+    biomeProps.push(
+      { type: 'lantern', x: pc(4), y: pc(4) },
+      { type: 'lantern', x: pc(w - 5), y: pc(4) },
+      { type: 'crystal_switch', x: pc(midX - 5), y: pc(h - 3) },
+      { type: 'crystal_switch', x: pc(midX + 6), y: pc(h - 3) },
+    );
+  } else if (layout === 'sanctum') {
+    // 两侧战术掩体石柱（仅非蛇章放 BOSS 室两侧，蛇章放中厅两侧避免干扰蛇尾）
+    const py = ch.boss === 'snake' ? 12 : 5;
+    const isCapstoneSanctum = ch.lairKey === 'C11L';
+    const pillarType = isCapstoneSanctum ? 'sanctum_pillar' : 'pillar';
+    biomeProps.push(
+      { type: pillarType, x: pc(5), y: pc(py) },
+      { type: pillarType, x: pc(w - 6), y: pc(py) },
+      { type: 'lantern', x: pc(midX - 4), y: pc(h - 3) },
+      { type: 'lantern', x: pc(midX + 5), y: pc(h - 3) },
+      { type: 'crystal_switch', x: pc(midX - 6), y: pc(h - 3) },
+      { type: 'crystal_switch', x: pc(midX + 7), y: pc(h - 3) },
+    );
+    if (isCapstoneSanctum) {
+      biomeProps.push(
+        { type: 'sanctum_window', x: pc(midX - 4), y: px(1.02) },
+        { type: 'sanctum_window', x: pc(midX + 5), y: px(1.02) },
+        { type: 'sanctum_altar', x: pc(midX + 0.5), y: px(1.55), solid: false },
+        { type: 'sanctum_pillar', x: pc(5), y: pc(12) },
+        { type: 'sanctum_pillar', x: pc(w - 6), y: pc(12) },
+      );
+    }
+  }
+
+  const lairVariant = th.lairVariant || th.slimeVariant || 'red';
+  const lairDef = {
     key: ch.lairKey,
     name: ch.lairName,
+    ...(ch.lairKey === 'C11L' ? {
+      floorTexture: 'sf_tile_sanctum_marble',
+      wallFaceTexture: 'sf_tile_sanctum_wall_face',
+    } : {}),
     w, h,
     grid,
     colliding: [T.DWALL, T.VOID],
@@ -552,18 +1024,71 @@ export function buildLair(ch) {
     props: [
       ...torches,
       ...crystals,
+      ...biomeProps,
       ...heal,
-      { type: 'rune', x: pc(midX + 0.5), y: pc(9), qid: `c${ch.id}boss`, bossRune: true },
+      { type: 'rune', x: pc(midX + 0.5), y: pc(ch.lairKey === 'C11L' ? 9.2 : 9), qid: `c${ch.id}boss`, bossRune: true },
+      { type: 'pressure_plate', id: `plate_c${ch.id}`, x: pc(midX + 6), y: pc(h - 4.7) },
+      { type: 'push_crate', variant: (ch.id >= 4 && layout !== 'forge') ? 'statue' : 'crate', id: `crate_c${ch.id}`, x: pc(midX + 4), y: pc(h - 4.7), minX: pc(midX + 2.5), maxX: pc(w - 3.2), minY: pc(h - 5), maxY: pc(h - 2.3) },
+      { type: 'cracked_wall', id: `crack_c${ch.id}`, x: pc(9), y: Math.round((h - 6 + 0.68) * 128) },
+      { type: 'barrel', x: pc(8), y: pc(15) },
+      ...(layout !== 'forge' ? [{ type: 'barrel', x: pc(3), y: pc(h - 4) }] : []),
+      { type: 'floor_spikes', id: `spikes_c${ch.id}_a`, x: pc(midX - 5), y: pc(13), phaseOffsetMs: 0 },
+      { type: 'floor_spikes', id: `spikes_c${ch.id}_b`, x: pc(midX + 6), y: pc(13), phaseOffsetMs: 1600 },
+      { type: 'brazier', id: `brazier_c${ch.id}_w`, x: pc(midX - 3), y: pc(9) },
+      { type: 'brazier', id: `brazier_c${ch.id}_e`, x: pc(midX + 4), y: pc(9) },
       { type: 'door', x: pc(midX + 0.5), y: px(h - 1.6) },
     ],
     slimes: [
-      { x: pc(midX - 4), y: pc(11) },
-      { x: pc(midX + 4), y: pc(11) },
-      { x: pc(midX), y: pc(h - 8) },
+      { x: pc(midX - 4), y: pc(11), variant: lairVariant },
+      { x: pc(midX + 4), y: pc(11), variant: lairVariant },
+      { x: pc(midX), y: pc(h - 8), variant: lairVariant },
     ],
-    boss: { type: ch.boss, x: pc(midX + 0.5), y: pc(4) },
+    boss: { type: ch.boss, x: pc(midX + 0.5), y: pc(ch.lairKey === 'C11L' ? 4.45 : 4) },
     portals: [
       { rect: { x: pc(midX + 0.5) - 112, y: px(h) - 220, w: 224, h: 220 }, to: ch.fieldKey, spawn: 'fromLair', label: ch.fieldName },
     ],
   };
+  carveSafeAbyssChasms(lairDef);
+  // Pass 29–30 (M49–M50): Post-chasm Zelda Dungeon Gadgets (Clay Pots, Cracked Floors, Timed Switch) & Mimic Chest Ambush
+  for (const cand of [
+    [[midX - 2, h - 5], [midX - 3, h - 5], [midX - 2, h - 4]],
+    [[midX + 3, h - 5], [midX + 2, h - 5], [midX + 3, h - 4]],
+  ]) {
+    const spot = findSafeIndoorSpot(lairDef, cand);
+    if (spot) lairDef.props.push({ type: 'clay_pot', x: pc(spot.tx), y: pc(spot.ty) });
+  }
+  if (ch.id >= 4) {
+    const tsSpot = findSafeIndoorSpot(lairDef, [
+      [midX - 5, h - 5], [midX - 4, h - 5], [midX - 6, h - 5], [midX - 5, h - 4],
+    ]);
+    if (tsSpot) {
+      lairDef.props.push({ type: 'timed_switch', id: `tswitch_c${ch.id}`, x: pc(tsSpot.tx), y: pc(tsSpot.ty) });
+    }
+    for (const [idx, cand] of [
+      [[midX - 3, 13], [midX - 2, 13], [midX - 3, 14]],
+      [[midX + 4, 13], [midX + 3, 13], [midX + 4, 14]],
+    ].entries()) {
+      const cfSpot = findSafeIndoorSpot(lairDef, cand);
+      if (cfSpot) {
+        lairDef.props.push({ type: 'cracked_floor', id: `cracked_c${ch.id}_${idx}`, x: pc(cfSpot.tx), y: pc(cfSpot.ty) });
+      }
+    }
+  }
+  if (ch.id >= 6) {
+    const mimicSpot = findSafeIndoorSpot(
+      lairDef,
+      [[w - 6, 15], [w - 7, 15], [6, 15], [w - 6, 16], [7, 15], [midX + 6, 15]],
+      { minVoidDist: 2.25, minEntityDist: 1.8 },
+    );
+    if (mimicSpot) {
+      lairDef.slimes.push({ x: pc(mimicSpot.tx), y: pc(mimicSpot.ty), variant: 'mimic' });
+    }
+  }
+  if ([4, 7, 9, 10, 11].includes(ch.id)) {
+    lairDef.props.push(
+      { type: 'banner_blue', x: pc(midX - 5), y: px(1.45) },
+      { type: 'banner_blue', x: pc(midX + 6), y: px(1.45) },
+    );
+  }
+  return lairDef;
 }

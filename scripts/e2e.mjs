@@ -2,6 +2,7 @@
 // 用法: node scripts/e2e.mjs（需要先 npm run dev）
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
+import { bossMaxHpFor } from '../src/core/bossGrammar.js';
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173/';
 mkdirSync('scripts/shots', { recursive: true });
@@ -14,6 +15,8 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
 page.on('console', (msg) => { if (msg.type() === 'error') errors.push(`[console] ${msg.text()}`); });
 page.on('pageerror', (err) => errors.push(`[pageerror] ${err.message}`));
+
+await page.route('**/*', route => /^(http:\/\/localhost|http:\/\/127\.0\.0\.1)/.test(route.request().url()) ? route.continue() : route.fulfill({status:200,body:''}));
 
 const shot = async (name) => {
   await page.screenshot({ path: `scripts/shots/${name}.png` });
@@ -34,6 +37,15 @@ await shot('01-title');
 
 // ---- 开始游戏 ----
 await page.click('#btn-start');
+await page.click('#nova-observe');
+check((await page.locator('#nova-observatory [role=status]').textContent()).includes('发光'), '亮星不能修复缺口');
+await page.locator('#nova-observatory input').press('ArrowRight');
+await page.locator('#nova-observatory input').press('ArrowRight');
+await page.click('#nova-observe');
+check((await page.locator('#nova-observatory [role=status]').textContent()).includes('45°'), '发现缺失的星');
+await page.screenshot({path:'test-results/observatory.png'});
+await page.click('#nova-observe');
+await page.waitForFunction(() => window.__PYQUEST__.active()?.scene.key === 'Village');
 await page.waitForTimeout(1200);
 check(await page.locator('#game canvas').count() > 0, '画布已创建');
 check(await page.locator('#title.hidden').count() === 1, '标题画面已关闭');
@@ -132,9 +144,9 @@ await shot('07-dungeon');
 await page.evaluate(() => {
   const s = window.__PYQUEST__.scene('Dungeon');
   s.player.invulUntil = 1e12;
-  s.slimeGroup.children.iterate((sl) => {
+  for (const sl of s.slimeGroup.getChildren().slice()) {
     if (sl && !sl.isBoss) { sl.dead = true; sl.destroy(); }
-  });
+  }
 });
 
 // ---- BOSS 符文破盾 ----
@@ -168,7 +180,7 @@ const bossHpAfterHit = await page.evaluate(() => {
   const s = window.__PYQUEST__.scene('Dungeon');
   return s.boss ? s.boss.hp : -1;
 });
-check(bossHpAfterHit === 9, `破盾后挥剑可命中 BOSS（hp=${bossHpAfterHit}）`);
+check(bossHpAfterHit === bossMaxHpFor('slime') - 1, `破盾后挥剑可命中 BOSS（hp=${bossHpAfterHit}）`);
 
 await page.evaluate(() => {
   const s = window.__PYQUEST__.scene('Dungeon');
