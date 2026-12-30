@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "PyQuest · 八章注册表驱动的场景生成链路",
+    "locale": "zh-CN",
+    "output": ".archify/architecture-pyquest-scene-chain-20261027-221855/pyquest-scene-chain.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/linan7788626/pyquest.git",
+      "revision": "44628f4d189955f8cfde9b689380e8b8358c65dc"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "backend": { "label": "游戏模块（JS）" },
+        "frontend": { "label": "DOM 界面层" },
+        "database": { "label": "浏览器存档" },
+        "external": { "label": "玩家" }
+      }
+    },
+    "views": [
+      { "id": "view-gen-chain", "label": "启动生成链", "focus": ["chapters", "entry", "factory", "chapterscene"], "note": "注册表 → 入口循环 → 工厂 → 16 个章节场景类" },
+      { "id": "view-runtime-loop", "label": "运行时章节循环", "focus": ["boot", "chapterscene", "worldscene", "uioverlay"], "note": "标题落点与通关结算都 scene.start 进同一套场景类" },
+      { "id": "view-quiz-progress", "label": "答题与进度", "focus": ["worldscene", "quiz", "state", "save"], "note": "符文抽题 → 碎片进度 → 事件驱动自动存档" }
+    ]
+  },
+  "components": [
+    {
+      "id": "player",
+      "type": "external",
+      "label": "玩家",
+      "pos": [60, 40],
+      "size": [120, 60]
+    },
+    {
+      "id": "chapters",
+      "type": "backend",
+      "label": "CHAPTERS 章节注册表",
+      "sublabel": "data/chapters.js · 8 章配置",
+      "tag": "src/data",
+      "pos": [380, 40],
+      "size": [210, 78],
+      "sources": [
+        { "path": "src/data/chapters.js", "line": 13, "end_line": 28, "label": "章配置结构" },
+        { "path": "src/data/chapters.js", "line": 375, "end_line": 378, "label": "nextKey/prevKey 接线" }
+      ]
+    },
+    {
+      "id": "boot",
+      "type": "backend",
+      "label": "BootScene 标题画面",
+      "sublabel": "继续冒险 → furthestChapter 落点",
+      "tag": "src/scenes",
+      "pos": [60, 178],
+      "size": [190, 86],
+      "sources": [
+        { "path": "src/scenes/BootScene.js", "line": 20, "end_line": 38, "label": "initTitle 落点逻辑" }
+      ]
+    },
+    {
+      "id": "entry",
+      "type": "backend",
+      "label": "main.js 游戏入口",
+      "sublabel": "for..of ×8 章 · new Phaser.Game",
+      "tag": "src 根",
+      "pos": [380, 178],
+      "size": [210, 86],
+      "sources": [
+        { "path": "src/main.js", "line": 14, "end_line": 21, "label": "for..of 注册 16 场景" },
+        { "path": "src/main.js", "line": 44, "end_line": 45, "label": "new Phaser.Game" }
+      ]
+    },
+    {
+      "id": "factory",
+      "type": "backend",
+      "label": "场景工厂",
+      "sublabel": "makeFieldScene / makeLairScene",
+      "tag": "src/scenes",
+      "pos": [380, 344],
+      "size": [210, 70],
+      "sources": [
+        { "path": "src/scenes/ChapterScene.js", "line": 99, "end_line": 110, "label": "工厂闭包绑定 ch" }
+      ]
+    },
+    {
+      "id": "uioverlay",
+      "type": "frontend",
+      "label": "DOM UI 覆盖层",
+      "sublabel": "HUD / 对话 / 答题 / 地图 / 结算",
+      "tag": "src/ui",
+      "pos": [60, 474],
+      "size": [200, 86],
+      "sources": [
+        { "path": "src/scenes/WorldScene.js", "line": 140, "end_line": 147, "label": "四套 UI 生命周期" },
+        { "path": "src/ui/modal.js", "line": 43, "end_line": 43, "label": "showVictory 结算" }
+      ]
+    },
+    {
+      "id": "chapterscene",
+      "type": "backend",
+      "label": "FieldScene / LairScene",
+      "sublabel": "×8 章通用场景 · 闭包绑定 ch",
+      "tag": "src/scenes",
+      "pos": [380, 474],
+      "size": [220, 86],
+      "sources": [
+        { "path": "src/scenes/ChapterScene.js", "line": 14, "end_line": 24, "label": "FieldScene.create 调构建器" },
+        { "path": "src/scenes/ChapterScene.js", "line": 82, "end_line": 96, "label": "onBossDefeated → 下一章" }
+      ]
+    },
+    {
+      "id": "maps",
+      "type": "backend",
+      "label": "地图构建器",
+      "sublabel": "W1/W2 手工 · W3-W8 生成 · 产出 mapDef",
+      "tag": "src/data",
+      "pos": [700, 474],
+      "size": [210, 86],
+      "sources": [
+        { "path": "src/data/maps.js", "line": 32, "end_line": 32, "label": "buildVillage 手工地图" },
+        { "path": "src/data/maps.js", "line": 357, "end_line": 430, "label": "buildField 通用生成器" },
+        { "path": "src/data/maps.js", "line": 483, "end_line": 505, "label": "portals 传送门接线" }
+      ]
+    },
+    {
+      "id": "worldscene",
+      "type": "backend",
+      "label": "WorldScene 基类",
+      "sublabel": "create() 消费 mapDef · 交互接线",
+      "tag": "src/scenes",
+      "pos": [380, 630],
+      "size": [220, 86],
+      "sources": [
+        { "path": "src/scenes/WorldScene.js", "line": 66, "end_line": 120, "label": "create() 主流程" },
+        { "path": "src/scenes/WorldScene.js", "line": 409, "end_line": 433, "label": "符文答题" },
+        { "path": "src/scenes/WorldScene.js", "line": 469, "end_line": 486, "label": "usePortal 传送" }
+      ]
+    },
+    {
+      "id": "quiz",
+      "type": "backend",
+      "label": "题池抽题",
+      "sublabel": "pickQuestion(qid) · 25 个同难度池",
+      "tag": "src/data",
+      "pos": [720, 630],
+      "size": [200, 70],
+      "sources": [
+        { "path": "src/core/quiz.js", "line": 17, "end_line": 17, "label": "pickQuestion" },
+        { "path": "src/data/quizData.js", "line": 12, "end_line": 13, "label": "数据/行为门面" }
+      ]
+    },
+    {
+      "id": "state",
+      "type": "backend",
+      "label": "全局进度 G",
+      "sublabel": "progress[章] · meetsRequires 解锁",
+      "tag": "src/core",
+      "pos": [380, 790],
+      "size": [210, 70],
+      "sources": [
+        { "path": "src/core/state.js", "line": 27, "end_line": 36, "label": "G 单例" },
+        { "path": "src/core/state.js", "line": 84, "end_line": 86, "label": "updateHud 事件" },
+        { "path": "src/core/state.js", "line": 92, "end_line": 97, "label": "meetsRequires" }
+      ]
+    },
+    {
+      "id": "entities",
+      "type": "backend",
+      "label": "实体",
+      "sublabel": "Player / Slime / BossSlime / BossSnake",
+      "tag": "src/entities",
+      "pos": [720, 790],
+      "size": [200, 70],
+      "sources": [
+        { "path": "src/scenes/WorldScene.js", "line": 96, "end_line": 121, "label": "玩家/小怪/BOSS 生成" }
+      ]
+    },
+    {
+      "id": "save",
+      "type": "database",
+      "label": "localStorage 存档",
+      "sublabel": "v2 多章 · v1 迁移 · 自动写档",
+      "tag": "src/core",
+      "pos": [380, 920],
+      "size": [210, 70],
+      "sources": [
+        { "path": "src/core/save.js", "line": 17, "end_line": 33, "label": "saveGame v2 写档" },
+        { "path": "src/core/save.js", "line": 36, "end_line": 57, "label": "v1→v2 迁移" },
+        { "path": "src/core/save.js", "line": 117, "end_line": 124, "label": "initAutosave 监听" }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "e1", "from": "chapters", "to": "entry", "label": "import · 8 章配置", "variant": "emphasis" },
+    { "id": "e2", "from": "entry", "to": "factory", "label": "for..of ×8 章 · 每章 2 场景", "variant": "emphasis" },
+    { "id": "e3", "from": "factory", "to": "chapterscene", "label": "生成 16 个绑定 ch 的子类", "variant": "emphasis" },
+    { "id": "e4", "from": "chapterscene", "to": "worldscene", "label": "extends · super.create()", "variant": "emphasis" },
+    { "id": "e5", "from": "worldscene", "to": "state", "label": "碎片 / 门 / BOSS 进度" },
+    { "id": "e6", "from": "state", "to": "save", "label": "自动存档" },
+    { "id": "e7", "from": "player", "to": "boot", "label": "开始 / 继续冒险" },
+    {
+      "id": "e8",
+      "from": "boot",
+      "to": "chapterscene",
+      "label": "scene.start(fieldKey)",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e9",
+      "from": "uioverlay",
+      "to": "chapterscene",
+      "label": "onNext → 下一章",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e10",
+      "from": "worldscene",
+      "to": "uioverlay",
+      "label": "HUD / 对话 / 答题",
+      "fromSide": "left",
+      "toSide": "bottom"
+    },
+    {
+      "id": "e11",
+      "from": "chapterscene",
+      "to": "maps",
+      "label": "调用构建器",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e12",
+      "from": "worldscene",
+      "to": "quiz",
+      "label": "pickQuestion",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e13",
+      "from": "worldscene",
+      "to": "entities",
+      "label": "生成实体",
+      "fromSide": "right",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "注册表驱动 · 如何加一章",
+      "items": [
+        "CHAPTERS（data/chapters.js）是唯一关卡数据源：地图构建器、BOSS、题池、theme、文案都在章对象里",
+        "main.js for..of ×8 章 → 场景工厂生成 16 个场景类，连同 BootScene 注册进 Phaser.Game",
+        "扩展 = CHAPTERS 加一个对象 + 建对应题池，场景与传送门自动生成"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "运行时循环",
+      "items": [
+        "标题「继续冒险」：loadGame() → furthestChapter() → scene.start(落点章 fieldKey)",
+        "击败 BOSS → showVictory 结算 → onNext → scene.start(下一章 fieldKey)：同一套场景类换 ch 绑定",
+        "野外东侧传送门（requires 本章 done）由 usePortal 校验后同样 scene.start(下一章)，与结算按钮殊途同归",
+        "地图 portals 按 nextKey/prevKey 接线（chapters.js 尾部注入）"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "数据与接缝",
+      "items": [
+        "题池抽题 pickQuestion(qid)：同难度池随机、同池不撞题，答对前同符文固定同题（抽中即 saveGame 绑定）",
+        "自动存档：updateHud() 派发 pyquest:hud 事件 → initAutosave() 监听写档，关页/切后台兜底",
+        "window.__PYQUEST__（core/seam.js）：E2E 只读查询 + 语义化作弊指令，8 个 Playwright 脚本的稳定入口"
+      ]
+    }
+  ]
+}

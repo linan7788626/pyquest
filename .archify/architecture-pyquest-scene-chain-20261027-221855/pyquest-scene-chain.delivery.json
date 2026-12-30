@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "22a6b36a-b4f6-4896-bad5-59b0e9d40cce",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/tmp/opencode/pyquest-archify/.archify/architecture-pyquest-scene-chain-20261027-221855/candidate.json",
+  "output": "/tmp/opencode/pyquest-archify/.archify/architecture-pyquest-scene-chain-20261027-221855/pyquest-scene-chain.html",
+  "specification": {
+    "sha256": "b42a31ff72a48e852ac63fdef341d36921b2063687eda4bdb84b8a6ef0f899db",
+    "bytes": 10482
+  },
+  "artifact": {
+    "sha256": "a2e7b55e505080b88458a911c22e8ab0ab1bd75a8355dff42b9fb57c633c7a57",
+    "bytes": 862504
+  }
+}

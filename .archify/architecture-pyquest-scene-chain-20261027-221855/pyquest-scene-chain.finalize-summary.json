@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/tmp/opencode/pyquest-archify/.archify/architecture-pyquest-scene-chain-20261027-221855/candidate.json",
+    "sha256": "b42a31ff72a48e852ac63fdef341d36921b2063687eda4bdb84b8a6ef0f899db",
+    "bytes": 10482
+  },
+  "artifact": {
+    "path": "/tmp/opencode/pyquest-archify/.archify/architecture-pyquest-scene-chain-20261027-221855/pyquest-scene-chain.html",
+    "sha256": "a2e7b55e505080b88458a911c22e8ab0ab1bd75a8355dff42b9fb57c633c7a57",
+    "bytes": 862504
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/tmp/opencode/pyquest-archify/.archify/architecture-pyquest-scene-chain-20261027-221855/pyquest-scene-chain.finalize.json",
+    "summaryReceipt": "/tmp/opencode/pyquest-archify/.archify/architecture-pyquest-scene-chain-20261027-221855/pyquest-scene-chain.finalize-summary.json",
+    "browserCheckReceipt": "/tmp/opencode/pyquest-archify/.archify/architecture-pyquest-scene-chain-20261027-221855/pyquest-scene-chain.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-10-27T14:22:15.114Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 7013,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "e13",
+            "from": "worldscene",
+            "to": "entities",
+            "label": "生成实体",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "bends": 3,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "worldscene → entities needs 3 bends: move node worldscene or entities so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}
